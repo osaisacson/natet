@@ -10,46 +10,22 @@ const KIND = { post: 'Inlägg', group: 'Grupp', user: 'Användare', feedback: 'F
 const targetHref = (r) => ({ post: '#/post/', group: '#/grupp/', user: '#/profil/', feedback: '#/feedback/' }[r.kind] + r.target_id);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-// ---------- Redaktionen: gemensamma listor (grupper att verifiera, anmälningar, admin-förfrågningar) ----------
-// Varje lista har en kort förklaring, en diskussion under varje punkt och sin egen historik.
-const EDITOR_LISTS = {
-  grupper: { title: 'Grupper att verifiera', icon: 'verified', actions: ['group_review', 'group_verify'] },
-  anmalningar: { title: 'Anmälningar', icon: 'flag', actions: ['report_done', 'delete_post', 'delete_group', 'delete_user', 'delete_feedback'] },
-  admin: { title: 'Vill bli admin', icon: 'gear', actions: ['admin_request'] },
-  historik: { title: 'Redaktionens historik', icon: 'clock', actions: null },
-};
+// ---------- Redaktionens gemensamma: en tråd per grupp, anmälan och admin-förfrågan (som i forumet) ----------
+// Varje tråd har ett märke som visar läget, Redaktionens kommentarer i trådar och det som hänt – i tidsordning.
+const ED_TABS = [['grupper', 'Grupper'], ['anmalningar', 'Anmälningar'], ['admin', 'Admin'], ['ovrigt', 'Övrigt']];
 const NOTE_KIND = { grupper: 'group', anmalningar: 'report', admin: 'admin_request' };
+const logNoteKind = (a) => (a.startsWith('group_') ? 'group' : a === 'report_done' ? 'report' : a === 'admin_request' ? 'admin_request' : null);
+const CATEGORY = { group: 'Grupp', actor: 'Aktör', none: 'Inte verifierad' };
+const categoryOf = (g) => (g.verified_at ? (g.actor ? 'actor' : 'group') : 'none');
 
-// Banners överst i notiserna – bara de som har något i sig.
-function EditorBanners() {
+// Bannern överst i notiserna – syns alltid för Redaktionen.
+function EditorBanner() {
   const t = useAsync(() => api.editorTodos(), []);
-  if (!t.data) return null;
-  const n = { grupper: t.data.groupsToVerify.length, anmalningar: t.data.reports.filter((r) => !r.done_at).length, admin: t.data.adminRequests.length };
-  const sub = { grupper: (k) => plural(k, 'ny grupp', 'nya grupper') + ' väntar – verifiera som grupp eller aktör', anmalningar: (k) => plural(k, 'anmälan', 'anmälningar') + ' att gå igenom', admin: (k) => plural(k, 'person', 'personer') + ' vill bli admin för en grupp' };
-  const shown = Object.keys(n).filter((k) => n[k] > 0);
-  if (!shown.length) return null;
-  return html`<div class="ed-banners">${shown.map((k) => html`<a class="ed-banner" key=${k} href=${'#/redaktion/' + k}>
-    <span class="ed-ico"><${Icon} name=${EDITOR_LISTS[k].icon} size=${20} /></span>
-    <span class="ed-main"><strong>${EDITOR_LISTS[k].title}</strong><small>${sub[k](n[k])}</small></span>
-    <span class="ed-n">${n[k]}</span></a>`)}</div>`;
-}
-
-// Redaktionens diskussion under en punkt – samma kommentarer i trådar som i forumet.
-function EditorThread({ kind, id, notes, onChange }) {
-  const s = useStore();
-  const mine = notes.filter((x) => x.target_id === id && x.target_kind === kind);
-  const kids = {};
-  for (const c of mine) (kids[c.parent_id || 'root'] ||= []).push(c);
-  const ops = {
-    reply: (b, parentId) => api.addEditorNote(kind, id, b, parentId),
-    update: (nid, b) => api.updateEditorNote(nid, b),
-    remove: (nid) => api.deleteEditorNote(nid),
-    canRemove: (c) => c.author?.id === s.me.id,
-  };
-  return html`<div class="fb-comments ed-thread">
-    ${(kids.root || []).map((c) => html`<${Comment} key=${c.id} c=${c} kids=${kids} me=${s.me.id} editor=${false} reload=${onChange} ops=${ops} />`)}
-    <${Reply} placeholder=${mine.length ? 'Lägg till en kommentar' : 'Kommentera – varför?'} onSend=${async (b) => { const ok = await attempt(() => api.addEditorNote(kind, id, b)); if (ok) onChange(); return ok; }} />
-  </div>`;
+  const n = t.data ? t.data.groupsToVerify.length + t.data.reports.filter((r) => !r.done_at).length + t.data.adminRequests.length : 0;
+  return html`<div class="ed-banners"><a class="ed-banner" href="#/redaktion">
+    <span class="ed-ico"><${Icon} name="verified" size=${20} /></span>
+    <span class="ed-main"><strong>Redaktionens gemensamma</strong><small>${n ? plural(n, 'sak', 'saker') + ' att titta på' : 'Allt är genomgånget – trådar och historik'}</small></span>
+    ${n > 0 && html`<span class="ed-n">${n}</span>`}</a></div>`;
 }
 
 // Märket på en rad i historiken: vad som blev resultatet.
@@ -68,131 +44,120 @@ function logChip(l) {
   return null;
 }
 
-// Vilken sorts punkt en rad i historiken hör till – så att diskussionen syns där också.
-const logNoteKind = (a) => (a.startsWith('group_') ? 'group' : a === 'report_done' ? 'report' : a === 'admin_request' ? 'admin_request' : null);
-const CATEGORY = { group: 'Grupp', actor: 'Aktör', none: 'Inte verifierad' };
-const categoryOf = (g) => (g.verified_at ? (g.actor ? 'actor' : 'group') : 'none');
+// Trådarna i varje flik, med läge, senaste aktivitet och antal kommentarer.
+function boardThreads(b) {
+  const latest = (id, created) => [created, ...b.log.filter((l) => l.target_id === id).map((l) => l.created_at), ...b.notes.filter((x) => x.target_id === id).map((x) => x.created_at)]
+    .filter(Boolean).sort().at(-1);
+  const count = (id, nk) => b.notes.filter((x) => x.target_id === id && x.target_kind === nk).length;
+  const make = (tab, x) => ({ ...x, tab, activity: latest(x.id, x.created), comments: count(x.id, NOTE_KIND[tab]) });
+  const sort = (xs) => xs.sort((a, c) => (c.todo - a.todo) || (c.activity || '').localeCompare(a.activity || ''));
+  return {
+    grupper: sort([
+      ...b.groups.map((g) => make('grupper', { id: g.id, title: g.name, avatar: g, created: g.created_at, data: g,
+        sub: [g.city, plural(g.member_count, 'medlem', 'medlemmar')].filter(Boolean).join(' · '),
+        chip: g.verified_at ? (g.actor ? ['actor', '✓ Aktör'] : ['ok', '✓ Grupp']) : g.verify_skipped_at ? ['wait', 'Inte nu'] : ['new', 'Ny – verifiera'],
+        todo: !g.verified_at && !g.verify_skipped_at })),
+      ...b.deleted.map((d) => make('grupper', { id: d.id, title: d.name, created: d.deleted_at, data: { ...d, deleted: true }, sub: 'Borttagen grupp', chip: ['removed', 'Borttagen'], todo: false })),
+    ]),
+    anmalningar: sort(b.reports.map((r) => make('anmalningar', { id: r.id, title: `${KIND[r.kind]}: ${r.target_name || 'okänt'}`, sub: `”${r.reason}”`, created: r.created_at, data: r,
+      chip: r.done_at ? ['ok', '✓ Avbockad'] : ['new', 'Att göra'], todo: !r.done_at }))),
+    admin: sort(b.adminRequests.map((r) => make('admin', { id: r.id, title: `${r.user?.name || 'Någon'} vill bli admin för ${r.group?.name || 'en grupp'}`, sub: `”${r.message}”`, created: r.created_at, data: r,
+      chip: r.status === 'pending' ? ['new', 'Att göra'] : r.status === 'rejected' ? ['none', 'Avslagen'] : ['ok', '✓ Godkänd'], todo: r.status === 'pending' }))),
+  };
+}
 
-// Översikt över Redaktionens listor – nås alltid, även när listorna är tomma.
-function EditorHub() {
-  const t = useAsync(() => api.editorTodos(), []);
-  const n = t.data ? { grupper: t.data.groupsToVerify.length, anmalningar: t.data.reports.filter((r) => !r.done_at).length, admin: t.data.adminRequests.length, historik: 0 } : {};
-  return html`<div class="page">
-    <${Header} title="Redaktionen" back />
-    <p class="ed-intro">Redaktionens gemensamma listor. Allt ni gör och skriver här syns för alla i Redaktionen och sparas i historiken.</p>
-    <div class="ed-banners">${Object.entries(EDITOR_LISTS).map(([k, c]) => html`<a class="ed-banner" key=${k} href=${'#/redaktion/' + k}>
-      <span class="ed-ico"><${Icon} name=${c.icon} size=${20} /></span>
-      <span class="ed-main"><strong>${c.title}</strong><small>${k === 'historik' ? 'Vad som gjorts, av vem och varför' : n[k] ? plural(n[k], 'sak', 'saker') + ' att titta på' : 'Inget nytt just nu'}</small></span>
-      ${n[k] > 0 && html`<span class="ed-n">${n[k]}</span>`}</a>`)}</div>
+export function EditorList({ kind, id }) {
+  const s = useStore();
+  const tab = kind === 'historik' ? 'ovrigt' : ED_TABS.some(([k]) => k === kind) ? kind : 'grupper';
+  const b = useAsync(() => api.editorBoard(), []);
+  if (!s.me.is_editor) return html`<div class="page"><${Header} title="Redaktionen" back /><p class="empty">Bara för Redaktionen.</p></div>`;
+  if (b.loading && !b.data) return html`<div class="page"><${Header} title="Redaktionens gemensamma" back /><${Loading} /></div>`;
+  if (b.error) return html`<div class="page"><${Header} title="Redaktionens gemensamma" back /><${ErrorBox} error=${b.error} /></div>`;
+  const threads = boardThreads(b.data);
+  const reload = () => { b.reload(); refreshBadges(); };
+  if (id && threads[tab]) {
+    const th = threads[tab].find((x) => x.id === id);
+    return th ? html`<${EditorThreadPage} th=${th} board=${b.data} reload=${reload} />`
+      : html`<div class="page"><${Header} title="Redaktionen" back /><p class="empty">Tråden finns inte (längre).</p></div>`;
+  }
+  const todo = (k) => (threads[k] || []).filter((x) => x.todo).length;
+  const other = b.data.log.filter((l) => !logNoteKind(l.action));
+  return html`<div class="page feedback">
+    <${Header} title="Redaktionens gemensamma" back />
+    <p class="ed-intro">En gemensam yta för alla i Redaktionen. Varje grupp, anmälan och förfrågan är en tråd – märket visar läget, och i tråden ser ni vad som gjorts, av vem och varför.</p>
+    <div class="filterbar fb-tabs" role="tablist">${ED_TABS.map(([k, label]) => html`<a role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} href=${'#/redaktion/' + k}>
+      ${label}${todo(k) > 0 ? html` <span class="tab-n todo">${todo(k)}</span>` : ''}</a>`)}</div>
+    ${tab === 'ovrigt' ? (other.length ? html`<div class="fb-list">${other.map((l) => html`<article class="fb-card ed-hist" key=${l.id}>
+        <span class="fb-meta"><${Avatar} src=${l.actor?.avatar_url} name=${l.actor?.name || 'Redaktionen'} size=${20} /> ${l.actor?.name || 'Redaktionen'} · ${timeAgo(l.created_at)}
+          ${logChip(l) && html` <span class=${'fb-status ed-chip ' + logChip(l)[0]}>${logChip(l)[1]}</span>`}</span>
+        <strong class="fb-title">${l.summary.replace(/^./, (m) => m.toUpperCase())}</strong>
+        ${l.reverted_at && html`<small class="notice">Ångrat av ${l.reverter?.name || '?'} ${timeAgo(l.reverted_at)}</small>`}
+      </article>`)}</div>` : html`<p class="empty">Inget här än.</p>`)
+      : !threads[tab].length ? html`<p class="empty">Inga trådar här än.</p>`
+      : html`<div class="fb-list">${threads[tab].map((th) => html`<a class=${'fb-card' + (th.todo ? ' ed-todo' : '')} key=${th.id} href=${`#/redaktion/${tab}/${th.id}`}>
+          <span class="fb-meta">${th.avatar ? html`<${Avatar} src=${th.avatar.avatar_url} name=${th.title} size=${20} /> ` : ''}${th.sub && html`<span class="ed-sub">${th.sub}</span>`} · ${timeAgo(th.activity)}</span>
+          <strong class="fb-title">${th.title}</strong>
+          <span class="fb-bar"><span class=${'fb-status ed-chip ' + th.chip[0]}>${th.chip[1]}</span>
+            <span class="pill"><${Icon} name="chat" size=${16} /> ${th.comments}</span></span>
+        </a>`)}</div>`}
   </div>`;
 }
 
-export function EditorList({ kind }) {
+// En tråd: vad det gäller och vad man kan göra, sedan det som hänt och Redaktionens kommentarer i tidsordning.
+function EditorThreadPage({ th, board, reload }) {
   const s = useStore();
-  const conf = EDITOR_LISTS[kind];
-  const t = useAsync(() => api.editorTodos(), []);
-  const groups = useAsync(() => (kind === 'grupper' || kind === 'historik' ? api.listGroups() : Promise.resolve([])), []);
-  const items = !t.data ? [] : kind === 'grupper' ? t.data.groupsToVerify : kind === 'anmalningar' ? t.data.reports : kind === 'admin' ? t.data.adminRequests : [];
-  const log = (t.data?.log || []).filter((l) => !conf?.actions || conf.actions.some((a) => l.action.startsWith(a)));
-  // Behandlade grupper: verifierade (grupp eller aktör) och de man låtit bli – med kategori och diskussion.
-  const handled = (groups.data || []).filter((g) => !g.locked && (g.verified_at || g.verify_skipped_at)).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
-  const groupName = Object.fromEntries((groups.data || []).map((g) => [g.id, g.name]));
-  // Kommentarer för allt som syns på sidan: punkterna, de behandlade grupperna och raderna i historiken.
-  const notes = useAsync(async () => {
-    if (!t.data) return [];
-    const ids = { group: [], report: [], admin_request: [] };
-    const nk = NOTE_KIND[kind];
-    if (nk) ids[nk].push(...items.map((x) => x.id));
-    if (kind === 'grupper') ids.group.push(...handled.map((g) => g.id));
-    for (const l of log) { const k = logNoteKind(l.action); if (k && l.target_id) ids[k].push(l.target_id); }
-    const lists = await Promise.all(Object.entries(ids).filter(([, xs]) => xs.length).map(([k, xs]) => api.listEditorNotes(k, [...new Set(xs)])));
-    return lists.flat();
-  }, [t.data, groups.data]);
-  const [showDone, setShowDone] = useState(false);
-  if (!s.me.is_editor) return html`<div class="page"><${Header} title="Redaktionen" back /><p class="empty">Bara för Redaktionen.</p></div>`;
-  if (!kind) return html`<${EditorHub} />`;
-  if (!conf) return html`<div class="page"><${Header} title="Redaktionen" back /><p class="empty">Listan finns inte.</p></div>`;
-  const reload = () => { t.reload(); groups.reload(); refreshBadges(); };
+  const nk = NOTE_KIND[th.tab];
   const act = async (fn, msg) => { if (await attempt(fn, msg)) reload(); };
-  const noteProps = (nk, id) => ({ kind: nk, id, notes: notes.data || [], onChange: notes.reload });
-  const reversible = (l) => !l.reverted_at && ['report_done', 'editor_add', 'editor_remove', 'feedback_status'].includes(l.action);
-  async function revert(l) {
-    if (!confirm(`Ångra: ${l.actor?.name || 'någon'} ${l.summary}?`)) return;
-    act(() => api.revertLog(l.id), 'Ångrat – noterat i historiken');
-  }
-  const report = (r) => html`<div class=${'ed-item' + (r.done_at ? ' done' : '')} key=${r.id}>
-    <label class="ed-check"><input type="checkbox" checked=${!!r.done_at} onChange=${(e) => act(() => api.setReportDone(r.id, e.target.checked), e.target.checked ? 'Avbockad – syns i historiken' : 'Öppnad igen')} />
-      <span><span class="kind-tag">${KIND[r.kind]}</span> <a href=${targetHref(r)}><strong>${r.target_name || 'Öppna'}</strong></a>
-        <small>”${r.reason}”</small>
-        <small class="muted">Anmält av ${r.reporter?.name || 'okänd'} · ${timeAgo(r.created_at)}${r.done_at ? ` · avbockad av ${r.doer?.name || '?'}` : ''}</small></span></label>
-    <${EditorThread} ...${noteProps('report', r.id)} />
-  </div>`;
-  return html`<div class="page">
-    <${Header} title=${conf.title} back />
-    <p class="ed-intro">Det här är en gemensam lista för alla i Redaktionen. Det någon av er gör här syns direkt för de andra och sparas i historiken längst ner. Skriv gärna en kommentar under en punkt om varför – den följer med punkten, även när den är klar.</p>
-    ${t.loading && !t.data ? html`<${Loading} />` : t.error ? html`<${ErrorBox} error=${t.error} />` : html`
-      ${kind === 'grupper' && html`
-        <h3 class="todo-title">Nya</h3>
-        ${!items.length && html`<p class="muted small pad-x">Inga nya grupper att verifiera.</p>`}
-        ${items.map((g) => html`<div class="ed-item" key=${g.id}>
-          <a class="ed-group" href=${'#/grupp/' + g.id}><${Avatar} src=${g.avatar_url} name=${g.name} size=${44} />
-            <span><strong>${g.name}</strong><small class="muted">${[g.city, plural(g.member_count, 'medlem', 'medlemmar'), 'skapad ' + timeAgo(g.created_at)].filter(Boolean).join(' · ')}</small>
-              ${g.description && html`<small>${plainText(g.description).slice(0, 160)}</small>`}</span></a>
-          <div class="btnrow">
-            <button class="btn small primary" onClick=${() => act(() => api.reviewGroup(g.id, 'group'), `${g.name} är verifierad`)}>Verifiera som grupp</button>
-            <button class="btn small actor-btn" onClick=${() => act(() => api.reviewGroup(g.id, 'actor'), `${g.name} är verifierad som aktör`)}>Som aktör</button>
-            <button class="btn small" onClick=${() => act(() => api.reviewGroup(g.id, 'skip'), 'Flyttad till Behandlade')}>Inte nu</button>
-          </div>
-          <${EditorThread} ...${noteProps('group', g.id)} />
-        </div>`)}
-        <p class="muted small pad-x"><b>Grupp</b> = främst knuten till en plats (grön ring). <b>Aktör</b> = har ett större uppdrag, t.ex. en organisation eller ett nätverk (ljusblå ring).</p>
-        ${handled.length > 0 && html`<h3 class="todo-title">Behandlade (${handled.length})</h3>
-          <p class="muted small pad-x">Byt kategori när som helst – det hamnar i historiken.</p>
-          ${handled.map((g) => html`<div class="ed-item" key=${g.id}>
-            <div class="ed-handled">
-              <a href=${'#/grupp/' + g.id}><span class=${'group-ring small' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '')}><${Avatar} src=${g.avatar_url} name=${g.name} size=${36} /></span></a>
-              <span class="row-main"><a href=${'#/grupp/' + g.id}><strong>${g.name}</strong></a>
-                <small class="muted">${g.verified_at ? `${CATEGORY[categoryOf(g)]} · verifierad ${timeAgo(g.verified_at)}` : `Inte verifierad · lät bli ${timeAgo(g.verify_skipped_at)}`}</small></span>
-              <select aria-label=${'Kategori för ' + g.name} value=${categoryOf(g)} onChange=${(e) => act(() => api.reviewGroup(g.id, e.target.value), `${g.name}: ${CATEGORY[e.target.value].toLowerCase()}`)}>
-                ${Object.entries(CATEGORY).map(([v, l]) => html`<option value=${v}>${l}</option>`)}</select>
-            </div>
-            <${EditorThread} ...${noteProps('group', g.id)} />
-          </div>`)}`}`}
-      ${kind === 'anmalningar' && html`
-        <ol class="steps-list"><li>Öppna det som anmälts.</li><li>Ta bort det om det bryter mot villkoren (via ··· eller längst ner på sidan).</li><li>Bocka av det här.</li></ol>
-        ${items.filter((r) => !r.done_at).length ? items.filter((r) => !r.done_at).map(report) : html`<p class="empty">Inga anmälningar att gå igenom.</p>`}
-        ${items.some((r) => r.done_at) && html`<button class="link small pad-x" onClick=${() => setShowDone((x) => !x)}>${showDone ? 'Dölj' : 'Visa'} avbockade (${items.filter((r) => r.done_at).length})</button>
-          ${showDone && items.filter((r) => r.done_at).map(report)}`}`}
-      ${kind === 'admin' && html`
-        ${!items.length && html`<p class="empty">Ingen väntar på att bli admin.</p>`}
-        ${items.map((r) => html`<div class="ed-item" key=${r.id}>
-          <p><a href=${'#/profil/' + r.user_id}><strong>${r.user?.name || 'Någon'}</strong></a> vill bli admin för <a href=${'#/grupp/' + r.group_id}><strong>${r.group?.name || 'gruppen'}</strong></a>
-            <small class="block">”${r.message}”</small><small class="muted">${timeAgo(r.created_at)}</small></p>
-          <div class="btnrow"><button class="btn primary small" onClick=${() => act(() => api.decideAdminRequest(r.id, true), `${r.user?.name} får bekräfta och blir sedan admin`)}>Godkänn</button>
-            <button class="btn small" onClick=${() => act(() => api.decideAdminRequest(r.id, false), 'Avslaget')}>Avslå</button></div>
-          <${EditorThread} ...${noteProps('admin_request', r.id)} />
-        </div>`)}`}
-      <section class="history-sec">
-        <h3 class="todo-title">Historik</h3>
-        ${!log.length ? html`<p class="muted small pad-x">Inget har hänt här än.</p>` : html`<div class="fb-list ed-history">${(() => {
-          // Diskussionen visas en gång per punkt: ovan om punkten finns i listan, annars under den senaste raden i historiken.
-          const seen = new Set([...items.map((x) => x.id), ...(kind === 'grupper' ? handled.map((g) => g.id) : [])]);
-          return log.map((l) => {
-          const nk = logNoteKind(l.action), chip = logChip(l);
-          const showThread = nk && l.target_id && !seen.has(l.target_id);
-          if (nk && l.target_id) seen.add(l.target_id);
-          const n = (notes.data || []).filter((x) => x.target_id === l.target_id && x.target_kind === nk).length;
-          return html`<article key=${l.id} class=${'fb-card ed-hist' + (l.reverted_at ? ' reverted' : '')}>
-            <span class="fb-meta"><${Avatar} src=${l.actor?.avatar_url} name=${l.actor?.name || 'Redaktionen'} size=${20} /> ${l.actor?.name || 'Redaktionen'} · ${timeAgo(l.created_at)}
-              ${chip && html` <span class=${'fb-status ed-chip ' + chip[0]}>${chip[1]}</span>`}</span>
-            <strong class="fb-title">${l.summary.replace(/^./, (m) => m.toUpperCase())}</strong>
-            ${l.reverted_at && html`<small class="notice">Ångrat av ${l.reverter?.name || '?'} ${timeAgo(l.reverted_at)}</small>`}
-            ${reversible(l) && html`<button class="link small ed-undo" onClick=${() => revert(l)}>Ångra</button>`}
-            ${showThread ? html`<${EditorThread} ...${noteProps(nk, l.target_id)} />`
-              : n > 0 && html`<small class="muted"><${Icon} name="chat" size=${13} /> ${plural(n, 'kommentar', 'kommentarer')} – se ${items.some((x) => x.id === l.target_id) || (kind === 'grupper' && handled.some((g) => g.id === l.target_id)) ? 'ovan' : 'den senaste raden om samma sak'}</small>`}
-          </article>`;
-        }); })()}</div>`}
-      </section>`}
+  const events = board.log.filter((l) => l.target_id === th.id).map((l) => ({ type: 'event', at: l.created_at, l }));
+  const notes = board.notes.filter((x) => x.target_id === th.id && x.target_kind === nk);
+  const kids = {};
+  for (const c of notes) (kids[c.parent_id || 'root'] ||= []).push(c);
+  const timeline = [...events, ...(kids.root || []).map((c) => ({ type: 'note', at: c.created_at, c }))].sort((a, c) => a.at.localeCompare(c.at));
+  const ops = {
+    reply: (b, parentId) => api.addEditorNote(nk, th.id, b, parentId),
+    update: (nid, b) => api.updateEditorNote(nid, b),
+    remove: (nid) => api.deleteEditorNote(nid),
+    canRemove: (c) => c.author?.id === s.me.id,
+  };
+  const d = th.data;
+  const reversible = (l) => !l.reverted_at && l.action === 'report_done';
+  return html`<div class="page feedback forum">
+    <${Header} title=${{ grupper: 'Grupp', anmalningar: 'Anmälan', admin: 'Vill bli admin' }[th.tab]} back />
+    <article class="fb-post">
+      <span class="fb-meta"><span class=${'fb-status ed-chip ' + th.chip[0]}>${th.chip[1]}</span> · ${timeAgo(th.created)}</span>
+      ${th.tab === 'grupper' && (d.deleted
+        ? html`<h2>${d.name}</h2><p class="muted">Gruppen är borttagen.${d.library_theme ? html` Inläggen ligger i Biblioteket under <a href=${'#/minne/' + encodeURIComponent(d.library_theme)}>${d.library_theme}</a>.` : ''}</p>`
+        : html`<a class="ed-group" href=${'#/grupp/' + d.id}><span class=${'group-ring small' + (d.verified_at ? ' verified' : '') + (d.actor ? ' actor' : '')}><${Avatar} src=${d.avatar_url} name=${d.name} size=${44} /></span>
+            <span><strong class="ed-title">${d.name}</strong><small class="muted">${[d.city, plural(d.member_count, 'medlem', 'medlemmar'), 'skapad ' + timeAgo(d.created_at)].filter(Boolean).join(' · ')}</small></span></a>
+          ${d.description && html`<p class="fb-body">${plainText(d.description).slice(0, 400)}</p>`}
+          ${th.todo ? html`<div class="btnrow">
+              <button class="btn small primary" onClick=${() => act(() => api.reviewGroup(d.id, 'group'), `${d.name} är verifierad`)}>Verifiera som grupp</button>
+              <button class="btn small actor-btn" onClick=${() => act(() => api.reviewGroup(d.id, 'actor'), `${d.name} är verifierad som aktör`)}>Som aktör</button>
+              <button class="btn small" onClick=${() => act(() => api.reviewGroup(d.id, 'skip'), 'Markerad som Inte nu')}>Inte nu</button></div>`
+            : html`<div class="seg ed-cat" role="radiogroup" aria-label="Kategori">${Object.entries(CATEGORY).map(([v, label]) => html`<button role="radio" key=${v}
+                aria-checked=${categoryOf(d) === v} class=${categoryOf(d) === v ? 'on' : ''} onClick=${() => categoryOf(d) !== v && act(() => api.reviewGroup(d.id, v), `${d.name}: ${label.toLowerCase()}`)}>${label}</button>`)}</div>`}
+          <p class="muted small">Grupp = främst knuten till en plats (grön ring). Aktör = har ett större uppdrag (ljusblå ring).</p>`)}
+      ${th.tab === 'anmalningar' && html`<h2><span class="kind-tag">${KIND[d.kind]}</span> <a href=${targetHref(d)}>${d.target_name || 'Öppna'}</a></h2>
+        <p class="fb-body">”${d.reason}”</p><small class="muted">Anmält av ${d.reporter?.name || 'okänd'}</small>
+        <label class="ed-check"><input type="checkbox" checked=${!!d.done_at} onChange=${(e) => act(() => api.setReportDone(d.id, e.target.checked), e.target.checked ? 'Avbockad' : 'Öppnad igen')} />
+          <span>${d.done_at ? `Avbockad av ${d.doer?.name || '?'}` : 'Bocka av när det är hanterat (ta bort innehållet via ··· om det bryter mot villkoren)'}</span></label>`}
+      ${th.tab === 'admin' && html`<h2><a href=${'#/profil/' + d.user_id}>${d.user?.name || 'Någon'}</a> vill bli admin för <a href=${'#/grupp/' + d.group_id}>${d.group?.name || 'gruppen'}</a></h2>
+        <p class="fb-body">”${d.message}”</p>
+        ${d.status === 'pending' && html`<div class="btnrow"><button class="btn primary small" onClick=${() => act(() => api.decideAdminRequest(d.id, true), `${d.user?.name} får bekräfta och blir sedan admin`)}>Godkänn</button>
+          <button class="btn small" onClick=${() => act(() => api.decideAdminRequest(d.id, false), 'Avslaget')}>Avslå</button></div>`}`}
+    </article>
+    <div class="fb-comments ed-timeline">
+      ${!timeline.length && html`<p class="muted small fb-none">Inget har hänt här än. Skriv gärna varför ni beslutar som ni gör.</p>`}
+      ${timeline.map((x) => x.type === 'event'
+        ? html`<div class=${'ed-event' + (x.l.reverted_at ? ' reverted' : '')} key=${x.l.id}>
+            <${Avatar} src=${x.l.actor?.avatar_url} name=${x.l.actor?.name || 'Redaktionen'} size=${22} />
+            <span><b>${x.l.actor?.name || 'Redaktionen'}</b> ${x.l.summary} <small class="muted">· ${timeAgo(x.l.created_at)}</small>
+              ${logChip(x.l) && html` <span class=${'fb-status ed-chip ' + logChip(x.l)[0]}>${logChip(x.l)[1]}</span>`}
+              ${x.l.reverted_at && html`<small class="notice">Ångrat av ${x.l.reverter?.name || '?'}</small>`}
+              ${reversible(x.l) && html` <button class="link-quiet" onClick=${() => confirm('Ångra?') && act(() => api.revertLog(x.l.id), 'Ångrat')}>Ångra</button>`}</span></div>`
+        : html`<${Comment} key=${x.c.id} c=${x.c} kids=${kids} me=${s.me.id} editor=${false} reload=${reload} ops=${ops} />`)}
+      <${Reply} placeholder="Kommentera – varför?" onSend=${async (body) => { const ok = await attempt(() => api.addEditorNote(nk, th.id, body)); if (ok) reload(); return ok; }} />
+    </div>
   </div>`;
 }
 
@@ -279,7 +244,7 @@ export function Notifications() {
       <small class="muted">${timeAgo(x.created_at)}</small></span></a>`;
   return html`<div class="page">
     <${Header} title="Notiser" back />
-    ${s.me.is_editor && html`<${EditorBanners} />`}
+    ${s.me.is_editor && html`<${EditorBanner} />`}
     <${FinanceGroup} />
     ${n.loading && !n.data ? html`<${Loading} />` : n.error ? html`<${ErrorBox} error=${n.error} />`
       : !items.length ? html`<p class="empty">Inga notiser än. Här hamnar svar, gillningar, omnämnanden och beslut.</p>`
@@ -288,7 +253,6 @@ export function Notifications() {
         ${older.length > 0 && html`${fresh.length > 0 && html`<div class="label pad-x">Tidigare</div>`}<div class="list">${older.slice(0, shown).map(row)}</div>
           ${older.length > shown && html`<button class="link small pad-x load-older" onClick=${() => setShown((k) => k + PAGE)}>Visa äldre</button>`}`}
         <p class="muted small pad-x notif-foot">Lästa notiser rensas bort efter 60 dagar.</p>`}
-    ${s.me.is_editor && html`<a class="link small pad-x" href="#/redaktion">Redaktionens listor och historik ›</a>`}
   </div>`;
 }
 

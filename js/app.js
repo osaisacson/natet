@@ -48,7 +48,7 @@ function route({ parts: [a, b, c], query }) {
     case 'meddelanden': return b === 'ny' ? html`<${NewMessage} />` : b === 'flera' ? html`<${NewChat} />` : b ? html`<${Thread} userId=${b} />` : html`<${Inbox} />`;
     case 'samtal': return html`<${ChatView} chatId=${b} key=${b} />`;
     case 'att-gora': location.replace('#/notiser'); return null;   // checklistan finns nu i notiserna
-    case 'redaktion': return html`<${EditorList} kind=${b} key=${b} />`;
+    case 'redaktion': return html`<${EditorList} kind=${b} id=${c} key=${b + '/' + c} />`;
     default: return html`<p class="empty">Sidan finns inte. <a href="#/">Till flödet</a></p>`;
   }
 }

@@ -28,7 +28,7 @@ const ICONS = {
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
   calendar: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
   // Bibliotek: tre stående böcker, den sista lutar.
-  memory: '<rect x="2.8" y="4" width="5" height="16" rx="1"/><path d="M2.8 8h5M2.8 16h5"/><rect x="9.3" y="6.5" width="4.6" height="13.5" rx="1"/><path d="M9.3 10h4.6"/><rect x="15.3" y="6.8" width="4.2" height="13.2" rx="1" transform="rotate(16 15.3 20)"/>',
+  memory: '<rect x="1.8" y="3.2" width="6.2" height="17.6" rx="1.4"/><path d="M1.8 6.6h6.2M1.8 17.4h6.2"/><rect x="8" y="3.2" width="6.2" height="17.6" rx="1.4"/><path d="M8 6.6h6.2M8 17.4h6.2"/><g transform="rotate(16 14.6 20.8)"><rect x="14.6" y="5.4" width="5.4" height="15.4" rx="1.4"/><path d="M14.6 8.6h5.4M14.6 17.6h5.4"/></g>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
   bellOff: '<path d="M6 8a6 6 0 0 1 9.3-5M18 8c0 7 3 9 3 9H9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0M3 3l18 18M6 8c0 7-3 9-3 9h3"/>',
   bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
@@ -479,9 +479,8 @@ export function EventBox({ post: p }) {
   </div>`;
 }
 
-// Spara i långtidsminnet: en röst per person, går att ta tillbaka.
-// Bokmärket: spara inlägget i Minne. Man väljer vilken kategori det passar i (eller skapar en ny).
-// Har man redan sparat det tar ett tryck bort det igen.
+// Biblioteksknappen: spara inlägget i Biblioteket. Den som sparar först väljer kategori; sedan hamnar alla
+// sparningar där (Redaktionen kan flytta inlägget, och det går före). Ett tryck till tar bort det igen.
 function MemoryButton({ post, onChange }) {
   const [mine, setMine] = useState(!!post.memory_mine);
   const [count, setCount] = useState(post.memory_count || 0);
@@ -492,13 +491,13 @@ function MemoryButton({ post, onChange }) {
     setBusy(true); setPicking(false);
     const next = !mine;
     setMine(next); setCount((c) => c + (next ? 1 : -1));   // visa direkt
-    const res = await attempt(async () => { await api.toggleMemory(post.id, themes); return true; }, next ? `Sparat i Biblioteket under ${themes.join(', ')}` : 'Borttaget ur Minne');
+    const res = await attempt(async () => { await api.toggleMemory(post.id, themes); return true; }, next ? `Sparat i Biblioteket under ${themes.join(', ')}` : 'Borttaget ur Biblioteket');
     if (res === false) { setMine(!next); setCount((c) => c + (next ? -1 : 1)); }
     setBusy(false);
     onChange?.();
   }
   return html`<span class="memory-wrap">
-    <button class=${'action memory' + (mine ? ' on' : '')} onClick=${() => (mine ? save([]) : setPicking(true))} aria-pressed=${mine}
+    <button class=${'action memory' + (mine ? ' on' : '')} onClick=${() => (mine ? save([]) : post.memory_themes?.length ? save(post.memory_themes) : setPicking(true))} aria-pressed=${mine}
       aria-label=${mine ? 'Ta bort ur Biblioteket' : 'Spara i Biblioteket'} title=${mine ? 'Ta bort ur Biblioteket' : 'Spara i Biblioteket'}>
       <span>${count}</span><${Icon} name="memory" size=${22} /></button>
     ${picking && html`<${ThemePicker} onPick=${save} onClose=${() => setPicking(false)} />`}

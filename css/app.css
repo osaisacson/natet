@@ -1304,3 +1304,17 @@ button.row { width: 100%; text-align: left; }
 .gone-group { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .mem-intro .icon { display: inline-block; vertical-align: -3px; }
 .ed-hist small .icon { display: inline-block; vertical-align: -2px; }
+
+/* Redaktionens gemensamma: flikar, trådar och tidslinje */
+.filterbar a[role=tab] { flex: 0 0 auto; padding: 11px 12px; font-size: 13.5px; font-weight: 600; color: var(--muted); border-bottom: 1.5px solid transparent; margin-bottom: -1px; white-space: nowrap; text-decoration: none; }
+.filterbar a[role=tab].on { color: var(--text); border-bottom-color: var(--text); }
+.filterbar .tab-n.todo { background: var(--accent); color: #fff; }
+.fb-card.ed-todo { border-left: 3px solid var(--accent); }
+.ed-sub { display: inline-block; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.ed-chip.new { background: var(--accent); color: #fff; }
+.ed-cat { grid-template-columns: repeat(3, 1fr); margin: 8px 0 4px; }
+.ed-title { font-size: 17px; }
+.ed-timeline { display: flex; flex-direction: column; gap: 8px; }
+.ed-event { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--bg-soft); font-size: 13.5px; }
+.ed-event.reverted > span { opacity: .6; }
+.ed-event .fb-status { margin-left: 2px; }

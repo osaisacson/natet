@@ -546,6 +546,19 @@ export const api = {
     ]);
     return { reports, log, adminRequests, groupsToVerify: groupsToVerify.map(({ group_members: m = [], ...g }) => ({ ...g, member_count: m[0]?.count ?? 0 })) };
   },
+  // Allt som Redaktionens gemensamma trådar behöver: grupper (även borttagna), anmälningar, admin-förfrågningar, historik och kommentarer.
+  async editorBoard() {
+    if (!meEditor) throw new Error('Bara för Redaktionen.');
+    const [groups, deleted, reports, adminRequests, log, notes] = await Promise.all([
+      sb.from('groups').select('id, name, avatar_url, description, homepage, city, region, created_at, verified_at, verify_skipped_at, actor, group_members(count)').eq('locked', false).then(ok),
+      sb.from('deleted_groups').select('*').then(ok),
+      sb.from('reports').select(`*, reporter:profiles!reports_reporter_id_fkey(${PROFILE}), doer:profiles!reports_done_by_fkey(${PROFILE})`).order('created_at', { ascending: false }).limit(300).then(ok),
+      sb.from('admin_requests').select(`*, user:profiles!admin_requests_user_id_fkey(${PROFILE}), group:groups(id,name,avatar_url)`).order('created_at', { ascending: false }).limit(200).then(ok, () => []),
+      sb.from('editor_log').select(`*, actor:profiles!editor_log_actor_id_fkey(${PROFILE}), reverter:profiles!editor_log_reverted_by_fkey(${PROFILE})`).order('created_at', { ascending: false }).limit(500).then(ok),
+      sb.from('editor_notes').select(`*, author:profiles!editor_notes_author_id_fkey(${PROFILE})`).order('created_at').limit(3000).then(ok),
+    ]);
+    return { groups: groups.map(({ group_members: m = [], ...g }) => ({ ...g, member_count: m[0]?.count ?? 0 })), deleted, reports, adminRequests, log, notes };
+  },
   // Verifiera som 'group' eller 'actor', ta bort ('none') eller låt bli just nu ('skip').
   async reviewGroup(id, as) { ok(await sb.rpc('review_group', { p_group: id, p_as: as })); },
   // Redaktionens korta diskussion under en anmälan, grupp eller admin-förfrågan.

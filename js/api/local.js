@@ -776,6 +776,17 @@ export const api = {
   },
 
   // ---- Verifiering ----
+  async editorBoard() {
+    needEditor();
+    return {
+      groups: db.groups.filter((g) => !g.locked).map((g) => ({ ...clone(g), member_count: db.members.filter((m) => m.group_id === g.id).length })),
+      deleted: clone(db.deletedGroups || []),
+      reports: [...db.reports].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((r) => ({ ...clone(r), reporter: profileOf(r.reporter_id), doer: r.done_by ? profileOf(r.done_by) : null })),
+      adminRequests: [...db.adminRequests].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((r) => ({ ...clone(r), user: profileOf(r.user_id), group: groupOf(r.group_id) })),
+      log: [...db.editorLog].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((l) => ({ ...clone(l), actor: profileOf(l.actor_id), reverter: l.reverted_by ? profileOf(l.reverted_by) : null })),
+      notes: (db.editorNotes || []).map((n) => ({ ...clone(n), author: profileOf(n.author_id) })),
+    };
+  },
   async reviewGroup(id, as) {
     const me = needEditor();
     const g = db.groups.find((x) => x.id === id);

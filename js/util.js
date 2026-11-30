@@ -442,7 +442,7 @@ export function majorityTheme(votes = []) {
 export function postThemes(p, votes = []) {
   if (p.memory_themes?.length) return [...p.memory_themes];
   if (p.memory_theme) return [p.memory_theme];
-  const n = new Map();
-  for (const v of votes) for (const t of v.themes?.length ? v.themes : v.theme ? [v.theme] : []) n.set(t, (n.get(t) || 0) + 1);
-  return [...n.keys()].sort((a, b) => n.get(b) - n.get(a));
+  // Annars gäller kategorin som den första som sparade inlägget valde (Redaktionen kan flytta det, och det går före).
+  const first = [...votes].filter((v) => v.themes?.length || v.theme).sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''))[0];
+  return first ? [...(first.themes?.length ? first.themes : [first.theme])] : [];
 }
