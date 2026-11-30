@@ -2,7 +2,7 @@
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, toast } from '../store.js';
-import { Icon, Avatar, Header, PostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, Sheet } from '../ui.js';
+import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, Sheet } from '../ui.js';
 import { prettyUrl, countryNames, plainText } from '../util.js';
 import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
@@ -117,7 +117,7 @@ export function GroupView({ id }) {
     </div>`}
 
     <div class="grid-sep"></div>
-    <${PostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." />
+    <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." />
 
     ${reporting && html`<${ReportForm} kind="group" id=${id} name=${grp.name} onClose=${() => setReporting(false)} />`}
     ${categorizing && html`<${Sheet} onClose=${() => setCategorizing(false)}>

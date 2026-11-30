@@ -414,7 +414,7 @@ fieldset.place-fields legend { padding: 0; margin: 4px 0 4px; }
 .post-actions { display: flex; align-items: center; gap: 18px; }   /* hjärta, kommentarer, dela till vänster – Minne till höger */
 .action.memory { color: var(--muted); margin-left: auto; }
 .action.memory.on { color: var(--accent); }
-.action.memory.on .icon rect { fill: currentColor; fill-opacity: .3; }
+
 .memory-search { padding: 0 16px 8px; }
 .memory-search input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); }
 .memory-search .chips { padding: 8px 0 0; }
@@ -1318,3 +1318,4 @@ button.row { width: 100%; text-align: left; }
 .ed-event { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--bg-soft); font-size: 13.5px; }
 .ed-event.reverted > span { opacity: .6; }
 .ed-event .fb-status { margin-left: 2px; }
+.profile-tabs { margin-top: 4px; }

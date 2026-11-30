@@ -119,8 +119,6 @@ function shapePost(p) {
     ...p, slides: [...p.slides].sort((a, b) => a.position - b.position),
     author: profileOf(p.author_id), group: groupOf(p.group_id), ...pledgeSums(p.id),
     comment_count: cs.length, finance: financeSummary(p, cs), first_comment: firstComment(cs),
-    memory_count: (db.memory || []).filter((m) => m.post_id === p.id).length,
-    memory_mine: (db.memory || []).some((m) => m.post_id === p.id && m.user_id === db.session),
     memory_themes: postThemes(p, (db.memory || []).filter((m) => m.post_id === p.id)),
     rsvp_interested: (db.rsvps || []).filter((r) => r.post_id === p.id && r.status === 'interested').length,
     rsvp_going: (db.rsvps || []).filter((r) => r.post_id === p.id && r.status === 'going').length,
@@ -499,6 +497,22 @@ export const api = {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     return db.posts.filter((p) => p.is_event && p.event_start && new Date(p.event_start) >= today)
       .sort((a, b) => a.event_start.localeCompare(b.event_start)).map(shapePost);
+  },
+  async addToLibrary(postId, themes) {
+    const me = needMe(); const p = db.posts.find((x) => x.id === postId);
+    const list = [...new Set((themes || []).map((t) => (t || '').trim()).filter(Boolean))];
+    if (!list.length) throw new Error('Välj en kategori.');
+    const cur = postThemes(p, (db.memory || []).filter((m) => m.post_id === postId));
+    if (cur.length) throw new Error(`Inlägget finns redan i Biblioteket (under ${cur.join(', ')}).`);
+    db.memoryThemes ??= MEMORY_THEMES.map((t) => t.name);
+    for (const t of list) if (!db.memoryThemes.includes(t)) db.memoryThemes.push(t);
+    Object.assign(p, { memory_themes: list, memory_added_by: me, memory_added_at: now() }); persist();
+  },
+  async removeFromLibrary(postId) {
+    const me = needMe(); const p = db.posts.find((x) => x.id === postId);
+    if (p.memory_added_by !== me && !db.editors.includes(me)) throw new Error('Bara den som lade till inlägget eller Redaktionen kan ta bort det ur Biblioteket.');
+    Object.assign(p, { memory_themes: null, memory_theme: null, memory_added_by: null, memory_added_at: null });
+    db.memory = (db.memory || []).filter((m) => m.post_id !== postId); persist();
   },
   async toggleMemory(postId, themes = []) {
     const me = needMe();

@@ -3,7 +3,7 @@ import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { APP_NAME, AUTH_PROVIDERS, VAPID_PUBLIC_KEY } from '../config.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast } from '../store.js';
-import { Icon, Count, Avatar, Header, PostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete } from '../ui.js';
+import { Icon, Count, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete } from '../ui.js';
 import { Terms } from './help.js';
 import { ForumResults } from './forum.js';
 import { AddEditorConfirm } from './roles.js';
@@ -137,7 +137,7 @@ export function Search({ tab: initialTab, tags: initialTags }) {
     finansiering: localPosts.filter((p) => postType(p) === 'finansiering'),
     lokaler: localPosts.filter((p) => postType(p) === 'lokal'),
     evenemang: (events.data || []).filter((p) => postVisibleAt(p, place) && postMatch(p)),
-    minne: localPosts.filter((p) => p.memory_count > 0).sort((a, b) => b.memory_count - a.memory_count),
+    minne: localPosts.filter((p) => p.memory_themes?.length > 0),
   };
   const loading = { grupper: groups, folk: users, evenemang: events, forum }[tab] || posts;
   const items = lists[tab];
@@ -232,7 +232,7 @@ export function Profile({ id }) {
     ${isMe && html`<${CalendarSetting} prompt />`}
     ${isMe && user.groups.length === 0 && html`<p class="muted small pad-x">Du är inte med i någon grupp än – tryck på <b>+</b> för att gå med i en eller skapa en ny.</p>`}
     <div class="grid-sep"></div>
-    ${posts.data ? html`<${PostGrid} posts=${posts.data} />` : html`<${Loading} />`}
+    ${posts.data ? html`<${TypedPostGrid} posts=${posts.data} />` : html`<${Loading} />`}
     ${inviting && html`<${AddEditorConfirm} user=${user} onClose=${() => setInviting(false)} onDone=${() => { setInviting(false); u.reload(); }} />`}
     ${reporting && html`<${ReportForm} kind="user" id=${id} name=${user.name} onClose=${() => setReporting(false)} />`}
   </div>`;

@@ -94,7 +94,7 @@ function shapePost(p) {
   return {
     ...rest, slides: (p.slides || []).sort((a, b) => a.position - b.position), comment_count: cs.length, finance: financeSummary(p, cs),
     first_comment: first ? { body: first.body, author: first.author, group: first.group } : null,
-    memory_count: votes.length, memory_mine: votes.some((v) => v.user_id === meId), memory_votes: undefined,
+    memory_votes: undefined,
     memory_themes: postThemes(p, votes),
     rsvp_interested: (p.event_rsvps || []).filter((r) => r.status === 'interested').length,
     rsvp_going: (p.event_rsvps || []).filter((r) => r.status === 'going').length,
@@ -348,6 +348,9 @@ export const api = {
     return ok(await sb.from('posts').select(POST_SELECT).eq('is_event', true).gte('event_start', today.toISOString()).order('event_start').limit(300)).map(shapePost);
   },
   // Spara i Biblioteket med en kategori, eller ta bort om man redan sparat.
+  // Biblioteket: lägg till (den första väljer kategori) eller ta bort (den som lade till, eller Redaktionen).
+  async addToLibrary(postId, themes) { ok(await sb.rpc('add_to_library', { p_post: postId, p_themes: themes })); },
+  async removeFromLibrary(postId) { ok(await sb.rpc('remove_from_library', { p_post: postId })); },
   async toggleMemory(postId, themes = []) {
     const me = needMe();
     const has = ok(await sb.from('memory_votes').select('post_id').eq('post_id', postId).eq('user_id', me)).length > 0;

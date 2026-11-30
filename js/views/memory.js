@@ -50,7 +50,7 @@ export function Memory({ theme }) {
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState(null);   // kategorin som raderas
   const themeList = useAsync(() => api.listMemoryThemes(), []);
-  const saved = (posts.data || []).filter((p) => p.memory_count > 0 && postVisibleAt(p, place));
+  const saved = (posts.data || []).filter((p) => p.memory_themes?.length > 0 && postVisibleAt(p, place));
   const n = q.trim().toLowerCase();
   // Kategorierna i den ordning de står i listan; sist inlägg som sparats utan kategori.
   const about = Object.fromEntries(MEMORY_THEMES.map((t) => [t.name, t.about]));
@@ -59,7 +59,7 @@ export function Memory({ theme }) {
   const all = [...names.map((name) => ({ name, about: about[name] || '' })), ...(hasNone ? [{ name: NONE, about: 'Sparat innan man valde kategori' }] : [])];
   const count = (t) => saved.filter((p) => themesOf(p).includes(t)).length;
   const shown = saved.filter((p) => (!theme || themesOf(p).includes(theme)) && (!n || textOf(p).includes(n)))
-    .sort((a, b) => b.memory_count - a.memory_count || b.created_at.localeCompare(a.created_at));
+    .sort((a, b) => (b.memory_added_at || b.created_at).localeCompare(a.memory_added_at || a.created_at));
   const where = placeLabel(place);
   const feed = theme || n;
   return html`<div class="page memory-page">
