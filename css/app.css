@@ -414,7 +414,7 @@ fieldset.place-fields legend { padding: 0; margin: 4px 0 4px; }
 .post-actions { display: flex; align-items: center; gap: 18px; }   /* hjärta, kommentarer, dela till vänster – Minne till höger */
 .action.memory { color: var(--muted); margin-left: auto; }
 .action.memory.on { color: var(--accent); }
-.action.memory.on .icon path { fill: currentColor; }
+.action.memory.on .icon rect { fill: currentColor; fill-opacity: .3; }
 .memory-search { padding: 0 16px 8px; }
 .memory-search input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); }
 .memory-search .chips { padding: 8px 0 0; }
@@ -1285,3 +1285,22 @@ button.row { width: 100%; text-align: left; }
 .cat-item.on { color: var(--accent); }
 .cat-item small { font-weight: 400; }
 .history li.hist-item { flex-direction: column; align-items: stretch; }
+
+/* Redaktionens historik: som trådar i forumet, med ett märke för resultatet */
+.ed-history { padding-top: 4px; }
+.ed-hist { cursor: default; }
+.ed-hist.reverted .fb-title { text-decoration: line-through; opacity: .6; }
+.ed-thread { padding: 4px 0 0; border-top: 0; }
+.ed-item .ed-thread, .ed-hist .ed-thread { margin-top: 2px; }
+.ed-chip.ok { background: var(--accent-soft); color: var(--accent); }
+.ed-chip.actor { background: #e3f4fc; color: #1f7fb3; }
+.ed-chip.none, .ed-chip.wait { background: var(--bg-soft); color: var(--muted); }
+.ed-chip.removed { background: #fdecea; color: #b3261e; }
+.ed-undo { align-self: flex-start; }
+.mem-intro p { margin: 0; }
+.mem-intro ol { margin: 4px 0 2px; padding-left: 20px; }
+/* Redaktionen: mörk stålgrå ring (bara den här gruppen) */
+.story-ring.verified.editorial, .group-ring.verified.editorial { background: linear-gradient(45deg, #2f3a45, #6b7987, #aab6c1); }
+.gone-group { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.mem-intro .icon { display: inline-block; vertical-align: -3px; }
+.ed-hist small .icon { display: inline-block; vertical-align: -2px; }

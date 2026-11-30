@@ -1,4 +1,5 @@
-// Minne: det långsiktiga biblioteket. Det man sparar med bokmärket hamnar här, i den kategori man valde.
+// Biblioteket (förut Minne): det man sparar med biblioteksknappen på ett inlägg hamnar här, i den kategori man valde.
+// Redaktionen skapar, byter namn på och raderar kategorier.
 // Först kategorierna, och trycker man på en ser man dess flöde med en sökruta överst.
 // Platsväljaren uppe till vänster gäller här som i resten av appen.
 import { html, useState } from '../lib.js';
@@ -44,9 +45,10 @@ export function Memory({ theme }) {
   const groups = useAsync(() => api.listGroups(), []);
   const posts = useAsync(() => api.listPosts(), []);
   const [q, setQ] = useState('');
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState(null);   // kategorin vars meny är öppen
   const [renaming, setRenaming] = useState(null);   // kategorin som byter namn
   const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState(null);   // kategorin som raderas
   const themeList = useAsync(() => api.listMemoryThemes(), []);
   const saved = (posts.data || []).filter((p) => p.memory_count > 0 && postVisibleAt(p, place));
   const n = q.trim().toLowerCase();
@@ -64,29 +66,54 @@ export function Memory({ theme }) {
     <header class="topbar brand">
       ${theme && html`<button class="iconbtn" aria-label="Tillbaka till kategorierna" onClick=${() => goBack('/minne')}><${Icon} name="back" /></button>`}
       <${PlaceSwitcher} groups=${groups.data || []} />
-      ${theme && theme !== NONE && s.me.is_editor && html`<button class="iconbtn mem-menu" aria-label="Fler val för kategorin" onClick=${() => setMenu(true)}><${Icon} name="dots" /></button>`}
+      ${theme && theme !== NONE && s.me.is_editor && html`<button class="iconbtn mem-menu" aria-label="Fler val för kategorin" onClick=${() => setMenu(theme)}><${Icon} name="dots" /></button>`}
     </header>
-    ${menu && html`<${Sheet} onClose=${() => setMenu(false)}>
-      <button class="sheet-item" onClick=${() => { setMenu(false); setRenaming(theme); }}>Byt namn på kategorin</button>
+    ${menu && html`<${Sheet} onClose=${() => setMenu(null)}>
+      <p class="sheet-title">${menu}</p>
+      <button class="sheet-item" onClick=${() => { setRenaming(menu); setMenu(null); }}>Byt namn på kategorin</button>
+      <button class="sheet-item danger" onClick=${() => { setDeleting(menu); setMenu(null); }}>Radera kategorin</button>
       <p class="sheet-note">Vill du ändra ett inläggs kategorier: tryck på ··· på inlägget.</p>
     <//>`}
+    ${deleting && html`<${DeleteTheme} name=${deleting} others=${names.filter((x) => x !== deleting)} count=${count(deleting)} onClose=${() => setDeleting(null)}
+      onDone=${() => { setDeleting(null); themeList.reload(); posts.reload(); if (theme) location.replace('#/minne'); }} />`}
     ${adding && html`<${RenameTheme} from="" title="Ny kategori" onClose=${() => setAdding(false)}
       onDone=${() => { setAdding(false); themeList.reload(); }} />`}
     ${renaming && html`<${RenameTheme} from=${renaming} onClose=${() => setRenaming(null)}
       onDone=${(to) => { setRenaming(null); themeList.reload(); posts.reload(); if (theme) location.replace('#/minne/' + encodeURIComponent(to)); }} />`}
-    ${theme ? html`<h1 class="mem-title">${theme}</h1>` : html`<p class="mem-intro">Lärdomar och goda exempel som är värda att hitta igen. Spara ett inlägg hit med <${Icon} name="memory" size=${13} /> och välj en kategori.</p>`}
-    <${SearchSuggest} value=${q} onChange=${setQ} placeholder=${theme ? `Sök i ${theme.toLowerCase()}` : 'Sök i minnet'}
+    ${theme ? html`<h1 class="mem-title">${theme}</h1>` : html`<div class="mem-intro"><p>Lärdomar och goda exempel som är värda att hitta igen. Så här hamnar något här:</p>
+      <ol><li>Lägg upp inlägget som vanligt.</li><li>Tryck på biblioteksknappen <${Icon} name="memory" size=${15} /> på inlägget och välj en kategori.</li></ol><p><b>Klart!</b></p></div>`}
+    <${SearchSuggest} value=${q} onChange=${setQ} placeholder=${theme ? `Sök i ${theme.toLowerCase()}` : 'Sök i biblioteket'}
       options=${suggestions(theme ? saved.filter((p) => themesOf(p).includes(theme)) : saved)} />
     ${posts.loading && !posts.data ? html`<${Loading} />` : posts.error ? html`<${ErrorBox} error=${posts.error} />`
       : !feed ? html`<div class="themes">${all.map((t) => html`<a class="theme" href=${'#/minne/' + encodeURIComponent(t.name)} key=${t.name}>
-          ${s.me.is_editor && t.name !== NONE && html`<button class="theme-dots" aria-label=${'Byt namn på ' + t.name} title="Byt namn"
-            onClick=${(e) => { e.preventDefault(); e.stopPropagation(); setRenaming(t.name); }}><${Icon} name="dots" size=${18} /></button>`}
+          ${s.me.is_editor && t.name !== NONE && html`<button class="theme-dots" aria-label=${'Ändra eller radera ' + t.name} title="Ändra eller radera"
+            onClick=${(e) => { e.preventDefault(); e.stopPropagation(); setMenu(t.name); }}><${Icon} name="dots" size=${18} /></button>`}
           <strong>${t.name}</strong>${t.about && html`<small>${t.about}</small>`}<span class="theme-n">${count(t.name) || 'Inget än'}</span></a>`)}
           ${s.me.is_editor && html`<button class="theme theme-add" onClick=${() => setAdding(true)}><strong>+ Ny kategori</strong><small>Bara Redaktionen</small></button>`}</div>`
       : shown.length ? html`<div class="feed">${shown.map((p) => html`<${PostCard} key=${p.id} post=${p} onChange=${posts.reload} />`)}</div>`
       : html`<p class="empty">Inget sparat ${theme ? `under ${theme.toLowerCase()} ` : ''}${n ? `som matchar ”${q.trim()}” ` : ''}i ${where} än.
           ${canZoomOut(place) && html`<br /><span class="small">Tryck på <b>‹</b> uppe till vänster för att söka i ${placeLabel(zoomOut(place))}.</span>`}</p>`}
   </div>`;
+}
+
+// Redaktionen raderar en kategori – inläggen kan flyttas till en annan (annars blir de utan kategori).
+function DeleteTheme({ name, others, count, onClose, onDone }) {
+  const [to, setTo] = useState('');
+  async function del(e) {
+    e.preventDefault();
+    if (await attempt(() => api.deleteMemoryTheme(name, to || null), to ? `${name} är raderad – inläggen ligger nu i ${to}` : `${name} är raderad`)) onDone();
+  }
+  return html`<${Modal} title=${'Radera ' + name} onClose=${onClose}>
+    <form class="form" onSubmit=${del}>
+      ${count > 0 ? html`<label>Flytta ${count === 1 ? 'inlägget' : `de ${count} inläggen`} till
+        <select value=${to} onChange=${(e) => setTo(e.target.value)}>
+          <option value="">Ingen kategori (de blir ”Utan kategori”)</option>
+          ${others.map((o) => html`<option value=${o}>${o}</option>`)}</select></label>`
+        : html`<p class="muted">Kategorin är tom.</p>`}
+      <small class="muted">Inläggen raderas inte – bara kategorin. Det syns i Redaktionens historik.</small>
+      <button class="btn danger block">Radera kategorin</button>
+    </form>
+  <//>`;
 }
 
 // Redaktionen byter namn på en kategori. Finns det redan en med det namnet slås de ihop.
@@ -103,7 +130,7 @@ function RenameTheme({ from, onClose, onDone, title = 'Byt namn på kategorin' }
   return html`<${Modal} title=${title} onClose=${onClose}>
     <form class="form" onSubmit=${save}>
       <label>${from ? 'Nytt namn' : 'Namn'}<input required maxlength="40" value=${name} onInput=${(e) => setName(e.target.value)} autofocus /></label>
-      <small class="muted">${from ? 'Alla inlägg i kategorin följer med. Finns det redan en kategori med det namnet slås de ihop.' : 'Kategorin syns för alla när de sparar något i Minne.'}</small>
+      <small class="muted">${from ? 'Alla inlägg i kategorin följer med. Finns det redan en kategori med det namnet slås de ihop.' : 'Kategorin syns för alla när de sparar något i Biblioteket.'}</small>
       <button class="btn primary block" disabled=${!name.trim() || name.trim() === from}>Spara</button>
     </form>
   <//>`;

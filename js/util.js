@@ -423,7 +423,7 @@ export const MEMORY_THEMES = [
   { name: 'Relationer & gemenskap', about: 'Grannskap, möten och att ta hand om varandra' },
 ];
 
-// Vilken kategori ett inlägg hör till i Minne: den flest valt när de sparade det; vid lika den som valdes först.
+// Vilken kategori ett inlägg hör till i Biblioteket: den flest valt när de sparade det; vid lika den som valdes först.
 export function majorityTheme(votes = []) {
   const by = new Map();
   for (const v of votes) {

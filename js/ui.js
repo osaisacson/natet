@@ -27,7 +27,8 @@ const ICONS = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
   calendar: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
-  memory: '<path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/>',
+  // Bibliotek: tre stående böcker, den sista lutar.
+  memory: '<rect x="2.8" y="4" width="5" height="16" rx="1"/><path d="M2.8 8h5M2.8 16h5"/><rect x="9.3" y="6.5" width="4.6" height="13.5" rx="1"/><path d="M9.3 10h4.6"/><rect x="15.3" y="6.8" width="4.2" height="13.2" rx="1" transform="rotate(16 15.3 20)"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
   bellOff: '<path d="M6 8a6 6 0 0 1 9.3-5M18 8c0 7 3 9 3 9H9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0M3 3l18 18M6 8c0 7-3 9-3 9h3"/>',
   bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
@@ -356,7 +357,7 @@ function RequestForm({ post, kind, onClose }) {
     </form><//>`;
 }
 
-// Redaktionen väljer vilka kategorier i Minne ett inlägg ligger i (flera går bra).
+// Redaktionen väljer vilka kategorier i Biblioteket ett inlägg ligger i (flera går bra).
 function ThemesEditor({ post, onClose, onDone }) {
   const list = useAsync(() => api.listMemoryThemes(), []);
   const [sel, setSel] = useState(() => post.memory_themes || []);
@@ -370,7 +371,7 @@ function ThemesEditor({ post, onClose, onDone }) {
     setName('');
   }
   async function save() { if (await attempt(() => api.setPostThemes(post.id, sel), 'Kategorierna är sparade')) onDone(); }
-  return html`<${Modal} title="Kategorier i Minne" onClose=${onClose}>
+  return html`<${Modal} title="Kategorier i Biblioteket" onClose=${onClose}>
     <p class="muted small theme-hint">Välj en eller flera. Ditt val gäller före det som valdes när inlägget sparades.</p>
     <div class="theme-pick">${all.map((t) => html`<button class=${'chip' + (sel.includes(t) ? ' on' : '')} aria-pressed=${sel.includes(t)} onClick=${() => toggle(t)}>${t}</button>`)}</div>
     <form class="theme-new" onSubmit=${add}>
@@ -415,7 +416,7 @@ export function PostMenu({ post, onChange }) {
       if (await editorDelete('post', post.id, 'inlägget')) { if (location.hash.startsWith('#/post/')) go('/'); else onChange?.(); }
     }, 'danger']);
   }
-  if (state.me.is_editor && post.memory_count > 0) items.push(['Kategorier i Minne (Redaktionen)', () => setMoving(true)]);
+  if (state.me.is_editor && post.memory_count > 0) items.push(['Kategorier i Biblioteket (Redaktionen)', () => setMoving(true)]);
   if (!location.hash.startsWith('#/post/')) items.push(['Gå till inlägget', () => go('/post/' + post.id)]);
   return html`<span>
     <button class="iconbtn" aria-label="Fler val" onClick=${() => setOpen(true)}><${Icon} name="dots" /></button>
@@ -491,21 +492,21 @@ function MemoryButton({ post, onChange }) {
     setBusy(true); setPicking(false);
     const next = !mine;
     setMine(next); setCount((c) => c + (next ? 1 : -1));   // visa direkt
-    const res = await attempt(async () => { await api.toggleMemory(post.id, themes); return true; }, next ? `Sparat i Minne under ${themes.join(', ')}` : 'Borttaget ur Minne');
+    const res = await attempt(async () => { await api.toggleMemory(post.id, themes); return true; }, next ? `Sparat i Biblioteket under ${themes.join(', ')}` : 'Borttaget ur Minne');
     if (res === false) { setMine(!next); setCount((c) => c + (next ? -1 : 1)); }
     setBusy(false);
     onChange?.();
   }
   return html`<span class="memory-wrap">
     <button class=${'action memory' + (mine ? ' on' : '')} onClick=${() => (mine ? save([]) : setPicking(true))} aria-pressed=${mine}
-      aria-label=${mine ? 'Ta bort ur Minne' : 'Spara i Minne'} title=${mine ? 'Ta bort ur Minne' : 'Spara i Minne'}>
+      aria-label=${mine ? 'Ta bort ur Biblioteket' : 'Spara i Biblioteket'} title=${mine ? 'Ta bort ur Biblioteket' : 'Spara i Biblioteket'}>
       <span>${count}</span><${Icon} name="memory" size=${22} /></button>
     ${picking && html`<${ThemePicker} onPick=${save} onClose=${() => setPicking(false)} />`}
   </span>`;
 }
 
 // Välj en eller flera kategorier när man sparar i Minne (eller skapa en ny).
-export function ThemePicker({ onPick, onClose, title = 'Spara i Minne', hint = 'Vilka kategorier passar inlägget i? Välj en eller flera.' }) {
+export function ThemePicker({ onPick, onClose, title = 'Spara i Biblioteket', hint = 'Vilka kategorier passar inlägget i? Välj en eller flera.' }) {
   const list = useAsync(() => api.listMemoryThemes(), []);
   const [sel, setSel] = useState([]);
   const [name, setName] = useState('');

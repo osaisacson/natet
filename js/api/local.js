@@ -523,6 +523,20 @@ export const api = {
     if (!db.memoryThemes.includes(n)) db.memoryThemes.push(n);
     persist();
   },
+  async deleteMemoryTheme(name, moveTo = null) {
+    const me = needEditor();
+    const dest = (moveTo || '').trim() && moveTo !== name ? moveTo.trim() : null;
+    db.memoryThemes ??= MEMORY_THEMES.map((t) => t.name);
+    if (dest && !db.memoryThemes.includes(dest)) db.memoryThemes.push(dest);
+    const swap = (xs) => { const r = [...new Set((xs || []).map((t) => (t === name ? dest : t)).filter(Boolean))]; return r.length ? r : null; };
+    let n = 0;
+    for (const p of db.posts) if (p.memory_themes?.includes(name)) { p.memory_themes = swap(p.memory_themes); n++; }
+    for (const m of db.memory || []) { if (m.themes?.includes(name)) m.themes = swap(m.themes); if (m.theme === name) m.theme = dest; }
+    db.memoryThemes = db.memoryThemes.filter((t) => t !== name);
+    log(me, 'theme_delete', null, `raderade kategorin ”${name}” i Biblioteket${dest ? ` och flyttade ${n} inlägg till ”${dest}”` : n ? ` (${n} inlägg blev utan kategori)` : ''}`);
+    persist();
+  },
+  async getDeletedGroup(id) { return (db.deletedGroups || []).find((g) => g.id === id) || null; },
   async renameMemoryTheme(from, to) {
     const me = needEditor();
     const n = (to || '').trim();
@@ -531,7 +545,7 @@ export const api = {
     db.memoryThemes = db.memoryThemes.includes(n) ? db.memoryThemes.filter((t) => t !== from) : db.memoryThemes.map((t) => (t === from ? n : t));
     for (const m of db.memory || []) { if (m.theme === from) m.theme = n; if (m.themes) m.themes = [...new Set(m.themes.map((t) => (t === from ? n : t)))]; }
     for (const p of db.posts) { if (p.memory_theme === from) p.memory_theme = n; if (p.memory_themes) p.memory_themes = [...new Set(p.memory_themes.map((t) => (t === from ? n : t)))]; }
-    log(me, 'theme_rename', null, `bytte namn på kategorin ”${from}” till ”${n}” i Minne`);
+    log(me, 'theme_rename', null, `bytte namn på kategorin ”${from}” till ”${n}” i Biblioteket`);
     persist();
   },
   async setPostThemes(postId, themes) {
@@ -542,7 +556,7 @@ export const api = {
     db.memoryThemes ??= MEMORY_THEMES.map((t) => t.name);
     for (const t of list) if (!db.memoryThemes.includes(t)) db.memoryThemes.push(t);
     p.memory_themes = list.length ? list : null; p.memory_theme = null;
-    log(me, 'post_theme', postId, `satte kategorierna för ”${(p.caption || 'inlägg').slice(0, 50)}” i Minne: ${list.join(', ') || 'de sparade'}`);
+    log(me, 'post_theme', postId, `satte kategorierna för ”${(p.caption || 'inlägg').slice(0, 50)}” i Biblioteket: ${list.join(', ') || 'de sparade'}`);
     persist();
   },
 
@@ -782,10 +796,10 @@ export const api = {
     needEditor();
     return (db.editorNotes ||= []).filter((n) => n.target_kind === kind && ids.includes(n.target_id)).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((n) => ({ ...clone(n), author: profileOf(n.author_id) }));
   },
-  async addEditorNote(kind, id, body) {
+  async addEditorNote(kind, id, body, parentId = null) {
     const me = needEditor();
     if (!body?.trim()) throw new Error('Skriv något först.');
-    (db.editorNotes ||= []).push({ id: uuid(), target_kind: kind, target_id: id, author_id: me, body: body.trim(), created_at: now(), edited_at: null }); persist();
+    (db.editorNotes ||= []).push({ id: uuid(), target_kind: kind, target_id: id, parent_id: parentId, author_id: me, body: body.trim(), created_at: now(), edited_at: null }); persist();
   },
   async updateEditorNote(id, body) {
     const n = (db.editorNotes || []).find((x) => x.id === id);
@@ -795,7 +809,9 @@ export const api = {
   },
   async deleteEditorNote(id) {
     const me = needEditor();
-    db.editorNotes = (db.editorNotes || []).filter((n) => !(n.id === id && n.author_id === me)); persist();
+    const gone = new Set((db.editorNotes || []).filter((n) => n.id === id && n.author_id === me).map((n) => n.id));
+    for (let k = 0; k !== gone.size;) { k = gone.size; for (const n of db.editorNotes) if (n.parent_id && gone.has(n.parent_id)) gone.add(n.id); }
+    db.editorNotes = db.editorNotes.filter((n) => !gone.has(n.id)); persist();
   },
   async setGroupVerified(id, on) {
     const me = needMe();

@@ -33,6 +33,7 @@ function route({ parts: [a, b, c], query }) {
     case 'o': return c ? html`<${ThreadView} id=${c} key=${c} />` : html`<${ForumView} slug=${decodeURIComponent(b || 'feedback')} key=${b} />`;
     case 'o-nytt': return html`<${NewForum} name=${query.get('namn')} />`;
     case 'sok': return html`<${Search} tab=${query.get('flik')} tags=${query.get('tagg')} />`;
+    case 'bibliotek':
     case 'minne': return html`<${Memory} theme=${b ? decodeURIComponent(b) : null} />`;
     case 'ny': return html`<${Compose} groupId=${query.get('grupp')} type=${query.get('typ')} stance=${query.get('stance')} />`;
     case 'notiser': return html`<${Notifications} />`;
@@ -57,11 +58,11 @@ function BottomNav({ r }) {
   const [a, b] = r.parts;
   // På mobilen en meny längst ner; på surfplatta och dator en meny till vänster med text (se app.css).
   const item = (href, label, on, icon, n, cls = '') => html`<a href=${href} aria-label=${label} title=${label} class=${(on ? 'on ' : '') + cls}>${icon}<${Count} n=${n} /><span class="nav-label">${label}</span></a>`;
-  // Mobilen: Hem, Minne, Sök (i mitten), ?, Profil. Nytt läggs upp med + i respektive flik. Karta, notiser och meddelanden finns överst i flödet.
+  // Mobilen: Hem, Bibliotek, Sök (i mitten), ?, Profil. Nytt läggs upp med + i respektive flik. Karta, notiser och meddelanden finns överst i flödet.
   return html`<nav class="bottomnav">
     <a class="nav-logo desk" href="#/" aria-hidden="true" tabindex="-1"><img src="icon.svg" alt="" width="32" height="32" /><span class="nav-label">Omställningsplatser</span></a>
     ${item('#/', 'Hem', !a, html`<${Icon} name="home" size=${26} />`)}
-    ${item('#/minne', 'Minne', a === 'minne', html`<${Icon} name="memory" size=${26} />`)}
+    ${item('#/minne', 'Bibliotek', a === 'minne', html`<${Icon} name="memory" size=${26} />`)}
     ${item('#/karta', 'Karta', a === 'karta', html`<${Icon} name="map" size=${26} />`, 0, 'desk')}
     ${item('#/meddelanden', 'Meddelanden', a === 'meddelanden', html`<${Icon} name="chat" size=${26} />`, s.badges.messages, 'desk')}
     ${item('#/notiser', 'Notiser', a === 'notiser' || a === 'redaktion', html`<${Icon} name="bell" size=${26} />`, s.badges.notifications + s.badges.todos, 'desk')}

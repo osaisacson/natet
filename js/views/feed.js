@@ -209,7 +209,7 @@ export function Home({ tab: startTab }) {
     <div class="stories">
       <a class="story" href="#/ny-grupp"><span class="story-new">+</span><span class="story-name">Ny grupp</span></a>
       ${localGroups.map((g) => html`<a class="story" href=${'#/grupp/' + g.id} key=${g.id}>
-        <span class=${'story-ring' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '')} title=${g.verified_at ? (g.actor ? 'Verifierad aktör' : 'Verifierad grupp') : ''}><${Avatar} src=${g.avatar_url} name=${g.name} size=${60} /></span>
+        <span class=${'story-ring' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '') + (g.locked ? ' editorial' : '')} title=${g.verified_at ? (g.actor ? 'Verifierad aktör' : 'Verifierad grupp') : ''}><${Avatar} src=${g.avatar_url} name=${g.name} size=${60} /></span>
         <span class="story-name">${g.name}</span></a>`)}
     </div>
 

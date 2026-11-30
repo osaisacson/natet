@@ -37,8 +37,13 @@ export function GroupView({ id }) {
   const [asking, setAsking] = useState(false);
   const [categorizing, setCategorizing] = useState(false);   // Redaktionen: grupp, aktör eller inte verifierad
   const mine = useAsync(() => api.myAdminRequests(), [id]);
+  // Finns inte gruppen: kanske är den borttagen och inläggen flyttade till Biblioteket.
+  const gone = useAsync(() => (g.error ? api.getDeletedGroup(id) : Promise.resolve(null)), [g.error]);
   if (g.loading && !g.data) return html`<div class="page"><${Header} title="" back /><${Loading} /></div>`;
-  if (g.error) return html`<div class="page"><${Header} title="" back /><${ErrorBox} error=${g.error} /></div>`;
+  if (g.error && gone.data) return html`<div class="page"><${Header} title=${gone.data.name} back />
+    <div class="empty gone-group"><p><b>Gruppen är borttagen</b> och inläggen är flyttade till biblioteket.</p>
+      ${gone.data.library_theme && html`<a class="btn primary" href=${'#/minne/' + encodeURIComponent(gone.data.library_theme)}>Till ${gone.data.library_theme} i Biblioteket</a>`}</div></div>`;
+  if (g.error) return html`<div class="page"><${Header} title="" back />${gone.loading ? html`<${Loading} />` : html`<${ErrorBox} error=${g.error} />`}</div>`;
   const grp = g.data;
   const member = s.memberOf.has(id);
   const hasAdmin = grp.members.some((m) => m.role === 'admin');
@@ -69,7 +74,7 @@ export function GroupView({ id }) {
         member && ['Gruppens samtal', async () => { const cid = await attempt(() => api.groupChat(id)); if (cid) go('/samtal/' + cid); }],
         s.me.is_editor && !admin && ['Ta bort gruppen', async () => { if (await editorDelete('group', id, `gruppen ${grp.name} och alla dess inlägg`)) { await refreshMe(); go('/'); } }, 'danger'],
       ]} /></span>
-      <span class=${'group-ring' + (grp.verified_at ? ' verified' : '') + (grp.actor ? ' actor' : '')} title=${grp.verified_at ? (grp.actor ? 'Verifierad aktör' : 'Verifierad av Redaktionen') : 'Inte verifierad'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${84} /></span>
+      <span class=${'group-ring' + (grp.verified_at ? ' verified' : '') + (grp.actor ? ' actor' : '') + (grp.locked ? ' editorial' : '')} title=${grp.verified_at ? (grp.actor ? 'Verifierad aktör' : 'Verifierad av Redaktionen') : 'Inte verifierad'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${84} /></span>
       <div class="stats">
         <div><b>${list.length}</b><span>inlägg</span></div>
         <div><b>${grp.members.length}</b><span>medlemmar</span></div>
@@ -93,7 +98,7 @@ export function GroupView({ id }) {
     <div class="members-head">
       ${!member && !grp.locked && html`<button class="btn primary small" onClick=${join}>Gå med i gruppen</button>`}
       <span class="members-title">Medlemmar <span class="muted">(${grp.members.length})</span>${grp.locked && html` <a class="members-note" href="#/hjalp">Låst grupp</a>`}</span>
-      ${(s.adminOf.has(id) || s.me.is_editor) && !grp.locked && html`<a class="btn small verify-btn" href=${`#/grupp/${id}/verifiera`}>Verifiera</a>`}
+      ${s.adminOf.has(id) && !grp.locked && html`<a class="btn small verify-btn" href=${`#/grupp/${id}/verifiera`} title="Verifiera medlemmar">Verifiera medlemmar</a>`}
     </div>
     ${grp.members.length > 0 && html`<div class="row-scroll members-row">
       ${[...grp.members].sort((a, b) => (b.role === 'admin') - (a.role === 'admin')).map((m) => html`<a class="mini member" href=${'#/profil/' + m.user.id} key=${m.user.id}

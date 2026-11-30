@@ -137,32 +137,40 @@ export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Läg
   </form>`;
 }
 
-export function Comment({ c, kids, me, editor, feedbackId, reload }) {
+// En kommentar med svar i trådar. Används i forumet och för Redaktionens diskussioner (då med egna "ops").
+export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null }) {
   const [replying, setReplying] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [editing, setEditing] = useState(false);
+  const o = ops || {
+    reply: (b, parentId) => api.commentFeedback(feedbackId, b, parentId),
+    update: (id, b) => api.updateForumComment(id, b),
+    remove: (id) => api.deleteFeedbackComment(id),
+    canRemove: (x) => x.author?.id === me || editor,
+  };
+  const author = c.author || { id: '', name: 'Borttagen' };
   const children = kids[c.id] || [];
-  async function del() { if (confirm('Ta bort kommentaren och svaren under den?') && await attempt(() => api.deleteFeedbackComment(c.id))) reload(); }
+  async function del() { if (confirm('Ta bort kommentaren och svaren under den?') && await attempt(() => o.remove(c.id))) reload(); }
   return html`<div class="fb-c">
     <div class="fb-c-head">
-      <a href=${'#/profil/' + c.author.id}><${Avatar} src=${c.author.avatar_url} name=${c.author.name} size=${24} /></a>
-      <a href=${'#/profil/' + c.author.id}><strong>${c.author.name}</strong></a> <span class="muted">· ${timeAgo(c.created_at)}</span>
+      <a href=${'#/profil/' + author.id}><${Avatar} src=${author.avatar_url} name=${author.name} size=${24} /></a>
+      <a href=${'#/profil/' + author.id}><strong>${author.name}</strong></a> <span class="muted">· ${timeAgo(c.created_at)}</span>
     </div>
     <div class="fb-c-body">
       <button class="fb-thread-line" aria-label=${collapsed ? 'Visa svaren' : 'Dölj svaren'} onClick=${() => setCollapsed((x) => !x)}></button>
       <div class="fb-c-main">
         ${collapsed ? html`<button class="link small muted" onClick=${() => setCollapsed(false)}>Visa ${plural(children.length + 1, 'kommentar', 'kommentarer')}</button>` : html`
           ${editing ? html`<${Reply} autofocus initial=${c.body} placeholder="Ändra kommentaren" submitLabel="Spara"
-              onSend=${async (b) => { const ok = await attempt(() => api.updateForumComment(c.id, b), 'Ändrat'); if (ok) { setEditing(false); reload(); } return ok; }} onCancel=${() => setEditing(false)} />`
+              onSend=${async (b) => { const ok = await attempt(() => o.update(c.id, b), 'Ändrat'); if (ok) { setEditing(false); reload(); } return ok; }} onCancel=${() => setEditing(false)} />`
             : html`<p>${linkify(c.body)}${c.edited_at && html` <span class="muted small">(ändrad)</span>`}</p>`}
           <div class="fb-c-actions">
             <button onClick=${() => setReplying(true)}><${Icon} name="chat" size=${15} /> Svara</button>
-            ${c.author.id === me && !editing && html`<button onClick=${() => setEditing(true)}>Ändra</button>`}
-            ${(c.author.id === me || editor) && html`<button onClick=${del}>Ta bort</button>`}
+            ${author.id === me && !editing && html`<button onClick=${() => setEditing(true)}>Ändra</button>`}
+            ${o.canRemove(c) && html`<button onClick=${del}>Ta bort</button>`}
           </div>
-          ${replying && html`<${Reply} autofocus placeholder=${'Svara ' + c.author.name.split(' ')[0]}
-            onSend=${async (b) => { const ok = await attempt(() => api.commentFeedback(feedbackId, b, c.id)); if (ok) reload(); return ok; }} onCancel=${() => setReplying(false)} />`}
-          ${children.map((k) => html`<${Comment} key=${k.id} c=${k} kids=${kids} me=${me} editor=${editor} feedbackId=${feedbackId} reload=${reload} />`)}`}
+          ${replying && html`<${Reply} autofocus placeholder=${'Svara ' + author.name.split(' ')[0]}
+            onSend=${async (b) => { const ok = await attempt(() => o.reply(b, c.id)); if (ok) reload(); return ok; }} onCancel=${() => setReplying(false)} />`}
+          ${children.map((k) => html`<${Comment} key=${k.id} c=${k} kids=${kids} me=${me} editor=${editor} feedbackId=${feedbackId} reload=${reload} ops=${ops} />`)}`}
       </div>
     </div>
   </div>`;

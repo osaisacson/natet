@@ -93,7 +93,7 @@ export function AuthView() {
 // Det man skriver begränsar alla flikar samtidigt; siffran på varje flik visar hur många träffar den har.
 // Samma ordning som flikarna i flödet: Flöde, Forum, Kalender, Finansiering, Resurser, Marknad – plus grupper, folk och minnet.
 const SEARCH_TABS = [['grupper', 'Grupper'], ['folk', 'Folk'], ['poster', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'],
-  ['finansiering', 'Finansiering'], ['lokaler', 'Resurser'], ['marknad', 'Marknad'], ['minne', 'Minne']];
+  ['finansiering', 'Finansiering'], ['lokaler', 'Resurser'], ['marknad', 'Marknad'], ['minne', 'Bibliotek']];
 const OLD_TABS = { inlagg: 'poster', personer: 'folk' };
 
 export function Search({ tab: initialTab, tags: initialTags }) {
@@ -142,7 +142,7 @@ export function Search({ tab: initialTab, tags: initialTags }) {
   const loading = { grupper: groups, folk: users, evenemang: events, forum }[tab] || posts;
   const items = lists[tab];
   const where = placeLabel(place);
-  const what = { grupper: 'grupper', folk: 'personer', poster: 'poster', forum: 'samtal eller trådar', marknad: 'marknadsinlägg', finansiering: 'finansiering', lokaler: 'resurser', evenemang: 'kommande evenemang', minne: 'sparat i minnet' }[tab];
+  const what = { grupper: 'grupper', folk: 'personer', poster: 'poster', forum: 'samtal eller trådar', marknad: 'marknadsinlägg', finansiering: 'finansiering', lokaler: 'resurser', evenemang: 'kommande evenemang', minne: 'sparat i biblioteket' }[tab];
   const filterWords = [needle && `”${dq.trim()}”`, ...tags.map((t) => '#' + t)].filter(Boolean).join(' och ');
   const empty = html`<p class="empty">${filterWords ? `Inga ${what} i ${where} som matchar ${filterWords}.` : `Inga ${what} i ${where} än.`}
     ${canZoomOut(place) && html`<br /><span class="small">Tryck på <b>‹</b> uppe till vänster för att söka i ${placeLabel(zoomOut(place))}.</span>`}</p>`;
@@ -182,7 +182,7 @@ function GroupIcons({ groups, canAdd }) {
     ${canAdd && html`<a class="group-add" href="#/valkommen" title="Gå med i eller skapa en grupp" aria-label="Gå med i eller skapa en grupp">+</a>`}
     ${groups.slice(0, shown).map((g) => html`<a class="gi" href=${'#/grupp/' + g.id} key=${g.id}
       title=${g.name + (g.member_verified ? ' – verifierad medlem' : '') + (g.role === 'admin' && !g.locked ? ' – admin' : '')}>
-      <span class=${'group-ring small' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '')}><${Avatar} src=${g.avatar_url} name=${g.name} size=${40} /></span>
+      <span class=${'group-ring small' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '') + (g.locked ? ' editorial' : '')}><${Avatar} src=${g.avatar_url} name=${g.name} size=${40} /></span>
       ${g.member_verified && html`<span class="gi-badge"><${VerifiedBadge} title=${`Verifierad i ${g.name}`} /></span>`}
       ${g.role === 'admin' && !g.locked && html`<span class="gi-admin">admin</span>`}</a>`)}
   </div>`;

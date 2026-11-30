@@ -209,7 +209,7 @@ export const api = {
     return ok(await query);
   },
   async getUser(id) {
-    const p = ok(await sb.from('profiles').select(`${PROFILE}, nickname, bio, created_at, group_members!group_members_user_id_fkey(role, verified, group:groups(id,name,avatar_url,verified_at,locked))`).eq('id', id).single());
+    const p = ok(await sb.from('profiles').select(`${PROFILE}, nickname, bio, created_at, group_members!group_members_user_id_fkey(role, verified, group:groups(id,name,avatar_url,verified_at,locked,actor))`).eq('id', id).single());
     const { group_members, ...rest } = p;
     const ed = ok(await sb.from('editors').select('accepted_at').eq('user_id', id))[0];
     const editor = !!ed?.accepted_at;
@@ -347,7 +347,7 @@ export const api = {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     return ok(await sb.from('posts').select(POST_SELECT).eq('is_event', true).gte('event_start', today.toISOString()).order('event_start').limit(300)).map(shapePost);
   },
-  // Spara i Minne med en kategori, eller ta bort om man redan sparat.
+  // Spara i Biblioteket med en kategori, eller ta bort om man redan sparat.
   async toggleMemory(postId, themes = []) {
     const me = needMe();
     const has = ok(await sb.from('memory_votes').select('post_id').eq('post_id', postId).eq('user_id', me)).length > 0;
@@ -367,6 +367,9 @@ export const api = {
     if (!n || n.length > 40) throw new Error('Skriv ett namn (högst 40 tecken).');
     ok(await sb.from('memory_themes').upsert({ name: n }, { onConflict: 'name', ignoreDuplicates: true }));
   },
+  async deleteMemoryTheme(name, moveTo = null) { ok(await sb.rpc('delete_memory_theme', { p_name: name, p_move_to: moveTo })); },
+  // En borttagen grupp: namnet och var inläggen hamnade (null om den aldrig funnits).
+  async getDeletedGroup(id) { return ok(await sb.from('deleted_groups').select('*').eq('id', id).maybeSingle()); },
   async renameMemoryTheme(from, to) { ok(await sb.rpc('rename_memory_theme', { p_old: from, p_new: to })); },
   async setPostThemes(postId, themes) { ok(await sb.rpc('set_post_themes', { p_post: postId, p_themes: themes })); },
   async setFinanceClosed(id, closed) { ok(await sb.from('posts').update({ fin_closed: !!closed }).eq('id', id)); },
@@ -550,9 +553,9 @@ export const api = {
     if (!ids.length) return [];
     return ok(await sb.from('editor_notes').select(`*, author:profiles!editor_notes_author_id_fkey(${PROFILE})`).eq('target_kind', kind).in('target_id', ids).order('created_at'));
   },
-  async addEditorNote(kind, id, body) {
+  async addEditorNote(kind, id, body, parentId = null) {
     if (!body?.trim()) throw new Error('Skriv något först.');
-    ok(await sb.from('editor_notes').insert({ target_kind: kind, target_id: id, body: body.trim(), author_id: needMe() }));
+    ok(await sb.from('editor_notes').insert({ target_kind: kind, target_id: id, parent_id: parentId, body: body.trim(), author_id: needMe() }));
   },
   async updateEditorNote(id, body) {
     if (!body?.trim()) throw new Error('Skriv något först.');

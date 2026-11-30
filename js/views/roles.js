@@ -10,7 +10,7 @@ export const EDITOR_POWERS = [
   'Gå igenom anmälningar i Redaktionens checklista och bocka av dem.',
   'Ta hand om grupper som saknar admin, och godkänna eller avslå den som vill bli admin.',
   'Lägga till och ta bort personer i Redaktionen.',
-  'Skapa, byta namn på och flytta kategorier i Minne.',
+  'Skapa, byta namn på och flytta kategorier i Biblioteket.',
   'Sätta status på feedback (planerad, klar).',
   'Se Redaktionens historik och ångra det som går att ångra.',
 ];
