@@ -431,7 +431,7 @@ export const api = {
     if (v.groupId && !membership(v.groupId, me)) throw new Error('Du kan bara posta i grupper du är med i.');
     const t = now();
     const post = {
-      id: uuid(), author_id: me, group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && membership(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, reach: v.reach, stance: v.stance, amount: v.amount, deadline: v.deadline, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
+      id: uuid(), author_id: me, group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && membership(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, reach: v.reach, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event),
       fin_total: v.finance?.total ?? null, fin_mode: v.finance?.mode ?? null, fin_expires_at: v.finance?.expiresAt ?? null, fin_closed: false,
       created_at: t, updated_at: t, last_activity_at: t, slides: await buildSlides(v.slides),
@@ -449,7 +449,7 @@ export const api = {
     const v = normalizePostInput(input);
     if (p.fin_total != null && !v.finance) throw new Error('Ett finansieringsinlägg kan inte byta typ. Stäng det i stället via ··· på inlägget.');
     if (v.groupId && v.groupId !== p.group_id && !membership(v.groupId, me)) throw new Error('Du kan bara posta i grupper du är med i.');
-    Object.assign(p, { group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && membership(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, reach: v.reach, stance: v.stance, amount: v.amount, deadline: v.deadline, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: now(),
+    Object.assign(p, { group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && membership(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, reach: v.reach, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: now(),
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event) });
     if (v.finance) {
       if (p.fin_total == null) Object.assign(p, { fin_total: v.finance.total, fin_mode: v.finance.mode });
@@ -553,6 +553,25 @@ export const api = {
   },
 
   // ---- Kommentarer och finansiering ----
+  async updateComment(id, body) {
+    const c = db.comments.find((x) => x.id === id);
+    if (!c || c.author_id !== needMe()) throw new Error('Du kan bara ändra dina egna kommentarer.');
+    if (c.status) throw new Error('En ansökan går inte att ändra – dra tillbaka den och sök igen.');
+    if (!body?.trim()) throw new Error('Skriv något först.');
+    c.body = body.trim(); c.edited_at = now(); persist();
+  },
+  async updateThread(id, { title, body }) {
+    const f = db.feedback.find((x) => x.id === id);
+    if (!f || f.author_id !== needMe()) throw new Error('Bara den som skrev tråden kan ändra den.');
+    if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
+    f.title = title.trim(); f.body = (body || '').trim(); f.edited_at = now(); persist();
+  },
+  async updateForumComment(id, body) {
+    const c = db.feedbackComments.find((x) => x.id === id);
+    if (!c || c.author_id !== needMe()) throw new Error('Du kan bara ändra dina egna kommentarer.');
+    if (!body?.trim()) throw new Error('Skriv något först.');
+    c.body = body.trim(); c.edited_at = now(); persist();
+  },
   async addComment(postId, body, parentId = null) {
     const me = needMe();
     body = (body || '').trim();
@@ -731,6 +750,10 @@ export const api = {
     }
     persist();
   },
+  async listLikers(kind, id) {
+    const rows = kind === 'comment' ? db.commentLikes.filter((l) => l.comment_id === id) : db.postLikes.filter((l) => l.post_id === id);
+    return [...rows].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).map((l) => profileOf(l.user_id)).filter(Boolean);
+  },
   async likeComment(id, on) {
     const me = needMe();
     db.commentLikes = db.commentLikes.filter((l) => !(l.comment_id === id && l.user_id === me));
@@ -739,6 +762,39 @@ export const api = {
   },
 
   // ---- Verifiering ----
+  async reviewGroup(id, as) {
+    const me = needEditor();
+    const g = db.groups.find((x) => x.id === id);
+    if (!g) throw new Error('Gruppen finns inte.');
+    let sum;
+    if (as === 'group' || as === 'actor') {
+      Object.assign(g, { verified_at: now(), verified_by: me, actor: as === 'actor', verify_skipped_at: null });
+      sum = `verifierade ${g.name} som ${as === 'actor' ? 'aktör' : 'grupp'}`;
+      for (const m of db.members.filter((x) => x.group_id === id && x.role === 'admin')) notify(m.user_id, 'verify', `verifierade ${g.name}${as === 'actor' ? ' som aktör' : ''}`, { actor_id: me, group_id: id });
+    } else if (as === 'none') { Object.assign(g, { verified_at: null, verified_by: null, actor: false }); sum = `tog bort verifieringen av ${g.name}`; }
+    else if (as === 'skip') { g.verify_skipped_at = now(); sum = `lät bli att verifiera ${g.name} (just nu)`; }
+    else throw new Error('Okänt val.');
+    log(me, 'group_review', id, sum); persist();
+  },
+  async listEditorNotes(kind, ids) {
+    needEditor();
+    return (db.editorNotes ||= []).filter((n) => n.target_kind === kind && ids.includes(n.target_id)).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((n) => ({ ...clone(n), author: profileOf(n.author_id) }));
+  },
+  async addEditorNote(kind, id, body) {
+    const me = needEditor();
+    if (!body?.trim()) throw new Error('Skriv något först.');
+    (db.editorNotes ||= []).push({ id: uuid(), target_kind: kind, target_id: id, author_id: me, body: body.trim(), created_at: now(), edited_at: null }); persist();
+  },
+  async updateEditorNote(id, body) {
+    const n = (db.editorNotes || []).find((x) => x.id === id);
+    if (!n || n.author_id !== needEditor()) throw new Error('Du kan bara ändra dina egna kommentarer.');
+    if (!body?.trim()) throw new Error('Skriv något först.');
+    n.body = body.trim(); n.edited_at = now(); persist();
+  },
+  async deleteEditorNote(id) {
+    const me = needEditor();
+    db.editorNotes = (db.editorNotes || []).filter((n) => !(n.id === id && n.author_id === me)); persist();
+  },
   async setGroupVerified(id, on) {
     const me = needMe();
     if (!db.editors.includes(me)) throw new Error('Bara Redaktionen kan göra det.');
@@ -867,11 +923,13 @@ export const api = {
     persist();
   },
   async editorTodos() {
-    if (!db.editors.includes(db.session)) return { reports: [], log: [], adminRequests: [] };
+    if (!db.editors.includes(db.session)) return { reports: [], log: [], adminRequests: [], groupsToVerify: [] };
     return {
+      groupsToVerify: db.groups.filter((g) => !g.verified_at && !g.verify_skipped_at && !g.locked).sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''))
+        .map((g) => ({ id: g.id, name: g.name, avatar_url: g.avatar_url, description: g.description, homepage: g.homepage, city: g.city, region: g.region, created_at: g.created_at, member_count: db.members.filter((m) => m.group_id === g.id).length })),
       adminRequests: db.adminRequests.filter((r) => r.status === 'pending').map((r) => ({ ...clone(r), user: profileOf(r.user_id), group: groupOf(r.group_id) })),
       reports: [...db.reports].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((r) => ({ ...clone(r), reporter: profileOf(r.reporter_id), doer: r.done_by ? profileOf(r.done_by) : null })),
-      log: [...db.editorLog].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 30).map((l) => ({ ...clone(l), actor: profileOf(l.actor_id), reverter: l.reverted_by ? profileOf(l.reverted_by) : null })),
+      log: [...db.editorLog].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 150).map((l) => ({ ...clone(l), actor: profileOf(l.actor_id), reverter: l.reverted_by ? profileOf(l.reverted_by) : null })),
     };
   },
   async setReportDone(id, done) {
@@ -1018,7 +1076,7 @@ export const api = {
       todos: db.comments.filter((c) => mine.has(c.post_id) && (c.status === 'granted' || c.status === 'applied')).length
         + (db.pledges || []).filter((x) => x.user_id === me && !x.paid_at && db.posts.find((p) => p.id === x.post_id)?.pledge_state === 'collect').length
         + db.posts.filter((p) => p.author_id === me && p.kind === 'finansiering' && p.stance === 'behovs' && !p.pledge_state && p.deadline && p.deadline < todayStr()).length
-        + (db.editors.includes(me) ? db.reports.filter((r) => !r.done_at).length + db.adminRequests.filter((r) => r.status === 'pending').length : 0),
+        + (db.editors.includes(me) ? db.reports.filter((r) => !r.done_at).length + db.adminRequests.filter((r) => r.status === 'pending').length + db.groups.filter((g) => !g.verified_at && !g.verify_skipped_at && !g.locked).length : 0),
     };
   },
 };

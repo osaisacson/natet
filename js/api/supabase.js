@@ -300,7 +300,7 @@ export const api = {
     const v = normalizePostInput(input);
     await ensureCategories(v.categories);
     const post = ok(await sb.from('posts').insert({
-      author_id: needMe(), group_id: v.groupId, as_group: v.asGroup, visible_to: v.visibleTo?.length ? v.visibleTo : null, reach: v.reach, stance: v.stance, amount: v.amount, deadline: v.deadline, swish: v.swish, swish_name: v.swishName, ...placeCols(v), caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
+      author_id: needMe(), group_id: v.groupId, as_group: v.asGroup, visible_to: v.visibleTo?.length ? v.visibleTo : null, reach: v.reach, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, ...placeCols(v), caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event),
       fin_total: v.finance?.total ?? null, fin_mode: v.finance?.mode ?? null, fin_expires_at: v.finance?.expiresAt ?? null,
     }).select('id').single());
@@ -312,7 +312,7 @@ export const api = {
     await ensureCategories(v.categories);
     const current = ok(await sb.from('posts').select('fin_total').eq('id', id).single());
     if (current.fin_total != null && !v.finance) throw new Error('Ett finansieringsinlägg kan inte byta typ. Stäng det i stället via ··· på inlägget.');
-    const patch = { group_id: v.groupId, as_group: v.asGroup, visible_to: v.visibleTo?.length ? v.visibleTo : null, reach: v.reach, stance: v.stance, amount: v.amount, deadline: v.deadline, swish: v.swish, swish_name: v.swishName, ...placeCols(v), caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: new Date().toISOString(),
+    const patch = { group_id: v.groupId, as_group: v.asGroup, visible_to: v.visibleTo?.length ? v.visibleTo : null, reach: v.reach, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, ...placeCols(v), caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: new Date().toISOString(),
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event) };
     if (v.finance) {
       if (current.fin_total == null) Object.assign(patch, { fin_total: v.finance.total, fin_mode: v.finance.mode });
@@ -372,6 +372,22 @@ export const api = {
   async setFinanceClosed(id, closed) { ok(await sb.from('posts').update({ fin_closed: !!closed }).eq('id', id)); },
 
   // ---- Kommentarer och finansiering ----
+  // Ändra det man själv skrivit (bara texten).
+  async updateComment(id, body) {
+    if (!body?.trim()) throw new Error('Skriv något först.');
+    const rows = ok(await sb.from('comments').update({ body: body.trim() }).eq('id', id).eq('author_id', needMe()).select('id'));
+    if (!rows.length) throw new Error('Det gick inte att ändra.');
+  },
+  async updateThread(id, { title, body }) {
+    if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
+    const rows = ok(await sb.from('feedback').update({ title: title.trim(), body: (body || '').trim() }).eq('id', id).eq('author_id', needMe()).select('id'));
+    if (!rows.length) throw new Error('Det gick inte att ändra.');
+  },
+  async updateForumComment(id, body) {
+    if (!body?.trim()) throw new Error('Skriv något först.');
+    const rows = ok(await sb.from('feedback_comments').update({ body: body.trim() }).eq('id', id).eq('author_id', needMe()).select('id'));
+    if (!rows.length) throw new Error('Det gick inte att ändra.');
+  },
   async addComment(postId, body, parentId = null) {
     if (!body?.trim()) throw new Error('Skriv något först.');
     ok(await sb.from('comments').insert({ post_id: postId, author_id: needMe(), parent_id: parentId, body: body.trim() }));
@@ -455,6 +471,12 @@ export const api = {
     if (on) ok(await sb.from('post_likes').upsert({ post_id: id, user_id: needMe() }, { onConflict: 'post_id,user_id', ignoreDuplicates: true }));
     else ok(await sb.from('post_likes').delete().eq('post_id', id).eq('user_id', needMe()));
   },
+  // Vilka som gillat ett inlägg eller en kommentar (senaste först).
+  async listLikers(kind, id) {
+    const [table, col] = kind === 'comment' ? ['comment_likes', 'comment_id'] : ['post_likes', 'post_id'];
+    const rows = ok(await sb.from(table).select(`created_at, user:profiles!${table}_user_id_fkey(${PROFILE})`).eq(col, id).order('created_at', { ascending: false }));
+    return rows.map((r) => r.user).filter(Boolean);
+  },
   async likeComment(id, on) {
     if (on) ok(await sb.from('comment_likes').upsert({ comment_id: id, user_id: needMe() }, { onConflict: 'comment_id,user_id', ignoreDuplicates: true }));
     else ok(await sb.from('comment_likes').delete().eq('comment_id', id).eq('user_id', needMe()));
@@ -512,14 +534,31 @@ export const api = {
     ok(await sb.from('reports').insert({ kind, target_id: id, target_name: name || null, reason: reason.trim(), reporter_id: needMe() }));
   },
   async editorTodos() {
-    if (!meEditor) return { reports: [], log: [], adminRequests: [] };
-    const [reports, log, adminRequests] = await Promise.all([
+    if (!meEditor) return { reports: [], log: [], adminRequests: [], groupsToVerify: [] };
+    const [reports, log, adminRequests, groupsToVerify] = await Promise.all([
       sb.from('reports').select(`*, reporter:profiles!reports_reporter_id_fkey(${PROFILE}), doer:profiles!reports_done_by_fkey(${PROFILE})`).order('created_at', { ascending: false }).limit(100).then(ok),
-      sb.from('editor_log').select(`*, actor:profiles!editor_log_actor_id_fkey(${PROFILE}), reverter:profiles!editor_log_reverted_by_fkey(${PROFILE})`).order('created_at', { ascending: false }).limit(30).then(ok),
+      sb.from('editor_log').select(`*, actor:profiles!editor_log_actor_id_fkey(${PROFILE}), reverter:profiles!editor_log_reverted_by_fkey(${PROFILE})`).order('created_at', { ascending: false }).limit(150).then(ok),
       sb.from('admin_requests').select(`*, user:profiles!admin_requests_user_id_fkey(${PROFILE}), group:groups(id,name,avatar_url)`).eq('status', 'pending').order('created_at').then(ok, () => []),
+      sb.from('groups').select('id, name, avatar_url, description, homepage, city, region, created_at, group_members(count)').is('verified_at', null).is('verify_skipped_at', null).eq('locked', false).order('created_at').then(ok),
     ]);
-    return { reports, log, adminRequests };
+    return { reports, log, adminRequests, groupsToVerify: groupsToVerify.map(({ group_members: m = [], ...g }) => ({ ...g, member_count: m[0]?.count ?? 0 })) };
   },
+  // Verifiera som 'group' eller 'actor', ta bort ('none') eller låt bli just nu ('skip').
+  async reviewGroup(id, as) { ok(await sb.rpc('review_group', { p_group: id, p_as: as })); },
+  // Redaktionens korta diskussion under en anmälan, grupp eller admin-förfrågan.
+  async listEditorNotes(kind, ids) {
+    if (!ids.length) return [];
+    return ok(await sb.from('editor_notes').select(`*, author:profiles!editor_notes_author_id_fkey(${PROFILE})`).eq('target_kind', kind).in('target_id', ids).order('created_at'));
+  },
+  async addEditorNote(kind, id, body) {
+    if (!body?.trim()) throw new Error('Skriv något först.');
+    ok(await sb.from('editor_notes').insert({ target_kind: kind, target_id: id, body: body.trim(), author_id: needMe() }));
+  },
+  async updateEditorNote(id, body) {
+    if (!body?.trim()) throw new Error('Skriv något först.');
+    ok(await sb.from('editor_notes').update({ body: body.trim(), edited_at: new Date().toISOString() }).eq('id', id));
+  },
+  async deleteEditorNote(id) { ok(await sb.from('editor_notes').delete().eq('id', id)); },
   async setReportDone(id, done) { ok(await sb.rpc('set_report_done', { p_id: id, p_done: !!done })); },
   async revertLog(id) { ok(await sb.rpc('revert_log', { p_id: id })); },
   async editorDelete(kind, id) { ok(await sb.rpc('editor_delete', { p_kind: kind, p_id: id })); },
@@ -603,7 +642,7 @@ export const api = {
     if (!meId) return { notifications: 0, messages: 0, todos: 0 };
     const count = async (q) => (await q).count ?? 0;
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
-    const [notifications, dms, chatUnread, todos, reports, adminReqs, toPay, toDecide] = await Promise.all([
+    const [notifications, dms, chatUnread, todos, reports, adminReqs, toPay, toDecide, toVerify] = await Promise.all([
       count(sb.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', meId).eq('read', false)),
       count(sb.from('messages').select('id', { count: 'exact', head: true }).eq('to_id', meId).eq('read', false)),
       sb.rpc('my_chat_unread').then((r) => r.data || 0, () => 0),
@@ -612,7 +651,8 @@ export const api = {
       meEditor ? count(sb.from('admin_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending')) : 0,
       count(sb.from('pledges').select('post_id, post:posts!inner(pledge_state)', { count: 'exact', head: true }).eq('user_id', meId).is('paid_at', null).eq('post.pledge_state', 'collect')),
       count(sb.from('posts').select('id', { count: 'exact', head: true }).eq('author_id', meId).eq('kind', 'finansiering').eq('stance', 'behovs').is('pledge_state', null).lt('deadline', today)),
+      meEditor ? count(sb.from('groups').select('id', { count: 'exact', head: true }).is('verified_at', null).is('verify_skipped_at', null).eq('locked', false)) : 0,
     ]);
-    return { notifications, messages: dms + chatUnread, todos: todos + reports + adminReqs + toPay + toDecide };
+    return { notifications, messages: dms + chatUnread, todos: todos + reports + adminReqs + toPay + toDecide + toVerify };
   },
 };

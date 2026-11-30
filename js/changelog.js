@@ -2,6 +2,13 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-11-30T16:40', 'Ny flik: Marknad – sälj eller efterlys något, med pris, enhet och hur mycket som finns.'],
+  ['2026-11-30T16:40', 'Flikarna heter nu Flöde, Forum, Kalender, Finansiering, Resurser och Marknad. Nytt läggs upp med + i varje flik.'],
+  ['2026-11-30T16:40', 'Sök finns i mitten av menyn längst ner.'],
+  ['2026-11-30T16:40', 'Tryck på siffran bredvid hjärtat för att se vilka som gillat.'],
+  ['2026-11-30T16:40', 'Du kan ändra och ta bort dina egna kommentarer och forumtrådar.'],
+  ['2026-11-30T16:40', 'Checklistan är borta – det du behöver göra finns nu överst bland notiserna. Fler saker ger notiser, och liknande slås ihop.'],
+  ['2026-11-30T16:40', 'Kommer du tillbaka efter en stund börjar appen om från flödet.'],
   ['2026-11-26T16:05', 'Ny flik: Forum. Starta samtal (o/namn), skriv trådar, rösta och kommentera – och visa inlägg från appen i trådarna.'],
   ['2026-11-26T16:05', 'Feedbacken finns nu i forumet som o/feedback, fäst överst.'],
   ['2026-11-26T16:05', 'Bilder laddar snabbare: en suddig förhandsbild syns direkt och bilder du sett sparas i telefonen.'],

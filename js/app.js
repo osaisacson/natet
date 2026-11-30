@@ -3,10 +3,10 @@ import { html, render, useState, useEffect, Component } from './lib.js';
 import { api } from './api/index.js';
 import { useStore, refreshMe, refreshBadges, refreshAll, toast } from './store.js';
 import { Icon, Avatar, Count } from './ui.js';
-import { Home, PostView, Compose } from './views/feed.js';
+import { Home, PostView, Compose, feedScroll } from './views/feed.js';
 import { GroupView, GroupSettings, GroupVerify, NewGroup, Welcome } from './views/groups.js';
 import { AuthView, Search, Profile, EditProfile, NewPassword } from './views/people.js';
-import { Notifications, Todos, Inbox, Thread, NewMessage, NewChat, ChatView } from './views/inbox.js';
+import { Notifications, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView } from './views/inbox.js';
 import { MapView } from './views/map.js';
 import { Help } from './views/help.js';
 import { ForumView, ThreadView, NewForum } from './views/forum.js';
@@ -46,7 +46,8 @@ function route({ parts: [a, b, c], query }) {
     case 'post': return c === 'redigera' ? html`<${Compose} editId=${b} />` : html`<${PostView} id=${b} />`;
     case 'meddelanden': return b === 'ny' ? html`<${NewMessage} />` : b === 'flera' ? html`<${NewChat} />` : b ? html`<${Thread} userId=${b} />` : html`<${Inbox} />`;
     case 'samtal': return html`<${ChatView} chatId=${b} key=${b} />`;
-    case 'att-gora': return html`<${Todos} />`;
+    case 'att-gora': location.replace('#/notiser'); return null;   // checklistan finns nu i notiserna
+    case 'redaktion': return html`<${EditorList} kind=${b} key=${b} />`;
     default: return html`<p class="empty">Sidan finns inte. <a href="#/">Till flödet</a></p>`;
   }
 }
@@ -56,17 +57,15 @@ function BottomNav({ r }) {
   const [a, b] = r.parts;
   // På mobilen en meny längst ner; på surfplatta och dator en meny till vänster med text (se app.css).
   const item = (href, label, on, icon, n, cls = '') => html`<a href=${href} aria-label=${label} title=${label} class=${(on ? 'on ' : '') + cls}>${icon}<${Count} n=${n} /><span class="nav-label">${label}</span></a>`;
-  // Mobilen: Hem, Minne, + (i mitten), ?, Profil. Sök sitter uppe till höger. Karta, meddelanden och checklista finns överst i flödet där.
+  // Mobilen: Hem, Minne, Sök (i mitten), ?, Profil. Nytt läggs upp med + i respektive flik. Karta, notiser och meddelanden finns överst i flödet.
   return html`<nav class="bottomnav">
     <a class="nav-logo desk" href="#/" aria-hidden="true" tabindex="-1"><img src="icon.svg" alt="" width="32" height="32" /><span class="nav-label">Omställningsplatser</span></a>
     ${item('#/', 'Hem', !a, html`<${Icon} name="home" size=${26} />`)}
     ${item('#/minne', 'Minne', a === 'minne', html`<${Icon} name="memory" size=${26} />`)}
-    ${item('#/sok', 'Sök', a === 'sok', html`<${Icon} name="search" size=${26} />`, 0, 'desk')}
     ${item('#/karta', 'Karta', a === 'karta', html`<${Icon} name="map" size=${26} />`, 0, 'desk')}
     ${item('#/meddelanden', 'Meddelanden', a === 'meddelanden', html`<${Icon} name="chat" size=${26} />`, s.badges.messages, 'desk')}
-    ${item('#/notiser', 'Notiser', a === 'notiser', html`<${Icon} name="bell" size=${26} />`, s.badges.notifications, 'desk')}
-    ${(s.badges.todos > 0 || s.me.is_editor) && item('#/att-gora', 'Checklista', a === 'att-gora', html`<${Icon} name="check" size=${26} />`, s.badges.todos, 'desk')}
-    ${item('#/ny', 'Nytt inlägg', a === 'ny', html`<span class="nav-new-btn"><${Icon} name="add" size=${26} /></span>`, 0, 'nav-new')}
+    ${item('#/notiser', 'Notiser', a === 'notiser' || a === 'redaktion', html`<${Icon} name="bell" size=${26} />`, s.badges.notifications + s.badges.todos, 'desk')}
+    ${item('#/sok', 'Sök', a === 'sok', html`<span class="nav-new-btn"><${Icon} name="search" size=${26} /></span>`, 0, 'nav-new')}
     ${item('#/hjalp', 'Hjälp och feedback', a === 'hjalp' || a === 'feedback', html`<${Icon} name="help" size=${26} />`)}
     ${item('#/profil/' + s.me.id, 'Profil', a === 'profil' && b === s.me.id, html`<span class="nav-avatar"><${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${26} /></span>`)}
   </nav>`;
@@ -162,10 +161,13 @@ class Safe extends Component {
   }
 }
 
+const AWAY_MS = 30 * 60 * 1000;   // 30 minuter
+
 function App() {
   const s = useStore();
   const [r, setR] = useState(parse());
   const [ready, setReady] = useState(false);
+  const [epoch, setEpoch] = useState(0);   // ökas för att börja om från flödet
   const pull = usePullToRefresh(() => Promise.all([refreshAll(), refreshMe().catch(() => {}), refreshBadges()]));
   useEffect(() => {
     const onHash = () => {
@@ -181,14 +183,28 @@ function App() {
     refreshMe().catch(console.error).finally(() => setReady(true));
     const off = api.onAuthChange(() => refreshMe());
     const t = setInterval(() => { if (!document.hidden) refreshBadges(); }, 60000);
-    const onVisible = () => { if (!document.hidden) refreshBadges(); };
+    // Har man varit borta en stund (appen i bakgrunden) börjar man om från flödet, överst – som de flesta appar.
+    // Inte om man håller på att skriva något (nytt inlägg eller redigering).
+    let hiddenAt = 0;
+    const onVisible = () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      refreshBadges();
+      const writing = /^#\/(ny|o-nytt|ny-grupp|redigera-profil)|\/redigera$|\/installningar$/.test(location.hash);
+      if (hiddenAt && Date.now() - hiddenAt > AWAY_MS && !writing) {
+        try { sessionStorage.setItem('tab', 'flode'); } catch {}
+        feedScroll.y = 0;
+        if (location.hash && location.hash !== '#/') location.hash = '#/';
+        setEpoch((n) => n + 1); window.scrollTo(0, 0);
+      }
+      hiddenAt = 0;
+    };
     document.addEventListener('visibilitychange', onVisible);
     return () => { removeEventListener('hashchange', onHash); off(); clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
   }, []);
   if (!ready) return html`<${Splash} />`;
   return html`<div class="app">
     ${s.recovering ? html`<${NewPassword} />` : s.me ? html`<${PullIndicator} ...${pull} />
-      <main key=${r.path + '?' + r.query} style=${pull.y ? `transform: translateY(${pull.y}px)` : ''} data-ptr=${pull.state} class=${['karta', 'grupp', 'profil', undefined].includes(r.parts[0]) && r.parts[2] !== 'installningar' ? 'wide' : ''} data-page=${r.parts[0] || 'hem'}><${Safe}>${route(r)}<//></main><${BottomNav} r=${r} />` : html`<${AuthView} />`}
+      <main key=${r.path + '?' + r.query + '#' + epoch} style=${pull.y ? `transform: translateY(${pull.y}px)` : ''} data-ptr=${pull.state} class=${['karta', 'grupp', 'profil', undefined].includes(r.parts[0]) && r.parts[2] !== 'installningar' ? 'wide' : ''} data-page=${r.parts[0] || 'hem'}><${Safe}>${route(r)}<//></main><${BottomNav} r=${r} />` : html`<${AuthView} />`}
     <${InstallSheet} />
     ${s.me && html`<${RolePrompts} />`}
     ${s.toast && html`<div class="toast" role="status">${s.toast}</div>`}

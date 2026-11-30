@@ -1,4 +1,4 @@
-// Notiser, checklistan och meddelanden (enkla, utan lästkvitton eller andra beroendeskapande finesser).
+// Notiser (med Redaktionens listor och finansiering) och meddelanden (enkla, utan lästkvitton eller andra beroendeskapande finesser).
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, goBack, attempt, refreshBadges, toast, state } from '../store.js';
@@ -7,139 +7,232 @@ import { fmtKr, timeAgo, plainText } from '../util.js';
 
 const KIND = { post: 'Inlägg', group: 'Grupp', user: 'Användare', feedback: 'Feedback' };
 const targetHref = (r) => ({ post: '#/post/', group: '#/grupp/', user: '#/profil/', feedback: '#/feedback/' }[r.kind] + r.target_id);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-// Anmälningar som hela Redaktionen delar, och en kort historik över vad som gjorts (som går att ångra).
-function EditorChecklist() {
+// ---------- Redaktionen: gemensamma listor (grupper att verifiera, anmälningar, admin-förfrågningar) ----------
+// Varje lista har en kort förklaring, en diskussion under varje punkt och sin egen historik.
+const EDITOR_LISTS = {
+  grupper: { title: 'Grupper att verifiera', icon: 'verified', actions: ['group_review', 'group_verify'] },
+  anmalningar: { title: 'Anmälningar', icon: 'flag', actions: ['report_done', 'delete_post', 'delete_group', 'delete_user', 'delete_feedback'] },
+  admin: { title: 'Vill bli admin', icon: 'gear', actions: ['admin_request'] },
+  historik: { title: 'Redaktionens historik', icon: 'clock', actions: null },
+};
+const NOTE_KIND = { grupper: 'group', anmalningar: 'report', admin: 'admin_request' };
+
+// Banners överst i notiserna – bara de som har något i sig.
+function EditorBanners() {
   const t = useAsync(() => api.editorTodos(), []);
+  if (!t.data) return null;
+  const n = { grupper: t.data.groupsToVerify.length, anmalningar: t.data.reports.filter((r) => !r.done_at).length, admin: t.data.adminRequests.length };
+  const sub = { grupper: (k) => plural(k, 'ny grupp', 'nya grupper') + ' väntar – verifiera som grupp eller aktör', anmalningar: (k) => plural(k, 'anmälan', 'anmälningar') + ' att gå igenom', admin: (k) => plural(k, 'person', 'personer') + ' vill bli admin för en grupp' };
+  const shown = Object.keys(n).filter((k) => n[k] > 0);
+  if (!shown.length) return null;
+  return html`<div class="ed-banners">${shown.map((k) => html`<a class="ed-banner" key=${k} href=${'#/redaktion/' + k}>
+    <span class="ed-ico"><${Icon} name=${EDITOR_LISTS[k].icon} size=${20} /></span>
+    <span class="ed-main"><strong>${EDITOR_LISTS[k].title}</strong><small>${sub[k](n[k])}</small></span>
+    <span class="ed-n">${n[k]}</span></a>`)}</div>`;
+}
+
+// Kommentarer från Redaktionen under en punkt.
+function EditorNotes({ kind, id, notes, onChange }) {
+  const s = useStore();
+  const mine = notes.filter((x) => x.target_id === id);
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [busy, setBusy] = useState(false);
+  async function send(e) {
+    e.preventDefault(); setBusy(true);
+    const ok = editing ? await attempt(() => api.updateEditorNote(editing, text)) : await attempt(() => api.addEditorNote(kind, id, text));
+    if (ok) { setText(''); setEditing(null); onChange(); }
+    setBusy(false);
+  }
+  async function del(n) { if (confirm('Ta bort kommentaren?') && await attempt(() => api.deleteEditorNote(n.id))) onChange(); }
+  if (!open) return html`<button class="link small ed-notes-toggle" onClick=${() => setOpen(true)}><${Icon} name="chat" size=${15} /> ${mine.length ? plural(mine.length, 'kommentar', 'kommentarer') : 'Kommentera'}</button>`;
+  return html`<div class="ed-notes">
+    ${mine.map((n) => html`<div class="ed-note" key=${n.id}>
+      <${Avatar} src=${n.author?.avatar_url} name=${n.author?.name || '?'} size=${22} />
+      <span><b>${n.author?.name || 'Någon'}</b> ${n.body}${n.edited_at && html` <span class="muted">(ändrad)</span>`} <small class="muted">${timeAgo(n.created_at)}</small>
+        ${n.author_id === s.me.id && html` <button class="link-quiet" onClick=${() => { setEditing(n.id); setText(n.body); }}>Ändra</button> <button class="link-quiet" onClick=${() => del(n)}>Ta bort</button>`}</span>
+    </div>`)}
+    <form class="reply-form" onSubmit=${send}>
+      <input value=${text} onInput=${(e) => setText(e.target.value)} placeholder=${editing ? 'Ändra kommentaren' : 'Skriv till Redaktionen…'} aria-label="Kommentar till Redaktionen" />
+      ${editing && html`<button type="button" class="link-quiet" onClick=${() => { setEditing(null); setText(''); }}>Avbryt</button>`}
+      <button class="link strong" disabled=${!text.trim() || busy}>${editing ? 'Spara' : 'Skicka'}</button>
+    </form>
+  </div>`;
+}
+
+export function EditorList({ kind }) {
+  const s = useStore();
+  const conf = EDITOR_LISTS[kind];
+  const t = useAsync(() => api.editorTodos(), []);
+  const verified = useAsync(() => (kind === 'grupper' ? api.listGroups().then((gs) => gs.filter((g) => g.verified_at && !g.locked)) : Promise.resolve([])), []);
+  const items = !t.data ? [] : kind === 'grupper' ? t.data.groupsToVerify : kind === 'anmalningar' ? t.data.reports : kind === 'admin' ? t.data.adminRequests : [];
+  const notes = useAsync(() => (NOTE_KIND[kind] && items.length ? api.listEditorNotes(NOTE_KIND[kind], items.map((x) => x.id)) : Promise.resolve([])), [t.data]);
   const [showDone, setShowDone] = useState(false);
-  const reports = t.data?.reports || [];
-  const open = reports.filter((r) => !r.done_at);
-  const done = reports.filter((r) => r.done_at);
-  async function check(r, on) {
-    if (await attempt(() => api.setReportDone(r.id, on), on ? 'Avbockad – syns i historiken' : 'Öppnad igen')) { refreshBadges(); t.reload(); }
-  }
-  async function revert(l) {
-    if (!confirm(`Ångra: ${l.actor?.name || 'någon'} ${l.summary}?` + (l.actor?.id ? ' Hen får en notis om att det ångrades.' : ''))) return;
-    if (await attempt(() => api.revertLog(l.id), 'Ångrat – noterat i historiken')) { refreshBadges(); t.reload(); }
-  }
-  async function decide(r, yes) {
-    if (await attempt(() => api.decideAdminRequest(r.id, yes), yes ? `${r.user?.name} får bekräfta och blir sedan admin` : 'Avslaget')) { refreshBadges(); t.reload(); }
-  }
-  const adminReqs = t.data?.adminRequests || [];
+  const [showVerified, setShowVerified] = useState(false);
+  if (!s.me.is_editor) return html`<div class="page"><${Header} title="Redaktionen" back /><p class="empty">Bara för Redaktionen.</p></div>`;
+  if (!conf) return html`<div class="page"><${Header} title="Redaktionen" back /><p class="empty">Listan finns inte.</p></div>`;
+  const reload = () => { t.reload(); verified.reload(); refreshBadges(); };
+  const act = async (fn, msg) => { if (await attempt(fn, msg)) reload(); };
+  const noteProps = (id) => ({ kind: NOTE_KIND[kind], id, notes: notes.data || [], onChange: notes.reload });
+  const log = (t.data?.log || []).filter((l) => !conf.actions || conf.actions.some((a) => l.action.startsWith(a)));
   const reversible = (l) => !l.reverted_at && ['report_done', 'editor_add', 'editor_remove', 'feedback_status'].includes(l.action);
-  const item = (r) => html`<label class=${'todo' + (r.done_at ? ' done' : '')} key=${r.id}>
-    <input type="checkbox" checked=${!!r.done_at} onChange=${(e) => check(r, e.target.checked)} />
-    <span><span class="kind-tag">${KIND[r.kind]}</span> <a href=${targetHref(r)}><strong>${r.target_name || 'Öppna'}</strong></a>
-      <small>”${r.reason}”</small>
-      <small class="muted">Anmält av ${r.reporter?.name || 'okänd'} · ${timeAgo(r.created_at)}${r.done_at ? ` · avbockad av ${r.doer?.name || '?'}` : ''}</small></span>
+  async function revert(l) {
+    if (!confirm(`Ångra: ${l.actor?.name || 'någon'} ${l.summary}?`)) return;
+    act(() => api.revertLog(l.id), 'Ångrat – noterat i historiken');
+  }
+  const report = (r) => html`<div class=${'ed-item' + (r.done_at ? ' done' : '')} key=${r.id}>
+    <label class="ed-check"><input type="checkbox" checked=${!!r.done_at} onChange=${(e) => act(() => api.setReportDone(r.id, e.target.checked), e.target.checked ? 'Avbockad – syns i historiken' : 'Öppnad igen')} />
+      <span><span class="kind-tag">${KIND[r.kind]}</span> <a href=${targetHref(r)}><strong>${r.target_name || 'Öppna'}</strong></a>
+        <small>”${r.reason}”</small>
+        <small class="muted">Anmält av ${r.reporter?.name || 'okänd'} · ${timeAgo(r.created_at)}${r.done_at ? ` · avbockad av ${r.doer?.name || '?'}` : ''}</small></span></label>
+    <${EditorNotes} ...${noteProps(r.id)} />
+  </div>`;
+  return html`<div class="page">
+    <${Header} title=${conf.title} back />
+    <p class="ed-intro">Det här är en gemensam lista för alla i Redaktionen. Det någon av er gör här syns direkt för de andra och sparas i historiken längst ner. Skriv gärna en kommentar under en punkt om ni behöver stämma av innan ni bestämmer.</p>
+    ${t.loading && !t.data ? html`<${Loading} />` : t.error ? html`<${ErrorBox} error=${t.error} />` : html`
+      ${kind === 'grupper' && html`
+        ${!items.length && html`<p class="empty">Inga nya grupper att verifiera.</p>`}
+        ${items.map((g) => html`<div class="ed-item" key=${g.id}>
+          <a class="ed-group" href=${'#/grupp/' + g.id}><${Avatar} src=${g.avatar_url} name=${g.name} size=${44} />
+            <span><strong>${g.name}</strong><small class="muted">${[g.city, plural(g.member_count, 'medlem', 'medlemmar'), 'skapad ' + timeAgo(g.created_at)].filter(Boolean).join(' · ')}</small>
+              ${g.description && html`<small>${plainText(g.description).slice(0, 160)}</small>`}</span></a>
+          <div class="btnrow">
+            <button class="btn small primary" onClick=${() => act(() => api.reviewGroup(g.id, 'group'), `${g.name} är verifierad`)}>Verifiera som grupp</button>
+            <button class="btn small actor-btn" onClick=${() => act(() => api.reviewGroup(g.id, 'actor'), `${g.name} är verifierad som aktör`)}>Som aktör</button>
+            <button class="btn small" onClick=${() => act(() => api.reviewGroup(g.id, 'skip'), 'Flyttad ur listan')}>Inte nu</button>
+          </div>
+          <${EditorNotes} ...${noteProps(g.id)} />
+        </div>`)}
+        <p class="muted small pad-x"><b>Grupp</b> = främst knuten till en plats (grön ring). <b>Aktör</b> = har ett större uppdrag, t.ex. en organisation eller ett nätverk (ljusblå ring).</p>
+        ${verified.data?.length > 0 && html`<button class="link small pad-x" onClick=${() => setShowVerified((x) => !x)}>${showVerified ? 'Dölj' : 'Visa'} verifierade (${verified.data.length})</button>
+          ${showVerified && html`<div class="list">${verified.data.map((g) => html`<div class="row" key=${g.id}>
+            <a href=${'#/grupp/' + g.id}><span class=${'group-ring small verified' + (g.actor ? ' actor' : '')}><${Avatar} src=${g.avatar_url} name=${g.name} size=${36} /></span></a>
+            <span class="row-main"><strong>${g.name}</strong><small class="muted">${g.actor ? 'Aktör' : 'Grupp'}</small></span>
+            <select aria-label=${'Verifiering för ' + g.name} value=${g.actor ? 'actor' : 'group'} onChange=${(e) => act(() => api.reviewGroup(g.id, e.target.value), 'Ändrat')}>
+              <option value="group">Grupp</option><option value="actor">Aktör</option><option value="none">Inte verifierad</option></select>
+          </div>`)}</div>`}`}`}
+      ${kind === 'anmalningar' && html`
+        <ol class="steps-list"><li>Öppna det som anmälts.</li><li>Ta bort det om det bryter mot villkoren (via ··· eller längst ner på sidan).</li><li>Bocka av det här.</li></ol>
+        ${items.filter((r) => !r.done_at).length ? items.filter((r) => !r.done_at).map(report) : html`<p class="empty">Inga anmälningar att gå igenom.</p>`}
+        ${items.some((r) => r.done_at) && html`<button class="link small pad-x" onClick=${() => setShowDone((x) => !x)}>${showDone ? 'Dölj' : 'Visa'} avbockade (${items.filter((r) => r.done_at).length})</button>
+          ${showDone && items.filter((r) => r.done_at).map(report)}`}`}
+      ${kind === 'admin' && html`
+        ${!items.length && html`<p class="empty">Ingen väntar på att bli admin.</p>`}
+        ${items.map((r) => html`<div class="ed-item" key=${r.id}>
+          <p><a href=${'#/profil/' + r.user_id}><strong>${r.user?.name || 'Någon'}</strong></a> vill bli admin för <a href=${'#/grupp/' + r.group_id}><strong>${r.group?.name || 'gruppen'}</strong></a>
+            <small class="block">”${r.message}”</small><small class="muted">${timeAgo(r.created_at)}</small></p>
+          <div class="btnrow"><button class="btn primary small" onClick=${() => act(() => api.decideAdminRequest(r.id, true), `${r.user?.name} får bekräfta och blir sedan admin`)}>Godkänn</button>
+            <button class="btn small" onClick=${() => act(() => api.decideAdminRequest(r.id, false), 'Avslaget')}>Avslå</button></div>
+          <${EditorNotes} ...${noteProps(r.id)} />
+        </div>`)}`}
+      <section class="history-sec">
+        <h3 class="todo-title">Historik</h3>
+        ${!log.length ? html`<p class="muted small pad-x">Inget har hänt här än.</p>` : html`<ul class="history">${log.map((l) => html`<li key=${l.id} class=${l.reverted_at ? 'reverted' : ''}>
+          <span><b>${l.actor?.name || 'Någon'}</b> ${l.summary} <small class="muted">${timeAgo(l.created_at)}</small>
+            ${l.reverted_at && html`<small class="notice">Ångrat av ${l.reverter?.name || '?'} ${timeAgo(l.reverted_at)}</small>`}</span>
+          ${reversible(l) && html`<button class="link small" onClick=${() => revert(l)}>Ångra</button>`}
+        </li>`)}</ul>`}
+      </section>`}
+  </div>`;
+}
+
+// ---------- Finansiering: det man behöver göra (som förut i checklistan), i en egen grupp överst ----------
+function FinanceGroup() {
+  const pl = useMyPledges();
+  const ended = useAsync(() => api.settlePledges().then(() => api.myEndedFundraisers()), []);
+  const apps = useAsync(() => api.listTodos(), []);
+  const [open, setOpen] = useState(() => { try { return sessionStorage.getItem('notif-fin') !== 'stängd'; } catch { return true; } });
+  const toggle = () => setOpen((x) => { try { sessionStorage.setItem('notif-fin', x ? 'stängd' : 'öppen'); } catch {} return !x; });
+  const due = (pl || []).filter((x) => x.post.pledge_state === 'collect');
+  const toPay = due.filter((x) => !x.paid_at), paid = due.filter((x) => x.paid_at);
+  const decide = ended.data || [];
+  const all = apps.data || [];
+  const toDecideApps = all.filter((x) => x.status === 'applied');
+  const toPayOut = all.filter((x) => x.status === 'granted');
+  const n = toPay.length + decide.length + toDecideApps.length + toPayOut.length;
+  if (!n && !paid.length) return null;
+  async function markPledge(x, on) {
+    if (on && !confirm(`Har du swishat ${fmtKr(x.amount)} till ${x.post.swish}?`)) return;
+    if (await attempt(() => api.setPledgePaid(x.post_id, on), on ? 'Tack! Markerat som betalt' : 'Ångrat')) { pledgesChanged(); refreshBadges(); }
+  }
+  async function payOut(x) {
+    if (!confirm(`Har du skickat ${fmtKr(x.applied_amount)} till ${x.group?.name || x.author.name}?`)) return;
+    if (await attempt(() => api.markPaid(x.id), 'Markerat som utbetalt')) { refreshBadges(); apps.reload(); }
+  }
+  const pledgeItem = (x) => html`<label class=${'todo' + (x.paid_at ? ' done' : '')} key=${x.post_id}>
+    <input type="checkbox" checked=${!!x.paid_at} onChange=${(e) => { const on = e.target.checked; e.target.checked = !!x.paid_at; markPledge(x, on); }} />
+    <span>Swisha <strong>${fmtKr(x.amount)}</strong> till <strong>${x.post.swish}</strong>${x.post.swish_name ? ` (${x.post.swish_name})` : ''}
+      <small>För <a href=${'#/post/' + x.post.id}>”${swishNote(x.post.caption)}”</a>${x.post.group ? ` · ${x.post.group.name}` : ` · ${x.post.author?.name || ''}`}</small>
+      ${!x.paid_at && html`<small class="muted">Märk betalningen ”${swishNote(x.post.caption)}”. Bocka i när du har swishat.</small>`}</span>
   </label>`;
-  if (t.loading && !t.data) return html`<${Loading} />`;
-  return html`<section class="todo-sec">
-    <h2 class="todo-title">Redaktionens checklista</h2>
-    ${adminReqs.length > 0 && html`<div class="label pad-x">Vill bli admin</div><div class="list">${adminReqs.map((r) => html`<div class="todo admin-req" key=${r.id}>
-      <span class="todo-dot" aria-hidden="true"></span>
-      <span><a href=${'#/profil/' + r.user_id}><strong>${r.user?.name || 'Någon'}</strong></a> vill bli admin för <a href=${'#/grupp/' + r.group_id}><strong>${r.group?.name || 'gruppen'}</strong></a>
-        <small>”${r.message}”</small><small class="muted">${timeAgo(r.created_at)}</small>
-        <span class="btnrow"><button class="btn primary small" onClick=${() => decide(r, true)}>Godkänn</button><button class="btn small" onClick=${() => decide(r, false)}>Avslå</button></span></span>
-    </div>`)}</div>`}
-    ${adminReqs.length > 0 && html`<div class="label pad-x">Anmälningar</div>`}
-    <ol class="steps-list"><li>Öppna det som anmälts.</li><li>Ta bort det om det bryter mot villkoren (via ··· eller längst ner på sidan).</li><li>Bocka av det här.</li></ol>
-    ${open.length ? html`<div class="list">${open.map(item)}</div>` : html`<p class="muted small pad-x">Inga anmälningar att gå igenom.</p>`}
-    ${done.length > 0 && html`<button class="link small pad-x" onClick=${() => setShowDone((x) => !x)}>${showDone ? 'Dölj' : 'Visa'} avbockade (${done.length})</button>
-      ${showDone && html`<div class="list">${done.map(item)}</div>`}`}
-    ${t.data?.log.length > 0 && html`<details class="history"><summary>Historik</summary>
-      <ul>${t.data.log.map((l) => html`<li key=${l.id} class=${l.reverted_at ? 'reverted' : ''}>
-        <span><b>${l.actor?.name || 'Någon'}</b> ${l.summary} <small class="muted">${timeAgo(l.created_at)}</small>
-          ${l.reverted_at && html`<small class="notice">Ångrat av ${l.reverter?.name || '?'} ${timeAgo(l.reverted_at)}</small>`}</span>
-        ${reversible(l) && html`<button class="link small" onClick=${() => revert(l)}>Ångra</button>`}
-      </li>`)}</ul></details>`}
+  return html`<section class=${'notif-group' + (open ? ' open' : '')}>
+    <button class="notif-group-head" aria-expanded=${open} onClick=${toggle}>
+      <span class="ed-ico"><${Icon} name="coin" size=${20} /></span>
+      <span class="ed-main"><strong>Finansiering</strong><small>${n ? plural(n, 'sak', 'saker') + ' att göra' : 'Allt är klart'}</small></span>
+      ${n > 0 && html`<span class="ed-n">${n}</span>`}<span class="chev" aria-hidden="true">${open ? '▾' : '▸'}</span>
+    </button>
+    ${open && html`<div class="notif-group-body">
+      ${decide.map((p) => html`<a class="todo" key=${p.id} href=${'#/post/' + p.id}><span class="todo-dot" aria-hidden="true"></span>
+        <span>Tiden är ute för <strong>”${swishNote(p.caption)}”</strong> – ${fmtKr(p.pledged_total)} av ${fmtKr(p.amount)} (${p.amount ? Math.round((p.pledged_total / p.amount) * 100) : 0} %)
+          <small class="muted">Öppna för att samla in ändå, förlänga eller avbryta</small></span></a>`)}
+      ${toPay.map(pledgeItem)}
+      ${toDecideApps.map((x) => html`<a class="todo" key=${x.id} href=${'#/post/' + x.post.id}><span class="todo-dot" aria-hidden="true"></span>
+        <span><strong>${x.group?.name || x.author.name}</strong> söker ${fmtKr(x.applied_amount)}<small class="muted">Öppna inlägget för att bevilja eller avslå</small></span></a>`)}
+      ${toPayOut.map((x) => html`<label class="todo" key=${x.id}><input type="checkbox" checked=${false} onChange=${(e) => { e.target.checked = false; payOut(x); }} />
+        <span>Betala ut <strong>${fmtKr(x.applied_amount)}</strong> till <strong>${x.group?.name || x.author.name}</strong>: ${x.payout?.replace(/^(Swish|Bankkonto):\s*/, '') || '(uppgift saknas)'}</span></label>`)}
+      ${paid.length > 0 && html`<details class="done-list"><summary class="muted small">Betalt (${paid.length})</summary>${paid.map(pledgeItem)}</details>`}
+    </div>`}
   </section>`;
 }
 
+// ---------- Notiser: liknande notiser slås ihop ("Anna och 3 till gillade ditt inlägg"), nya överst, äldre i omgångar ----------
+const MERGE = new Set(['like', 'rsvp', 'pledge', 'verify']);
+function groupNotifications(list) {
+  const out = [], byKey = new Map();
+  for (const x of list) {
+    const key = MERGE.has(x.kind) && x.actor ? `${x.kind}|${x.post_id || x.group_id || x.link}|${x.body.replace(/\d[\d\s]*kr/, '')}` : x.id;
+    const g = byKey.get(key);
+    if (g) { if (x.actor && !g.actors.some((a) => a.id === x.actor.id)) g.actors.push(x.actor); g.read = g.read && x.read; continue; }
+    const item = { ...x, actors: x.actor ? [x.actor] : [] };
+    byKey.set(key, item); out.push(item);
+  }
+  return out;
+}
+const names = (as) => as.length === 1 ? as[0].name : as.length === 2 ? `${as[0].name} och ${as[1].name}` : `${as[0].name} och ${as.length - 1} till`;
+const PAGE = 30;
+
 export function Notifications() {
+  const s = useStore();
+  const [shown, setShown] = useState(PAGE);
   const n = useAsync(async () => {
     const list = await api.listNotifications();
     api.markNotificationsRead().then(refreshBadges);
     return list;
   }, []);
+  const items = groupNotifications(n.data || []);
+  const fresh = items.filter((x) => !x.read), older = items.filter((x) => x.read);
+  const row = (x) => html`<a key=${x.id} class=${'row notif' + (x.read ? '' : ' unread')}
+    href=${x.link ? x.link : x.post_id ? '#/post/' + x.post_id : x.group_id ? '#/grupp/' + x.group_id : '#/'}>
+    ${x.actors.length ? html`<span class=${'notif-avatars' + (x.actors.length > 1 ? ' multi' : '')}>${x.actors.slice(0, 2).map((a) => html`<${Avatar} key=${a.id} src=${a.avatar_url} name=${a.name} size=${x.actors.length > 1 ? 30 : 40} />`)}</span>`
+      : html`<span class="avatar sys">★</span>`}
+    <span class="row-main"><span>${x.actors.length > 0 && html`<strong>${names(x.actors)}</strong> `}${plainText(x.body)}</span>
+      <small class="muted">${timeAgo(x.created_at)}</small></span></a>`;
   return html`<div class="page">
     <${Header} title="Notiser" back />
+    ${s.me.is_editor && html`<${EditorBanners} />`}
+    <${FinanceGroup} />
     ${n.loading && !n.data ? html`<${Loading} />` : n.error ? html`<${ErrorBox} error=${n.error} />`
-      : n.data.length === 0 ? html`<p class="empty">Inga notiser än. Här hamnar kommentarer, ansökningar och beslut.</p>`
-      : html`<div class="list">${n.data.map((x) => html`<a key=${x.id} class=${'row notif' + (x.read ? '' : ' unread')}
-          href=${x.link ? x.link : x.post_id ? '#/post/' + x.post_id : x.group_id ? '#/grupp/' + x.group_id : '#/'}>
-          ${x.actor ? html`<${Avatar} src=${x.actor.avatar_url} name=${x.actor.name} size=${40} />` : html`<span class="avatar sys">★</span>`}
-          <span class="row-main"><span>${x.actor && html`<strong>${x.actor.name}</strong> `}${plainText(x.body)}</span>
-            <small class="muted">${timeAgo(x.created_at)}</small></span></a>`)}</div>`}
-  </div>`;
-}
-
-// Insamlingar: swisha det man lovat när en insamling genomförs, och bestäm nästa steg för egna insamlingar vars tid är ute.
-function PledgeTodos() {
-  const list = useMyPledges();
-  const ended = useAsync(() => api.settlePledges().then(() => api.myEndedFundraisers()), []);
-  const due = (list || []).filter((x) => x.post.pledge_state === 'collect');
-  const toPay = due.filter((x) => !x.paid_at), paid = due.filter((x) => x.paid_at);
-  const decide = ended.data || [];
-  if (!toPay.length && !paid.length && !decide.length) return null;
-  async function mark(x, on) {
-    if (on && !confirm(`Har du swishat ${fmtKr(x.amount)} till ${x.post.swish}?`)) return;
-    if (await attempt(() => api.setPledgePaid(x.post_id, on), on ? 'Tack! Markerat som betalt' : 'Ångrat')) pledgesChanged();
-  }
-  const why = (x) => html`<small>För <a href=${'#/post/' + x.post.id}>”${swishNote(x.post.caption)}”</a>${x.post.group ? ` · ${x.post.group.name}` : ` · ${x.post.author?.name || ''}`}</small>`;
-  const item = (x) => html`<label class=${'todo' + (x.paid_at ? ' done' : '')} key=${x.post_id}>
-    <input type="checkbox" checked=${!!x.paid_at} onChange=${(e) => { const on = e.target.checked; e.target.checked = !!x.paid_at; mark(x, on); }} />
-    <span>Swisha <strong>${fmtKr(x.amount)}</strong> till <strong>${x.post.swish}</strong>${x.post.swish_name ? ` (${x.post.swish_name})` : ''}
-      ${why(x)}${!x.paid_at && html`<small class="muted">Märk betalningen ”${swishNote(x.post.caption)}”. Bocka i när du har swishat.</small>`}</span>
-  </label>`;
-  return html`<section class="todo-sec">
-    <h2 class="todo-title">Insamlingar</h2>
-    ${decide.length > 0 && html`<div class="label pad-x">Tiden är ute – välj nästa steg</div><div class="list">${decide.map((p) => html`<a class="todo" key=${p.id} href=${'#/post/' + p.id}>
-      <span class="todo-dot" aria-hidden="true"></span>
-      <span><strong>”${swishNote(p.caption)}”</strong> fick ${fmtKr(p.pledged_total)} av ${fmtKr(p.amount)} (${p.amount ? Math.round((p.pledged_total / p.amount) * 100) : 0} %)
-        <small class="muted">Öppna för att samla in ändå, förlänga eller avbryta</small></span></a>`)}</div>`}
-    ${toPay.length > 0 && html`<div class="label pad-x">Att swisha</div><div class="list">${toPay.map(item)}</div>`}
-    ${paid.length > 0 && html`<div class="label pad-x">Betalt</div><div class="list">${paid.map(item)}</div>`}
-  </section>`;
-}
-
-export function Todos() {
-  const s = useStore();
-  const t = useAsync(() => api.listTodos(), []);
-  const pl = useMyPledges();
-  async function pay(x) {
-    if (!confirm(`Har du skickat ${fmtKr(x.applied_amount)} till ${x.group?.name || x.author.name}?`)) return;
-    if (await attempt(() => api.markPaid(x.id), 'Markerat som utbetalt')) { refreshBadges(); t.reload(); }
-  }
-  const all = t.data || [];
-  const decide = all.filter((x) => x.status === 'applied');
-  const open = all.filter((x) => x.status === 'granted');
-  const done = all.filter((x) => x.status === 'paid');
-  const who = (x) => html`<strong>${x.group?.name || x.author.name}</strong>${x.group ? html` <span class="muted">(via ${x.author.name})</span>` : ''}`;
-  const postLink = (x) => html`<small><a href=${'#/post/' + x.post.id}>${plainText(x.post.caption).slice(0, 60)}${plainText(x.post.caption).length > 60 ? '…' : ''}</a></small>`;
-  const payItem = (x) => {
-    const bank = x.payout?.startsWith('Bankkonto');
-    const to = x.payout?.replace(/^(Swish|Bankkonto):\s*/, '') || '(uppgift saknas)';
-    return html`<label class=${'todo' + (x.status === 'paid' ? ' done' : '')} key=${x.id}>
-      <input type="checkbox" checked=${x.status === 'paid'} disabled=${x.status === 'paid'} onChange=${(e) => { e.target.checked = false; pay(x); }} />
-      <span>${bank ? 'Betala' : 'Swisha'} ${who(x)} ${fmtKr(x.applied_amount)} till ${bank ? 'bankkonto ' : ''}<strong>${to}</strong>${postLink(x)}</span>
-    </label>`;
-  };
-  return html`<div class="page">
-    <${Header} title="Checklista" back />
-    ${s.me.is_editor && html`<${EditorChecklist} />`}
-    <${PledgeTodos} />
-    ${t.loading && !t.data ? html`<${Loading} />` : t.error ? html`<${ErrorBox} error=${t.error} />` : all.length === 0
-      ? !(pl || []).some((x) => x.post.pledge_state === 'collect') && html`<p class="empty">Inget att göra just nu. Här hamnar det du ska swisha när en insamling du stöttar genomförs.</p>`
-      : html`<section class="todo-sec">
-      <h2 class="todo-title">Ansökningar</h2>
-      ${decide.length > 0 && html`<div class="label pad-x">Ansökningar att besluta om</div>
-        <div class="list">${decide.map((x) => html`<a class="todo" key=${x.id} href=${'#/post/' + x.post.id}>
-          <span class="todo-dot" aria-hidden="true"></span>
-          <span>${who(x)} söker ${fmtKr(x.applied_amount)}<small class="muted">Öppna inlägget för att bevilja eller avslå</small></span></a>`)}</div>`}
-      ${open.length > 0 && html`<div class="label pad-x">Att betala ut</div><div class="list">${open.map(payItem)}</div>`}
-      ${done.length > 0 && html`<div class="label pad-x">Klart</div><div class="list">${done.map(payItem)}</div>`}
-    </section>`}
+      : !items.length ? html`<p class="empty">Inga notiser än. Här hamnar svar, gillningar, omnämnanden och beslut.</p>`
+      : html`
+        ${fresh.length > 0 && html`<div class="label pad-x">Nytt</div><div class="list">${fresh.map(row)}</div>`}
+        ${older.length > 0 && html`${fresh.length > 0 && html`<div class="label pad-x">Tidigare</div>`}<div class="list">${older.slice(0, shown).map(row)}</div>
+          ${older.length > shown && html`<button class="link small pad-x load-older" onClick=${() => setShown((k) => k + PAGE)}>Visa äldre</button>`}`}
+        <p class="muted small pad-x notif-foot">Lästa notiser rensas bort efter 60 dagar.</p>`}
+    ${s.me.is_editor && html`<a class="link small pad-x" href="#/redaktion/historik">Redaktionens historik ›</a>`}
   </div>`;
 }
 

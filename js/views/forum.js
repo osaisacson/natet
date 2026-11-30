@@ -45,6 +45,12 @@ export function ForumHome() {
   </div>`;
 }
 
+// Sökträffar i forumet (används också på söksidan).
+export function ForumResults({ data }) {
+  return html`${data.forums.length > 0 && html`<div class="label pad-x">Samtal</div><div class="forum-list">${data.forums.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>`}
+    ${data.threads.length > 0 && html`<div class="label pad-x">Trådar</div><div class="forum-list">${data.threads.map((t) => html`<${ThreadRow} key=${t.id} t=${t} showForum />`)}</div>`}`;
+}
+
 function ForumRow({ f }) {
   return html`<a class=${'forum-row' + (f.pinned ? ' pinned' : '')} href=${'#/o/' + f.slug}>
     <span class="forum-mark" aria-hidden="true">${f.pinned ? html`<${Icon} name="pin" size=${18} />` : 'o/'}</span>
@@ -208,8 +214,14 @@ export function ThreadView({ id }) {
   const f = useAsync(() => api.getFeedback(id), [id]);
   const [reporting, setReporting] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState({ title: '', body: '' });
   const x = f.data;
   const mine = x?.author_id === s.me.id;
+  async function saveEdit(e) {
+    e.preventDefault();
+    if (await attempt(() => api.updateThread(id, draft), 'Ändrat')) { setEditing(false); f.reload(); }
+  }
   const isFeedback = x?.forum?.slug === 'feedback';
   const kids = {};
   for (const c of x?.comments || []) (kids[c.parent_id || 'root'] ||= []).push(c);
@@ -230,8 +242,14 @@ export function ThreadView({ id }) {
       <article class="fb-post">
         <span class="fb-meta"><a href=${'#/o/' + x.forum?.slug}><b>o/${x.forum?.slug}</b></a> · <${Avatar} src=${x.author?.avatar_url} name=${x.author?.name || '?'} size=${24} />
           <a href=${'#/profil/' + x.author?.id}>${x.author?.name}</a> · ${timeAgo(x.created_at)} <${StatusChip} status=${x.status} /></span>
-        <h2>${x.title}</h2>
-        ${x.body && html`<p class="fb-body">${linkify(x.body)}</p>`}
+        ${editing ? html`<form class="fb-compose" onSubmit=${saveEdit}>
+            <input required autofocus maxlength="140" value=${draft.title} onInput=${(e) => setDraft({ ...draft, title: e.target.value })} aria-label="Rubrik" />
+            <textarea rows="5" maxlength="4000" value=${draft.body} onInput=${(e) => setDraft({ ...draft, body: e.target.value })} aria-label="Text" placeholder="Text (valfritt)"></textarea>
+            <div class="fb-compose-actions"><button type="button" class="btn small" onClick=${() => setEditing(false)}>Avbryt</button>
+              <button class="btn small primary" disabled=${draft.title.trim().length < 3}>Spara</button></div></form>`
+          : html`<h2>${x.title}</h2>
+            ${x.body && html`<p class="fb-body">${linkify(x.body)}</p>`}
+            ${x.edited_at && html`<p class="muted small">Ändrad ${timeAgo(x.edited_at)}</p>`}`}
         ${x.posts.length > 0 && html`<${PostStrip} posts=${x.posts} onRemove=${mine ? (p) => setPosts(x.posts.filter((y) => y.id !== p.id)) : null} />`}
         ${mine && (picking
           ? html`<${PostPicker} chosen=${x.posts} onPick=${(p) => setPosts(x.posts.some((y) => y.id === p.id) ? x.posts.filter((y) => y.id !== p.id) : [...x.posts, p].slice(0, 20))} onClose=${() => setPicking(false)} />`
@@ -240,6 +258,7 @@ export function ThreadView({ id }) {
           <${Votes} f=${x} />
           <span class="pill"><${Icon} name="chat" size=${16} /> ${x.comments.length}</span>
           <span class="fb-more">
+            ${mine && !editing && html`<button class="link small muted" onClick=${() => { setDraft({ title: x.title, body: x.body || '' }); setEditing(true); }}>Ändra</button>`}
             ${(mine || s.me.is_editor) && html`<button class="link small muted" onClick=${del}>Ta bort</button>`}
             ${!mine && html`<button class="link small muted" onClick=${() => setReporting(true)}>Anmäl</button>`}
           </span>

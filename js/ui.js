@@ -3,11 +3,14 @@ import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 import { SUPABASE_URL } from './config.js';
 import { state, go, goBack, toast, refreshBadges, refreshMe, attempt, useAsync } from './store.js';
-import { fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, eventTitle, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, plainText, toEditable, fromEditable } from './util.js';
+import { fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, eventTitle, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText, toEditable, fromEditable } from './util.js';
 
 const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  coin: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.2 0-2.1-.5-2.6-1.5M12 6.5V8M12 16v1.5"/>',
   pin: '<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>',
   plus: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>',
   share: '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12M7 8l5-5 5 5"/>',
@@ -555,16 +558,35 @@ export function PostHead({ post: p, children }) {
 }
 
 // Hjärta: gilla eller ta tillbaka. Visas direkt, sparas i bakgrunden.
-export function LikeButton({ liked, count, onToggle, size = 22, label = 'inlägget' }) {
+// Vilka som gillat: en panel från botten (som på Instagram). Tryck på siffran bredvid hjärtat.
+export function LikersSheet({ kind, id, onClose }) {
+  const list = useAsync(() => api.listLikers(kind, id), [kind, id]);
+  return html`<div class="modal-bg sheet-bg" onClick=${(e) => e.target === e.currentTarget && onClose()}>
+    <div class="sheet likers" role="dialog" aria-label="Gillat av">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h3 class="sheet-title">Gillat av</h3>
+      ${list.loading && !list.data ? html`<${Loading} />` : list.error ? html`<${ErrorBox} error=${list.error} />`
+        : !list.data.length ? html`<p class="muted small pad-x">Ingen än.</p>`
+        : html`<div class="likers-list">${list.data.map((u) => html`<a class="liker" key=${u.id} href=${'#/profil/' + u.id} onClick=${onClose}>
+            <${Avatar} src=${u.avatar_url} name=${u.name} size=${40} /><strong>${u.name}</strong></a>`)}</div>`}
+      <button class="sheet-item muted" onClick=${onClose}>Stäng</button>
+    </div></div>`;
+}
+
+export function LikeButton({ liked, count, onToggle, size = 22, label = 'inlägget', likers = null }) {
   const [st, setSt] = useState({ liked, count });
+  const [showing, setShowing] = useState(false);
   useEffect(() => setSt({ liked, count }), [liked, count]);
   async function toggle() {
     const next = { liked: !st.liked, count: st.count + (st.liked ? -1 : 1) };
     setSt(next);
     try { await onToggle(next.liked); } catch (e) { setSt(st); toast(e.message); }
   }
-  return html`<button class=${'action like' + (st.liked ? ' on' : '')} aria-pressed=${st.liked} aria-label=${st.liked ? `Sluta gilla ${label}` : `Gilla ${label}`} onClick=${toggle}>
+  if (!likers) return html`<button class=${'action like' + (st.liked ? ' on' : '')} aria-pressed=${st.liked} aria-label=${st.liked ? `Sluta gilla ${label}` : `Gilla ${label}`} onClick=${toggle}>
     <${Icon} name=${st.liked ? 'heartFill' : 'heart'} size=${size} />${st.count > 0 && html`<span>${st.count}</span>`}</button>`;
+  return html`<span class="like-wrap"><button class=${'action like' + (st.liked ? ' on' : '')} aria-pressed=${st.liked} aria-label=${st.liked ? `Sluta gilla ${label}` : `Gilla ${label}`} onClick=${toggle}>
+    <${Icon} name=${st.liked ? 'heartFill' : 'heart'} size=${size} /></button>${st.count > 0 && html`<button class="like-count" aria-label=${`Visa vilka som gillat ${label}`} onClick=${() => setShowing(true)}>${st.count}</button>`}
+    ${showing && html`<${LikersSheet} kind=${likers.kind} id=${likers.id} onClose=${() => setShowing(false)} />`}</span>`;
 }
 
 // Dela: telefonens egna delningsmeny när den finns, annars kopieras länken.
@@ -713,6 +735,21 @@ export function RaiseBox({ post: p, full = false, onChange }) {
   </div>`;
 }
 
+// Marknad: pris, mängd och en knapp för att höra av sig till säljaren (eller köparen).
+function MarketInfo({ post: p }) {
+  const buying = stanceOf(p) === 'kopes';
+  const soldOut = !buying && p.quantity != null && Number(p.quantity) === 0;
+  const parts = [
+    p.amount != null && (buying ? `Kan betala ${fmtPrice(p.amount, p.unit)}` : fmtPrice(p.amount, p.unit)),
+    p.quantity != null && !soldOut && (buying ? `Vill ha ${fmtQty(p.quantity, p.unit)}` : `${fmtQty(p.quantity, p.unit)} kvar`),
+  ].filter(Boolean);
+  const mine = p.author_id === state.me?.id;
+  return html`<div class=${'market-info' + (soldOut ? ' sold-out' : '')}>
+    <span>${soldOut ? html`<b>Slutsålt</b>` : parts.length ? parts.map((x, i) => html`${i > 0 && ' · '}${i === 0 ? html`<b>${x}</b>` : x}`) : html`<span class="muted">${buying ? 'Köpes' : 'Säljes'}</span>`}</span>
+    ${!mine && !soldOut && html`<a class="btn small" href=${'#/meddelanden/' + p.author_id}>${buying ? 'Jag har' : 'Köp'}</a>`}
+  </div>`;
+}
+
 export function PostCard({ post: p, onChange, full = false, priority = false }) {
   const [applying, setApplying] = useState(false);
   const edited = new Date(p.updated_at) - new Date(p.created_at) > 60e3;
@@ -729,6 +766,7 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
       ${p.slides.length > 0 && p.caption && html`<${ClampText} text=${p.caption} lines=${4} full=${full} className="caption" />`}
       ${kind === 'lokal' && html`<p class="space-info">${stanceOf(p) === 'behovs' && html`<b>Behövs: </b>`}${(p.space_functions || []).join(' · ')}
         ${stanceOf(p) !== 'behovs' && html`<span class="space-cost">${SPACE_COSTS[p.space_cost] || ''}${p.space_cost === 'kostar' && p.space_price ? `: ${p.space_price}` : ''}</span>`}</p>`}
+      ${kind === 'marknad' && html`<${MarketInfo} post=${p} />`}
       ${kind === 'finansiering' && stanceOf(p) === 'behovs' && p.amount > 0 && html`<${RaiseBox} post=${p} full=${full} onChange=${onChange} />`}
       ${kind === 'finansiering' && !p.finance && !(stanceOf(p) === 'behovs' && p.amount > 0) && (p.amount != null || p.deadline) && html`<p class="money-info">
         ${p.amount != null && html`<b>${fmtKr(p.amount)}</b>`}${p.amount != null && p.deadline && ' · '}${p.deadline && html`<span>Senast ${new Date(p.deadline).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' })}</span>`}</p>`}
@@ -736,7 +774,7 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
       ${p.is_event && p.event_start && html`<${EventBox} post=${p} />`}
       ${p.finance && html`<${FinanceBox} post=${p} onApply=${() => setApplying(true)} />`}
       <div class="post-actions">
-        <${LikeButton} liked=${p.liked} count=${p.like_count || 0} onToggle=${(on) => api.likePost(p.id, on)} />
+        <${LikeButton} liked=${p.liked} count=${p.like_count || 0} likers=${{ kind: 'post', id: p.id }} onToggle=${(on) => api.likePost(p.id, on)} />
         <a class="action" href=${'#/post/' + p.id} aria-label=${`${p.comment_count} kommentarer`}><${Icon} name="chat" size=${22} /><span>${p.comment_count}</span></a>
         <button class="action" aria-label="Dela inlägget" onClick=${() => sharePost(p)}><${Icon} name="share" size=${22} /></button>
         <${MemoryButton} post=${p} onChange=${onChange} />
@@ -765,8 +803,20 @@ function CommentNode({ c, post, children, depth, onChange }) {
   const [replying, setReplying] = useState(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(c.body);
   const mine = post.author_id === state.me.id;
+  const own = c.author.id === state.me.id && !c.status;
   const kids = children[c.id] || [];
+  async function saveEdit(e) {
+    e.preventDefault(); setBusy(true);
+    if (await attempt(() => api.updateComment(c.id, draft), 'Ändrat')) { setEditing(false); onChange(); }
+    setBusy(false);
+  }
+  async function remove() {
+    if (!confirm(kids.length ? 'Ta bort kommentaren och svaren under den?' : 'Ta bort kommentaren?')) return;
+    if (await attempt(() => api.deleteComment(c.id), 'Borttagen')) onChange();
+  }
   const countAll = (id) => (children[id] || []).reduce((n, k) => n + 1 + countAll(k.id), 0);
   async function decide(d) {
     const msg = d === 'granted' ? 'Beviljad – den finns nu i din checklista' : 'Ansökan avslogs';
@@ -795,12 +845,17 @@ function CommentNode({ c, post, children, depth, onChange }) {
             : html`<a class="strong" href=${'#/profil/' + c.author.id}>${c.author.name}</a>`}
           ${c.status && html`<span class=${'badge ' + c.status}>${STATUS[c.status]}</span>`}
           ${c.applied_amount != null && html`<span class="amount">${fmtKr(c.applied_amount)}</span>`}</div>
-        ${!collapsed && html`<p class="c-body">${linkify(c.body)}</p>
+        ${!collapsed && editing && html`<form class="reply-form" onSubmit=${saveEdit}>
+          <${MentionField} as="input" value=${draft} onChange=${setDraft} aria-label="Ändra kommentaren" autofocus />
+          <button type="button" class="link-quiet" onClick=${() => { setEditing(false); setDraft(c.body); }}>Avbryt</button>
+          <button class="link strong" disabled=${!draft.trim() || busy}>Spara</button></form>`}
+        ${!collapsed && !editing && html`<p class="c-body">${linkify(c.body)}${c.edited_at && html` <span class="muted small">(ändrad)</span>`}</p>
           ${c.payout && html`<div class="payout" title="Syns bara för den som sökt och den som delar ut">🔒 ${c.payout}</div>`}`}
         <div class="c-meta">${timeAgo(c.created_at)}
-          ${!collapsed && html` · <${LikeButton} liked=${c.liked} count=${c.like_count || 0} size=${14} label="kommentaren" onToggle=${(on) => api.likeComment(c.id, on)} />`}
+          ${!collapsed && html` · <${LikeButton} liked=${c.liked} count=${c.like_count || 0} size=${14} label="kommentaren" likers=${{ kind: 'comment', id: c.id }} onToggle=${(on) => api.likeComment(c.id, on)} />`}
           ${!collapsed && html` · <button class="link-quiet" onClick=${() => setReplying((x) => !x)}>Svara</button>`}
-          ${kids.length > 0 && html` · <button class="link-quiet" onClick=${() => setCollapsed((x) => !x)}>${collapsed ? `Visa ${countAll(c.id)} svar` : 'Dölj svar'}</button>`}</div>
+          ${kids.length > 0 && html` · <button class="link-quiet" onClick=${() => setCollapsed((x) => !x)}>${collapsed ? `Visa ${countAll(c.id)} svar` : 'Dölj svar'}</button>`}
+          ${!collapsed && own && !editing && html` · <button class="link-quiet" onClick=${() => { setDraft(c.body); setEditing(true); }}>Ändra</button> · <button class="link-quiet" onClick=${remove}>Ta bort</button>`}</div>
         ${!collapsed && mine && c.status === 'applied' && html`<div class="c-actions">
           ${post.finance && Number(c.applied_amount) > post.finance.remaining
             ? html`<span class="muted small">Det finns bara ${fmtKr(post.finance.remaining)} kvar.</span>`
@@ -822,7 +877,7 @@ export function PostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.
   return html`<div class="grid">${posts.map((p) => html`<a class="tile" href=${'#/post/' + p.id} key=${p.id}>
     ${p.slides[0] ? html`<img src=${p.slides[0].thumb_url || p.slides[0].image_url} alt="" loading="lazy" decoding="async" />` : html`<span class="tile-text">${plainText(p.caption)}</span>`}
     ${p.slides.length > 1 && html`<span class="tile-icon"><${Icon} name="layers" size=${18} /></span>`}
-    ${(p.is_event || p.finance || postType(p) === 'lokal') && html`<span class="tile-kind">${p.is_event ? 'Evenemang' : p.finance ? 'Finansiering' : 'Resurs'}</span>`}
+    ${(p.is_event || postType(p) !== 'vanlig') && html`<span class="tile-kind">${p.is_event ? 'Evenemang' : { finansiering: 'Finansiering', lokal: 'Resurs', marknad: stanceBadge(p) }[postType(p)]}</span>`}
     ${showAuthor && html`<span class="tile-author"><${Avatar} src=${p.author.avatar_url} name=${p.author.name} size=${20} /></span>`}
   </a>`)}</div>`;
 }

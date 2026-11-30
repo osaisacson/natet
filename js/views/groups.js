@@ -63,13 +63,11 @@ export function GroupView({ id }) {
       <span class="profile-more"><${MoreMenu} items=${[
         !admin && !s.me.is_editor && ['Anmäl gruppen', () => setReporting(true)],
         // Redaktionen tar bort härifrån bara när den inte kommer åt gruppens inställningar (där finns Ta bort).
-        s.me.is_editor && !grp.locked && [grp.verified_at ? 'Ta bort verifieringen' : 'Verifiera gruppen', async () => {
-          if (await attempt(() => api.setGroupVerified(id, !grp.verified_at), grp.verified_at ? 'Verifieringen är borttagen' : 'Gruppen är verifierad')) g.reload();
-        }],
+        // Verifiering (grupp eller aktör) sköter Redaktionen i sin gemensamma lista under Notiser.
         member && ['Gruppens samtal', async () => { const cid = await attempt(() => api.groupChat(id)); if (cid) go('/samtal/' + cid); }],
         s.me.is_editor && !admin && ['Ta bort gruppen', async () => { if (await editorDelete('group', id, `gruppen ${grp.name} och alla dess inlägg`)) { await refreshMe(); go('/'); } }, 'danger'],
       ]} /></span>
-      <span class=${'group-ring' + (grp.verified_at ? ' verified' : '')} title=${grp.verified_at ? 'Verifierad av Redaktionen' : 'Inte verifierad'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${84} /></span>
+      <span class=${'group-ring' + (grp.verified_at ? ' verified' : '') + (grp.actor ? ' actor' : '')} title=${grp.verified_at ? (grp.actor ? 'Verifierad aktör' : 'Verifierad av Redaktionen') : 'Inte verifierad'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${84} /></span>
       <div class="stats">
         <div><b>${list.length}</b><span>inlägg</span></div>
         <div><b>${grp.members.length}</b><span>medlemmar</span></div>

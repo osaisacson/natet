@@ -1226,3 +1226,55 @@ button.row { width: 100%; text-align: left; }
 .pp-check { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
 .pp-item.on .pp-check { background: var(--accent); color: #fff; }
 .forum-sort .stance-switch button { flex: none; padding: 7px 14px; white-space: nowrap; }
+
+/* Marknad */
+.market-form .inline3 { grid-template-columns: 1fr 1fr 1fr; }
+.market-info { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; padding: 10px 12px; border-radius: 12px; background: var(--bg-soft); font-size: 14.5px; }
+.market-info > span { flex: 1; min-width: 0; }
+.market-info b { font-size: 16px; }
+.market-info.sold-out { opacity: .7; }
+
+/* Flikraden: följer med sidan och går att svepa åt höger */
+.filterbar button { flex: 0 0 auto; padding-inline: 12px; }
+
+/* Gillat av: panel från botten */
+.like-wrap { display: inline-flex; align-items: center; }
+.like-count { padding: 4px 6px 4px 2px; font: inherit; font-weight: 600; color: inherit; background: none; }
+.c-meta .like-count { font-weight: 500; font-size: 13px; }
+.sheet-grip { width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: 2px auto 6px; }
+.sheet-title { margin: 0 0 4px; text-align: center; font-size: 15px; }
+.likers-list { display: flex; flex-direction: column; padding: 4px 0 8px; max-height: 60dvh; overflow-y: auto; }
+.liker { display: flex; align-items: center; gap: 12px; padding: 8px 16px; color: var(--text); text-decoration: none; }
+
+/* Aktörer: verifierade av Redaktionen med ett större uppdrag – ljusblå ring */
+.story-ring.verified.actor, .group-ring.verified.actor { background: linear-gradient(45deg, #3ba7e0, #8fd3f5, #c6ecff); }
+.actor-btn { border-color: #3ba7e0; color: #1f7fb3; }
+
+/* Notiser: Redaktionens banners och grupper som Finansiering */
+.ed-banners { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 4px; }
+.ed-banner, .notif-group-head { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--accent-soft); color: var(--text); text-decoration: none; width: 100%; text-align: left; font: inherit; }
+.ed-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--bg); color: var(--accent); }
+.ed-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ed-main small { color: var(--muted); font-size: 13px; }
+.ed-n { flex: none; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 13px; background: var(--accent); color: #fff; font-weight: 700; font-size: 13.5px; display: grid; place-items: center; }
+.notif-group { margin: 10px 12px 4px; border-radius: 14px; border: 1px solid var(--line); overflow: hidden; }
+.notif-group-head { border-radius: 0; background: var(--bg-soft); }
+.notif-group .chev { color: var(--muted); }
+.notif-group-body .todo:last-child { border-bottom: 0; }
+.done-list summary { padding: 10px 16px; cursor: pointer; }
+.notif-avatars { position: relative; flex: none; width: 40px; height: 40px; }
+.notif-avatars.multi > :nth-child(2) { position: absolute; right: 0; bottom: 0; box-shadow: 0 0 0 2px var(--bg); border-radius: 50%; }
+.load-older, .notif-foot { display: block; margin: 10px 0; }
+.ed-intro { margin: 10px 16px; padding: 10px 12px; border-radius: 10px; background: var(--bg-soft); font-size: 13.5px; color: var(--muted); }
+.ed-item { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.ed-item.done { opacity: .75; }
+.ed-item p { margin: 0; }
+.ed-check { display: flex; gap: 12px; font-size: 14.5px; }
+.ed-check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.ed-check small, small.block { display: block; margin-top: 2px; }
+.ed-group { display: flex; gap: 12px; color: var(--text); text-decoration: none; }
+.ed-group > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ed-notes-toggle { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
+.ed-notes { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--bg-soft); font-size: 14px; }
+.ed-note { display: flex; gap: 8px; align-items: flex-start; }
+.history-sec { margin-top: 12px; }

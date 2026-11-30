@@ -45,7 +45,7 @@ export function CalendarSetting({ prompt = false }) {
   </div>`;
 }
 
-// Fliken Events i flödet: kommande evenemang i vald plats, dag för dag.
+// Fliken Kalender i flödet: kommande evenemang i vald plats, dag för dag.
 export function EventsList({ place, empty, match = () => true, subscribe = true }) {
   const events = useAsync(() => api.listEvents(), []);
   const list = (events.data || []).filter((p) => postVisibleAt(p, place) && match(p));

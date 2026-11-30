@@ -5,6 +5,7 @@ import { APP_NAME, AUTH_PROVIDERS, VAPID_PUBLIC_KEY } from '../config.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast } from '../store.js';
 import { Icon, Count, Avatar, Header, PostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete } from '../ui.js';
 import { Terms } from './help.js';
+import { ForumResults } from './forum.js';
 import { AddEditorConfirm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome, PlaceSwitcher } from './place.js';
 import { EventsList, CalendarSetting } from './calendar.js';
@@ -90,8 +91,9 @@ export function AuthView() {
 
 // Sök: allt inom området som är valt uppe till vänster (samma som i resten av appen), uppdelat i flikar.
 // Det man skriver begränsar alla flikar samtidigt; siffran på varje flik visar hur många träffar den har.
-const SEARCH_TABS = [['grupper', 'Grupper'], ['folk', 'Folk'], ['poster', 'Poster'], ['finansiering', 'Finansiering'],
-  ['lokaler', 'Resurser'], ['evenemang', 'Events'], ['minne', 'Minne']];
+// Samma ordning som flikarna i flödet: Flöde, Forum, Kalender, Finansiering, Resurser, Marknad – plus grupper, folk och minnet.
+const SEARCH_TABS = [['grupper', 'Grupper'], ['folk', 'Folk'], ['poster', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'],
+  ['finansiering', 'Finansiering'], ['lokaler', 'Resurser'], ['marknad', 'Marknad'], ['minne', 'Minne']];
 const OLD_TABS = { inlagg: 'poster', personer: 'folk' };
 
 export function Search({ tab: initialTab, tags: initialTags }) {
@@ -111,6 +113,7 @@ export function Search({ tab: initialTab, tags: initialTags }) {
   const users = useAsync(() => api.listUsers(), []);
   const posts = useAsync(() => api.listPosts(), []);
   const events = useAsync(() => api.listEvents(), []);
+  const forum = useAsync(() => (dq.trim() ? api.searchForum(dq) : api.listForums().then((forums) => ({ forums, threads: [] }))), [dq]);
 
   const needle = dq.trim().toLowerCase();
   const has = (...xs) => !needle || xs.some((x) => String(x || '').toLowerCase().includes(needle));
@@ -128,16 +131,18 @@ export function Search({ tab: initialTab, tags: initialTags }) {
   const lists = {
     grupper: localGroups.filter((g) => has(g.name, g.description, g.city, g.region, g.address)),
     folk: people,
-    poster: localPosts,
+    poster: localPosts.filter((p) => postType(p) === 'vanlig' && !p.is_event),
+    forum: [...(forum.data?.forums || []), ...(forum.data?.threads || [])],
+    marknad: localPosts.filter((p) => postType(p) === 'marknad'),
     finansiering: localPosts.filter((p) => postType(p) === 'finansiering'),
     lokaler: localPosts.filter((p) => postType(p) === 'lokal'),
     evenemang: (events.data || []).filter((p) => postVisibleAt(p, place) && postMatch(p)),
     minne: localPosts.filter((p) => p.memory_count > 0).sort((a, b) => b.memory_count - a.memory_count),
   };
-  const loading = { grupper: groups, folk: users, evenemang: events }[tab] || posts;
+  const loading = { grupper: groups, folk: users, evenemang: events, forum }[tab] || posts;
   const items = lists[tab];
   const where = placeLabel(place);
-  const what = { grupper: 'grupper', folk: 'personer', poster: 'poster', finansiering: 'finansiering', lokaler: 'resurser', evenemang: 'kommande evenemang', minne: 'sparat i minnet' }[tab];
+  const what = { grupper: 'grupper', folk: 'personer', poster: 'poster', forum: 'samtal eller trådar', marknad: 'marknadsinlägg', finansiering: 'finansiering', lokaler: 'resurser', evenemang: 'kommande evenemang', minne: 'sparat i minnet' }[tab];
   const filterWords = [needle && `”${dq.trim()}”`, ...tags.map((t) => '#' + t)].filter(Boolean).join(' och ');
   const empty = html`<p class="empty">${filterWords ? `Inga ${what} i ${where} som matchar ${filterWords}.` : `Inga ${what} i ${where} än.`}
     ${canZoomOut(place) && html`<br /><span class="small">Tryck på <b>‹</b> uppe till vänster för att söka i ${placeLabel(zoomOut(place))}.</span>`}</p>`;
@@ -154,12 +159,13 @@ export function Search({ tab: initialTab, tags: initialTags }) {
       <datalist id="sok-taggar">${allTags.filter((t) => !tags.includes(t)).map((t) => html`<option value=${t} />`)}</datalist>
     </div>
     <div class="filterbar search-tabs" role="tablist">${SEARCH_TABS.map(([k, label]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => choose(k)}>
-      ${label}${(k === 'folk' ? users.data && groups.data : k === 'grupper' ? groups.data : k === 'evenemang' ? events.data : posts.data) ? html` <span class="tab-n">${lists[k].length}</span>` : ''}</button>`)}</div>
+      ${label}${(k === 'folk' ? users.data && groups.data : k === 'grupper' ? groups.data : k === 'evenemang' ? events.data : k === 'forum' ? forum.data : posts.data) ? html` <span class="tab-n">${lists[k].length}</span>` : ''}</button>`)}</div>
     ${loading.error ? html`<${ErrorBox} error=${loading.error} />` : (loading.loading && !loading.data) || (tab === 'folk' && !groups.data) ? html`<${Loading} />`
       : tab === 'grupper' ? html`<div class="list">
           <a class="row" href="#/ny-grupp"><span class="avatar plus">+</span><span class="row-main"><strong>Skapa ny grupp</strong></span></a>
           ${items.map((g) => html`<${GroupRow} key=${g.id} group=${g} onChange=${groups.reload} />`)}</div>${!items.length && empty}`
       : tab === 'folk' ? (items.length ? html`<div class="list">${items.map((u) => html`<${UserRow} key=${u.id} user=${u} />`)}</div>` : empty)
+      : tab === 'forum' ? (items.length ? html`<${ForumResults} data=${forum.data} />` : empty)
       : tab === 'evenemang' ? html`<${EventsList} place=${place} match=${postMatch} subscribe=${false} empty=${empty} />`
       : items.length ? html`<${PostGrid} posts=${items} showAuthor />` : empty}
   </div>`;
@@ -176,7 +182,7 @@ function GroupIcons({ groups, canAdd }) {
     ${canAdd && html`<a class="group-add" href="#/valkommen" title="Gå med i eller skapa en grupp" aria-label="Gå med i eller skapa en grupp">+</a>`}
     ${groups.slice(0, shown).map((g) => html`<a class="gi" href=${'#/grupp/' + g.id} key=${g.id}
       title=${g.name + (g.member_verified ? ' – verifierad medlem' : '') + (g.role === 'admin' && !g.locked ? ' – admin' : '')}>
-      <span class=${'group-ring small' + (g.verified_at ? ' verified' : '')}><${Avatar} src=${g.avatar_url} name=${g.name} size=${40} /></span>
+      <span class=${'group-ring small' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '')}><${Avatar} src=${g.avatar_url} name=${g.name} size=${40} /></span>
       ${g.member_verified && html`<span class="gi-badge"><${VerifiedBadge} title=${`Verifierad i ${g.name}`} /></span>`}
       ${g.role === 'admin' && !g.locked && html`<span class="gi-admin">admin</span>`}</a>`)}
   </div>`;
@@ -199,7 +205,6 @@ export function Profile({ id }) {
   return html`<div class="page">
     <${Header} title=${user.name} back=${canBack} right=${isMe && html`<span class="profile-tools">
       <a class="iconbtn" href="#/sok" aria-label="Sök" title="Sök"><${Icon} name="search" /></a>
-      ${(s.badges.todos > 0 || s.me.is_editor) && html`<a class="iconbtn" href="#/att-gora" aria-label="Checklista" title="Checklista"><${Icon} name="check" /><${Count} n=${s.badges.todos} /></a>`}
       <a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${s.badges.notifications} /></a>
       <a class="iconbtn" href="#/meddelanden" aria-label="Meddelanden" title="Meddelanden"><${Icon} name="chat" /><${Count} n=${s.badges.messages} /></a></span>`} />
     <div class="profile-head">

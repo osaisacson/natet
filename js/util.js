@@ -1,5 +1,5 @@
 // Typ av inlägg.
-export const POST_TYPES = { vanlig: 'Vanlig post', finansiering: 'Tillgänglig finansiering', lokal: 'Resurs att låna eller hyra' };
+export const POST_TYPES = { vanlig: 'Vanlig post', finansiering: 'Tillgänglig finansiering', lokal: 'Resurs att låna eller hyra', marknad: 'Marknad' };
 export const postType = (p) => p.kind || (p.fin_total != null ? 'finansiering' : 'vanlig');
 
 // Resurser (sparas som typen "lokal"): vad det är och vad det kostar. Lokaler, verktyg, maskiner, mark, fordon …
@@ -9,13 +9,20 @@ export const SPACE_COSTS = { gratis: 'Gratis', gentjanst: 'Mot gentjänst', kost
 export const STANCES = {
   finansiering: { behovs: 'Behövs', finns: 'Finns', tips: 'Tips' },
   lokal: { behovs: 'Behövs', finns: 'Finns' },
+  marknad: { saljes: 'Säljes', kopes: 'Köpes' },
 };
-export const stanceOf = (p) => p.stance || (postType(p) === 'lokal' || postType(p) === 'finansiering' ? 'finns' : null);
+// Förvalt läge per typ.
+export const STANCE_DEFAULT = { finansiering: 'finns', lokal: 'finns', marknad: 'saljes' };
+export const stanceOf = (p) => p.stance || STANCE_DEFAULT[postType(p)] || null;
+// Marknad: "40 kr/kg", "25 kg" (enheten bara om den finns).
+export const fmtQty = (n, unit) => `${new Intl.NumberFormat('sv-SE').format(Number(n))}${unit ? ' ' + unit : ' st'}`;
+export const fmtPrice = (n, unit) => `${new Intl.NumberFormat('sv-SE').format(Number(n))} kr${unit ? '/' + unit : ''}`;
 // Märket på inlägget, t.ex. "Behövs pengar", "Finns att låna", "Tips".
 export function stanceBadge(p) {
   const k = postType(p), st = stanceOf(p);
   if (k === 'finansiering') return { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips om pengar' }[st];
   if (k === 'lokal') return st === 'behovs' ? 'Behövs' : 'Finns att låna';
+  if (k === 'marknad') return st === 'kopes' ? 'Köpes' : 'Säljes';
   return null;
 }
 
@@ -267,9 +274,15 @@ export function normalizePostInput(input) {
   if (!slides.length && !caption) throw new Error('Lägg till minst en bild eller lite text.');
   let finance = null, space = null;
   // Finansiering och resurser: behövs / finns (/ tips). Belopp och sista dag är valfria – resten i kommentarerna.
-  const stance = STANCES[kind] ? (STANCES[kind][input.stance] ? input.stance : 'finns') : null;
-  const amountNum = Number(String(input.amount ?? '').replace(/[\s kr]/g, ''));
-  const amount = kind === 'finansiering' && input.amount !== '' && input.amount != null && amountNum >= 0 ? amountNum : null;
+  const stance = STANCES[kind] ? (STANCES[kind][input.stance] ? input.stance : STANCE_DEFAULT[kind]) : null;
+  const amountNum = Number(String(input.amount ?? '').replace(/[\s kr]/g, '').replace(',', '.'));
+  const amount = (kind === 'finansiering' || kind === 'marknad') && input.amount !== '' && input.amount != null && amountNum >= 0 ? amountNum : null;
+  // Marknad: enhet (kg, st, liter …) och hur mycket som finns (eller önskas).
+  const qtyNum = Number(String(input.quantity ?? '').replace(',', '.').replace(/\s/g, ''));
+  const quantity = kind === 'marknad' && input.quantity !== '' && input.quantity != null && qtyNum >= 0 ? qtyNum : null;
+  const unit = kind === 'marknad' ? String(input.unit || '').trim().slice(0, 20) || null : null;
+  if (kind === 'marknad' && input.amount !== '' && input.amount != null && !(amountNum >= 0)) throw new Error('Priset ska vara en siffra (kr).');
+  if (kind === 'marknad' && input.quantity !== '' && input.quantity != null && !(qtyNum >= 0)) throw new Error('Mängden ska vara en siffra.');
   const deadline = kind === 'finansiering' || kind === 'lokal' ? (input.deadline || null) : null;
   // Pengar behövs = en insamling: mål, sista dag och vart pengarna ska swishas måste finnas.
   const fundraiser = kind === 'finansiering' && stance === 'behovs';
@@ -301,7 +314,7 @@ export function normalizePostInput(input) {
   const place = input.place ? { country: input.place.country || null, region: input.place.region || null, city: input.place.city || null, postcode: input.place.postcode || null } : null;
   const visibleTo = [...new Set((input.visibleTo || []).filter(Boolean))];
   const reach = REACH_LEVELS.includes(input.reach) ? input.reach : null;
-  return { stance, amount, deadline, swish, swishName, reach, visibleTo, place, groupId: input.groupId || null, asGroup: !!(input.asGroup && input.groupId), caption, slides, kind, categories, isResource: kind !== 'vanlig' || categories.length > 0, finance, space, event };
+  return { stance, amount, deadline, unit, quantity, swish, swishName, reach, visibleTo, place, groupId: input.groupId || null, asGroup: !!(input.asGroup && input.groupId), caption, slides, kind, categories, isResource: kind !== 'vanlig' || categories.length > 0, finance, space, event };
 }
 
 export async function resizeImage(file, max = 1280, quality = 0.82) {

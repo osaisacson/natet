@@ -120,9 +120,9 @@ export function Votes({ f, onChange }) {
 }
 
 // Skrivfältet för kommentarer och svar: litet tills man trycker i det.
-export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Lägg till en kommentar' }) {
+export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Lägg till en kommentar', initial = '', submitLabel = null }) {
   const [open, setOpen] = useState(autofocus);
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState(initial);
   const [busy, setBusy] = useState(false);
   async function send(e) {
     e.preventDefault(); setBusy(true);
@@ -133,13 +133,14 @@ export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Läg
   return html`<form class="fb-reply" onSubmit=${send}>
     <textarea autofocus rows="3" value=${body} onInput=${(e) => setBody(e.target.value)} placeholder=${placeholder} aria-label=${placeholder}></textarea>
     <div class="fb-compose-actions"><button type="button" class="btn small" onClick=${() => { setOpen(false); setBody(''); onCancel?.(); }}>Avbryt</button>
-      <button class="btn small primary" disabled=${busy || !body.trim()}>${busy ? 'Skickar…' : placeholder.startsWith('Svara') ? 'Svara' : 'Kommentera'}</button></div>
+      <button class="btn small primary" disabled=${busy || !body.trim()}>${busy ? 'Skickar…' : submitLabel || (placeholder.startsWith('Svara') ? 'Svara' : 'Kommentera')}</button></div>
   </form>`;
 }
 
 export function Comment({ c, kids, me, editor, feedbackId, reload }) {
   const [replying, setReplying] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [editing, setEditing] = useState(false);
   const children = kids[c.id] || [];
   async function del() { if (confirm('Ta bort kommentaren och svaren under den?') && await attempt(() => api.deleteFeedbackComment(c.id))) reload(); }
   return html`<div class="fb-c">
@@ -151,9 +152,12 @@ export function Comment({ c, kids, me, editor, feedbackId, reload }) {
       <button class="fb-thread-line" aria-label=${collapsed ? 'Visa svaren' : 'Dölj svaren'} onClick=${() => setCollapsed((x) => !x)}></button>
       <div class="fb-c-main">
         ${collapsed ? html`<button class="link small muted" onClick=${() => setCollapsed(false)}>Visa ${plural(children.length + 1, 'kommentar', 'kommentarer')}</button>` : html`
-          <p>${linkify(c.body)}</p>
+          ${editing ? html`<${Reply} autofocus initial=${c.body} placeholder="Ändra kommentaren" submitLabel="Spara"
+              onSend=${async (b) => { const ok = await attempt(() => api.updateForumComment(c.id, b), 'Ändrat'); if (ok) { setEditing(false); reload(); } return ok; }} onCancel=${() => setEditing(false)} />`
+            : html`<p>${linkify(c.body)}${c.edited_at && html` <span class="muted small">(ändrad)</span>`}</p>`}
           <div class="fb-c-actions">
             <button onClick=${() => setReplying(true)}><${Icon} name="chat" size=${15} /> Svara</button>
+            ${c.author.id === me && !editing && html`<button onClick=${() => setEditing(true)}>Ändra</button>`}
             ${(c.author.id === me || editor) && html`<button onClick=${del}>Ta bort</button>`}
           </div>
           ${replying && html`<${Reply} autofocus placeholder=${'Svara ' + c.author.name.split(' ')[0]}
