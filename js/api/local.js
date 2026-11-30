@@ -767,11 +767,13 @@ export const api = {
     const g = db.groups.find((x) => x.id === id);
     if (!g) throw new Error('Gruppen finns inte.');
     let sum;
+    const label = as === 'actor' ? 'aktör' : 'grupp', was = !!g.verified_at;
     if (as === 'group' || as === 'actor') {
-      Object.assign(g, { verified_at: now(), verified_by: me, actor: as === 'actor', verify_skipped_at: null });
-      sum = `verifierade ${g.name} som ${as === 'actor' ? 'aktör' : 'grupp'}`;
-      for (const m of db.members.filter((x) => x.group_id === id && x.role === 'admin')) notify(m.user_id, 'verify', `verifierade ${g.name}${as === 'actor' ? ' som aktör' : ''}`, { actor_id: me, group_id: id });
-    } else if (as === 'none') { Object.assign(g, { verified_at: null, verified_by: null, actor: false }); sum = `tog bort verifieringen av ${g.name}`; }
+      if (was && !!g.actor === (as === 'actor')) return;
+      Object.assign(g, { verified_at: g.verified_at || now(), verified_by: me, actor: as === 'actor', verify_skipped_at: null });
+      sum = was ? `ändrade ${g.name} till ${label}` : `verifierade ${g.name} som ${label}`;
+      for (const m of db.members.filter((x) => x.group_id === id && x.role === 'admin')) notify(m.user_id, 'verify', was ? sum : `verifierade ${g.name}${as === 'actor' ? ' som aktör' : ''}`, { actor_id: me, group_id: id });
+    } else if (as === 'none') { if (!was) return; Object.assign(g, { verified_at: null, verified_by: null, actor: false, verify_skipped_at: now() }); sum = `tog bort verifieringen av ${g.name}`; }
     else if (as === 'skip') { g.verify_skipped_at = now(); sum = `lät bli att verifiera ${g.name} (just nu)`; }
     else throw new Error('Okänt val.');
     log(me, 'group_review', id, sum); persist();

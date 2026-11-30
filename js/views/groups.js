@@ -2,7 +2,7 @@
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, toast } from '../store.js';
-import { Icon, Avatar, Header, PostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify } from '../ui.js';
+import { Icon, Avatar, Header, PostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, Sheet } from '../ui.js';
 import { prettyUrl, countryNames, plainText } from '../util.js';
 import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
@@ -35,6 +35,7 @@ export function GroupView({ id }) {
   const [hl, setHl] = useState(null); // { highlight, edit }
   const [reporting, setReporting] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [categorizing, setCategorizing] = useState(false);   // Redaktionen: grupp, aktör eller inte verifierad
   const mine = useAsync(() => api.myAdminRequests(), [id]);
   if (g.loading && !g.data) return html`<div class="page"><${Header} title="" back /><${Loading} /></div>`;
   if (g.error) return html`<div class="page"><${Header} title="" back /><${ErrorBox} error=${g.error} /></div>`;
@@ -63,7 +64,8 @@ export function GroupView({ id }) {
       <span class="profile-more"><${MoreMenu} items=${[
         !admin && !s.me.is_editor && ['Anmäl gruppen', () => setReporting(true)],
         // Redaktionen tar bort härifrån bara när den inte kommer åt gruppens inställningar (där finns Ta bort).
-        // Verifiering (grupp eller aktör) sköter Redaktionen i sin gemensamma lista under Notiser.
+        // Nya grupper verifierar Redaktionen i sin gemensamma lista under Notiser; här kan kategorin bytas.
+        s.me.is_editor && !grp.locked && [`Kategori: ${grp.verified_at ? (grp.actor ? 'aktör' : 'grupp') : 'inte verifierad'} – ändra`, () => setCategorizing(true)],
         member && ['Gruppens samtal', async () => { const cid = await attempt(() => api.groupChat(id)); if (cid) go('/samtal/' + cid); }],
         s.me.is_editor && !admin && ['Ta bort gruppen', async () => { if (await editorDelete('group', id, `gruppen ${grp.name} och alla dess inlägg`)) { await refreshMe(); go('/'); } }, 'danger'],
       ]} /></span>
@@ -113,6 +115,17 @@ export function GroupView({ id }) {
     <${PostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." />
 
     ${reporting && html`<${ReportForm} kind="group" id=${id} name=${grp.name} onClose=${() => setReporting(false)} />`}
+    ${categorizing && html`<${Sheet} onClose=${() => setCategorizing(false)}>
+      <p class="sheet-title">Kategori för ${grp.name}</p>
+      ${[['group', 'Grupp', 'Främst knuten till en plats – grön ring'], ['actor', 'Aktör', 'Har ett större uppdrag – ljusblå ring'], ['none', 'Inte verifierad', 'Ingen ring']].map(([v, label, sub]) => {
+        const cur = grp.verified_at ? (grp.actor ? 'actor' : 'group') : 'none';
+        return html`<button class=${'sheet-item cat-item' + (cur === v ? ' on' : '')} key=${v} disabled=${cur === v} onClick=${async () => {
+          setCategorizing(false);
+          if (await attempt(() => api.reviewGroup(id, v), `${grp.name}: ${label.toLowerCase()}`)) g.reload();
+        }}><b>${label}</b>${cur === v ? ' ✓' : ''}<small class="muted block">${sub}</small></button>`;
+      })}
+      <a class="sheet-item muted small" href="#/redaktion/grupper">Redaktionens lista och diskussion ›</a>
+    <//>`}
 
     ${hl && !hl.edit && html`<${Modal} title=${hl.highlight.title} onClose=${() => setHl(null)}>
       ${hl.highlight.description && html`<p class="project-desc">${linkify(hl.highlight.description)}</p>`}

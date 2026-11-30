@@ -1278,3 +1278,10 @@ button.row { width: 100%; text-align: left; }
 .ed-notes { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--bg-soft); font-size: 14px; }
 .ed-note { display: flex; gap: 8px; align-items: flex-start; }
 .history-sec { margin-top: 12px; }
+.ed-handled { display: flex; align-items: center; gap: 12px; }
+.ed-handled select { flex: none; max-width: 150px; }
+.hist-item { display: flex; flex-direction: column; gap: 6px; }
+.hist-line { display: flex; justify-content: space-between; gap: 8px; }
+.cat-item.on { color: var(--accent); }
+.cat-item small { font-weight: 400; }
+.history li.hist-item { flex-direction: column; align-items: stretch; }

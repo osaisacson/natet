@@ -2,6 +2,7 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-11-30T16:52', 'Redaktionen: byt kategori på en grupp (grupp, aktör eller inte verifierad) – i listan eller via ··· på gruppen. Kommentarerna följer med i historiken.'],
   ['2026-11-30T16:40', 'Ny flik: Marknad – sälj eller efterlys något, med pris, enhet och hur mycket som finns.'],
   ['2026-11-30T16:40', 'Flikarna heter nu Flöde, Forum, Kalender, Finansiering, Resurser och Marknad. Nytt läggs upp med + i varje flik.'],
   ['2026-11-30T16:40', 'Sök finns i mitten av menyn längst ner.'],

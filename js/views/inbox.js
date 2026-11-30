@@ -36,10 +36,12 @@ function EditorBanners() {
 // Kommentarer från Redaktionen under en punkt.
 function EditorNotes({ kind, id, notes, onChange }) {
   const s = useStore();
-  const mine = notes.filter((x) => x.target_id === id);
+  const mine = notes.filter((x) => x.target_id === id && x.target_kind === kind);
+  // Finns det redan en diskussion visas den direkt (så att man ser varför något gjordes).
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [editing, setEditing] = useState(null);
+  const shown = open || mine.length > 0;
   const [busy, setBusy] = useState(false);
   async function send(e) {
     e.preventDefault(); setBusy(true);
@@ -48,18 +50,37 @@ function EditorNotes({ kind, id, notes, onChange }) {
     setBusy(false);
   }
   async function del(n) { if (confirm('Ta bort kommentaren?') && await attempt(() => api.deleteEditorNote(n.id))) onChange(); }
-  if (!open) return html`<button class="link small ed-notes-toggle" onClick=${() => setOpen(true)}><${Icon} name="chat" size=${15} /> ${mine.length ? plural(mine.length, 'kommentar', 'kommentarer') : 'Kommentera'}</button>`;
+  if (!shown) return html`<button class="link small ed-notes-toggle" onClick=${() => setOpen(true)}><${Icon} name="chat" size=${15} /> Kommentera</button>`;
   return html`<div class="ed-notes">
     ${mine.map((n) => html`<div class="ed-note" key=${n.id}>
       <${Avatar} src=${n.author?.avatar_url} name=${n.author?.name || '?'} size=${22} />
       <span><b>${n.author?.name || 'Någon'}</b> ${n.body}${n.edited_at && html` <span class="muted">(ändrad)</span>`} <small class="muted">${timeAgo(n.created_at)}</small>
         ${n.author_id === s.me.id && html` <button class="link-quiet" onClick=${() => { setEditing(n.id); setText(n.body); }}>Ändra</button> <button class="link-quiet" onClick=${() => del(n)}>Ta bort</button>`}</span>
     </div>`)}
-    <form class="reply-form" onSubmit=${send}>
+    ${!open && !editing ? html`<button class="link small ed-notes-toggle" onClick=${() => setOpen(true)}>Skriv en kommentar</button>` : html`<form class="reply-form" onSubmit=${send}>
       <input value=${text} onInput=${(e) => setText(e.target.value)} placeholder=${editing ? 'Ändra kommentaren' : 'Skriv till Redaktionen…'} aria-label="Kommentar till Redaktionen" />
       ${editing && html`<button type="button" class="link-quiet" onClick=${() => { setEditing(null); setText(''); }}>Avbryt</button>`}
       <button class="link strong" disabled=${!text.trim() || busy}>${editing ? 'Spara' : 'Skicka'}</button>
-    </form>
+    </form>`}
+  </div>`;
+}
+
+// Vilken sorts punkt en rad i historiken hör till – så att diskussionen syns där också.
+const logNoteKind = (a) => (a.startsWith('group_') ? 'group' : a === 'report_done' ? 'report' : a === 'admin_request' ? 'admin_request' : null);
+const CATEGORY = { group: 'Grupp', actor: 'Aktör', none: 'Inte verifierad' };
+const categoryOf = (g) => (g.verified_at ? (g.actor ? 'actor' : 'group') : 'none');
+
+// Översikt över Redaktionens listor – nås alltid, även när listorna är tomma.
+function EditorHub() {
+  const t = useAsync(() => api.editorTodos(), []);
+  const n = t.data ? { grupper: t.data.groupsToVerify.length, anmalningar: t.data.reports.filter((r) => !r.done_at).length, admin: t.data.adminRequests.length, historik: 0 } : {};
+  return html`<div class="page">
+    <${Header} title="Redaktionen" back />
+    <p class="ed-intro">Redaktionens gemensamma listor. Allt ni gör och skriver här syns för alla i Redaktionen och sparas i historiken.</p>
+    <div class="ed-banners">${Object.entries(EDITOR_LISTS).map(([k, c]) => html`<a class="ed-banner" key=${k} href=${'#/redaktion/' + k}>
+      <span class="ed-ico"><${Icon} name=${c.icon} size=${20} /></span>
+      <span class="ed-main"><strong>${c.title}</strong><small>${k === 'historik' ? 'Vad som gjorts, av vem och varför' : n[k] ? plural(n[k], 'sak', 'saker') + ' att titta på' : 'Inget nytt just nu'}</small></span>
+      ${n[k] > 0 && html`<span class="ed-n">${n[k]}</span>`}</a>`)}</div>
   </div>`;
 }
 
@@ -67,17 +88,30 @@ export function EditorList({ kind }) {
   const s = useStore();
   const conf = EDITOR_LISTS[kind];
   const t = useAsync(() => api.editorTodos(), []);
-  const verified = useAsync(() => (kind === 'grupper' ? api.listGroups().then((gs) => gs.filter((g) => g.verified_at && !g.locked)) : Promise.resolve([])), []);
+  const groups = useAsync(() => (kind === 'grupper' || kind === 'historik' ? api.listGroups() : Promise.resolve([])), []);
   const items = !t.data ? [] : kind === 'grupper' ? t.data.groupsToVerify : kind === 'anmalningar' ? t.data.reports : kind === 'admin' ? t.data.adminRequests : [];
-  const notes = useAsync(() => (NOTE_KIND[kind] && items.length ? api.listEditorNotes(NOTE_KIND[kind], items.map((x) => x.id)) : Promise.resolve([])), [t.data]);
+  const log = (t.data?.log || []).filter((l) => !conf?.actions || conf.actions.some((a) => l.action.startsWith(a)));
+  // Behandlade grupper: verifierade (grupp eller aktör) och de man låtit bli – med kategori och diskussion.
+  const handled = (groups.data || []).filter((g) => !g.locked && (g.verified_at || g.verify_skipped_at)).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+  const groupName = Object.fromEntries((groups.data || []).map((g) => [g.id, g.name]));
+  // Kommentarer för allt som syns på sidan: punkterna, de behandlade grupperna och raderna i historiken.
+  const notes = useAsync(async () => {
+    if (!t.data) return [];
+    const ids = { group: [], report: [], admin_request: [] };
+    const nk = NOTE_KIND[kind];
+    if (nk) ids[nk].push(...items.map((x) => x.id));
+    if (kind === 'grupper') ids.group.push(...handled.map((g) => g.id));
+    for (const l of log) { const k = logNoteKind(l.action); if (k && l.target_id) ids[k].push(l.target_id); }
+    const lists = await Promise.all(Object.entries(ids).filter(([, xs]) => xs.length).map(([k, xs]) => api.listEditorNotes(k, [...new Set(xs)])));
+    return lists.flat();
+  }, [t.data, groups.data]);
   const [showDone, setShowDone] = useState(false);
-  const [showVerified, setShowVerified] = useState(false);
   if (!s.me.is_editor) return html`<div class="page"><${Header} title="Redaktionen" back /><p class="empty">Bara för Redaktionen.</p></div>`;
+  if (!kind) return html`<${EditorHub} />`;
   if (!conf) return html`<div class="page"><${Header} title="Redaktionen" back /><p class="empty">Listan finns inte.</p></div>`;
-  const reload = () => { t.reload(); verified.reload(); refreshBadges(); };
+  const reload = () => { t.reload(); groups.reload(); refreshBadges(); };
   const act = async (fn, msg) => { if (await attempt(fn, msg)) reload(); };
-  const noteProps = (id) => ({ kind: NOTE_KIND[kind], id, notes: notes.data || [], onChange: notes.reload });
-  const log = (t.data?.log || []).filter((l) => !conf.actions || conf.actions.some((a) => l.action.startsWith(a)));
+  const noteProps = (nk, id) => ({ kind: nk, id, notes: notes.data || [], onChange: notes.reload });
   const reversible = (l) => !l.reverted_at && ['report_done', 'editor_add', 'editor_remove', 'feedback_status'].includes(l.action);
   async function revert(l) {
     if (!confirm(`Ångra: ${l.actor?.name || 'någon'} ${l.summary}?`)) return;
@@ -88,14 +122,15 @@ export function EditorList({ kind }) {
       <span><span class="kind-tag">${KIND[r.kind]}</span> <a href=${targetHref(r)}><strong>${r.target_name || 'Öppna'}</strong></a>
         <small>”${r.reason}”</small>
         <small class="muted">Anmält av ${r.reporter?.name || 'okänd'} · ${timeAgo(r.created_at)}${r.done_at ? ` · avbockad av ${r.doer?.name || '?'}` : ''}</small></span></label>
-    <${EditorNotes} ...${noteProps(r.id)} />
+    <${EditorNotes} ...${noteProps('report', r.id)} />
   </div>`;
   return html`<div class="page">
     <${Header} title=${conf.title} back />
-    <p class="ed-intro">Det här är en gemensam lista för alla i Redaktionen. Det någon av er gör här syns direkt för de andra och sparas i historiken längst ner. Skriv gärna en kommentar under en punkt om ni behöver stämma av innan ni bestämmer.</p>
+    <p class="ed-intro">Det här är en gemensam lista för alla i Redaktionen. Det någon av er gör här syns direkt för de andra och sparas i historiken längst ner. Skriv gärna en kommentar under en punkt om varför – den följer med punkten, även när den är klar.</p>
     ${t.loading && !t.data ? html`<${Loading} />` : t.error ? html`<${ErrorBox} error=${t.error} />` : html`
       ${kind === 'grupper' && html`
-        ${!items.length && html`<p class="empty">Inga nya grupper att verifiera.</p>`}
+        <h3 class="todo-title">Nya</h3>
+        ${!items.length && html`<p class="muted small pad-x">Inga nya grupper att verifiera.</p>`}
         ${items.map((g) => html`<div class="ed-item" key=${g.id}>
           <a class="ed-group" href=${'#/grupp/' + g.id}><${Avatar} src=${g.avatar_url} name=${g.name} size=${44} />
             <span><strong>${g.name}</strong><small class="muted">${[g.city, plural(g.member_count, 'medlem', 'medlemmar'), 'skapad ' + timeAgo(g.created_at)].filter(Boolean).join(' · ')}</small>
@@ -103,18 +138,23 @@ export function EditorList({ kind }) {
           <div class="btnrow">
             <button class="btn small primary" onClick=${() => act(() => api.reviewGroup(g.id, 'group'), `${g.name} är verifierad`)}>Verifiera som grupp</button>
             <button class="btn small actor-btn" onClick=${() => act(() => api.reviewGroup(g.id, 'actor'), `${g.name} är verifierad som aktör`)}>Som aktör</button>
-            <button class="btn small" onClick=${() => act(() => api.reviewGroup(g.id, 'skip'), 'Flyttad ur listan')}>Inte nu</button>
+            <button class="btn small" onClick=${() => act(() => api.reviewGroup(g.id, 'skip'), 'Flyttad till Behandlade')}>Inte nu</button>
           </div>
-          <${EditorNotes} ...${noteProps(g.id)} />
+          <${EditorNotes} ...${noteProps('group', g.id)} />
         </div>`)}
         <p class="muted small pad-x"><b>Grupp</b> = främst knuten till en plats (grön ring). <b>Aktör</b> = har ett större uppdrag, t.ex. en organisation eller ett nätverk (ljusblå ring).</p>
-        ${verified.data?.length > 0 && html`<button class="link small pad-x" onClick=${() => setShowVerified((x) => !x)}>${showVerified ? 'Dölj' : 'Visa'} verifierade (${verified.data.length})</button>
-          ${showVerified && html`<div class="list">${verified.data.map((g) => html`<div class="row" key=${g.id}>
-            <a href=${'#/grupp/' + g.id}><span class=${'group-ring small verified' + (g.actor ? ' actor' : '')}><${Avatar} src=${g.avatar_url} name=${g.name} size=${36} /></span></a>
-            <span class="row-main"><strong>${g.name}</strong><small class="muted">${g.actor ? 'Aktör' : 'Grupp'}</small></span>
-            <select aria-label=${'Verifiering för ' + g.name} value=${g.actor ? 'actor' : 'group'} onChange=${(e) => act(() => api.reviewGroup(g.id, e.target.value), 'Ändrat')}>
-              <option value="group">Grupp</option><option value="actor">Aktör</option><option value="none">Inte verifierad</option></select>
-          </div>`)}</div>`}`}`}
+        ${handled.length > 0 && html`<h3 class="todo-title">Behandlade (${handled.length})</h3>
+          <p class="muted small pad-x">Byt kategori när som helst – det hamnar i historiken.</p>
+          ${handled.map((g) => html`<div class="ed-item" key=${g.id}>
+            <div class="ed-handled">
+              <a href=${'#/grupp/' + g.id}><span class=${'group-ring small' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '')}><${Avatar} src=${g.avatar_url} name=${g.name} size=${36} /></span></a>
+              <span class="row-main"><a href=${'#/grupp/' + g.id}><strong>${g.name}</strong></a>
+                <small class="muted">${g.verified_at ? `${CATEGORY[categoryOf(g)]} · verifierad ${timeAgo(g.verified_at)}` : `Inte verifierad · lät bli ${timeAgo(g.verify_skipped_at)}`}</small></span>
+              <select aria-label=${'Kategori för ' + g.name} value=${categoryOf(g)} onChange=${(e) => act(() => api.reviewGroup(g.id, e.target.value), `${g.name}: ${CATEGORY[e.target.value].toLowerCase()}`)}>
+                ${Object.entries(CATEGORY).map(([v, l]) => html`<option value=${v}>${l}</option>`)}</select>
+            </div>
+            <${EditorNotes} ...${noteProps('group', g.id)} />
+          </div>`)}`}`}
       ${kind === 'anmalningar' && html`
         <ol class="steps-list"><li>Öppna det som anmälts.</li><li>Ta bort det om det bryter mot villkoren (via ··· eller längst ner på sidan).</li><li>Bocka av det här.</li></ol>
         ${items.filter((r) => !r.done_at).length ? items.filter((r) => !r.done_at).map(report) : html`<p class="empty">Inga anmälningar att gå igenom.</p>`}
@@ -127,15 +167,19 @@ export function EditorList({ kind }) {
             <small class="block">”${r.message}”</small><small class="muted">${timeAgo(r.created_at)}</small></p>
           <div class="btnrow"><button class="btn primary small" onClick=${() => act(() => api.decideAdminRequest(r.id, true), `${r.user?.name} får bekräfta och blir sedan admin`)}>Godkänn</button>
             <button class="btn small" onClick=${() => act(() => api.decideAdminRequest(r.id, false), 'Avslaget')}>Avslå</button></div>
-          <${EditorNotes} ...${noteProps(r.id)} />
+          <${EditorNotes} ...${noteProps('admin_request', r.id)} />
         </div>`)}`}
       <section class="history-sec">
         <h3 class="todo-title">Historik</h3>
-        ${!log.length ? html`<p class="muted small pad-x">Inget har hänt här än.</p>` : html`<ul class="history">${log.map((l) => html`<li key=${l.id} class=${l.reverted_at ? 'reverted' : ''}>
-          <span><b>${l.actor?.name || 'Någon'}</b> ${l.summary} <small class="muted">${timeAgo(l.created_at)}</small>
-            ${l.reverted_at && html`<small class="notice">Ångrat av ${l.reverter?.name || '?'} ${timeAgo(l.reverted_at)}</small>`}</span>
-          ${reversible(l) && html`<button class="link small" onClick=${() => revert(l)}>Ångra</button>`}
-        </li>`)}</ul>`}
+        ${!log.length ? html`<p class="muted small pad-x">Inget har hänt här än.</p>` : html`<ul class="history">${log.map((l) => {
+          const nk = logNoteKind(l.action);
+          return html`<li key=${l.id} class=${'hist-item' + (l.reverted_at ? ' reverted' : '')}>
+            <span class="hist-line"><span><b>${l.actor?.name || 'Någon'}</b> ${l.summary} <small class="muted">${timeAgo(l.created_at)}</small>
+              ${l.reverted_at && html`<small class="notice">Ångrat av ${l.reverter?.name || '?'} ${timeAgo(l.reverted_at)}</small>`}</span>
+              ${reversible(l) && html`<button class="link small" onClick=${() => revert(l)}>Ångra</button>`}</span>
+            ${nk && l.target_id && html`<${EditorNotes} ...${noteProps(nk, l.target_id)} />`}
+          </li>`;
+        })}</ul>`}
       </section>`}
   </div>`;
 }
@@ -232,7 +276,7 @@ export function Notifications() {
         ${older.length > 0 && html`${fresh.length > 0 && html`<div class="label pad-x">Tidigare</div>`}<div class="list">${older.slice(0, shown).map(row)}</div>
           ${older.length > shown && html`<button class="link small pad-x load-older" onClick=${() => setShown((k) => k + PAGE)}>Visa äldre</button>`}`}
         <p class="muted small pad-x notif-foot">Lästa notiser rensas bort efter 60 dagar.</p>`}
-    ${s.me.is_editor && html`<a class="link small pad-x" href="#/redaktion/historik">Redaktionens historik ›</a>`}
+    ${s.me.is_editor && html`<a class="link small pad-x" href="#/redaktion">Redaktionens listor och historik ›</a>`}
   </div>`;
 }
 
