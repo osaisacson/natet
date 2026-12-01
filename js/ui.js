@@ -3,7 +3,7 @@ import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 import { SUPABASE_URL } from './config.js';
 import { state, go, goBack, toast, refreshBadges, refreshMe, attempt, useAsync } from './store.js';
-import { fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, eventTitle, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText, toEditable, fromEditable } from './util.js';
+import { fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, eventTitle, calendarSubscribed, mentionHref, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText, toEditable, fromEditable } from './util.js';
 
 const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',
@@ -101,7 +101,7 @@ export function PostImg({ s, priority = false }) {
   </div>`;
 }
 
-export function Carousel({ slides, badge = null, priority = false }) {
+export function Carousel({ slides, badge = null, leftBadge = null, priority = false }) {
   const [i, setI] = useState(0);
   const ref = useRef();
   if (!slides.length) return null;
@@ -114,6 +114,7 @@ export function Carousel({ slides, badge = null, priority = false }) {
           ? html`<${AutoVideo} src=${s.image_url} active=${j === i} label=${s.text || ''} />`
           : html`<${PostImg} s=${s} priority=${priority && j === 0} />`}</div>`)}
       </div>
+      ${leftBadge && html`<span class="img-badge time-left">${leftBadge}</span>`}
       ${(badge || slides.length > 1) && html`<div class="corner">
         ${badge && html`<span class="img-badge">${badge}</span>`}
         ${slides.length > 1 && html`<span class="counter">${i + 1}/${slides.length}</span>`}</div>`}
@@ -767,12 +768,17 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
   // Märke uppe till höger på bilden för finansiering och resurser.
   const kind = postType(p);
   const badge = p.is_event ? 'Evenemang' : stanceBadge(p);
+  // Pengar behövs: hur lång tid insamlingen har kvar, uppe till vänster.
+  const timeLeft = kind === 'finansiering' && stanceOf(p) === 'behovs' && p.deadline && !p.pledge_state ? (() => {
+    const d = dayCount(String(p.deadline).slice(0, 10));
+    return d < 0 ? 'Tiden är ute' : d === 0 ? 'Sista dagen' : d === 1 ? '1 dag kvar' : `${d} dagar kvar`;
+  })() : null;
   return html`<article class="post">
     <${PostHead} post=${p}><${PostMenu} post=${p} onChange=${onChange} /><//>
-    ${p.slides.length ? html`<${Carousel} slides=${p.slides} badge=${badge} priority=${priority || full} />`
+    ${p.slides.length ? html`<${Carousel} slides=${p.slides} badge=${badge} leftBadge=${timeLeft} priority=${priority || full} />`
       : plainText(p.caption).length > 160
-        ? html`<div class="textpost long">${badge && html`<span class="img-badge corner-solo">${badge}</span>`}<${ClampText} text=${p.caption} lines=${8} full=${full} /></div>`
-        : html`<div class="textpost">${badge && html`<span class="img-badge corner-solo">${badge}</span>`}${linkify(p.caption)}</div>`}
+        ? html`<div class="textpost long">${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}${badge && html`<span class="img-badge corner-solo">${badge}</span>`}<${ClampText} text=${p.caption} lines=${8} full=${full} /></div>`
+        : html`<div class="textpost">${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}${badge && html`<span class="img-badge corner-solo">${badge}</span>`}${linkify(p.caption)}</div>`}
     <div class="post-body">
       ${p.slides.length > 0 && p.caption && html`<${ClampText} text=${p.caption} lines=${4} full=${full} className="caption" />`}
       ${kind === 'lokal' && html`<p class="space-info">${stanceOf(p) === 'behovs' && html`<b>Behövs: </b>`}${(p.space_functions || []).join(' · ')}
@@ -1024,7 +1030,7 @@ export function CropModal({ file, src, shape = 'circle', title = 'Placera bilden
 
 // Textfält där man kan nämna någon: skriv @ och början av ett namn, välj i listan.
 // I fältet står @Namn; det som sparas (value/onChange) är @[Namn](id), så att det blir en länk och personen får en notis.
-export function MentionField({ value, onChange, as = 'textarea', onKeyDown, ...rest }) {
+export function MentionField({ value, onChange, as = 'textarea', onKeyDown, autoGrow = false, ...rest }) {
   const [st, setSt] = useState(() => toEditable(value));
   const [q, setQ] = useState(null);       // { start, text } – det som skrivits efter @
   const [hits, setHits] = useState([]);
@@ -1034,7 +1040,21 @@ export function MentionField({ value, onChange, as = 'textarea', onKeyDown, ...r
   useEffect(() => {
     if (!q) { setHits([]); return; }
     let alive = true;
-    const t = setTimeout(() => api.listUsers(q.text).then((us) => { if (alive) { setHits(us.filter((u) => u.id !== state.me?.id).slice(0, 6)); setActive(0); } }, () => {}), 120);
+    // Sök bland personer, grupper och inlägg (de två första mest, inlägg bara när man skrivit något).
+    const t = setTimeout(() => Promise.all([
+      api.listUsers(q.text).catch(() => []),
+      api.listGroups(q.text).catch(() => []),
+      q.text.trim().length >= 2 ? api.listPosts({ q: q.text, limit: 5 }).catch(() => []) : Promise.resolve([]),
+    ]).then(([us, gs, ps]) => {
+      if (!alive) return;
+      const clean = (x) => plainText(x).replace(/[\[\]()\n]/g, ' ').replace(/\s+/g, ' ').trim();
+      setHits([
+        ...us.filter((u) => u.id !== state.me?.id).slice(0, 4).map((u) => ({ id: u.id, name: u.name, avatar: u.avatar_url, kind: 'Person' })),
+        ...gs.filter((g) => !g.locked || true).slice(0, 3).map((g) => ({ id: 'g:' + g.id, name: g.name, avatar: g.avatar_url, kind: 'Grupp' })),
+        ...ps.slice(0, 3).map((p) => { const c = clean(p.caption) || 'Inlägg'; return { id: 'p:' + p.id, name: c.length > 40 ? c.slice(0, 38).trim() + '…' : c, avatar: p.slides?.[0]?.thumb_url || p.slides?.[0]?.image_url, kind: 'Inlägg', square: true }; }),
+      ]);
+      setActive(0);
+    }, () => {}), 150);
     return () => { alive = false; clearTimeout(t); };
   }, [q?.text]);
   function detect(text, caret) {
@@ -1051,6 +1071,7 @@ export function MentionField({ value, onChange, as = 'textarea', onKeyDown, ...r
     setSt({ text, mentions });
     onChange(fromEditable(text, mentions));
     setQ(detect(text, e.target.selectionStart ?? text.length));
+    if (autoGrow) { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; }
   }
   function pick(u) {
     const el = ref.current;
@@ -1075,17 +1096,17 @@ export function MentionField({ value, onChange, as = 'textarea', onKeyDown, ...r
     <${Tag} ref=${ref} value=${st.text} onInput=${input} onKeyDown=${key} onBlur=${() => setTimeout(() => setQ(null), 150)} ...${rest} />
     ${q && hits.length > 0 && html`<div class="ta-list mention-list" role="listbox">${hits.map((u, i) => html`<button type="button" role="option" key=${u.id}
       class=${'ta-item' + (i === active ? ' on' : '')} onPointerDown=${(e) => e.preventDefault()} onClick=${() => pick(u)}>
-      <${Avatar} src=${u.avatar_url} name=${u.name} size=${24} /><span>${u.name}</span></button>`)}</div>`}
+      <${Avatar} src=${u.avatar} name=${u.name} size=${24} /><span>${u.name}</span><small class="muted">${u.kind}</small></button>`)}</div>`}
   </div>`;
 }
 
 // Gör webbadresser (https://…, www.…), omnämnanden (@Namn) och "#/post/<id>" klickbara i all text.
-const LINK_RE = /(@\[[^\]\n]{1,80}\]\([0-9a-f-]{36}\)|#\/post\/[0-9a-f-]{36}|https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"”]|www\.[^\s<]+[^\s<.,;:!?)\]'"”])/g;
+const LINK_RE = /(@\[[^\]\n]{1,80}\]\((?:[gp]:)?[0-9a-f-]{36}\)|#\/post\/[0-9a-f-]{36}|https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"”]|www\.[^\s<]+[^\s<.,;:!?)\]'"”])/g;
 export function linkify(text) {
   if (!text) return text;
   return String(text).split(LINK_RE).map((part, i) => {
     if (i % 2 === 0) return part;
-    if (part.startsWith('@[')) { const m = part.match(/^@\[(.+)\]\(([0-9a-f-]{36})\)$/); return html`<a class="mention" href=${'#/profil/' + m[2]} onClick=${(e) => e.stopPropagation()}>@${m[1]}</a>`; }
+    if (part.startsWith('@[')) { const m = part.match(/^@\[(.+)\]\(((?:[gp]:)?[0-9a-f-]{36})\)$/); return html`<a class=${'mention' + (m[2].startsWith('p:') ? ' ref-post' : '')} href=${mentionHref(m[2])} onClick=${(e) => e.stopPropagation()}>@${m[1]}</a>`; }
     if (part.startsWith('#/post/')) return html`<a class="msg-link" href=${part}>Visa inlägget</a>`;
     const url = part.startsWith('www.') ? 'https://' + part : part;
     // Långa adresser kortas i texten (hela adressen finns kvar i länken och syns när man håller över den).

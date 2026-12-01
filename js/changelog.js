@@ -2,6 +2,8 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-12-01T08:24', 'Skriv @ för att hänvisa till en person, grupp eller ett inlägg – i inlägg, kommentarer, forumet, meddelanden och beskrivningar.'],
+  ['2026-12-01T08:24', 'Pengar behövs visar hur lång tid insamlingen har kvar.'],
   ['2026-12-01T08:09', 'Forumtrådar kan höra till en grupp och en plats – och vara bara för gruppen. Det som bara är för en grupp ser gruppens verifierade medlemmar.'],
   ['2026-11-30T17:35', 'Profiler och grupper delar upp inläggen i flikar: Flöde, Kalender, Finansiering, Resurser och Marknad.'],
   ['2026-11-30T17:19', 'Biblioteket: den som sparar ett inlägg först väljer kategori – de som sparar sedan hamnar där direkt. Redaktionen kan flytta inlägget.'],

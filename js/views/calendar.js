@@ -68,7 +68,7 @@ export function EventsList({ place, empty, match = () => true, subscribe = true 
   const time = (iso) => new Date(iso).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
 
   return html`<div class="events">
-    ${subscribe && html`<a class="cal-sub link" href="#/redigera-profil?del=kalender">${calendarSubscribed() ? '✓ Dina evenemang finns i din kalender' : 'Få dina evenemang i din kalender ›'}</a>`}
+    ${subscribe && !calendarSubscribed() && html`<a class="cal-sub link" href="#/redigera-profil?del=kalender">Få dina evenemang i din kalender ›</a>`}
     ${events.loading && !events.data ? html`<${Loading} />` : events.error ? html`<${ErrorBox} error=${events.error} />`
       : !days.length ? empty
       : days.map((d) => html`<section class="cal-day" key=${d.key}>

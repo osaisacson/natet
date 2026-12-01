@@ -3,7 +3,7 @@ import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { APP_NAME, AUTH_PROVIDERS, VAPID_PUBLIC_KEY } from '../config.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast } from '../store.js';
-import { Icon, Count, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete } from '../ui.js';
+import { Icon, Count, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField } from '../ui.js';
 import { Terms } from './help.js';
 import { ForumResults } from './forum.js';
 import { AddEditorConfirm } from './roles.js';
@@ -368,8 +368,8 @@ export function EditProfile({ section }) {
     <form class="form pad" onSubmit=${save}>
       <${ImagePicker} current=${s.me.avatar_url} name=${s.me.name} onFile=${setFile} label="Byt profilbild" />
       <label>Namn<input required value=${name} onInput=${(e) => setName(e.target.value)} /></label>
-      <label>Om dig <small class="muted">(valfritt – syns på din profil)</small><textarea rows="3" maxlength="600" value=${bio} onInput=${(e) => setBio(e.target.value)}
-        placeholder="Vad gör du, vad brinner du för, vad kan du hjälpa till med?"></textarea></label>
+      <label>Om dig <small class="muted">(valfritt – syns på din profil)</small><${MentionField} rows="3" maxlength="600" value=${bio} onChange=${setBio}
+        placeholder="Vad gör du, vad brinner du för, vad kan du hjälpa till med?" /></label>
       <${HomePlaceFields} value=${home} onChange=${setHome} groups=${groups.data} />
       <small class="muted">Ingen kan se var du bor. Platsen bestämmer var appen startar, och stadsdelen kan synas som ett val i platslistan – aldrig kopplad till dig.</small>
       <button class="btn primary block">Spara</button>

@@ -242,14 +242,16 @@ export const api = {
       highlights: highlights.sort((a, b) => a.created_at.localeCompare(b.created_at)),
     };
   },
-  async createGroup({ name, description, homepage, country, region, city, address, postcode, lat, lng, avatarFile }) {
+  async createGroup({ name, description, homepage, country, region, city, address, postcode, lat, lng, selfType = null, adminTerms = false, avatarFile }) {
     if (!name?.trim()) throw new Error('Ge gruppen ett namn.');
+    if (!adminTerms) throw new Error('Bekräfta att du blir gruppens admin.');
     const url = normalizeUrl(homepage);
     const avatar_url = avatarFile ? await upload(avatarFile, 400) : null;
-    return ok(await sb.from('groups').insert({ name: name.trim(), description: (description || '').trim(), homepage: url, ...(await located({ country, region, city, address, postcode, lat, lng })), avatar_url, created_by: needMe() }).select().single());
+    return ok(await sb.from('groups').insert({ name: name.trim(), description: (description || '').trim(), homepage: url, ...(await located({ country, region, city, address, postcode, lat, lng })), avatar_url, created_by: needMe(), self_type: selfType, admin_terms_at: new Date().toISOString() }).select().single());
   },
-  async updateGroup(id, { name, description, homepage, country, region, city, address, postcode, lat, lng, avatarFile }) {
+  async updateGroup(id, { name, description, homepage, country, region, city, address, postcode, lat, lng, selfType, avatarFile }) {
     const patch = {};
+    if (selfType !== undefined) patch.self_type = selfType || null;
     if (name?.trim()) patch.name = name.trim();
     if (description !== undefined) patch.description = description.trim();
     if (homepage !== undefined) patch.homepage = normalizeUrl(homepage);
@@ -556,7 +558,7 @@ export const api = {
   async editorBoard() {
     if (!meEditor) throw new Error('Bara för Redaktionen.');
     const [groups, deleted, reports, adminRequests, log, notes] = await Promise.all([
-      sb.from('groups').select('id, name, avatar_url, description, homepage, city, region, created_at, verified_at, verify_skipped_at, actor, group_members(count)').eq('locked', false).then(ok),
+      sb.from('groups').select('id, name, avatar_url, description, homepage, city, region, created_at, verified_at, verify_skipped_at, actor, self_type, group_members(count)').eq('locked', false).then(ok),
       sb.from('deleted_groups').select('*').then(ok),
       sb.from('reports').select(`*, reporter:profiles!reports_reporter_id_fkey(${PROFILE}), doer:profiles!reports_done_by_fkey(${PROFILE})`).order('created_at', { ascending: false }).limit(300).then(ok),
       sb.from('admin_requests').select(`*, user:profiles!admin_requests_user_id_fkey(${PROFILE}), group:groups(id,name,avatar_url)`).order('created_at', { ascending: false }).limit(200).then(ok, () => []),

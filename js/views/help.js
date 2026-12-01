@@ -3,7 +3,7 @@ import { EDITOR_POWERS } from './roles.js';
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
-import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm } from '../ui.js';
+import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField } from '../ui.js';
 import { timeAgo } from '../util.js';
 import { CONTACT_EMAIL } from '../config.js';
 
@@ -131,7 +131,7 @@ export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Läg
   }
   if (!open) return html`<button class="fb-reply-closed" onClick=${() => setOpen(true)}>${placeholder}</button>`;
   return html`<form class="fb-reply" onSubmit=${send}>
-    <textarea autofocus rows="3" value=${body} onInput=${(e) => setBody(e.target.value)} placeholder=${placeholder} aria-label=${placeholder}></textarea>
+    <${MentionField} autofocus rows="3" value=${body} onChange=${setBody} placeholder=${placeholder} aria-label=${placeholder} />
     <div class="fb-compose-actions"><button type="button" class="btn small" onClick=${() => { setOpen(false); setBody(''); onCancel?.(); }}>Avbryt</button>
       <button class="btn small primary" disabled=${busy || !body.trim()}>${busy ? 'Skickar…' : submitLabel || (placeholder.startsWith('Svara') ? 'Svara' : 'Kommentera')}</button></div>
   </form>`;

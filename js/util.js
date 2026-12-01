@@ -213,8 +213,10 @@ export const fmtKr = (n) => new Intl.NumberFormat('sv-SE').format(Math.round(Num
 export const fmtDate = (iso) => new Date(iso).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' });
 export const fmtDateTime = (iso) => new Date(iso).toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-// Omnämnanden (@Namn) sparas i texten som @[Namn](användarens id) och visas som @Namn med länk till profilen.
-export const MENTION_RE = /@\[([^\]\n]{1,80})\]\(([0-9a-f-]{36})\)/g;
+// Hänvisningar (@Namn) sparas i texten som @[Namn](id) och visas som @Namn med länk.
+// id är en person (bara id), en grupp (g:id) eller ett inlägg (p:id).
+export const MENTION_RE = /@\[([^\]\n]{1,80})\]\(((?:[gp]:)?[0-9a-f-]{36})\)/g;
+export const mentionHref = (id) => (id.startsWith('g:') ? '#/grupp/' + id.slice(2) : id.startsWith('p:') ? '#/post/' + id.slice(2) : '#/profil/' + id);
 export const plainText = (t) => String(t ?? '').replace(MENTION_RE, '@$1');
 // Redigerbar form: @Namn i texten och en lista över vilka namn som är omnämnanden.
 export function toEditable(raw) {

@@ -2,28 +2,33 @@
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, toast } from '../store.js';
-import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, Sheet } from '../ui.js';
+import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, Sheet, MentionField } from '../ui.js';
 import { prettyUrl, countryNames, plainText } from '../util.js';
 import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
 
 // Land, region och stad för en grupp. Förslag hämtas från andra grupper.
+// Var gruppen finns: adressen väljs ur en riktig adresslista, och staden (och regionen) tas därifrån.
 function PlaceFields({ value, onChange }) {
-  const groups = useAsync(() => api.listGroups(), []);
-  const cities = [...new Set((groups.data || []).map((g) => g.city).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
-  // Adressen väljs ur en riktig adresslista. Staden föreslås därifrån men kan skrivas fritt –
-  // t.ex. Göteborg även om adressen ligger i Mölndal eller på Hisingen.
   function pick(h) {
-    onChange({ ...value, address: h.address, postcode: h.postcode ?? value.postcode ?? null, lat: h.lat, lng: h.lng,
-      ...(h.city ? { city: value.cityTouched ? value.city : h.city } : {}),
-      ...(h.region ? { region: h.region } : {}), ...(h.country ? { country: h.country } : {}) });
+    onChange({ ...value, address: h.address, postcode: h.postcode ?? null, lat: h.lat, lng: h.lng, city: h.city || '', region: h.region || '', country: h.country || value.country || 'Sverige' });
   }
   return html`<fieldset class="field place-fields">
     <legend class="label">Var finns gruppen?</legend>
     <label>Adress<${AddressPicker} value=${value} onPick=${pick} placeholder="t.ex. Järnmalmsgatan 4, Göteborg" /></label>
-    <label>Stad<input list="dl-city" required value=${value.city} onInput=${(e) => onChange({ ...value, city: e.target.value, cityTouched: true })} placeholder="t.ex. Göteborg" />
-      <datalist id="dl-city">${cities.map((c) => html`<option value=${c} />`)}</datalist></label>
-    <small class="muted">Välj adressen ur listan så hamnar gruppen rätt på kartan. Staden är den ni räknar er till – välj en som redan finns eller skriv en ny.</small>
+    <small class="muted">${value.city ? html`Stad: <b>${value.city}</b> – från adressen.` : 'Välj adressen ur listan – staden tas därifrån och gruppen hamnar rätt på kartan.'}</small>
+  </fieldset>`;
+}
+const placeMissing = (w) => (!w.address || !w.city ? 'Välj gruppens adress ur listan, så att staden blir rätt.' : null);
+
+// Typ: vad gruppen främst gör. Redaktionen verifierar ändå – det här är gruppens eget val.
+const SELF_TYPES = [['group', 'Grupp', 'Utför saker på plats'], ['actor', 'Aktör', 'Stöttar andra initiativ']];
+function SelfType({ value, onChange }) {
+  return html`<fieldset class="field self-type">
+    <legend class="label">Typ</legend>
+    ${SELF_TYPES.map(([v, label, sub]) => html`<label class="check" key=${v}><input type="checkbox" checked=${value === v} onChange=${(e) => onChange(e.target.checked ? v : null)} />
+      <span><b>${label}:</b> ${sub}</span></label>`)}
+    <small class="muted">Gränsen kan vara flytande – välj det ni gör mest.</small>
   </fieldset>`;
 }
 const placeText = (g) => (g.address ? (g.city && !g.address.toLowerCase().includes(g.city.toLowerCase()) ? `${g.address} · ${g.city}` : g.address) : [g.city, g.region].filter(Boolean).join(', '));
@@ -182,8 +187,8 @@ function HighlightEditor({ groupId, highlight, posts, onClose, onSaved }) {
   return html`<${Modal} title=${highlight.id ? 'Redigera projekt' : 'Nytt projekt'} onClose=${onClose}>
     <form class="form" onSubmit=${save}>
       <label>Namn<input required value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder="t.ex. Bygget, Odlingen, Solcellerna" /></label>
-      <label>Beskrivning <small class="muted">(valfritt – länkar blir klickbara)</small><textarea rows="4" value=${desc} onInput=${(e) => setDesc(e.target.value)}
-        placeholder="Vad handlar projektet om, hur långt har ni kommit? Klistra gärna in en länk, t.ex. https://…"></textarea></label>
+      <label>Beskrivning <small class="muted">(valfritt – länkar blir klickbara)</small><${MentionField} rows="4" value=${desc} onChange=${setDesc}
+        placeholder="Vad handlar projektet om, hur långt har ni kommit? Klistra gärna in en länk, t.ex. https://…" /></label>
       <div class="label small">Välj inlägg (${ids.length} valda)</div>
       ${posts.length === 0 ? html`<p class="muted">Gruppen har inga inlägg än.</p>` : html`<div class="grid pick">
         ${posts.map((p) => html`<button type="button" key=${p.id} class=${'tile' + (ids.includes(p.id) ? ' picked' : '')} onClick=${() => toggle(p.id)}>
@@ -221,6 +226,7 @@ export function GroupSettings({ id }) {
   const [homepage, setHomepage] = useState(null);
   const [where, setWhere] = useState(null);
   const [file, setFile] = useState(null);
+  const [selfType, setSelfType] = useState(undefined);
   if (g.loading && !g.data) return html`<div class="page"><${Header} title="Inställningar" back /><${Loading} /></div>`;
   if (g.error) return html`<div class="page"><${Header} title="Inställningar" back /><${ErrorBox} error=${g.error} /></div>`;
   const grp = g.data;
@@ -229,7 +235,8 @@ export function GroupSettings({ id }) {
 
   async function save(e) {
     e.preventDefault();
-    if (await attempt(() => api.updateGroup(id, { name: name ?? grp.name, description: desc ?? grp.description, homepage: homepage ?? grp.homepage ?? '', ...(where || { country: grp.country || 'Sverige', region: grp.region || '', city: grp.city || '', address: grp.address || '', postcode: grp.postcode || null, lat: grp.lat ?? null, lng: grp.lng ?? null }), avatarFile: file }), 'Sparat')) {
+    if (where && placeMissing(where)) return toast(placeMissing(where));
+    if (await attempt(() => api.updateGroup(id, { name: name ?? grp.name, description: desc ?? grp.description, homepage: homepage ?? grp.homepage ?? '', selfType: selfType === undefined ? grp.self_type : selfType, ...(where || { country: grp.country || 'Sverige', region: grp.region || '', city: grp.city || '', address: grp.address || '', postcode: grp.postcode || null, lat: grp.lat ?? null, lng: grp.lng ?? null }), avatarFile: file }), 'Sparat')) {
       await refreshMe(); g.reload();
     }
   }
@@ -240,7 +247,8 @@ export function GroupSettings({ id }) {
     <form class="form pad" onSubmit=${save}>
       <${ImagePicker} current=${grp.avatar_url} name=${grp.name} onFile=${setFile} label="Byt gruppbild" />
       <label>Namn<input required value=${name ?? grp.name} onInput=${(e) => setName(e.target.value)} /></label>
-      <label>Beskrivning<textarea rows="3" value=${desc ?? grp.description} onInput=${(e) => setDesc(e.target.value)}></textarea></label>
+      <label>Beskrivning<${MentionField} rows="3" value=${desc ?? grp.description ?? ''} onChange=${setDesc} /></label>
+      <${SelfType} value=${selfType === undefined ? grp.self_type : selfType} onChange=${setSelfType} />
       <label>Hemsida <small>(valfri)</small><input inputmode="url" autocapitalize="off" value=${homepage ?? grp.homepage ?? ''} onInput=${(e) => setHomepage(e.target.value)} placeholder="https://…" /></label>
       <${PlaceFields} value=${where || { country: grp.country || 'Sverige', region: grp.region || '', city: grp.city || '', address: grp.address || '', postcode: grp.postcode || null, lat: grp.lat ?? null, lng: grp.lng ?? null }} onChange=${setWhere} />
       <button class="btn primary block">Spara</button>
@@ -282,10 +290,14 @@ export function NewGroup({ next }) {
   const [where, setWhere] = useState({ country: 'Sverige', region: '', city: '', address: '', postcode: null, lat: null, lng: null });
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [selfType, setSelfType] = useState(null);
+  const [terms, setTerms] = useState(false);
   async function submit(e) {
     e.preventDefault();
+    const bad = placeMissing(where) || (!selfType && 'Välj typ: grupp eller aktör.') || (!terms && 'Bekräfta att du blir gruppens admin.');
+    if (bad) return toast(bad);
     setBusy(true);
-    const g = await attempt(() => api.createGroup({ name, description: desc, homepage, ...where, avatarFile: file }), 'Gruppen är skapad – du är admin');
+    const g = await attempt(() => api.createGroup({ name, description: desc, homepage, ...where, selfType, adminTerms: true, avatarFile: file }), 'Gruppen är skapad – du är admin');
     setBusy(false);
     if (g) { await refreshMe(); go(next ? (next === '/ny' ? '/ny?grupp=' + g.id : next) : '/grupp/' + g.id); }
   }
@@ -294,11 +306,16 @@ export function NewGroup({ next }) {
     <form class="form pad" onSubmit=${submit}>
       <${ImagePicker} name=${name} onFile=${setFile} label="Välj gruppbild" />
       <label>Namn<input required value=${name} onInput=${(e) => setName(e.target.value)} placeholder="t.ex. Gråvattengruppen Gottsunda" /></label>
-      <label>Beskrivning<textarea rows="3" value=${desc} onInput=${(e) => setDesc(e.target.value)} placeholder="Vad gör ni? Vilka är ni?"></textarea></label>
+      <label>Beskrivning<${MentionField} rows="3" value=${desc} onChange=${setDesc} placeholder="Vad gör ni? Vilka är ni?" /></label>
+      <${SelfType} value=${selfType} onChange=${setSelfType} />
       <label>Hemsida <small>(valfri)</small><input inputmode="url" autocapitalize="off" value=${homepage} onInput=${(e) => setHomepage(e.target.value)} placeholder="https://…" /></label>
       <${PlaceFields} value=${where} onChange=${setWhere} />
-      <p class="hint">Du blir gruppens admin och kan lägga till fler admins under gruppinställningar. Alla kan gå med i gruppen.</p>
-      <button class="btn primary block" disabled=${busy}>${busy ? 'Skapar…' : 'Skapa grupp'}</button>
+      <label class="check admin-terms"><input type="checkbox" checked=${terms} onChange=${(e) => setTerms(e.target.checked)} />
+        <span><b>Jag förstår att jag blir gruppens admin.</b> Det innebär att jag kan:
+          <ul><li>lägga till fler admins eller lämna över rollen</li><li>verifiera medlemmar löpande</li><li>lägga upp inlägg och publicera som gruppen</li>
+            <li>ta bort olämpliga inlägg i gruppen</li><li>ändra gruppens uppgifter och ta bort gruppen</li></ul>
+          <small>Alla kan gå med i gruppen. Redaktionen verifierar gruppen.</small></span></label>
+      <button class="btn primary block" disabled=${busy || !terms}>${busy ? 'Skapar…' : 'Skapa grupp'}</button>
     </form>
   </div>`;
 }

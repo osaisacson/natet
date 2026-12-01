@@ -3,7 +3,7 @@
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
-import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm } from '../ui.js';
+import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField } from '../ui.js';
 import { timeAgo, plainText, forumSlug, postVisibleAt, placeLabel } from '../util.js';
 import { useAudience, AudienceFields } from '../audience.js';
 import { Votes, Reply, Comment } from './help.js';
@@ -59,7 +59,7 @@ function ForumRow({ f }) {
     <span class="forum-mark" aria-hidden="true">${f.pinned ? html`<${Icon} name="pin" size=${18} />` : 'o/'}</span>
     <span class="forum-main">
       <strong>o/${f.slug}${f.pinned && html` <span class="pin-tag">Fäst</span>`}</strong>
-      ${f.description && html`<span class="forum-desc">${f.description}</span>`}
+      ${f.description && html`<span class="forum-desc">${plainText(f.description)}</span>`}
       <small class="muted">${f.thread_count != null ? plural(f.thread_count, 'tråd', 'trådar') + ' · ' : ''}aktiv ${timeAgo(f.last_activity_at || f.created_at)}</small>
     </span>
     <span class="fb-go" aria-hidden="true">›</span>
@@ -70,7 +70,7 @@ function ThreadRow({ t, showForum = false, onChange }) {
   return html`<a class="fb-card" href=${threadHref(t)}>
     <span class="fb-meta">${showForum && html`<b>o/${t.forum?.slug}</b> · `}<${Avatar} src=${t.author?.avatar_url} name=${t.author?.name || '?'} size=${20} /> ${t.author?.name || 'Borttagen'}${t.group ? html` om <b>${t.group.name}</b>` : ''} · ${timeAgo(t.last_activity_at || t.created_at)} <${StatusChip} status=${t.status} />${t.visible_to?.length ? html` <span class="fb-status limited">Bara gruppen</span>` : ''}</span>
     <strong class="fb-title">${t.title}</strong>
-    ${t.body && html`<span class="fb-excerpt">${t.body}</span>`}
+    ${t.body && html`<span class="fb-excerpt">${plainText(t.body)}</span>`}
     <span class="fb-bar"><${Votes} f=${t} onChange=${onChange} />
       <span class="pill"><${Icon} name="chat" size=${16} /> ${t.comment_count}</span>
       ${t.post_ids?.length > 0 && html`<span class="pill"><${Icon} name="image" size=${16} /> ${plural(t.post_ids.length, 'inlägg', 'inlägg')}</span>`}</span>
@@ -168,8 +168,8 @@ function NewThread({ forum, onDone }) {
     <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${32} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Skriv något i o/${forum.slug}…`}</span></button>`;
   return html`<form class="fb-compose" onSubmit=${submit}>
     <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder=${isFeedback ? 'Rubrik – en sak per inlägg' : 'Rubrik'} aria-label="Rubrik" />
-    <textarea rows="4" maxlength="4000" value=${body} onInput=${(e) => setBody(e.target.value)} aria-label="Text"
-      placeholder=${isFeedback ? 'Beskriv mer: vad vill du kunna göra, eller vad hände och vad hade du väntat dig?' : 'Text (valfritt)'}></textarea>
+    <${MentionField} rows="4" maxlength="4000" value=${body} onChange=${setBody} aria-label="Text"
+      placeholder=${isFeedback ? 'Beskriv mer: vad vill du kunna göra, eller vad hände och vad hade du väntat dig?' : 'Text (valfritt) – skriv @ för att hänvisa till en person, grupp eller ett inlägg'} />
     ${posts.length > 0 && html`<${PostStrip} posts=${posts} onRemove=${(p) => setPosts((xs) => xs.filter((x) => x.id !== p.id))} />`}
     ${picking ? html`<${PostPicker} chosen=${posts} onPick=${(p) => setPosts((xs) => xs.some((x) => x.id === p.id) ? xs.filter((x) => x.id !== p.id) : [...xs, p].slice(0, 20))} onClose=${() => setPicking(false)} />`
       : html`<button type="button" class="link small add-posts" onClick=${() => setPicking(true)}><${Icon} name="image" size=${16} /> Lägg till inlägg från appen</button>`}
@@ -260,7 +260,7 @@ export function ThreadView({ id }) {
           ${x.visible_to?.length ? html` <span class="fb-status limited">Bara gruppen</span>` : ''}${(x.city || x.group?.city) && html` <span class="muted small">· ${x.city || x.group.city}</span>`}</span>
         ${editing ? html`<form class="fb-compose" onSubmit=${saveEdit}>
             <input required autofocus maxlength="140" value=${draft.title} onInput=${(e) => setDraft({ ...draft, title: e.target.value })} aria-label="Rubrik" />
-            <textarea rows="5" maxlength="4000" value=${draft.body} onInput=${(e) => setDraft({ ...draft, body: e.target.value })} aria-label="Text" placeholder="Text (valfritt)"></textarea>
+            <${MentionField} rows="5" maxlength="4000" value=${draft.body} onChange=${(v) => setDraft((d) => ({ ...d, body: v }))} aria-label="Text" placeholder="Text (valfritt)" />
             <div class="settings-block-c thread-audience"><${AudienceFields} a=${a} allowAsGroup=${false} /></div>
             ${editErr && html`<p class="error">${editErr}</p>`}
             <div class="fb-compose-actions"><button type="button" class="btn small" onClick=${() => setEditing(false)}>Avbryt</button>

@@ -89,7 +89,15 @@ function chatsFor(me) {
 }
 // Omnämnanden: den som nämns (och får se inlägget) får en notis.
 function notifyMentions(text, me, post, what, once = false) {
-  const ids = [...new Set([...String(text || '').matchAll(MENTION_RE)].map((m) => m[2]))];
+  const all = [...new Set([...String(text || '').matchAll(MENTION_RE)].map((m) => m[2]))];
+  // Hänvisning till en grupp: gruppens admins får veta. Till ett inlägg: den som skrev det.
+  for (const ref of all.filter((x) => x.includes(':'))) {
+    const id = ref.slice(2);
+    const to = ref.startsWith('g:') ? db.members.filter((m) => m.group_id === id && m.role === 'admin').map((m) => m.user_id) : [db.posts.find((p) => p.id === id)?.author_id].filter(Boolean);
+    const body = ref.startsWith('g:') ? `hänvisade till ${groupOf(id)?.name || 'din grupp'}` : 'hänvisade till ditt inlägg';
+    for (const u of to) if (u !== me && !post.visible_to?.length) notify(u, 'mention', body, { actor_id: me, post_id: post.id });
+  }
+  const ids = all.filter((x) => !x.includes(':'));
   for (const u of ids) {
     if (u === me || !db.profiles.some((p) => p.id === u)) continue;
     if (post.visible_to?.length && !db.editors.includes(u) && !db.members.some((m) => m.user_id === u && post.visible_to.includes(m.group_id))) continue;
@@ -323,21 +331,23 @@ export const api = {
     const highlights = db.highlights.filter((h) => h.group_id === id).sort((a, b) => a.created_at.localeCompare(b.created_at));
     return clone({ ...g, members, highlights });
   },
-  async createGroup({ name, description, homepage, country, region, city, address, postcode, lat, lng, avatarFile }) {
+  async createGroup({ name, description, homepage, country, region, city, address, postcode, lat, lng, selfType = null, adminTerms = false, avatarFile }) {
+    if (!adminTerms) throw new Error('Bekräfta att du blir gruppens admin.');
     const me = needMe();
     name = (name || '').trim();
     if (!name) throw new Error('Ge gruppen ett namn.');
     if (db.groups.some((g) => g.name.toLowerCase() === name.toLowerCase())) throw new Error('Det finns redan en grupp med det namnet.');
     const g = { id: uuid(), name, description: (description || '').trim(), homepage: normalizeUrl(homepage), ...(await located({ country, region, city, address, postcode, lat, lng })), avatar_url: avatarFile ? await storeImage(avatarFile, 400) : null,
-      created_by: me, created_at: now(), last_activity_at: now() };
+      created_by: me, created_at: now(), last_activity_at: now(), self_type: selfType, admin_terms_at: now() };
     db.groups.push(g);
     db.members.push({ group_id: g.id, user_id: me, role: 'admin', joined_at: now() });
     persist();
     return clone(g);
   },
-  async updateGroup(id, { name, description, homepage, country, region, city, address, postcode, lat, lng, avatarFile }) {
+  async updateGroup(id, { name, description, homepage, country, region, city, address, postcode, lat, lng, selfType, avatarFile }) {
     needAdmin(id);
     const g = db.groups.find((x) => x.id === id);
+    if (selfType !== undefined) g.self_type = selfType || null;
     if (name?.trim()) g.name = name.trim();
     if (description !== undefined) g.description = description.trim();
     if (homepage !== undefined) g.homepage = normalizeUrl(homepage);

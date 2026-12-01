@@ -2,7 +2,7 @@
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, goBack, attempt, refreshBadges, toast, state } from '../store.js';
-import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote } from '../ui.js';
+import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote, MentionField } from '../ui.js';
 import { fmtKr, timeAgo, plainText } from '../util.js';
 import { Comment, Reply } from './help.js';
 
@@ -54,7 +54,7 @@ function boardThreads(b) {
   return {
     grupper: sort([
       ...b.groups.map((g) => make('grupper', { id: g.id, title: g.name, avatar: g, created: g.created_at, data: g,
-        sub: [g.city, plural(g.member_count, 'medlem', 'medlemmar')].filter(Boolean).join(' · '),
+        sub: [g.city, plural(g.member_count, 'medlem', 'medlemmar'), g.self_type && `anger: ${g.self_type === 'actor' ? 'aktör' : 'grupp'}`].filter(Boolean).join(' · '),
         chip: g.verified_at ? (g.actor ? ['actor', '✓ Aktör'] : ['ok', '✓ Grupp']) : g.verify_skipped_at ? ['wait', 'Inte nu'] : ['new', 'Ny – verifiera'],
         todo: !g.verified_at && !g.verify_skipped_at })),
       ...b.deleted.map((d) => make('grupper', { id: d.id, title: d.name, created: d.deleted_at, data: { ...d, deleted: true }, sub: 'Borttagen grupp', chip: ['removed', 'Borttagen'], todo: false })),
@@ -130,9 +130,10 @@ function EditorThreadPage({ th, board, reload }) {
         : html`<a class="ed-group" href=${'#/grupp/' + d.id}><span class=${'group-ring small' + (d.verified_at ? ' verified' : '') + (d.actor ? ' actor' : '')}><${Avatar} src=${d.avatar_url} name=${d.name} size=${44} /></span>
             <span><strong class="ed-title">${d.name}</strong><small class="muted">${[d.city, plural(d.member_count, 'medlem', 'medlemmar'), 'skapad ' + timeAgo(d.created_at)].filter(Boolean).join(' · ')}</small></span></a>
           ${d.description && html`<p class="fb-body">${plainText(d.description).slice(0, 400)}</p>`}
+          <p class="ed-self">${d.self_type ? html`Gruppen anger själv: <b>${d.self_type === 'actor' ? 'Aktör – stöttar andra initiativ' : 'Grupp – utför saker på plats'}</b>` : html`<span class="muted">Gruppen har inte angett typ.</span>`}</p>
           ${th.todo ? html`<div class="btnrow">
-              <button class="btn small primary" onClick=${() => act(() => api.reviewGroup(d.id, 'group'), `${d.name} är verifierad`)}>Verifiera som grupp</button>
-              <button class="btn small actor-btn" onClick=${() => act(() => api.reviewGroup(d.id, 'actor'), `${d.name} är verifierad som aktör`)}>Som aktör</button>
+              <button class=${'btn small' + (d.self_type !== 'actor' ? ' primary' : '')} onClick=${() => act(() => api.reviewGroup(d.id, 'group'), `${d.name} är verifierad`)}>Verifiera som grupp</button>
+              <button class=${'btn small actor-btn' + (d.self_type === 'actor' ? ' primary' : '')} onClick=${() => act(() => api.reviewGroup(d.id, 'actor'), `${d.name} är verifierad som aktör`)}>Som aktör</button>
               <button class="btn small" onClick=${() => act(() => api.reviewGroup(d.id, 'skip'), 'Markerad som Inte nu')}>Inte nu</button></div>`
             : html`<div class="seg ed-cat" role="radiogroup" aria-label="Kategori">${Object.entries(CATEGORY).map(([v, label]) => html`<button role="radio" key=${v}
                 aria-checked=${categoryOf(d) === v} class=${categoryOf(d) === v ? 'on' : ''} onClick=${() => categoryOf(d) !== v && act(() => api.reviewGroup(d.id, v), `${d.name}: ${label.toLowerCase()}`)}>${label}</button>`)}</div>`}
@@ -399,9 +400,8 @@ export function Thread({ userId }) {
       <div ref=${end}></div>
     </div>
     <form class="composer" onSubmit=${send}>
-      <textarea rows="1" value=${body} placeholder="Meddelande…" aria-label="Meddelande"
-        onInput=${(e) => { setBody(e.target.value); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; }}
-        onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}></textarea>
+      <${MentionField} rows="1" autoGrow value=${body} onChange=${setBody} placeholder="Meddelande…" aria-label="Meddelande"
+        onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
       <button class="send" disabled=${!body.trim() || busy}>Skicka</button>
     </form>
   </div>`;
@@ -512,9 +512,8 @@ export function ChatView({ chatId }) {
       <div ref=${end}></div>
     </div>
     ${chat && html`<form class="composer" onSubmit=${send}>
-      <textarea rows="1" value=${body} placeholder="Meddelande…" aria-label="Meddelande"
-        onInput=${(e) => { setBody(e.target.value); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; }}
-        onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}></textarea>
+      <${MentionField} rows="1" autoGrow value=${body} onChange=${setBody} placeholder="Meddelande…" aria-label="Meddelande"
+        onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
       <button class="send" disabled=${!body.trim() || busy}>Skicka</button>
     </form>`}
   </div>`;
