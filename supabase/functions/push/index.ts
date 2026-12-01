@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
     if (!m) return new Response('ok');
     const chat = (m as any).chat;
     const members = chat?.group_id
-      ? ((await sb.from('group_members').select('user_id').eq('group_id', chat.group_id)).data || []).map((r: any) => r.user_id)
+      ? ((await sb.from('group_members').select('user_id').eq('group_id', chat.group_id).or('verified.eq.true,role.eq.admin')).data || [])   // bara verifierade medlemmar (och admins).map((r: any) => r.user_id)
       : ((await sb.from('chat_members').select('user_id').eq('chat_id', m.chat_id)).data || []).map((r: any) => r.user_id);
     const muted = new Set(((await sb.from('chat_members').select('user_id').eq('chat_id', m.chat_id).eq('muted', true)).data || []).map((r: any) => r.user_id));
     many = members.filter((u: string) => u !== m.from_id && !muted.has(u));
