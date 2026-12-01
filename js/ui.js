@@ -933,17 +933,28 @@ export const UserRow = ({ user, href }) => html`<a class="row" href=${href || '#
 
 // Bildväljare med förhandsvisning (för profilbild och gruppbild).
 // Välj bild och placera den i en cirkel: dra för att flytta, dra i reglaget (eller nyp/scrolla) för att zooma.
+// Välj bild – eller, om det redan finns en, justera den (zooma och flytta) utan att välja en ny.
 export function ImagePicker({ current, name, onFile, label = 'Välj bild' }) {
   const [preview, setPreview] = useState(null);
-  const [raw, setRaw] = useState(null);   // vald fil som ska beskäras
+  const [raw, setRaw] = useState(null);         // vald fil som ska beskäras
+  const [adjust, setAdjust] = useState(null);   // befintlig bild som justeras (fil eller adress)
+  const [choosing, setChoosing] = useState(false);
+  const [lastFile, setLastFile] = useState(null);
+  const input = useRef();
+  const has = !!(preview || current);
+  const done = (file) => { setRaw(null); setAdjust(null); setLastFile(file); setPreview(URL.createObjectURL(file)); onFile(file); };
   return html`<div class="imgpick">
-    <label class="imgpick-btn">
+    <button type="button" class="imgpick-btn" onClick=${() => (has ? setChoosing(true) : input.current.click())}>
       <${Avatar} src=${preview || current} name=${name || '?'} size=${72} />
       <span class="link">${label}</span>
-      <input type="file" accept="image/*" hidden onChange=${(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) setRaw(f); }} />
-    </label>
-    ${raw && html`<${CropModal} file=${raw} onCancel=${() => setRaw(null)}
-      onDone=${(file) => { setRaw(null); setPreview(URL.createObjectURL(file)); onFile(file); }} />`}
+    </button>
+    <input ref=${input} type="file" accept="image/*" hidden onChange=${(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) setRaw(f); }} />
+    ${choosing && html`<${Sheet} onClose=${() => setChoosing(false)}>
+      <button class="sheet-item" onClick=${() => { setChoosing(false); setAdjust(lastFile || current); }}>Justera nuvarande bild</button>
+      <button class="sheet-item" onClick=${() => { setChoosing(false); input.current.click(); }}>Välj en ny bild</button>
+    <//>`}
+    ${raw && html`<${CropModal} file=${raw} onCancel=${() => setRaw(null)} onDone=${done} />`}
+    ${adjust && html`<${CropModal} file=${typeof adjust === 'string' ? null : adjust} src=${typeof adjust === 'string' ? adjust : null} title="Justera bilden" onCancel=${() => setAdjust(null)} onDone=${done} />`}
   </div>`;
 }
 

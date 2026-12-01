@@ -2,6 +2,7 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-12-01T08:09', 'Forumtrådar kan höra till en grupp och en plats – och vara bara för gruppen. Det som bara är för en grupp ser gruppens verifierade medlemmar.'],
   ['2026-11-30T17:35', 'Profiler och grupper delar upp inläggen i flikar: Flöde, Kalender, Finansiering, Resurser och Marknad.'],
   ['2026-11-30T17:19', 'Biblioteket: den som sparar ett inlägg först väljer kategori – de som sparar sedan hamnar där direkt. Redaktionen kan flytta inlägget.'],
   ['2026-11-30T17:07', 'Minne heter nu Biblioteket. Spara ett inlägg dit med biblioteksknappen och välj kategori. Nya kategorier: Kolla Kolla! och Inspo!'],

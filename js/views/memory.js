@@ -81,7 +81,7 @@ export function Memory({ theme }) {
     ${renaming && html`<${RenameTheme} from=${renaming} onClose=${() => setRenaming(null)}
       onDone=${(to) => { setRenaming(null); themeList.reload(); posts.reload(); if (theme) location.replace('#/minne/' + encodeURIComponent(to)); }} />`}
     ${theme ? html`<h1 class="mem-title">${theme}</h1>` : html`<div class="mem-intro"><p>Lärdomar och goda exempel som är värda att hitta igen. Så här hamnar något här:</p>
-      <ol><li>Lägg upp inlägget som vanligt.</li><li>Tryck på biblioteksknappen <${Icon} name="memory" size=${15} /> på inlägget och välj en kategori.</li></ol><p><b>Klart!</b></p></div>`}
+      <ol><li>Lägg upp inlägget som vanligt.</li><li>Tryck på biblioteksknappen <${Icon} name="memory" size=${15} /> på inlägget och välj en kategori.</li></ol></div>`}
     <${SearchSuggest} value=${q} onChange=${setQ} placeholder=${theme ? `Sök i ${theme.toLowerCase()}` : 'Sök i biblioteket'}
       options=${suggestions(theme ? saved.filter((p) => themesOf(p).includes(theme)) : saved)} />
     ${posts.loading && !posts.data ? html`<${Loading} />` : posts.error ? html`<${ErrorBox} error=${posts.error} />`

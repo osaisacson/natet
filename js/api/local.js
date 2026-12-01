@@ -64,10 +64,10 @@ function needMember(gid) { const me = needMe(); if (!membership(gid, me)) throw 
 function canSee(p) {
   const me = db.session;
   if (!p.visible_to?.length || p.author_id === me || db.editors.includes(me)) return true;
-  return db.members.some((m) => m.user_id === me && p.visible_to.includes(m.group_id));
+  return db.members.some((m) => m.user_id === me && p.visible_to.includes(m.group_id) && (m.verified || m.role === 'admin'));
 }
-// Samtal: med utvalda personer, eller med en hel grupp (alla medlemmar är med).
-function inChat(c, me) { return c.group_id ? !!membership(c.group_id, me) : db.chatMembers.some((m) => m.chat_id === c.id && m.user_id === me); }
+// Samtal: med utvalda personer, eller med en hel grupp (bara verifierade medlemmar och admins).
+function inChat(c, me) { const m = c.group_id && membership(c.group_id, me); return c.group_id ? !!(m && (m.verified || m.role === 'admin')) : db.chatMembers.some((x) => x.chat_id === c.id && x.user_id === me); }
 function chatRow(id, me) {
   let r = db.chatMembers.find((m) => m.chat_id === id && m.user_id === me);
   if (!r) { r = { chat_id: id, user_id: me, muted: false, last_read_at: membership(db.chats.find((c) => c.id === id)?.group_id, me)?.joined_at || now() }; db.chatMembers.push(r); }
@@ -177,13 +177,15 @@ function removeUser(id) {
   db.feedback.filter((f) => f.author_id === id).forEach((f) => removeFeedback(f.id));
   for (const [email, c] of Object.entries(db.credentials)) if (c.id === id) delete db.credentials[email];
 }
+const threadAudienceLocal = (a) => ({ group_id: a.groupId || null, country: a.place?.country || null, region: a.place?.region || null, city: a.place?.city || null,
+  postcode: a.place?.postcode || null, reach: a.reach || null, visible_to: a.visibleTo?.length ? a.visibleTo : null });
 const forumOf = (id) => { const f = db.forums.find((x) => x.id === id); return f ? { id: f.id, slug: f.slug, pinned: f.pinned } : null; };
 const shapeForum = (f) => ({ ...clone(f), thread_count: db.feedback.filter((t) => t.forum_id === f.id).length });
 const byActivity = (a, b) => (b.last_activity_at || '').localeCompare(a.last_activity_at || '');
 function touchThread(t) { t.last_activity_at = now(); const fo = db.forums.find((x) => x.id === t.forum_id); if (fo) fo.last_activity_at = t.last_activity_at; }
 const shapeFeedback = (f) => {
   const v = db.feedbackVotes.filter((x) => x.feedback_id === f.id);
-  return { ...clone(f), author: profileOf(f.author_id), forum: forumOf(f.forum_id), score: v.reduce((n, x) => n + x.value, 0), ups: v.filter((x) => x.value > 0).length,
+  return { ...clone(f), author: profileOf(f.author_id), forum: forumOf(f.forum_id), group: f.group_id ? groupOf(f.group_id) : null, score: v.reduce((n, x) => n + x.value, 0), ups: v.filter((x) => x.value > 0).length,
     downs: v.filter((x) => x.value < 0).length, my_vote: v.find((x) => x.user_id === db.session)?.value || 0,
     comment_count: db.feedbackComments.filter((c) => c.feedback_id === f.id).length };
 };
@@ -588,11 +590,13 @@ export const api = {
     if (!body?.trim()) throw new Error('Skriv något först.');
     c.body = body.trim(); c.edited_at = now(); persist();
   },
-  async updateThread(id, { title, body }) {
+  async updateThread(id, { title, body, audience = null }) {
     const f = db.feedback.find((x) => x.id === id);
     if (!f || f.author_id !== needMe()) throw new Error('Bara den som skrev tråden kan ändra den.');
     if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
-    f.title = title.trim(); f.body = (body || '').trim(); f.edited_at = now(); persist();
+    f.title = title.trim(); f.body = (body || '').trim(); f.edited_at = now();
+    if (audience) Object.assign(f, threadAudienceLocal(audience));
+    persist();
   },
   async updateForumComment(id, body) {
     const c = db.feedbackComments.find((x) => x.id === id);
@@ -895,6 +899,8 @@ export const api = {
   },
   async groupChat(groupId) {
     const me = needMember(groupId);
+    const m = membership(groupId, me);
+    if (!(m.verified || m.role === 'admin')) throw new Error('Gruppens samtal är för verifierade medlemmar. Be en admin i gruppen verifiera dig.');
     let c = db.chats.find((x) => x.group_id === groupId);
     if (!c) { c = { id: uuid(), title: null, group_id: groupId, created_by: me, created_at: now(), last_message_at: now() }; db.chats.push(c); persist(); }
     return c.id;
@@ -1041,10 +1047,10 @@ export const api = {
     if (!t) return { forums: [], threads: [] };
     return {
       forums: db.forums.filter((f) => f.slug.includes(forumSlug(t) || t) || (f.description || '').toLowerCase().includes(t)).sort(byActivity).map(shapeForum),
-      threads: db.feedback.filter((f) => f.title.toLowerCase().includes(t) || (f.body || '').toLowerCase().includes(t)).sort(byActivity).slice(0, 30).map(shapeFeedback),
+      threads: db.feedback.filter((f) => canSee(f) && f.title.toLowerCase().includes(t) || (f.body || '').toLowerCase().includes(t)).sort(byActivity).slice(0, 30).map(shapeFeedback),
     };
   },
-  async listFeedback(forumId = null) { return db.feedback.filter((f) => !forumId || f.forum_id === forumId).map(shapeFeedback).sort(byActivity); },
+  async listFeedback(forumId = null) { return db.feedback.filter((f) => (!forumId || f.forum_id === forumId) && canSee(f)).map(shapeFeedback).sort(byActivity); },
   async getFeedback(id) {
     const f = db.feedback.find((x) => x.id === id);
     if (!f) throw new Error('Tråden finns inte (längre).');
@@ -1058,11 +1064,11 @@ export const api = {
     if (ids.length > 20) throw new Error('Högst 20 inlägg per tråd.');
     f.post_ids = [...ids]; persist();
   },
-  async createFeedback({ title, body, forumId = null, postIds = [] }) {
+  async createFeedback({ title, body, forumId = null, postIds = [], audience = null }) {
     const me = needMe();
     if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
     const forum_id = forumId || db.forums.find((x) => x.slug === 'feedback').id;
-    const f = { id: uuid(), author_id: me, forum_id, post_ids: postIds.slice(0, 20), title: title.trim(), body: (body || '').trim(), status: null, created_at: now() };
+    const f = { id: uuid(), author_id: me, forum_id, post_ids: postIds.slice(0, 20), title: title.trim(), body: (body || '').trim(), status: null, created_at: now(), ...(audience ? threadAudienceLocal(audience) : {}) };
     db.feedback.push(f); db.feedbackVotes.push({ feedback_id: f.id, user_id: me, value: 1 }); touchThread(f);
     persist(); return f.id;
   },

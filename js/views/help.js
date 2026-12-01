@@ -71,7 +71,7 @@ export function Help() {
     <${Header} title="Hjälp och info" />
     <a class="feedback-banner" href="#/o/feedback">
       <span class="fb-icon"><${Icon} name="chat" size=${26} /></span>
-      <span><strong>Tyck till om appen</strong><small>Förslag, problem och idéer – rösta på det du också vill ha.</small></span>
+      <span><strong>Tyck till om appen</strong><small>Förslag, problem och idéer om appen.</small></span>
       <span class="fb-go">›</span>
     </a>
     <${Section} title="Om Omställningsplatser" open><${About} /><//>

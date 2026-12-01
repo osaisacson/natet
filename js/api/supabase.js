@@ -105,6 +105,9 @@ function shapePost(p) {
 // Inläggets egen plats används bara när det saknar grupp.
 const placeCols = (v) => ({ country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null });
 // Poäng = upp minus ner; min röst följer med.
+// Grupp, plats, räckvidd och "bara gruppen" för en forumtråd (samma som för inlägg).
+const threadAudience = (a) => ({ group_id: a.groupId || null, country: a.place?.country || null, region: a.place?.region || null, city: a.place?.city || null,
+  postcode: a.place?.postcode || null, reach: a.reach || null, visible_to: a.visibleTo?.length ? a.visibleTo : null });
 const shapeFeedback = ({ feedback_votes: v = [], feedback_comments: c = [], ...f }) => ({
   ...f, score: v.reduce((n, x) => n + x.value, 0), ups: v.filter((x) => x.value > 0).length, downs: v.filter((x) => x.value < 0).length,
   my_vote: v.find((x) => x.user_id === meId)?.value || 0, comment_count: c[0]?.count ?? 0,
@@ -384,9 +387,9 @@ export const api = {
     const rows = ok(await sb.from('comments').update({ body: body.trim() }).eq('id', id).eq('author_id', needMe()).select('id'));
     if (!rows.length) throw new Error('Det gick inte att ändra.');
   },
-  async updateThread(id, { title, body }) {
+  async updateThread(id, { title, body, audience = null }) {
     if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
-    const rows = ok(await sb.from('feedback').update({ title: title.trim(), body: (body || '').trim() }).eq('id', id).eq('author_id', needMe()).select('id'));
+    const rows = ok(await sb.from('feedback').update({ title: title.trim(), body: (body || '').trim(), ...(audience ? threadAudience(audience) : {}) }).eq('id', id).eq('author_id', needMe()).select('id'));
     if (!rows.length) throw new Error('Det gick inte att ändra.');
   },
   async updateForumComment(id, body) {
@@ -607,17 +610,17 @@ export const api = {
     if (!t) return { forums: [], threads: [] };
     const [forums, threads] = await Promise.all([
       sb.from('forums').select('*').or(`slug.ilike.%${forumSlug(t) || t}%,description.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(20),
-      sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), feedback_votes(user_id,value), feedback_comments(count)`).or(`title.ilike.%${t}%,body.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(30),
+      sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode), feedback_votes(user_id,value), feedback_comments(count)`).or(`title.ilike.%${t}%,body.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(30),
     ]);
     return { forums: ok(forums), threads: ok(threads).map(shapeFeedback) };
   },
   async listFeedback(forumId = null) {
-    let q = sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), feedback_votes(user_id,value), feedback_comments(count)`).order('last_activity_at', { ascending: false }).limit(300);
+    let q = sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode), feedback_votes(user_id,value), feedback_comments(count)`).order('last_activity_at', { ascending: false }).limit(300);
     if (forumId) q = q.eq('forum_id', forumId);
     return ok(await q).map(shapeFeedback);
   },
   async getFeedback(id) {
-    const f = ok(await sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), feedback_votes(user_id,value), feedback_comments(count)`).eq('id', id).maybeSingle());
+    const f = ok(await sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode), feedback_votes(user_id,value), feedback_comments(count)`).eq('id', id).maybeSingle());
     if (!f) throw new Error('Tråden finns inte (längre).');
     const [comments, posts] = await Promise.all([
       sb.from('feedback_comments').select(`*, author:profiles!feedback_comments_author_id_fkey(${PROFILE})`).eq('feedback_id', id).order('created_at').then(ok),
@@ -632,10 +635,10 @@ export const api = {
     return ids.map((id) => ps.find((p) => p.id === id)).filter(Boolean);
   },
   async setThreadPosts(id, ids) { ok(await sb.rpc('set_thread_posts', { p_id: id, p_posts: ids })); },
-  async createFeedback({ title, body, forumId = null, postIds = [] }) {
+  async createFeedback({ title, body, forumId = null, postIds = [], audience = null }) {
     if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
     const forum_id = forumId || (await api.getForum('feedback')).id;
-    const f = ok(await sb.from('feedback').insert({ title: title.trim(), body: (body || '').trim(), author_id: needMe(), forum_id, post_ids: postIds }).select('id').single());
+    const f = ok(await sb.from('feedback').insert({ title: title.trim(), body: (body || '').trim(), author_id: needMe(), forum_id, post_ids: postIds, ...(audience ? threadAudience(audience) : {}) }).select('id').single());
     ok(await sb.from('feedback_votes').insert({ feedback_id: f.id, user_id: needMe(), value: 1 }));
     return f.id;
   },

@@ -3,6 +3,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshBadges, refreshMe, onRefresh } from '../store.js';
 import { ForumHome } from './forum.js';
+import { useAudience, AudienceFields } from '../audience.js';
 import { useMyPledges, raiseState, Icon, Avatar, Count, Header, PostCard, Comments, Loading, ErrorBox, Sheet, GroupPicker, GroupsPicker, AddressPicker, CropModal, MentionField } from '../ui.js';
 import { PAYOUT_BANK_LIMIT, POST_TYPES, DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, regionName, eventColumns, zoomOut, fmtKr, visibleInFeed, canZoomOut, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf } from '../util.js';
 
@@ -189,7 +190,9 @@ export function Home({ tab: startTab }) {
     : tab === 'marknad' ? market
     : tab === 'lokal' ? spaces.filter((p) => (!fn.trim() || (p.space_functions || []).some((f) => has(f, fn))) && (!cost.trim() || has(costText(p), cost)))
     : plain;
-  const localGroups = (groups.data || []).filter((g) => inPlace(g, place));
+  // Grupperna överst: de som senast lade upp något först.
+  const localGroups = (groups.data || []).filter((g) => inPlace(g, place))
+    .sort((a, b) => (b.last_post_at || b.last_activity_at || '').localeCompare(a.last_post_at || a.last_activity_at || ''));
   const where = placeLabel(place);
 
   return html`<div class="page">
@@ -362,32 +365,8 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   const [type, setType] = useState(FORM_TYPES[initialType] ? initialType : 'vanlig');
   const [slides, setSlides] = useState([]);
   const [caption, setCaption] = useState('');
-  const [groupId, setGroupId] = useState(initialGroup && s.memberOf.has(initialGroup) ? initialGroup : myGroups[0]?.id || null);
-  const [personal, setPersonal] = useState(!(initialGroup && s.memberOf.has(initialGroup)));   // förvalt: fristående post
-  const [asGroup, setAsGroup] = useState(false);   // admins kan publicera som gruppen
-  // Vem ser inlägget: alla (tom lista) eller bara medlemmar i valda grupper.
-  const [visibleTo, setVisibleTo] = useState([]);
-  const [limit, setLimit] = useState(false);
-  const [reach, setReach] = useState(null);   // hur långt ut inlägget når (null = där det hör hemma)
-  const [joining, setJoining] = useState(false);
-  // Plats för inlägg utan grupp (förifylld med ens egen plats).
-  const [where, setWhere] = useState(() => (s.me.home ? { ...emptyHome(), ...s.me.home, district: null } : emptyHome()));
-  const placeGroups = useAsync(() => api.listGroups(), []);
-  // Förvalt: den grupp man postat mest i (om man inte kommit från en grupp eller redigerar).
-  const groupTouched = useRef(!!initialGroup || editing);
-  const myPosts = useAsync(() => (groupTouched.current ? Promise.resolve([]) : api.listPosts({ authorId: s.me.id, limit: 200 })), []);
-  useEffect(() => {
-    if (groupTouched.current || !myPosts.data?.length) return;
-    const n = {};
-    for (const p of myPosts.data) if (p.group_id && s.memberOf.has(p.group_id)) n[p.group_id] = (n[p.group_id] || 0) + 1;
-    const best = Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0];
-    if (best) setGroupId(best);
-  }, [myPosts.data]);
-  const [addingGroup, setAddingGroup] = useState(false);
-  const [editPlace, setEditPlace] = useState(false);
-  // Gruppinlägg: egen plats för just det här inlägget (annars gruppens). Nollställs när man byter grupp.
-  const [groupWhere, setGroupWhere] = useState(null);   // fristående inlägg: platsen är ens egen, men går att ändra
-  const [distName, setDistName] = useState(null);
+  // Relaterar till och Relevant för: samma komponent som i forumet (js/audience.js).
+  const a = useAudience({ initialGroup, editing });
   const [tags, setTags] = useState([]);
   const [functions, setFunctions] = useState([]);
   const [cost, setCost] = useState('gratis');
@@ -411,6 +390,13 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   const [finEnd, setFinEnd] = useState(plusDays(30));
   const [hadFinance, setHadFinance] = useState(false);
   const [ev, setEv] = useState({ date: '', start: '', end: '', address: '', rsvp: true });
+  // Evenemangets plats: gruppens adress (förvalt när det finns en) eller en annan.
+  const [evPlaceMode, setEvPlaceMode] = useState(editing ? 'other' : 'group');
+  const groupAddr = !a.group || !(a.group.address || a.group.city) ? null
+    : a.group.address && a.group.city && a.group.address.toLowerCase().includes(a.group.city.toLowerCase()) ? a.group.address : [a.group.address, a.group.city].filter(Boolean).join(', ');
+  const evPlace = () => (groupAddr && evPlaceMode === 'group'
+    ? { ...ev, address: a.group.address || '', city: a.group.city || null, postcode: a.group.postcode || null, region: a.group.region || null, country: a.group.country || null, lat: a.group.lat ?? null, lng: a.group.lng ?? null }
+    : ev);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [cropping, setCropping] = useState(null);   // index för bilden som beskärs
@@ -422,9 +408,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       if (p.author_id !== s.me.id) return go('/post/' + editId);
       setType(p.is_event ? 'evenemang' : postType(p));
       setSlides(p.slides.map((x) => ({ key: x.id, id: x.id, image_url: x.image_url, thumb_url: x.thumb_url || null, placeholder: x.placeholder || null, media_type: x.media_type || 'image', preview: x.image_url, text: x.text || '' })));
-      setCaption(p.caption || ''); setGroupId(p.group_id); setPersonal(!p.group_id); setAsGroup(!!p.as_group); setVisibleTo(p.visible_to || []); setLimit(!!p.visible_to?.length); setReach(p.reach || null);
-      if (p.group_id && (p.country || p.city)) setGroupWhere({ ...emptyHome(), country: p.country || '', region: p.region || '', city: p.city || '', postcode: p.postcode || null });
-      if (!p.group_id && p.country) setWhere({ ...emptyHome(), country: p.country, region: p.region || '', city: p.city || '', postcode: p.postcode || null });
+      setCaption(p.caption || ''); a.load(p);
       setTags(p.categories || []);
       setFunctions(p.space_functions || []); setCost(p.space_cost || 'gratis'); setPrice(p.space_price || '');
       if (p.is_event && p.event_start) {
@@ -449,36 +433,6 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
     }, (e) => setErr(e.message));
   }, [editId]);
 
-  const noGroups = myGroups.length === 0;
-  // Saknas en plats (inget hem angivet) måste man fylla i den – annars räcker förvalet.
-  const [placeMissing] = useState(() => !!checkHome(where));
-  const isPersonal = personal || noGroups || !groupId;
-  // Räckvidd: från inläggets plats (gruppens, eller den man angett) och utåt. Första valet är där det hör hemma.
-  const groupPl = (placeGroups.data || []).find((g) => g.id === groupId) || myGroups.find((g) => g.id === groupId) || {};
-  const homePl = isPersonal ? where : groupWhere || groupPl;
-  const reachOptions = [
-    homePl.postcode && ['district', distName || homePl.district || 'Stadsdelen'],
-    homePl.city && ['city', homePl.city],
-    homePl.region && ['region', regionName(homePl.region)],
-    homePl.country && ['country', 'Hela landet'],
-  ].filter(Boolean);
-  if (!reachOptions.length) reachOptions.push(['city', 'Platsen']);
-  // Stadsdelens namn slås upp från postnumret (t.ex. 414 62 → Stigberget).
-  useEffect(() => {
-    setDistName(null);
-    if (!homePl.postcode) return;
-    let alive = true;
-    lookupPostcode(homePl.postcode, homePl.city || '').then((h) => { if (alive && h?.district) setDistName(h.district); }, () => {});
-    return () => { alive = false; };
-  }, [homePl.postcode]);
-  // Grupperna som "bara gruppen" gäller: de valda, eller inläggets grupp.
-  const groupById = (id) => (placeGroups.data || []).find((g) => g.id === id) || myGroups.find((g) => g.id === id);
-  const onlyGroups = (limit && visibleTo.length ? visibleTo : groupId && !isPersonal ? [groupId] : []).map(groupById).filter(Boolean);
-  // Byter man grupp kan räckvidden sakna motsvarighet – då gäller grundvalet.
-  const reachNow = reachOptions.some(([l]) => l === reach) ? reach : null;
-  const reachLvl = reachNow || reachOptions[0][0];
-  const reachIn = { district: (distName || homePl.district) ? `i ${distName || homePl.district}` : 'i stadsdelen', city: `i ${homePl.city}`, region: `i ${regionName(homePl.region)}`, country: `i hela ${homePl.country}` }[reachLvl] || 'här';
-  const reachHint = reachLvl === 'country' ? `Syns i flödet ${reachIn}.` : `Syns i flödet ${reachIn} – och för den som zoomar ut.`;
   const update = (i, patch) => setSlides((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const remove = (i) => setSlides((xs) => xs.filter((_, j) => j !== i));
   const move = (i, d) => setSlides((xs) => { const a = [...xs]; [a[i], a[i + d]] = [a[i + d], a[i]]; return a; });
@@ -495,19 +449,18 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
 
   async function submit(e) {
     e.preventDefault(); setErr('');
-    if (!isPersonal && groupId && !s.memberOf.has(groupId)) return setErr('Gå med i gruppen först – eller välj en annan grupp.');
-    if (limit && !visibleTo.length) return setErr('Välj minst en grupp som ska se inlägget, eller välj Alla.');
-    if (isPersonal && checkHome(where)) return setErr(checkHome(where).replace('du håller till i', 'inlägget gäller'));
-    if (!isPersonal && groupWhere && checkHome(groupWhere)) return setErr(checkHome(groupWhere).replace('du håller till i', 'inlägget gäller'));
+    const bad = a.validate();
+    if (bad) return setErr(bad);
+    if (type === 'evenemang' && evPlaceMode === 'other' && !ev.address && !ev.city) return setErr('Skriv var evenemanget är – eller välj gruppens plats.');
     setBusy(true);
     try {
       const payload = {
-        type: type === 'evenemang' ? 'vanlig' : type, groupId: isPersonal ? null : groupId, place: isPersonal ? where : groupWhere, asGroup: !isPersonal && asGroup && s.adminOf.has(groupId), visibleTo: limit ? visibleTo : [], reach: limit ? null : reachLvl, caption, tags,
+        type: type === 'evenemang' ? 'vanlig' : type, ...a.payload(), caption, tags,
         slides: slides.map(({ id, file, image_url, thumb_url, placeholder, media_type, text }) => ({ id, file, image_url, thumb_url: file ? null : thumb_url, placeholder: file ? null : placeholder, media_type, text })),
         stance, amount, deadline, unit, quantity, swish, swishName,
         space: type === 'lokal' ? { functions, cost, price } : null,
         // Saknar adressen region tas den från gruppen (samma stad) eller från andra platser i appen.
-        event: type === 'evenemang' ? (() => { const g = myGroups.find((x) => x.id === groupId); const pl = postPlace({ ...eventColumns(ev), group: isPersonal ? null : g }); return { ...ev, region: ev.region || pl?.region || null, country: ev.country || pl?.country || null }; })() : null,
+        event: type === 'evenemang' ? (() => { const e2 = evPlace(); const pl = postPlace({ ...eventColumns(e2), group: a.group }); return { ...e2, region: e2.region || pl?.region || null, country: e2.country || pl?.country || null }; })() : null,
       };
       if (raising) try { localStorage.setItem('swish', swish.trim()); localStorage.setItem('swish-name', swishName.trim()); } catch {}
       if (editing) { await api.updatePost(editId, payload); go('/post/' + editId); }
@@ -610,67 +563,31 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
             <label>Börjar<input type="time" required value=${ev.start} onInput=${(e) => setEv((v) => ({ ...v, start: e.target.value }))} /></label>
             <label>Slutar<input type="time" value=${ev.end} onInput=${(e) => setEv((v) => ({ ...v, end: e.target.value }))} /></label>
           </div>
-          <label>Plats<${AddressPicker} value=${ev} onPick=${(h) => setEv((v) => ({ ...v, ...h }))} placeholder="Adress där det händer" /></label>
-          <label class="check"><input type="checkbox" checked=${ev.rsvp} onChange=${(e) => setEv((v) => ({ ...v, rsvp: e.target.checked }))} />
-            <span>Låt folk anmäla sig <small>Knapparna Intresserad och Kommer visas, med antal.</small></span></label>
         </div>
       </section>`}
 
       <div class="settings-block-c">
-        <div class="set-row">
-          <div class="set-label">Relaterar till</div>
-          <div class="set-body">
-          <div class="rel-choice" role="radiogroup" aria-label="Relaterar till">
-            <button type="button" role="radio" aria-checked=${isPersonal} class=${'rel-opt' + (isPersonal ? ' on' : '')} onClick=${() => { setPersonal(true); setAsGroup(false); setEditPlace(false); }}>
-              <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${28} /><strong>Fristående post (ingen grupp)</strong><span class="rel-dot"></span></button>
-            ${noGroups ? html`<a class="rel-opt" href="#/sok?flik=grupper"><span class="rel-icon">+</span><strong>Gå med i en grupp för att posta där</strong></a>`
-            : isPersonal ? (() => { const g = groupById(groupId) || myGroups[0]; return html`<button type="button" role="radio" aria-checked=${false} class="rel-opt"
-                onClick=${() => { groupTouched.current = true; setPersonal(false); setGroupId(g.id); setEditPlace(false); }}>
-                <${Avatar} src=${g.avatar_url} name=${g.name} size=${28} /><strong>${g.name}</strong><span class="rel-dot"></span></button>`; })()
-            : html`<div class="rel-opt on rel-group" role="radio" aria-checked="true"><${GroupPicker} groups=${myGroups} others=${placeGroups.data || []} value=${groupId}
-                onChange=${(id) => { groupTouched.current = true; setGroupId(id); setPersonal(false); setAsGroup(false); setGroupWhere(null); setEditPlace(false); }} /></div>`}
-          </div>
-          ${!isPersonal && groupId && !s.memberOf.has(groupId) && (() => { const g = (placeGroups.data || []).find((x) => x.id === groupId); return html`<div class="nudge join-first">
-            <span>Du är inte med i <b>${g?.name || 'gruppen'}</b>. Gå med för att kunna posta där.</span>
-            <button type="button" class="btn small primary" disabled=${joining} onClick=${async () => {
-              setJoining(true);
-              if (await attempt(() => api.joinGroup(groupId), `Du är med i ${g?.name || 'gruppen'}`)) await refreshMe();
-              setJoining(false);
-            }}>Gå med</button></div>`; })()}
-          ${!isPersonal && s.adminOf.has(groupId) && html`<label class="check as-group">
-            <input type="checkbox" checked=${asGroup} onChange=${(e) => setAsGroup(e.target.checked)} />
-            <span><b>Publicera som gruppen</b><small>Gruppens namn och bild visas som avsändare, med ”via ${s.me.name}” under. Bara gruppens admins kan välja det här.</small></span></label>`}
-          </div>
-        </div>
-
-        <div class="set-row">
-          <div class="set-label set-label-row"><span>Relevant för</span>${(!isPersonal || !placeMissing) && html`<button type="button" class="link subtle"
-            onClick=${() => setEditPlace((x) => !x)}>${editPlace ? 'Klar' : 'Ändra plats'}</button>`}</div>
-          <div class="set-body">
-            ${isPersonal && (editPlace || placeMissing) && html`<${HomePlaceFields} value=${where} onChange=${setWhere} groups=${placeGroups.data} legend=${placeMissing ? 'Var gäller inlägget?' : ''} chooseLevel=${false} />`}
-            ${!isPersonal && editPlace && html`<${HomePlaceFields} key=${groupId} value=${groupWhere || { ...emptyHome(), country: groupPl.country || '', region: groupPl.region || '', city: groupPl.city || '', postcode: groupPl.postcode || null }}
-              onChange=${setGroupWhere} groups=${placeGroups.data} legend="" chooseLevel=${false} />`}
-            ${!isPersonal && groupWhere && html`<small class="muted">Egen plats för det här inlägget. <button type="button" class="link" onClick=${() => { setGroupWhere(null); setEditPlace(false); }}>Använd gruppens plats</button></small>`}
-            <div class="reach-pills" role="radiogroup" aria-label="Vilka är inlägget relevant för?">
-              ${[...reachOptions].reverse().map(([lvl, label]) => html`<button type="button" role="radio" key=${lvl}
-                aria-checked=${!limit && (reachNow || reachOptions[0][0]) === lvl} class=${!limit && (reachNow || reachOptions[0][0]) === lvl ? 'on' : ''}
-                onClick=${() => { setLimit(false); setReach(lvl === reachOptions[0][0] ? null : lvl); }}>${label}</button>`)}
-              ${(onlyGroups.length > 0 || !isPersonal) && html`<span class="reach-or">…eller bara</span><span class=${'reach-groups' + (limit ? ' on' : '')}>
-                <button type="button" role="radio" aria-checked=${limit} class="rg-avatars" title="Bara gruppens medlemmar"
-                  aria-label=${`Bara ${onlyGroups.map((g) => g.name).join(', ') || 'gruppen'}`} onClick=${() => { setLimit(true); if (!visibleTo.length && groupId) setVisibleTo([groupId]); }}>
-                  ${onlyGroups.map((g) => html`<${Avatar} key=${g.id} src=${g.avatar_url} name=${g.name} size=${30} />`)}</button>
-                <button type="button" class="rg-add" aria-label="Lägg till en grupp till" title="Lägg till en grupp till"
-                  onClick=${() => { setLimit(true); if (!visibleTo.length && groupId) setVisibleTo([groupId]); setAddingGroup(true); }}>+</button>
-              </span>`}
-            </div>
-            <small class="muted">${limit ? `Bara medlemmar i ${onlyGroups.map((g) => g.name).join(', ') || 'gruppen'} ser inlägget.` : reachHint}</small>
-            ${limit && addingGroup && html`<${GroupsPicker} groups=${myGroups} others=${placeGroups.data || []} value=${visibleTo} onChange=${setVisibleTo} />`}
-          </div>
-        </div>
+        <${AudienceFields} a=${a} />
 
         ${(type === 'vanlig' || type === 'evenemang') && html`<div class="set-row">
           <div class="set-label">Taggar</div>
           <div class="set-body"><${TagInput} value=${tags} onChange=${setTags} /></div>
+        </div>`}
+
+        ${type === 'evenemang' && html`<div class="set-row">
+          <div class="set-label">Plats</div>
+          <div class="set-body">
+            ${groupAddr && html`<div class="rel-choice compact" role="radiogroup" aria-label="Var är evenemanget?">
+              <label class="check"><input type="radio" name="evplace" checked=${evPlaceMode === 'group'} onChange=${() => setEvPlaceMode('group')} />
+                <span>Gruppens plats <small>${groupAddr}</small></span></label>
+              <label class="check"><input type="radio" name="evplace" checked=${evPlaceMode === 'other'} onChange=${() => setEvPlaceMode('other')} /><span>Byt plats</span></label>
+            </div>`}
+            ${(!groupAddr || evPlaceMode === 'other') && html`<${AddressPicker} value=${ev} onPick=${(h) => setEv((v) => ({ ...v, ...h }))} placeholder="Adress där det händer" />`}
+          </div>
+        </div>
+        <div class="set-row">
+          <div class="set-body"><label class="check"><input type="checkbox" checked=${ev.rsvp} onChange=${(e) => setEv((v) => ({ ...v, rsvp: e.target.checked }))} />
+            <span>Låt folk anmäla sig <small>Knapparna Intresserad och Kommer visas, med antal.</small></span></label></div>
         </div>`}
       </div>
 

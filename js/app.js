@@ -57,11 +57,11 @@ function BottomNav({ r }) {
   const s = useStore();
   const [a, b] = r.parts;
   // På mobilen en meny längst ner; på surfplatta och dator en meny till vänster med text (se app.css).
-  const item = (href, label, on, icon, n, cls = '') => html`<a href=${href} aria-label=${label} title=${label} class=${(on ? 'on ' : '') + cls}>${icon}<${Count} n=${n} /><span class="nav-label">${label}</span></a>`;
+  const item = (href, label, on, icon, n, cls = '', onClick = null) => html`<a href=${href} aria-label=${label} title=${label} class=${(on ? 'on ' : '') + cls} onClick=${onClick}>${icon}<${Count} n=${n} /><span class="nav-label">${label}</span></a>`;
   // Mobilen: Hem, Bibliotek, Sök (i mitten), ?, Profil. Nytt läggs upp med + i respektive flik. Karta, notiser och meddelanden finns överst i flödet.
   return html`<nav class="bottomnav">
-    <a class="nav-logo desk" href="#/" aria-hidden="true" tabindex="-1"><img src="icon.svg" alt="" width="32" height="32" /><span class="nav-label">Omställningsplatser</span></a>
-    ${item('#/', 'Hem', !a, html`<${Icon} name="home" size=${26} />`)}
+    <a class="nav-logo desk" href="#/" aria-hidden="true" tabindex="-1" onClick=${goHome}><img src="icon.svg" alt="" width="32" height="32" /><span class="nav-label">Omställningsplatser</span></a>
+    ${item('#/', 'Hem', !a, html`<${Icon} name="home" size=${26} />`, 0, '', goHome)}
     ${item('#/minne', 'Bibliotek', a === 'minne', html`<${Icon} name="memory" size=${26} />`)}
     ${item('#/karta', 'Karta', a === 'karta', html`<${Icon} name="map" size=${26} />`, 0, 'desk')}
     ${item('#/meddelanden', 'Meddelanden', a === 'meddelanden', html`<${Icon} name="chat" size=${26} />`, s.badges.messages, 'desk')}
@@ -163,6 +163,12 @@ class Safe extends Component {
 }
 
 const AWAY_MS = 30 * 60 * 1000;   // 30 minuter
+// Hemknappen leder alltid till flödet (fliken Flöde, överst) – även om man redan är på startsidan i en annan flik.
+function goHome() {
+  try { sessionStorage.setItem('tab', 'flode'); } catch {}
+  feedScroll.y = 0;
+  dispatchEvent(new Event('go-home'));
+}
 
 function App() {
   const s = useStore();
@@ -200,7 +206,9 @@ function App() {
       hiddenAt = 0;
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { removeEventListener('hashchange', onHash); off(); clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
+    const onHome = () => { setEpoch((n) => n + 1); window.scrollTo(0, 0); };
+    addEventListener('go-home', onHome);
+    return () => { removeEventListener('hashchange', onHash); off(); clearInterval(t); document.removeEventListener('visibilitychange', onVisible); removeEventListener('go-home', onHome); };
   }, []);
   if (!ready) return html`<${Splash} />`;
   return html`<div class="app">

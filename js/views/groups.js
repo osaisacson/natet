@@ -71,7 +71,8 @@ export function GroupView({ id }) {
         // Redaktionen tar bort härifrån bara när den inte kommer åt gruppens inställningar (där finns Ta bort).
         // Nya grupper verifierar Redaktionen i sin gemensamma lista under Notiser; här kan kategorin bytas.
         s.me.is_editor && !grp.locked && [`Kategori: ${grp.verified_at ? (grp.actor ? 'aktör' : 'grupp') : 'inte verifierad'} – ändra`, () => setCategorizing(true)],
-        member && ['Gruppens samtal', async () => { const cid = await attempt(() => api.groupChat(id)); if (cid) go('/samtal/' + cid); }],
+        // Gruppens samtal är för verifierade medlemmar (och admins).
+        grp.members.some((m) => m.user.id === s.me.id && (m.verified || m.role === 'admin')) && ['Gruppens samtal', async () => { const cid = await attempt(() => api.groupChat(id)); if (cid) go('/samtal/' + cid); }],
         s.me.is_editor && !admin && ['Ta bort gruppen', async () => { if (await editorDelete('group', id, `gruppen ${grp.name} och alla dess inlägg`)) { await refreshMe(); go('/'); } }, 'danger'],
       ]} /></span>
       <span class=${'group-ring' + (grp.verified_at ? ' verified' : '') + (grp.actor ? ' actor' : '') + (grp.locked ? ' editorial' : '')} title=${grp.verified_at ? (grp.actor ? 'Verifierad aktör' : 'Verifierad av Redaktionen') : 'Inte verifierad'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${84} /></span>

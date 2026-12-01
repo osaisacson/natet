@@ -1319,3 +1319,12 @@ button.row { width: 100%; text-align: left; }
 .ed-event.reverted > span { opacity: .6; }
 .ed-event .fb-status { margin-left: 2px; }
 .profile-tabs { margin-top: 4px; }
+.fb-status.limited { background: var(--bg-soft); color: var(--muted); }
+.thread-audience { margin-top: 4px; }
+
+/* Evenemang: datum och tider på samma rad utan att flyta utanför */
+.event-form .inline3 { grid-template-columns: 1.4fr 1fr 1fr; gap: 6px; }
+.event-form .inline3 label { min-width: 0; }
+.event-form input[type=date], .event-form input[type=time] { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; padding-inline: 6px; font-size: 14px; -webkit-appearance: none; appearance: none; display: block; }
+.rel-choice.compact { gap: 4px; margin-bottom: 6px; }
+button.imgpick-btn { background: none; border: 0; font: inherit; color: inherit; padding: 0; }
