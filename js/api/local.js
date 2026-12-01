@@ -37,7 +37,8 @@ db.forums ??= [
   { id: uuid0(), slug: 'feedback', description: 'Förslag och problem med appen. Rösta upp det du också vill ha – Redaktionen flyttar det som ska göras till Planerade och sedan Klara.', pinned: true, created_by: null, created_at: new Date(Date.now() - 30 * 864e5).toISOString() },
   { id: uuid0(), slug: 'solceller', description: 'Allt om solceller: leverantörer, bidrag, gemensamma inköp.', pinned: false, created_by: db.profiles[2]?.id || null, created_at: new Date(Date.now() - 5 * 864e5).toISOString() },
 ];
-if (!db.feedback.some((f) => f.id === 'a1a0a1a0-0000-4000-8000-000000000001')) db.feedback.push({ id: 'a1a0a1a0-0000-4000-8000-000000000001', author_id: db.profiles[0]?.id, title: 'Gör en algoritm', body: 'Hemskärmen har en enkel algoritm: du väljer utgångsläge och sortering. Hur vill du att den ska fungera?', status: null, created_at: new Date().toISOString() });
+db.feedback = db.feedback.filter((f) => f.id !== 'a1a0a1a0-0000-4000-8000-000000000001');
+if (!db.feedback.some((f) => f.id === '72b399a5-60cf-46dc-97a4-dbc3d731cec2')) db.feedback.push({ id: '72b399a5-60cf-46dc-97a4-dbc3d731cec2', author_id: db.profiles[0]?.id, title: 'Gör en algoritm', body: 'Hemskärmen har en enkel algoritm: du väljer utgångsläge och sortering. Hur vill du att den ska fungera?', status: null, created_at: new Date().toISOString() });
 for (const f of db.feedback) { f.forum_id ??= db.forums[0].id; f.post_ids ??= []; f.last_activity_at ??= f.created_at; }
 for (const fo of db.forums) fo.last_activity_at ??= db.feedback.filter((f) => f.forum_id === fo.id).map((f) => f.last_activity_at).sort().at(-1) || fo.created_at;
 db.postLikes ??= [];

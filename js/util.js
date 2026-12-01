@@ -125,7 +125,7 @@ export function zoomIn(place) {
 // Hemplatsen som användaren angav (land, region, stad, postnummer och vilken nivå appen startar på).
 // Hemskärmens algoritm: vilken nivå man utgår från (hela världen, eller ens land, region, stad eller stadsdel) och sortering.
 // Sparas i webbläsaren. Förvalt: allt från hela världen, senaste först.
-export const ALGO_THREAD = 'a1a0a1a0-0000-4000-8000-000000000001';   // forumtråden "Gör en algoritm" i o/feedback
+export const ALGO_THREAD = '72b399a5-60cf-46dc-97a4-dbc3d731cec2';   // forumtråden "Gör en algoritm" (av Erik Berg) i o/feedback
 export function loadAlgo() {
   try { return { scope: 'world', sort: 'new', ...JSON.parse(localStorage.getItem('algoritm') || '{}') }; } catch { return { scope: 'world', sort: 'new' }; }
 }

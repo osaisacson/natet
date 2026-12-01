@@ -165,7 +165,7 @@ function AlgoSheet({ algo, home, onChange, onClose }) {
         <div class="stance-switch" role="radiogroup" aria-label="Sortera">${[['new', 'Senaste'], ['comments', 'Mest kommenterade']].map(([k, label]) => html`<button type="button" role="radio" key=${k}
           aria-checked=${algo.sort === k} class=${algo.sort === k ? 'on' : ''} onClick=${() => onChange({ ...algo, sort: k })}>${label}</button>`)}</div>
       </div>
-      <p class="algo-why">Algoritmer styr vad vi ser. Vi vill använda dem för vårt gemensamma syfte – därför är vår öppen och går att ändra.
+      <p class="algo-why">Algoritmer styr vad vi ser. Vi vill appropriera dem till vårt gemensamma syfte - därför är vår öppen och går att ändra.
         Hur vill du att den ska fungera? <a href=${'#/o/feedback/' + ALGO_THREAD} onClick=${onClose}>Bidra i tråden ”Gör en algoritm” ›</a></p>
       <button class="sheet-item muted" onClick=${onClose}>Klar</button>
     </div></div>`;
