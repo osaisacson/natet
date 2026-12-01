@@ -105,7 +105,7 @@ function shapePost(p) {
 // Inläggets egen plats används bara när det saknar grupp.
 const placeCols = (v) => ({ country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null });
 // Poäng = upp minus ner; min röst följer med.
-// Grupp, plats, räckvidd och "bara gruppen" för en forumtråd (samma som för inlägg).
+// Grupp, plats, räckvidd och "bara gruppen" för ett samtal i forumet (samma som för inlägg).
 const threadAudience = (a) => ({ group_id: a.groupId || null, country: a.place?.country || null, region: a.place?.region || null, city: a.place?.city || null,
   postcode: a.place?.postcode || null, reach: a.reach || null, visible_to: a.visibleTo?.length ? a.visibleTo : null });
 const shapeFeedback = ({ feedback_votes: v = [], feedback_comments: c = [], ...f }) => ({
@@ -590,28 +590,29 @@ export const api = {
 
   // ---- Forum: samtal (o/namn) med trådar. Feedbacken är samtalet o/feedback. ----
   async listForums() {
-    const rows = ok(await sb.from('forums').select('*, feedback(count)').order('pinned', { ascending: false }).order('last_activity_at', { ascending: false }).limit(300));
+    const rows = ok(await sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode), feedback(count)').order('pinned', { ascending: false }).order('last_activity_at', { ascending: false }).limit(300));
     return rows.map(({ feedback: t = [], ...f }) => ({ ...f, thread_count: t[0]?.count ?? 0 }));
   },
   async getForum(slug) {
-    const f = ok(await sb.from('forums').select('*').eq('slug', forumSlug(slug)).maybeSingle());
+    const f = ok(await sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode)').eq('slug', forumSlug(slug)).maybeSingle());
     if (!f) throw new Error(`Samtalet o/${forumSlug(slug)} finns inte.`);
     return f;
   },
-  async createForum({ slug, description }) {
+  // Ett samtal har grupp, plats, räckvidd och kan vara bara för en grupp (samma val som inlägg). Trådarna ärver det.
+  async createForum({ slug, description, audience = null }) {
     const s = forumSlug(slug);
     if (s.length < 2) throw new Error('Namnet behöver minst två tecken (bokstäver, siffror eller bindestreck).');
-    const { error } = await sb.from('forums').insert({ slug: s, description: (description || '').trim() || null, created_by: needMe() });
+    const { error } = await sb.from('forums').insert({ slug: s, description: (description || '').trim() || null, created_by: needMe(), ...(audience ? threadAudience(audience) : {}) });
     if (error?.code === '23505') throw new Error(`o/${s} finns redan – gå med i det samtalet i stället.`);
     if (error) throw error;
     return s;
   },
-  async updateForum(id, { description }) { ok(await sb.from('forums').update({ description: (description || '').trim() || null }).eq('id', id)); },
+  async updateForum(id, { description, audience = null }) { ok(await sb.from('forums').update({ description: (description || '').trim() || null, ...(audience ? threadAudience(audience) : {}) }).eq('id', id)); },
   async searchForum(q) {
     const t = q.trim().replace(/[%,()]/g, ' ');
     if (!t) return { forums: [], threads: [] };
     const [forums, threads] = await Promise.all([
-      sb.from('forums').select('*').or(`slug.ilike.%${forumSlug(t) || t}%,description.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(20),
+      sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode)').or(`slug.ilike.%${forumSlug(t) || t}%,description.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(20),
       sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode), feedback_votes(user_id,value), feedback_comments(count)`).or(`title.ilike.%${t}%,body.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(30),
     ]);
     return { forums: ok(forums), threads: ok(threads).map(shapeFeedback) };

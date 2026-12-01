@@ -1339,3 +1339,4 @@ button.imgpick-btn { background: none; border: 0; font: inherit; color: inherit;
 .admin-terms ul { margin: 6px 0 4px; padding-left: 18px; font-size: 14px; }
 .admin-terms small { display: block; color: var(--muted); }
 .ed-self { margin: 4px 0; font-size: 14px; }
+.forum-meta { margin: -4px 16px 8px; }

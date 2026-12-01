@@ -187,8 +187,9 @@ function removeUser(id) {
 }
 const threadAudienceLocal = (a) => ({ group_id: a.groupId || null, country: a.place?.country || null, region: a.place?.region || null, city: a.place?.city || null,
   postcode: a.place?.postcode || null, reach: a.reach || null, visible_to: a.visibleTo?.length ? a.visibleTo : null });
+const forumVisible = (id) => { const f = db.forums.find((x) => x.id === id); return !f || canSee({ visible_to: f.visible_to, author_id: f.created_by }); };
 const forumOf = (id) => { const f = db.forums.find((x) => x.id === id); return f ? { id: f.id, slug: f.slug, pinned: f.pinned } : null; };
-const shapeForum = (f) => ({ ...clone(f), thread_count: db.feedback.filter((t) => t.forum_id === f.id).length });
+const shapeForum = (f) => ({ ...clone(f), group: f.group_id ? groupOf(f.group_id) : null, thread_count: db.feedback.filter((t) => t.forum_id === f.id).length });
 const byActivity = (a, b) => (b.last_activity_at || '').localeCompare(a.last_activity_at || '');
 function touchThread(t) { t.last_activity_at = now(); const fo = db.forums.find((x) => x.id === t.forum_id); if (fo) fo.last_activity_at = t.last_activity_at; }
 const shapeFeedback = (f) => {
@@ -1034,33 +1035,35 @@ export const api = {
   },
 
   // ---- Feedback på appen ----
-  async listForums() { return [...db.forums].sort((a, b) => (b.pinned - a.pinned) || byActivity(a, b)).map(shapeForum); },
+  async listForums() { return [...db.forums].filter((f) => canSee({ visible_to: f.visible_to, author_id: f.created_by })).sort((a, b) => (b.pinned - a.pinned) || byActivity(a, b)).map(shapeForum); },
   async getForum(slug) {
     const f = db.forums.find((x) => x.slug === forumSlug(slug));
-    if (!f) throw new Error(`Samtalet o/${forumSlug(slug)} finns inte.`);
-    return clone(f);
+    if (!f || !canSee({ visible_to: f.visible_to, author_id: f.created_by })) throw new Error(`Samtalet o/${forumSlug(slug)} finns inte.`);
+    return shapeForum(f);
   },
-  async createForum({ slug, description }) {
+  async createForum({ slug, description, audience = null }) {
     const me = needMe(); const s = forumSlug(slug);
     if (s.length < 2) throw new Error('Namnet behöver minst två tecken (bokstäver, siffror eller bindestreck).');
     if (db.forums.some((x) => x.slug === s)) throw new Error(`o/${s} finns redan – gå med i det samtalet i stället.`);
-    db.forums.push({ id: uuid(), slug: s, description: (description || '').trim() || null, pinned: false, created_by: me, created_at: now(), last_activity_at: now() });
+    db.forums.push({ id: uuid(), slug: s, description: (description || '').trim() || null, pinned: false, created_by: me, created_at: now(), last_activity_at: now(), ...(audience ? threadAudienceLocal(audience) : {}) });
     persist(); return s;
   },
-  async updateForum(id, { description }) {
+  async updateForum(id, { description, audience = null }) {
     const me = needMe(); const f = db.forums.find((x) => x.id === id);
     if (!f || (f.created_by !== me && !db.editors.includes(me))) throw new Error('Bara den som startade samtalet kan ändra det.');
-    f.description = (description || '').trim() || null; persist();
+    f.description = (description || '').trim() || null;
+    if (audience) Object.assign(f, threadAudienceLocal(audience));
+    persist();
   },
   async searchForum(q) {
     const t = q.trim().toLowerCase();
     if (!t) return { forums: [], threads: [] };
     return {
-      forums: db.forums.filter((f) => f.slug.includes(forumSlug(t) || t) || (f.description || '').toLowerCase().includes(t)).sort(byActivity).map(shapeForum),
-      threads: db.feedback.filter((f) => canSee(f) && f.title.toLowerCase().includes(t) || (f.body || '').toLowerCase().includes(t)).sort(byActivity).slice(0, 30).map(shapeFeedback),
+      forums: db.forums.filter((f) => forumVisible(f.id) && f.slug.includes(forumSlug(t) || t) || (f.description || '').toLowerCase().includes(t)).sort(byActivity).map(shapeForum),
+      threads: db.feedback.filter((f) => forumVisible(f.forum_id) && f.title.toLowerCase().includes(t) || (f.body || '').toLowerCase().includes(t)).sort(byActivity).slice(0, 30).map(shapeFeedback),
     };
   },
-  async listFeedback(forumId = null) { return db.feedback.filter((f) => (!forumId || f.forum_id === forumId) && canSee(f)).map(shapeFeedback).sort(byActivity); },
+  async listFeedback(forumId = null) { return db.feedback.filter((f) => (!forumId || f.forum_id === forumId) && forumVisible(f.forum_id)).map(shapeFeedback).sort(byActivity); },
   async getFeedback(id) {
     const f = db.feedback.find((x) => x.id === id);
     if (!f) throw new Error('Tråden finns inte (längre).');
