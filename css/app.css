@@ -1340,3 +1340,32 @@ button.imgpick-btn { background: none; border: 0; font: inherit; color: inherit;
 .admin-terms small { display: block; color: var(--muted); }
 .ed-self { margin: 4px 0; font-size: 14px; }
 .forum-meta { margin: -4px 16px 8px; }
+
+/* Hemskärmen: Justera din algoritm */
+.algo-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 6px; border-radius: 999px; font: inherit; font-weight: 600; font-size: 15px; color: var(--accent); background: none; min-width: 0; }
+.algo-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+.algo-btn:active { background: var(--bg-soft); }
+.algo-sheet { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+.algo-sec { padding: 6px 16px 10px; display: flex; flex-direction: column; gap: 8px; }
+.algo-opts { display: flex; flex-direction: column; gap: 6px; }
+.algo-opt { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14.5px; }
+.algo-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.algo-opt input { accent-color: var(--accent); }
+.algo-why { margin: 4px 16px 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg-soft); font-size: 13.5px; line-height: 1.5; }
+.topbar-side.right { gap: 10px; }
+.ed-chev { flex: none; font-size: 22px; line-height: 1; color: var(--muted); margin-left: 2px; }
+.fb-status.stangd { background: var(--bg-soft); color: var(--muted); }
+/* Länka till andra poster */
+.link-posts { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; padding: 6px 4px; font: inherit; font-size: 14px; color: var(--accent); background: none; }
+.link-posts.compact { margin: 0; padding: 6px; }
+.fb-compose-actions { align-items: center; }
+.publish-bar { display: flex; align-items: center; gap: 10px; }
+.publish-bar .btn.primary { flex: 1; }
+.publish-bar .link-posts { margin-right: 0; flex: none; }
+.comment-links { padding: 0 14px 8px; }
+.ps-thread { flex-direction: column; gap: 6px; color: var(--accent); }
+.ps-thread span { color: var(--text); }
+.fb-status-set .seg { grid-template-columns: repeat(4, auto); }
+.fb-status-set .seg button { padding: 8px 10px; }
+.thread-links { margin: 2px 0 4px; }
+.algo-sheet a { color: var(--accent); font-weight: 600; }

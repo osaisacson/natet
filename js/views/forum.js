@@ -3,15 +3,15 @@
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
-import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField } from '../ui.js';
+import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, LinkPicker, LinkButton } from '../ui.js';
 import { timeAgo, plainText, forumSlug, postVisibleAt, placeLabel } from '../util.js';
 import { useAudience, AudienceFields } from '../audience.js';
 import { Votes, Reply, Comment } from './help.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const STATUS_TABS = [['forslag', 'Förslag', null], ['planerad', 'Planerade', 'planerad'], ['klar', 'Klara', 'klar']];
-const STATUS = [[null, 'Förslag'], ['planerad', 'Planerad'], ['klar', 'Klar']];
-const StatusChip = ({ status }) => status ? html`<span class=${'fb-status ' + status}>${status === 'klar' ? '✓ Klar' : 'Planerad'}</span>` : null;
+const STATUS_TABS = [['forslag', 'Förslag', null], ['planerad', 'Planerade', 'planerad'], ['klar', 'Klara', 'klar'], ['stangd', 'Stängda', 'stangd']];
+const STATUS = [[null, 'Förslag'], ['planerad', 'Planerad'], ['klar', 'Klar'], ['stangd', 'Stängd']];
+const StatusChip = ({ status }) => status ? html`<span class=${'fb-status ' + status}>${{ klar: '✓ Klar', planerad: 'Planerad', stangd: 'Stängd' }[status]}</span>` : null;
 const byVotes = (a, b) => b.score - a.score || b.created_at.localeCompare(a.created_at);
 const byActivity = (a, b) => (b.last_activity_at || b.created_at).localeCompare(a.last_activity_at || a.created_at);
 // Ett samtal utan grupp och plats gäller överallt; annars samma regel som för inlägg (platsväljaren överst).
@@ -20,7 +20,7 @@ const forumHere = (f, place) => f.pinned || (!f.group && !f.country && !f.city) 
 const threadHref = (t) => `#/o/${t.forum?.slug || 'feedback'}/${t.id}`;
 
 // ---------- Fliken Forum i flödet: sök överst, o/feedback fäst, sedan alla samtal efter senaste aktivitet ----------
-export function ForumHome() {
+export function ForumHome({ place = null, sort = 'new' }) {
   const s = useStore();
   const list = useAsync(() => api.listForums(), []);
   const [q, setQ] = useState(() => { try { return sessionStorage.getItem('forum-q') || ''; } catch { return ''; } });
@@ -32,7 +32,9 @@ export function ForumHome() {
     const t = setTimeout(() => api.searchForum(q).then((r) => alive && setHits(r), () => {}), 250);
     return () => { alive = false; clearTimeout(t); };
   }, [q]);
-  const all = (list.data || []).filter((f) => forumHere(f, s.place));
+  // Samtalen följer hemskärmens algoritm (utgångsläge och sortering); fästa samtal ligger alltid först.
+  const all = (list.data || []).filter((f) => forumHere(f, place || { level: 'world' }))
+    .sort((a, b) => (b.pinned - a.pinned) || (sort === 'comments' ? (b.thread_count || 0) - (a.thread_count || 0) : 0) || (b.last_activity_at || '').localeCompare(a.last_activity_at || ''));
   return html`<div class="forum-home">
     <label class="forum-search">
       <${Icon} name="search" size=${18} />
@@ -156,7 +158,7 @@ export function ForumView({ slug }) {
         : html`<div class="forum-sort"><div class="stance-switch" role="radiogroup" aria-label="Sortera">
             ${[['nytt', 'Senaste'], ['topp', 'Mest röster']].map(([k, label]) => html`<button type="button" role="radio" aria-checked=${sort === k} class=${sort === k ? 'on' : ''} onClick=${() => setSort(k)}>${label}</button>`)}</div></div>`}
       ${threads.loading && !threads.data ? html`<${Loading} />` : threads.error ? html`<${ErrorBox} error=${threads.error} />`
-        : !items.length ? html`<p class="empty">${isFeedback ? { forslag: 'Inga förslag än – bli först!', planerad: 'Inget är planerat just nu.', klar: 'Inget är klart än.' }[tab] : 'Inga trådar än – skriv den första!'}</p>`
+        : !items.length ? html`<p class="empty">${isFeedback ? { forslag: 'Inga förslag än – bli först!', planerad: 'Inget är planerat just nu.', klar: 'Inget är klart än.', stangd: 'Inget är stängt.' }[tab] : 'Inga trådar än – skriv den första!'}</p>`
         : html`<div class="fb-list">${items.map((t) => html`<${ThreadRow} key=${t.id} t=${{ ...t, forum: t.forum || f }} onChange=${threads.reload} />`)}</div>`}`}
   </div>`;
 }
@@ -167,7 +169,7 @@ function NewThread({ forum, onDone }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [posts, setPosts] = useState([]);
+  const [links, setLinks] = useState([]);   // länkade inlägg och forumtrådar: { kind, id, obj }
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const isFeedback = forum.slug === 'feedback';
@@ -175,9 +177,9 @@ function NewThread({ forum, onDone }) {
   async function submit(e) {
     e.preventDefault(); setErr('');
     setBusy(true);
-    const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.id, postIds: posts.map((p) => p.id) }), 'Publicerat – nu kan andra rösta och kommentera');
+    const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.id, postIds: links.filter((l) => l.kind === 'post').map((l) => l.id), threadIds: links.filter((l) => l.kind === 'thread').map((l) => l.id) }), 'Publicerat – nu kan andra rösta och kommentera');
     setBusy(false);
-    if (id) { setTitle(''); setBody(''); setPosts([]); setOpen(false); onDone(); }
+    if (id) { setTitle(''); setBody(''); setLinks([]); setOpen(false); onDone(); }
   }
   if (!open) return html`<button class="fb-compose-closed" onClick=${() => setOpen(true)}>
     <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${32} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Skriv något i o/${forum.slug}…`}</span></button>`;
@@ -185,51 +187,31 @@ function NewThread({ forum, onDone }) {
     <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder=${isFeedback ? 'Rubrik – en sak per inlägg' : 'Rubrik'} aria-label="Rubrik" />
     <${MentionField} rows="4" maxlength="4000" value=${body} onChange=${setBody} aria-label="Text"
       placeholder=${isFeedback ? 'Beskriv mer: vad vill du kunna göra, eller vad hände och vad hade du väntat dig?' : 'Text (valfritt) – skriv @ för att hänvisa till en person, grupp eller ett inlägg'} />
-    ${posts.length > 0 && html`<${PostStrip} posts=${posts} onRemove=${(p) => setPosts((xs) => xs.filter((x) => x.id !== p.id))} />`}
-    ${picking ? html`<${PostPicker} chosen=${posts} onPick=${(p) => setPosts((xs) => xs.some((x) => x.id === p.id) ? xs.filter((x) => x.id !== p.id) : [...xs, p].slice(0, 20))} onClose=${() => setPicking(false)} />`
-      : html`<button type="button" class="link small add-posts" onClick=${() => setPicking(true)}><${Icon} name="image" size=${16} /> Lägg till inlägg från appen</button>`}
+    ${links.length > 0 && html`<${PostStrip} items=${links} onRemove=${(l) => setLinks((xs) => xs.filter((x) => x.kind + x.id !== l.kind + l.id))} />`}
+    ${picking && html`<${LinkPicker} chosen=${links} onPick=${(l) => setLinks((xs) => xs.some((x) => x.kind + x.id === l.kind + l.id) ? xs.filter((x) => x.kind + x.id !== l.kind + l.id) : [...xs, l].slice(0, 20))} onClose=${() => setPicking(false)} />`}
     ${err && html`<p class="error">${err}</p>`}
-    <div class="fb-compose-actions"><button type="button" class="btn small" onClick=${() => setOpen(false)}>Avbryt</button>
+    <div class="fb-compose-actions"><${LinkButton} onClick=${() => setPicking((x) => !x)} />
+      <button type="button" class="btn small" onClick=${() => setOpen(false)}>Avbryt</button>
       <button class="btn small primary" disabled=${busy || title.trim().length < 3}>${busy ? 'Publicerar…' : 'Publicera'}</button></div>
   </form>`;
 }
 
-// Välj befintliga inlägg (alla sorter): de senaste visas direkt, sök för att hitta andra.
-function PostPicker({ chosen, onPick, onClose }) {
-  const [q, setQ] = useState('');
-  const [debounced, setDebounced] = useState('');
-  useEffect(() => { const t = setTimeout(() => setDebounced(q.trim()), 250); return () => clearTimeout(t); }, [q]);
-  const found = useAsync(() => api.listPosts({ q: debounced, limit: 30 }), [debounced]);
-  const ids = new Set(chosen.map((p) => p.id));
-  return html`<div class="post-picker">
-    <div class="post-picker-head">
-      <input type="search" autofocus value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök bland inlägg…" aria-label="Sök inlägg" />
-      <button type="button" class="btn small" onClick=${onClose}>Klar</button>
-    </div>
-    ${found.loading && !found.data ? html`<${Loading} />` : html`<div class="post-picker-list">
-      ${(found.data || []).map((p) => html`<button type="button" key=${p.id} class=${'pp-item' + (ids.has(p.id) ? ' on' : '')} aria-pressed=${ids.has(p.id)} onClick=${() => onPick(p)}>
-        ${p.slides[0] && p.slides[0].media_type !== 'video' ? html`<img src=${p.slides[0].thumb_url || p.slides[0].image_url} alt="" loading="lazy" />` : html`<span class="pp-text">${plainText(p.caption).slice(0, 40)}</span>`}
-        <span class="pp-main"><span class="pp-cap">${plainText(p.caption).slice(0, 90) || 'Utan text'}</span><small class="muted">${p.group?.name || p.author?.name} · ${timeAgo(p.created_at)}</small></span>
-        <span class="pp-check" aria-hidden="true">${ids.has(p.id) ? '✓' : '+'}</span>
-      </button>`)}
-      ${found.data && !found.data.length && html`<p class="muted small">Inga inlägg matchar.</p>`}
-    </div>`}
-  </div>`;
-}
-
 // Inläggen i en tråd: små kort som går att svepa i sidled när de inte får plats.
-function PostStrip({ posts, onRemove }) {
-  return html`<div class=${'post-strip' + (posts.length === 1 ? ' single' : '')}>
-    ${posts.map((p) => html`<div class="ps-card" key=${p.id}>
-      <a href=${'#/post/' + p.id}>
-        ${p.slides[0] && p.slides[0].media_type !== 'video'
-          ? html`<span class="ps-img" style=${p.slides[0].placeholder ? `background-image:url(${p.slides[0].placeholder})` : ''}><img src=${p.slides[0].thumb_url || p.slides[0].image_url} alt="" loading="lazy" decoding="async" /></span>`
-          : html`<span class="ps-img ps-textimg"><span>${plainText(p.caption).slice(0, 90)}</span></span>`}
-        <span class="ps-body"><span class="ps-cap">${plainText(p.caption) || 'Utan text'}</span>
-          <small class="muted">${p.group?.name || p.author?.name}</small></span>
-      </a>
-      ${onRemove && html`<button type="button" class="ps-x" aria-label="Ta bort ur tråden" onClick=${() => onRemove(p)}>✕</button>`}
-    </div>`)}
+function PostStrip({ items, onRemove }) {
+  return html`<div class=${'post-strip' + (items.length === 1 ? ' single' : '')}>
+    ${items.map((l) => { const p = l.obj; return html`<div class="ps-card" key=${l.kind + l.id}>
+      ${l.kind === 'thread'
+        ? html`<a href=${'#/o/' + (p.forum?.slug || 'feedback') + '/' + p.id}>
+            <span class="ps-img ps-textimg ps-thread"><${Icon} name="chat" size=${22} /><span>${p.title}</span></span>
+            <span class="ps-body"><span class="ps-cap">${p.title}</span><small class="muted">Forum · o/${p.forum?.slug || ''}</small></span></a>`
+        : html`<a href=${'#/post/' + p.id}>
+            ${p.slides?.[0] && p.slides[0].media_type !== 'video'
+              ? html`<span class="ps-img" style=${p.slides[0].placeholder ? `background-image:url(${p.slides[0].placeholder})` : ''}><img src=${p.slides[0].thumb_url || p.slides[0].image_url} alt="" loading="lazy" decoding="async" /></span>`
+              : html`<span class="ps-img ps-textimg"><span>${plainText(p.caption).slice(0, 90)}</span></span>`}
+            <span class="ps-body"><span class="ps-cap">${plainText(p.caption) || 'Utan text'}</span>
+              <small class="muted">${p.group?.name || p.author?.name}</small></span></a>`}
+      ${onRemove && html`<button type="button" class="ps-x" aria-label="Ta bort ur tråden" onClick=${() => onRemove(l)}>✕</button>`}
+    </div>`; })}
   </div>`;
 }
 
@@ -256,11 +238,13 @@ export function ThreadView({ id }) {
   }
   async function setStatus(st) {
     if ((x.status || null) === st) return;
-    if (await attempt(() => api.setFeedbackStatus(id, st), st ? `Flyttat till ${st === 'klar' ? 'Klara' : 'Planerade'}` : 'Flyttat till Förslag')) f.reload();
+    if (await attempt(() => api.setFeedbackStatus(id, st), st ? `Flyttat till ${{ klar: 'Klara', planerad: 'Planerade', stangd: 'Stängda' }[st]}` : 'Flyttat till Förslag')) f.reload();
   }
-  async function setPosts(list) {
-    if (await attempt(() => api.setThreadPosts(id, list.map((p) => p.id)))) f.reload();
+  const links = x ? [...x.posts.map((p) => ({ kind: 'post', id: p.id, obj: p })), ...(x.threads || []).map((t) => ({ kind: 'thread', id: t.id, obj: t }))] : [];
+  async function setLinks(list) {
+    if (await attempt(() => api.setThreadPosts(id, list.filter((l) => l.kind === 'post').map((l) => l.id), list.filter((l) => l.kind === 'thread').map((l) => l.id)))) f.reload();
   }
+  const toggleLink = (l) => setLinks(links.some((y) => y.kind + y.id === l.kind + l.id) ? links.filter((y) => y.kind + y.id !== l.kind + l.id) : [...links, l].slice(0, 20));
   return html`<div class="page feedback forum">
     <${Header} title=${x?.forum ? 'o/' + x.forum.slug : 'Forum'} back />
     ${f.loading && !x ? html`<${Loading} />` : f.error ? html`<${ErrorBox} error=${f.error} />` : html`
@@ -275,10 +259,9 @@ export function ThreadView({ id }) {
           : html`<h2>${x.title}</h2>
             ${x.body && html`<p class="fb-body">${linkify(x.body)}</p>`}
             ${x.edited_at && html`<p class="muted small">Ändrad ${timeAgo(x.edited_at)}</p>`}`}
-        ${x.posts.length > 0 && html`<${PostStrip} posts=${x.posts} onRemove=${mine ? (p) => setPosts(x.posts.filter((y) => y.id !== p.id)) : null} />`}
-        ${mine && (picking
-          ? html`<${PostPicker} chosen=${x.posts} onPick=${(p) => setPosts(x.posts.some((y) => y.id === p.id) ? x.posts.filter((y) => y.id !== p.id) : [...x.posts, p].slice(0, 20))} onClose=${() => setPicking(false)} />`
-          : html`<button type="button" class="link small add-posts" onClick=${() => setPicking(true)}><${Icon} name="image" size=${16} /> Lägg till inlägg från appen</button>`)}
+        ${links.length > 0 && html`<${PostStrip} items=${links} onRemove=${mine ? toggleLink : null} />`}
+        ${mine && !editing && html`<div class="thread-links"><${LinkButton} onClick=${() => setPicking((v) => !v)} /></div>`}
+        ${mine && picking && html`<${LinkPicker} chosen=${links} exclude=${'thread' + id} onPick=${toggleLink} onClose=${() => setPicking(false)} />`}
         <div class="fb-bar">
           <${Votes} f=${x} />
           <span class="pill"><${Icon} name="chat" size=${16} /> ${x.comments.length}</span>

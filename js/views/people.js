@@ -149,7 +149,7 @@ export function Search({ tab: initialTab, tags: initialTags }) {
 
   return html`<div class="page search-page">
     <header class="topbar brand"><${PlaceSwitcher} groups=${groups.data || []} /></header>
-    <p class="search-hint">Välj område uppe till vänster – stadsdel, stad, region, land eller hela världen – och skriv för att hitta det du letar efter där.</p>
+    <p class="search-hint">Välj område uppe till vänster och skriv för att hitta det du letar efter där.</p>
     <div class="searchbar"><input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder=${`Sök i ${where}`} aria-label=${`Sök i ${where}`} /></div>
     <div class="tag-filter">
       ${tags.map((t) => html`<span class="chip on" key=${t}>#${t}<button type="button" aria-label=${`Ta bort #${t}`} onClick=${() => setTags(tags.filter((x) => x !== t))}>×</button></span>`)}
@@ -370,7 +370,7 @@ export function EditProfile({ section }) {
       <label>Namn<input required value=${name} onInput=${(e) => setName(e.target.value)} /></label>
       <label>Om dig <small class="muted">(valfritt – syns på din profil)</small><${MentionField} rows="3" maxlength="600" value=${bio} onChange=${setBio}
         placeholder="Vad gör du, vad brinner du för, vad kan du hjälpa till med?" /></label>
-      <${HomePlaceFields} value=${home} onChange=${setHome} groups=${groups.data} />
+      <div id="plats"><${HomePlaceFields} value=${home} onChange=${setHome} groups=${groups.data} /></div>
       <small class="muted">Ingen kan se var du bor. Platsen bestämmer var appen startar, och stadsdelen kan synas som ett val i platslistan – aldrig kopplad till dig.</small>
       <button class="btn primary block">Spara</button>
     </form>

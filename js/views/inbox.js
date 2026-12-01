@@ -25,7 +25,7 @@ function EditorBanner() {
   return html`<div class="ed-banners"><a class="ed-banner" href="#/redaktion">
     <span class="ed-ico"><${Icon} name="verified" size=${20} /></span>
     <span class="ed-main"><strong>Redaktionens gemensamma</strong><small>${n ? plural(n, 'sak', 'saker') + ' att titta på' : 'Allt är genomgånget – trådar och historik'}</small></span>
-    ${n > 0 && html`<span class="ed-n">${n}</span>`}</a></div>`;
+    ${n > 0 && html`<span class="ed-n">${n}</span>`}<span class="ed-chev" aria-hidden="true">›</span></a></div>`;
 }
 
 // Märket på en rad i historiken: vad som blev resultatet.
@@ -163,12 +163,11 @@ function EditorThreadPage({ th, board, reload }) {
 }
 
 // ---------- Finansiering: det man behöver göra (som förut i checklistan), i en egen grupp överst ----------
-function FinanceGroup() {
+// Finansiering: en banner i notiserna (som Redaktionens) som leder till en egen sida med det man behöver göra.
+function FinanceGroup({ page = false }) {
   const pl = useMyPledges();
   const ended = useAsync(() => api.settlePledges().then(() => api.myEndedFundraisers()), []);
   const apps = useAsync(() => api.listTodos(), []);
-  const [open, setOpen] = useState(() => { try { return sessionStorage.getItem('notif-fin') !== 'stängd'; } catch { return true; } });
-  const toggle = () => setOpen((x) => { try { sessionStorage.setItem('notif-fin', x ? 'stängd' : 'öppen'); } catch {} return !x; });
   const due = (pl || []).filter((x) => x.post.pledge_state === 'collect');
   const toPay = due.filter((x) => !x.paid_at), paid = due.filter((x) => x.paid_at);
   const decide = ended.data || [];
@@ -176,7 +175,13 @@ function FinanceGroup() {
   const toDecideApps = all.filter((x) => x.status === 'applied');
   const toPayOut = all.filter((x) => x.status === 'granted');
   const n = toPay.length + decide.length + toDecideApps.length + toPayOut.length;
-  if (!n && !paid.length) return null;
+  if (!page) {
+    if (!n) return null;
+    return html`<div class="ed-banners"><a class="ed-banner" href="#/notiser/finansiering">
+      <span class="ed-ico"><${Icon} name="coin" size=${20} /></span>
+      <span class="ed-main"><strong>Finansiering</strong><small>${plural(n, 'sak', 'saker')} att göra</small></span>
+      <span class="ed-n">${n}</span><span class="ed-chev" aria-hidden="true">›</span></a></div>`;
+  }
   async function markPledge(x, on) {
     if (on && !confirm(`Har du swishat ${fmtKr(x.amount)} till ${x.post.swish}?`)) return;
     if (await attempt(() => api.setPledgePaid(x.post_id, on), on ? 'Tack! Markerat som betalt' : 'Ångrat')) { pledgesChanged(); refreshBadges(); }
@@ -191,13 +196,11 @@ function FinanceGroup() {
       <small>För <a href=${'#/post/' + x.post.id}>”${swishNote(x.post.caption)}”</a>${x.post.group ? ` · ${x.post.group.name}` : ` · ${x.post.author?.name || ''}`}</small>
       ${!x.paid_at && html`<small class="muted">Märk betalningen ”${swishNote(x.post.caption)}”. Bocka i när du har swishat.</small>`}</span>
   </label>`;
-  return html`<section class=${'notif-group' + (open ? ' open' : '')}>
-    <button class="notif-group-head" aria-expanded=${open} onClick=${toggle}>
-      <span class="ed-ico"><${Icon} name="coin" size=${20} /></span>
-      <span class="ed-main"><strong>Finansiering</strong><small>${n ? plural(n, 'sak', 'saker') + ' att göra' : 'Allt är klart'}</small></span>
-      ${n > 0 && html`<span class="ed-n">${n}</span>`}<span class="chev" aria-hidden="true">${open ? '▾' : '▸'}</span>
-    </button>
-    ${open && html`<div class="notif-group-body">
+  return html`<div class="page">
+    <${Header} title="Finansiering" back />
+    <p class="ed-intro">Det du behöver göra för insamlingar du stöttar eller har lagt upp, och för finansiering du delar ut. Bocka av när du har betalat.</p>
+    ${!n && !paid.length && html`<p class="empty">Inget att göra just nu.</p>`}
+    <div class="notif-group-body">
       ${decide.map((p) => html`<a class="todo" key=${p.id} href=${'#/post/' + p.id}><span class="todo-dot" aria-hidden="true"></span>
         <span>Tiden är ute för <strong>”${swishNote(p.caption)}”</strong> – ${fmtKr(p.pledged_total)} av ${fmtKr(p.amount)} (${p.amount ? Math.round((p.pledged_total / p.amount) * 100) : 0} %)
           <small class="muted">Öppna för att samla in ändå, förlänga eller avbryta</small></span></a>`)}
@@ -207,9 +210,10 @@ function FinanceGroup() {
       ${toPayOut.map((x) => html`<label class="todo" key=${x.id}><input type="checkbox" checked=${false} onChange=${(e) => { e.target.checked = false; payOut(x); }} />
         <span>Betala ut <strong>${fmtKr(x.applied_amount)}</strong> till <strong>${x.group?.name || x.author.name}</strong>: ${x.payout?.replace(/^(Swish|Bankkonto):\s*/, '') || '(uppgift saknas)'}</span></label>`)}
       ${paid.length > 0 && html`<details class="done-list"><summary class="muted small">Betalt (${paid.length})</summary>${paid.map(pledgeItem)}</details>`}
-    </div>`}
-  </section>`;
+    </div>
+  </div>`;
 }
+export const FinancePage = () => html`<${FinanceGroup} page />`;
 
 // ---------- Notiser: liknande notiser slås ihop ("Anna och 3 till gillade ditt inlägg"), nya överst, äldre i omgångar ----------
 const MERGE = new Set(['like', 'rsvp', 'pledge', 'verify']);

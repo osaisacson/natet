@@ -123,6 +123,20 @@ export function zoomIn(place) {
   return null;
 }
 // Hemplatsen som användaren angav (land, region, stad, postnummer och vilken nivå appen startar på).
+// Hemskärmens algoritm: vilken nivå man utgår från (hela världen, eller ens land, region, stad eller stadsdel) och sortering.
+// Sparas i webbläsaren. Förvalt: allt från hela världen, senaste först.
+export const ALGO_THREAD = 'a1a0a1a0-0000-4000-8000-000000000001';   // forumtråden "Gör en algoritm" i o/feedback
+export function loadAlgo() {
+  try { return { scope: 'world', sort: 'new', ...JSON.parse(localStorage.getItem('algoritm') || '{}') }; } catch { return { scope: 'world', sort: 'new' }; }
+}
+export function saveAlgo(a) { try { localStorage.setItem('algoritm', JSON.stringify(a)); } catch {} }
+// Platsen som nivån betyder, utifrån ens hemplats. Saknas nivån i hemplatsen blir det närmaste större.
+export function algoPlace(scope, home) {
+  if (scope === 'world' || !home?.country) return { level: 'world' };
+  let level = scope;
+  while (level !== 'world' && !hasLevel(home, level)) level = LEVELS[LEVELS.indexOf(level) - 1];
+  return level === 'world' ? { level: 'world' } : { level, country: home.country, region: home.region || null, city: home.city || null, postcode: home.postcode || null, district: home.district || null };
+}
 export function placeFromHome(h) {
   if (!h?.country) return null;
   let level = LEVELS.includes(h.level) ? h.level : 'city';
@@ -214,9 +228,14 @@ export const fmtDate = (iso) => new Date(iso).toLocaleDateString('sv-SE', { day:
 export const fmtDateTime = (iso) => new Date(iso).toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 // Hänvisningar (@Namn) sparas i texten som @[Namn](id) och visas som @Namn med länk.
-// id är en person (bara id), en grupp (g:id) eller ett inlägg (p:id).
-export const MENTION_RE = /@\[([^\]\n]{1,80})\]\(((?:[gp]:)?[0-9a-f-]{36})\)/g;
-export const mentionHref = (id) => (id.startsWith('g:') ? '#/grupp/' + id.slice(2) : id.startsWith('p:') ? '#/post/' + id.slice(2) : '#/profil/' + id);
+// id är en person (bara id), en grupp (g:id), ett inlägg (p:id) eller en forumtråd (t:id).
+export const MENTION_RE = /@\[([^\]\n]{1,80})\]\(((?:[gpt]:)?[0-9a-f-]{36})\)/g;
+export const mentionHref = (id) => (id.startsWith('g:') ? '#/grupp/' + id.slice(2) : id.startsWith('p:') ? '#/post/' + id.slice(2) : id.startsWith('t:') ? '#/feedback/' + id.slice(2) : '#/profil/' + id);
+// En hänvisning som text, för att lägga in i ett textfält (inlägg eller forumtråd).
+export function refText(item) {
+  const t = String(item.title || 'Inlägg').replace(MENTION_RE, '$1').replace(/[\[\]()\n]/g, ' ').replace(/\s+/g, ' ').trim();
+  return `@[${t.length > 40 ? t.slice(0, 38).trim() + '…' : t || 'Inlägg'}](${item.kind === 'thread' ? 't:' : 'p:'}${item.id})`;
+}
 export const plainText = (t) => String(t ?? '').replace(MENTION_RE, '@$1');
 // Redigerbar form: @Namn i texten och en lista över vilka namn som är omnämnanden.
 export function toEditable(raw) {

@@ -23,7 +23,8 @@ async function mediaFirst(req) {
 }
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
-  if (e.request.method === 'GET' && u.pathname.startsWith('/storage/v1/object/public/') && !/\.(mp4|mov|webm|m4v)$/i.test(u.pathname) && !e.request.headers.has('range')) {
+  // Bilder som ska ritas om (t.ex. justera profilbilden) hämtas med CORS – de går förbi cachen, annars blir de oläsbara.
+  if (e.request.method === 'GET' && e.request.mode !== 'cors' && u.pathname.startsWith('/storage/v1/object/public/') && !/\.(mp4|mov|webm|m4v)$/i.test(u.pathname) && !e.request.headers.has('range')) {
     e.respondWith(mediaFirst(e.request).catch(() => fetch(e.request)));
     return;
   }

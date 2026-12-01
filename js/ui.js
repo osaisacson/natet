@@ -11,6 +11,10 @@ const ICONS = {
   flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   coin: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.2 0-2.1-.5-2.6-1.5M12 6.5V8M12 16v1.5"/>',
+  // "adjustments" från Tabler Icons (tabler.io, MIT).
+  adjustments: '<path d="M4 10a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M6 4v4"/><path d="M6 12v8"/><path d="M10 16a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M12 4v10"/><path d="M12 18v2"/><path d="M16 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M18 4v1"/><path d="M18 9v11"/>',
+  // "link" från Tabler Icons (tabler.io, MIT).
+  link: '<path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/>',
   pin: '<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>',
   plus: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>',
   share: '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12M7 8l5-5 5 5"/>',
@@ -84,7 +88,7 @@ export function Modal({ title, onClose, children }) {   // utan onClose: en frå
 
 export function Sheet({ onClose, children }) {
   return html`<div class="modal-bg sheet-bg" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="sheet" role="menu">${children}<button class="sheet-item muted" onClick=${onClose}>Avbryt</button></div></div>`;
+    <div class="sheet" role="menu">${children}<button type="button" class="sheet-item muted" onClick=${onClose}>Avbryt</button></div></div>`;
 }
 
 // Bildkarusell där varje bild har sin egen text.
@@ -904,6 +908,46 @@ export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg
   </div>`;
 }
 
+// "Länka till andra poster": välj bland inlägg av alla slag (flöde, kalender, finansiering, resurser, marknad) och forumtrådar.
+// onPick får { kind: 'post' | 'thread', id, title, obj }.
+const KIND_LABEL = (p) => (p.is_event ? 'Kalender' : { vanlig: 'Flöde', finansiering: 'Finansiering', lokal: 'Resurser', marknad: 'Marknad' }[postType(p)] || 'Inlägg');
+// Knappen "Länka till andra poster" – står till vänster om Avbryt/Publicera.
+export function LinkButton({ onClick, compact = false }) {
+  return html`<button type="button" class=${'link-posts' + (compact ? ' compact' : '')} onClick=${onClick} aria-label="Länka till andra poster" title="Länka till andra poster">
+    <${Icon} name="link" size=${17} />${!compact && html`<span>Länka till andra poster</span>`}</button>`;
+}
+export function LinkPicker({ chosen = [], onPick, onClose, exclude = null }) {
+  const [q, setQ] = useState('');
+  const [debounced, setDebounced] = useState('');
+  useEffect(() => { const t = setTimeout(() => setDebounced(q.trim()), 250); return () => clearTimeout(t); }, [q]);
+  const found = useAsync(async () => {
+    const [ps, th] = await Promise.all([
+      api.listPosts({ q: debounced, limit: 20 }).catch(() => []),
+      (debounced ? api.searchForum(debounced).then((r) => r.threads) : api.listFeedback().then((xs) => xs.slice(0, 12))).catch(() => []),
+    ]);
+    return [
+      ...ps.map((p) => ({ kind: 'post', id: p.id, obj: p, at: p.created_at, title: plainText(p.caption) || 'Utan text', sub: `${KIND_LABEL(p)} · ${p.group?.name || p.author?.name || ''}`,
+        thumb: p.slides?.[0] && p.slides[0].media_type !== 'video' ? p.slides[0].thumb_url || p.slides[0].image_url : null })),
+      ...th.map((t) => ({ kind: 'thread', id: t.id, obj: t, at: t.last_activity_at || t.created_at, title: t.title, sub: `Forum · o/${t.forum?.slug || ''}`, thumb: null })),
+    ].filter((x) => x.kind + x.id !== exclude).sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  }, [debounced]);
+  const ids = new Set(chosen.map((c) => c.kind + c.id));
+  return html`<div class="post-picker">
+    <div class="post-picker-head">
+      <input type="search" autofocus value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök bland inlägg och forumtrådar…" aria-label="Sök inlägg och forumtrådar" />
+      <button type="button" class="btn small" onClick=${onClose}>Klar</button>
+    </div>
+    ${found.loading && !found.data ? html`<${Loading} />` : html`<div class="post-picker-list">
+      ${(found.data || []).map((x) => html`<button type="button" key=${x.kind + x.id} class=${'pp-item' + (ids.has(x.kind + x.id) ? ' on' : '')} aria-pressed=${ids.has(x.kind + x.id)} onClick=${() => onPick(x)}>
+        ${x.thumb ? html`<img src=${x.thumb} alt="" loading="lazy" />` : html`<span class="pp-text">${x.kind === 'thread' ? html`<${Icon} name="chat" size=${20} />` : x.title.slice(0, 40)}</span>`}
+        <span class="pp-main"><span class="pp-cap">${x.title.slice(0, 90)}</span><small class="muted">${x.sub}</small></span>
+        <span class="pp-check" aria-hidden="true">${ids.has(x.kind + x.id) ? '✓' : '+'}</span>
+      </button>`)}
+      ${found.data && !found.data.length && html`<p class="muted small">Inget matchar.</p>`}
+    </div>`}
+  </div>`;
+}
+
 export function PostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.' }) {
   if (!posts.length) return html`<p class="empty">${empty}</p>`;
   return html`<div class="grid">${posts.map((p) => html`<a class="tile" href=${'#/post/' + p.id} key=${p.id}>
@@ -956,8 +1000,8 @@ export function ImagePicker({ current, name, onFile, label = 'Välj bild' }) {
     </button>
     <input ref=${input} type="file" accept="image/*" hidden onChange=${(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) setRaw(f); }} />
     ${choosing && html`<${Sheet} onClose=${() => setChoosing(false)}>
-      <button class="sheet-item" onClick=${() => { setChoosing(false); setAdjust(lastFile || current); }}>Justera nuvarande bild</button>
-      <button class="sheet-item" onClick=${() => { setChoosing(false); input.current.click(); }}>Välj en ny bild</button>
+      <button type="button" class="sheet-item" onClick=${() => { setChoosing(false); setAdjust(lastFile || current); }}>Justera nuvarande bild</button>
+      <button type="button" class="sheet-item" onClick=${() => { setChoosing(false); input.current.click(); }}>Välj en ny bild</button>
     <//>`}
     ${raw && html`<${CropModal} file=${raw} onCancel=${() => setRaw(null)} onDone=${done} />`}
     ${adjust && html`<${CropModal} file=${typeof adjust === 'string' ? null : adjust} src=${typeof adjust === 'string' ? adjust : null} title="Justera bilden" onCancel=${() => setAdjust(null)} onDone=${done} />`}
@@ -974,7 +1018,8 @@ export function CropModal({ file, src, shape = 'circle', title = 'Placera bilden
   const pointers = useRef(new Map());
   const pinch = useRef(null);
   useEffect(() => {
-    const url = file ? URL.createObjectURL(file) : src;
+    // En redan uppladdad bild hämtas på nytt (egen adress), så att webbläsarens cache inte ger en oläsbar kopia.
+    const url = file ? URL.createObjectURL(file) : /^https?:/.test(src) ? src + (src.includes('?') ? '&' : '?') + 'redigera=' + Date.now() : src;
     const i = new Image();
     if (!file) i.crossOrigin = 'anonymous';   // redan uppladdad bild: behövs för att kunna rita om den
     i.onload = () => setImg(i);
@@ -1101,12 +1146,12 @@ export function MentionField({ value, onChange, as = 'textarea', onKeyDown, auto
 }
 
 // Gör webbadresser (https://…, www.…), omnämnanden (@Namn) och "#/post/<id>" klickbara i all text.
-const LINK_RE = /(@\[[^\]\n]{1,80}\]\((?:[gp]:)?[0-9a-f-]{36}\)|#\/post\/[0-9a-f-]{36}|https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"”]|www\.[^\s<]+[^\s<.,;:!?)\]'"”])/g;
+const LINK_RE = /(@\[[^\]\n]{1,80}\]\((?:[gpt]:)?[0-9a-f-]{36}\)|#\/post\/[0-9a-f-]{36}|https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"”]|www\.[^\s<]+[^\s<.,;:!?)\]'"”])/g;
 export function linkify(text) {
   if (!text) return text;
   return String(text).split(LINK_RE).map((part, i) => {
     if (i % 2 === 0) return part;
-    if (part.startsWith('@[')) { const m = part.match(/^@\[(.+)\]\(((?:[gp]:)?[0-9a-f-]{36})\)$/); return html`<a class=${'mention' + (m[2].startsWith('p:') ? ' ref-post' : '')} href=${mentionHref(m[2])} onClick=${(e) => e.stopPropagation()}>@${m[1]}</a>`; }
+    if (part.startsWith('@[')) { const m = part.match(/^@\[(.+)\]\(((?:[gpt]:)?[0-9a-f-]{36})\)$/); return html`<a class=${'mention' + (/^[pt]:/.test(m[2]) ? ' ref-post' : '')} href=${mentionHref(m[2])} onClick=${(e) => e.stopPropagation()}>@${m[1]}</a>`; }
     if (part.startsWith('#/post/')) return html`<a class="msg-link" href=${part}>Visa inlägget</a>`;
     const url = part.startsWith('www.') ? 'https://' + part : part;
     // Långa adresser kortas i texten (hela adressen finns kvar i länken och syns när man håller över den).

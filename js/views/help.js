@@ -3,8 +3,8 @@ import { EDITOR_POWERS } from './roles.js';
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
-import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField } from '../ui.js';
-import { timeAgo } from '../util.js';
+import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, LinkPicker, LinkButton } from '../ui.js';
+import { timeAgo, refText } from '../util.js';
 import { CONTACT_EMAIL } from '../config.js';
 
 const OPEN_COLLECTIVE = 'https://opencollective.com/post-growth-sverige';
@@ -123,6 +123,7 @@ export function Votes({ f, onChange }) {
 export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Lägg till en kommentar', initial = '', submitLabel = null }) {
   const [open, setOpen] = useState(autofocus);
   const [body, setBody] = useState(initial);
+  const [picking, setPicking] = useState(false);   // länka till andra poster (läggs in som länkar i texten)
   const [busy, setBusy] = useState(false);
   async function send(e) {
     e.preventDefault(); setBusy(true);
@@ -132,7 +133,9 @@ export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Läg
   if (!open) return html`<button class="fb-reply-closed" onClick=${() => setOpen(true)}>${placeholder}</button>`;
   return html`<form class="fb-reply" onSubmit=${send}>
     <${MentionField} autofocus rows="3" value=${body} onChange=${setBody} placeholder=${placeholder} aria-label=${placeholder} />
-    <div class="fb-compose-actions"><button type="button" class="btn small" onClick=${() => { setOpen(false); setBody(''); onCancel?.(); }}>Avbryt</button>
+    ${picking && html`<${LinkPicker} onPick=${(l) => { setBody((b) => (b && !b.endsWith(' ') ? b + ' ' : b) + refText(l) + ' '); setPicking(false); }} onClose=${() => setPicking(false)} />`}
+    <div class="fb-compose-actions"><${LinkButton} onClick=${() => setPicking((x) => !x)} />
+      <button type="button" class="btn small" onClick=${() => { setOpen(false); setBody(''); onCancel?.(); }}>Avbryt</button>
       <button class="btn small primary" disabled=${busy || !body.trim()}>${busy ? 'Skickar…' : submitLabel || (placeholder.startsWith('Svara') ? 'Svara' : 'Kommentera')}</button></div>
   </form>`;
 }

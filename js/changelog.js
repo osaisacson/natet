@@ -2,6 +2,8 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-12-01T09:05', 'Justera din algoritm (uppe till vänster på startsidan): välj om du ser allt från hela världen eller närmare dig, och sortera på senaste eller mest kommenterade. Platsväljaren finns kvar under Sök.'],
+  ['2026-12-01T09:05', 'Länka till andra poster – inlägg av alla slag och forumtrådar – när du skriver inlägg, trådar och kommentarer.'],
   ['2026-12-01T08:24', 'Skriv @ för att hänvisa till en person, grupp eller ett inlägg – i inlägg, kommentarer, forumet, meddelanden och beskrivningar.'],
   ['2026-12-01T08:24', 'Pengar behövs visar hur lång tid insamlingen har kvar.'],
   ['2026-12-01T08:09', 'Samtal i forumet (o/namn) kan höra till en grupp och en plats – och vara bara för gruppen. Det som bara är för en grupp ser gruppens verifierade medlemmar.'],

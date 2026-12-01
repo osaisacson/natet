@@ -625,11 +625,12 @@ export const api = {
   async getFeedback(id) {
     const f = ok(await sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode), feedback_votes(user_id,value), feedback_comments(count)`).eq('id', id).maybeSingle());
     if (!f) throw new Error('Tråden finns inte (längre).');
-    const [comments, posts] = await Promise.all([
+    const [comments, posts, threads] = await Promise.all([
       sb.from('feedback_comments').select(`*, author:profiles!feedback_comments_author_id_fkey(${PROFILE})`).eq('feedback_id', id).order('created_at').then(ok),
       api.postsByIds(f.post_ids || []),
+      f.thread_ids?.length ? sb.from('feedback').select('id, title, created_at, forum:forums(id,slug)').in('id', f.thread_ids).then(ok).then((ts) => f.thread_ids.map((i) => ts.find((t) => t.id === i)).filter(Boolean)) : [],
     ]);
-    return { ...shapeFeedback(f), comments, posts };
+    return { ...shapeFeedback(f), comments, posts, threads };
   },
   // Inlägg i den ordning de valdes. Inlägg man inte får se (eller som tagits bort) hoppas över.
   async postsByIds(ids) {
@@ -637,11 +638,11 @@ export const api = {
     const ps = await markVerified(ok(await sb.from('posts').select(POST_SELECT).in('id', ids)).map(shapePost));
     return ids.map((id) => ps.find((p) => p.id === id)).filter(Boolean);
   },
-  async setThreadPosts(id, ids) { ok(await sb.rpc('set_thread_posts', { p_id: id, p_posts: ids })); },
-  async createFeedback({ title, body, forumId = null, postIds = [], audience = null }) {
+  async setThreadPosts(id, ids, threadIds = []) { ok(await sb.rpc('set_thread_posts', { p_id: id, p_posts: ids, p_threads: threadIds })); },
+  async createFeedback({ title, body, forumId = null, postIds = [], threadIds = [], audience = null }) {
     if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
     const forum_id = forumId || (await api.getForum('feedback')).id;
-    const f = ok(await sb.from('feedback').insert({ title: title.trim(), body: (body || '').trim(), author_id: needMe(), forum_id, post_ids: postIds, ...(audience ? threadAudience(audience) : {}) }).select('id').single());
+    const f = ok(await sb.from('feedback').insert({ title: title.trim(), body: (body || '').trim(), author_id: needMe(), forum_id, post_ids: postIds, thread_ids: threadIds, ...(audience ? threadAudience(audience) : {}) }).select('id').single());
     ok(await sb.from('feedback_votes').insert({ feedback_id: f.id, user_id: needMe(), value: 1 }));
     return f.id;
   },

@@ -37,6 +37,7 @@ db.forums ??= [
   { id: uuid0(), slug: 'feedback', description: 'Förslag och problem med appen. Rösta upp det du också vill ha – Redaktionen flyttar det som ska göras till Planerade och sedan Klara.', pinned: true, created_by: null, created_at: new Date(Date.now() - 30 * 864e5).toISOString() },
   { id: uuid0(), slug: 'solceller', description: 'Allt om solceller: leverantörer, bidrag, gemensamma inköp.', pinned: false, created_by: db.profiles[2]?.id || null, created_at: new Date(Date.now() - 5 * 864e5).toISOString() },
 ];
+if (!db.feedback.some((f) => f.id === 'a1a0a1a0-0000-4000-8000-000000000001')) db.feedback.push({ id: 'a1a0a1a0-0000-4000-8000-000000000001', author_id: db.profiles[0]?.id, title: 'Gör en algoritm', body: 'Hemskärmen har en enkel algoritm: du väljer utgångsläge och sortering. Hur vill du att den ska fungera?', status: null, created_at: new Date().toISOString() });
 for (const f of db.feedback) { f.forum_id ??= db.forums[0].id; f.post_ids ??= []; f.last_activity_at ??= f.created_at; }
 for (const fo of db.forums) fo.last_activity_at ??= db.feedback.filter((f) => f.forum_id === fo.id).map((f) => f.last_activity_at).sort().at(-1) || fo.created_at;
 db.postLikes ??= [];
@@ -1068,20 +1069,21 @@ export const api = {
     const f = db.feedback.find((x) => x.id === id);
     if (!f) throw new Error('Tråden finns inte (längre).');
     return { ...shapeFeedback(f), posts: await api.postsByIds(f.post_ids || []),
+      threads: (f.thread_ids || []).map((i) => db.feedback.find((t) => t.id === i)).filter(Boolean).map((t) => ({ id: t.id, title: t.title, created_at: t.created_at, forum: forumOf(t.forum_id) })),
       comments: db.feedbackComments.filter((c) => c.feedback_id === id).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((c) => ({ ...clone(c), author: profileOf(c.author_id) })) };
   },
   async postsByIds(ids) { return (ids || []).map((id) => db.posts.find((p) => p.id === id)).filter(Boolean).map(shapePost); },
-  async setThreadPosts(id, ids) {
+  async setThreadPosts(id, ids, threadIds = []) {
     const f = db.feedback.find((x) => x.id === id);
     if (!f || f.author_id !== needMe()) throw new Error('Bara den som skrev tråden kan ändra den.');
     if (ids.length > 20) throw new Error('Högst 20 inlägg per tråd.');
-    f.post_ids = [...ids]; persist();
+    f.post_ids = [...ids]; f.thread_ids = [...threadIds]; persist();
   },
-  async createFeedback({ title, body, forumId = null, postIds = [], audience = null }) {
+  async createFeedback({ title, body, forumId = null, postIds = [], threadIds = [], audience = null }) {
     const me = needMe();
     if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
     const forum_id = forumId || db.forums.find((x) => x.slug === 'feedback').id;
-    const f = { id: uuid(), author_id: me, forum_id, post_ids: postIds.slice(0, 20), title: title.trim(), body: (body || '').trim(), status: null, created_at: now(), ...(audience ? threadAudienceLocal(audience) : {}) };
+    const f = { id: uuid(), author_id: me, forum_id, post_ids: postIds.slice(0, 20), thread_ids: threadIds.slice(0, 20), title: title.trim(), body: (body || '').trim(), status: null, created_at: now(), ...(audience ? threadAudienceLocal(audience) : {}) };
     db.feedback.push(f); db.feedbackVotes.push({ feedback_id: f.id, user_id: me, value: 1 }); touchThread(f);
     persist(); return f.id;
   },

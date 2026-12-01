@@ -6,7 +6,7 @@ import { Icon, Avatar, Count } from './ui.js';
 import { Home, PostView, Compose, feedScroll } from './views/feed.js';
 import { GroupView, GroupSettings, GroupVerify, NewGroup, Welcome } from './views/groups.js';
 import { AuthView, Search, Profile, EditProfile, NewPassword } from './views/people.js';
-import { Notifications, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView } from './views/inbox.js';
+import { Notifications, FinancePage, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView } from './views/inbox.js';
 import { MapView } from './views/map.js';
 import { Help } from './views/help.js';
 import { ForumView, ThreadView, NewForum } from './views/forum.js';
@@ -36,7 +36,7 @@ function route({ parts: [a, b, c], query }) {
     case 'bibliotek':
     case 'minne': return html`<${Memory} theme=${b ? decodeURIComponent(b) : null} />`;
     case 'ny': return html`<${Compose} groupId=${query.get('grupp')} type=${query.get('typ')} stance=${query.get('stance')} />`;
-    case 'notiser': return html`<${Notifications} />`;
+    case 'notiser': return b === 'finansiering' ? html`<${FinancePage} />` : html`<${Notifications} />`;
     case 'karta': return html`<${MapView} />`;
     case 'kalender': return html`<${Home} tab="evenemang" />`;   // gamla länkar
     case 'profil': return html`<${Profile} id=${b} />`;
