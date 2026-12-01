@@ -241,7 +241,7 @@ export function Home({ tab: startTab }) {
   return html`<div class="page">
     <header class="topbar brand">
       <button class="algo-btn" onClick=${() => setTuning(true)} aria-label="Justera din algoritm" title="Justera din algoritm">
-        <${Icon} name="adjustments" /><span>${where}${algo.sort === 'comments' ? ' · mest kommenterat' : ''}</span></button>
+        <${Icon} name="adjustments" /></button>
       <a class="iconbtn map-btn" href="#/karta" aria-label="Visa grupperna på kartan" title="Karta"><${Icon} name="map" /></a>
       <div class="topbar-side right">
         <a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${s.badges.notifications + s.badges.todos} /></a>

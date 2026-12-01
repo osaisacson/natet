@@ -63,11 +63,8 @@ function BottomNav({ r }) {
     <a class="nav-logo desk" href="#/" aria-hidden="true" tabindex="-1" onClick=${goHome}><img src="icon.svg" alt="" width="32" height="32" /><span class="nav-label">Omställningsplatser</span></a>
     ${item('#/', 'Hem', !a, html`<${Icon} name="home" size=${26} />`, 0, '', goHome)}
     ${item('#/minne', 'Bibliotek', a === 'minne', html`<${Icon} name="memory" size=${26} />`)}
-    ${item('#/karta', 'Karta', a === 'karta', html`<${Icon} name="map" size=${26} />`, 0, 'desk')}
-    ${item('#/meddelanden', 'Meddelanden', a === 'meddelanden', html`<${Icon} name="chat" size=${26} />`, s.badges.messages, 'desk')}
-    ${item('#/notiser', 'Notiser', a === 'notiser' || a === 'redaktion', html`<${Icon} name="bell" size=${26} />`, s.badges.notifications + s.badges.todos, 'desk')}
     ${item('#/sok', 'Sök', a === 'sok', html`<span class="nav-new-btn"><${Icon} name="search" size=${26} /></span>`, 0, 'nav-new')}
-    ${item('#/hjalp', 'Hjälp och feedback', a === 'hjalp' || a === 'feedback', html`<${Icon} name="help" size=${26} />`)}
+    ${item('#/hjalp', 'Mer information', a === 'hjalp' || a === 'feedback', html`<${Icon} name="help" size=${26} />`)}
     ${item('#/profil/' + s.me.id, 'Profil', a === 'profil' && b === s.me.id, html`<span class="nav-avatar"><${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${26} /></span>`)}
   </nav>`;
 }
@@ -162,6 +159,9 @@ class Safe extends Component {
   }
 }
 
+// Sidor som använder hela bredden på större skärmar (flöden och rutnät). Övriga sidor (formulär, text, trådar)
+// får en läsbar spalt i mitten. Menyn har samma ordning som på mobilen: Hem, Bibliotek, Sök, Mer information, Profil.
+const WIDE = [undefined, 'karta', 'grupp', 'profil', 'minne', 'bibliotek', 'sok', 'post'];
 const AWAY_MS = 30 * 60 * 1000;   // 30 minuter
 // Hemknappen leder alltid till flödet (fliken Flöde, överst) – även om man redan är på startsidan i en annan flik.
 function goHome() {
@@ -213,7 +213,7 @@ function App() {
   if (!ready) return html`<${Splash} />`;
   return html`<div class="app">
     ${s.recovering ? html`<${NewPassword} />` : s.me ? html`<${PullIndicator} ...${pull} />
-      <main key=${r.path + '?' + r.query + '#' + epoch} style=${pull.y ? `transform: translateY(${pull.y}px)` : ''} data-ptr=${pull.state} class=${['karta', 'grupp', 'profil', undefined].includes(r.parts[0]) && r.parts[2] !== 'installningar' ? 'wide' : ''} data-page=${r.parts[0] || 'hem'}><${Safe}>${route(r)}<//></main><${BottomNav} r=${r} />` : html`<${AuthView} />`}
+      <main key=${r.path + '?' + r.query + '#' + epoch} style=${pull.y ? `transform: translateY(${pull.y}px)` : ''} data-ptr=${pull.state} class=${WIDE.includes(r.parts[0]) && !['installningar', 'verifiera'].includes(r.parts[2]) ? 'wide' : ''} data-page=${r.parts[0] || 'hem'}><${Safe}>${route(r)}<//></main><${BottomNav} r=${r} />` : html`<${AuthView} />`}
     <${InstallSheet} />
     ${s.me && html`<${RolePrompts} />`}
     ${s.toast && html`<div class="toast" role="status">${s.toast}</div>`}

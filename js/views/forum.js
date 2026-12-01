@@ -272,7 +272,6 @@ export function ThreadView({ id }) {
           </span>
         </div>
         ${isFeedback && s.me.is_editor && html`<div class="fb-status-set">
-          <span class="muted small">Redaktionen:</span>
           <div class="seg" role="radiogroup" aria-label="Status">${STATUS.map(([st, label]) => html`<button role="radio" aria-checked=${(x.status || null) === st}
             class=${(x.status || null) === st ? 'on' : ''} onClick=${() => setStatus(st)}>${label}</button>`)}</div>
         </div>`}

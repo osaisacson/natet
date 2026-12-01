@@ -505,8 +505,9 @@ a.todo small { display: block; }
 @media (min-width: 760px) {
   :root { --nav-h: 0px; --rail: 76px; }
   .app { max-width: none; border: 0; padding-left: var(--rail); }
-  main { max-width: 680px; margin: 0 auto; min-height: 100dvh; padding-bottom: 40px; border-inline: 1px solid var(--line); }
-  main.wide { max-width: 1240px; border: 0; }
+  /* Samma yttre bredd på alla sidor; formulär, text och trådar får en läsbar spalt i mitten. */
+  main { max-width: 1240px; margin: 0 auto; min-height: 100dvh; padding-bottom: 40px; }
+  main:not(.wide) > .page { max-width: 820px; margin-inline: auto; }
   .bottomnav { top: 0; left: 0; bottom: 0; transform: none; width: var(--rail); max-width: none; height: auto; padding: 14px 0;
     flex-direction: column; justify-content: flex-start; gap: 6px; border-top: 0; border-right: 1px solid var(--line); overflow-y: auto; }
   .bottomnav a { width: 52px; height: 48px; border-radius: 12px; }
@@ -538,7 +539,11 @@ a.todo small { display: block; }
   .map-split .map-list { overflow-y: auto; border-left: 1px solid var(--line); }
 
   .composer, .comment-form { bottom: 0; }
-  main[data-page="hem"] .topbar .map-btn, main[data-page="hem"] .topbar .topbar-side.right { visibility: hidden; }   /* finns i sidomenyn */
+  /* Bibliotek och Sök: rutnät som fyller bredden */
+  main.wide .themes { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); padding-inline: 20px; }
+  main.wide .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px; padding-inline: 20px; }
+  main.wide .mem-intro, main.wide .search-hint, main.wide .mem-search, main.wide .searchbar, main.wide .tag-filter, main.wide .search-tabs, main.wide .mem-title { margin-inline: 20px; }
+  main.wide .search-page .list { padding-inline: 20px; }
 }
 @media (min-width: 1180px) {
   :root { --rail: 232px; }
@@ -1369,3 +1374,6 @@ button.imgpick-btn { background: none; border: 0; font: inherit; color: inherit;
 .fb-status-set .seg button { padding: 8px 10px; }
 .thread-links { margin: 2px 0 4px; }
 .algo-sheet a { color: var(--accent); font-weight: 600; }
+
+/* Startsidan: bara ikonen för algoritmen */
+.algo-btn { padding: 6px; }

@@ -68,7 +68,7 @@ function DeleteAccount() {
 
 export function Help() {
   return html`<div class="page help">
-    <${Header} title="Hjälp och info" />
+    <${Header} title="Mer information" />
     <a class="feedback-banner" href="#/o/feedback">
       <span class="fb-icon"><${Icon} name="chat" size=${26} /></span>
       <span><strong>Tyck till om appen</strong><small>Förslag, problem och idéer om appen.</small></span>
