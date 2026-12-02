@@ -64,14 +64,18 @@ export function RichText({ text, className = '' }) {
   const parts = [];
   let buf = [];
   const flush = () => { if (buf.length) parts.push({ t: 'text', lines: buf }); buf = []; };
+  // En rad med bara taggar (t.ex. sist i texten) får ingen tom rad ovanför – den visas som en tät taggrad.
+  const TAGS_ONLY = /^\s*(#[\p{L}\p{N}_][\p{L}\p{N}_-]*[\s,]*)+$/u;
+  for (let i = 0; i < lines.length; i++) if (TAGS_ONLY.test(lines[i])) while (i > 0 && !lines[i - 1].trim()) { lines.splice(i - 1, 1); i--; }
   for (const line of lines) {
     const m = line.match(BLOCK_LINE);
     const b = m && parseBlock(m[1], m[2]);
-    if (b) { flush(); parts.push({ t: 'block', b }); } else buf.push(line);
+    if (b) { flush(); parts.push({ t: 'block', b }); } else if (TAGS_ONLY.test(line) && buf.some((l) => l.trim())) { flush(); parts.push({ t: 'tags', line }); } else buf.push(line);
   }
   flush();
   return html`<span class=${'rt ' + className}>${parts.map((p, i) => {
     if (p.t === 'block') return html`<${Block} key=${'b' + i} b=${p.b} />`;
+    if (p.t === 'tags') return html`<span class="rt-tags" key=${'t' + i}>${inline(p.line.trim(), 't' + i)}</span>`;
     // Tomma rader närmast ett block tas bort (blocket har redan luft runt sig).
     let ls = p.lines;
     if (i > 0) while (ls.length && !ls[0].trim()) ls = ls.slice(1);

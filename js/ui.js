@@ -19,6 +19,7 @@ const ICONS = {
   adjustments: '<path d="M4 10a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M6 4v4"/><path d="M6 12v8"/><path d="M10 16a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M12 4v10"/><path d="M12 18v2"/><path d="M16 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M18 4v1"/><path d="M18 9v11"/>',
   // "link" från Tabler Icons (tabler.io, MIT).
   link: '<path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/>',
+  mapPin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   pin: '<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>',
   plus: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>',
   share: '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12M7 8l5-5 5 5"/>',
@@ -224,7 +225,7 @@ export function AddressPicker({ value, onPick, placeholder = 'Börja skriva en a
       onInput=${(e) => { setQ(e.target.value); setOpen(true); onPick({ address: e.target.value, lat: null, lng: null, postcode: null }); }}
       onKeyDown=${(e) => { if (e.key === 'Enter' && hits[0]) { e.preventDefault(); choose(hits[0]); } }} />
     ${open && hits.length > 0 && html`<div class="ta-list" role="listbox">${hits.map((h) => html`<button type="button" role="option" class="ta-item" onClick=${() => choose(h)}>
-      <span>📍</span><span>${h.label}</span></button>`)}</div>`}
+      <${Icon} name="mapPin" size=${16} /><span>${h.label}</span></button>`)}</div>`}
   </div>`;
 }
 
@@ -483,7 +484,7 @@ export function EventBox({ post: p }) {
   const where = [p.event_address, p.event_address?.includes(p.event_city || '§') ? null : p.event_city].filter(Boolean).join(', ');
   return html`<div class=${'event' + (past ? ' past' : '')}>
     <div class="event-when"><${Icon} name="calendar" size=${18} /><strong>${fmtEventTime(p)}</strong>${past && html`<span class="muted small"> · har varit</span>`}</div>
-    ${where && html`<div class="event-where">📍 ${where}</div>`}
+    ${where && html`<div class="event-where"><${Icon} name="mapPin" size=${15} /> ${where}</div>`}
     ${p.event_rsvp && !past && html`<div class="event-rsvp">
       <button class=${'btn small' + (mine === 'interested' ? ' primary' : '')} onClick=${() => rsvp('interested')}>Intresserad · ${counts.interested}</button>
       <button class=${'btn small' + (mine === 'going' ? ' primary' : '')} onClick=${() => rsvp('going')}>Kommer · ${counts.going}</button>

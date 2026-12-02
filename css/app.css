@@ -1570,3 +1570,5 @@ div.fb-body { margin: 0 0 .6em; }
 .corner.below-only { top: 40px; }
 .textpost .only-badge { border-radius: 0 14px 0 10px; }
 .textpost.has-corner { padding-top: 44px; }
+.rt-tags { display: block; margin-top: 4px; white-space: normal; }
+.event-where .icon { vertical-align: -3px; color: var(--muted); }
