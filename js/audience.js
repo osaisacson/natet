@@ -105,7 +105,7 @@ export function AudienceFields({ a, allowAsGroup = true }) {
 
         ${(!isPersonal || !noGroups) && html`<label class=${'check aud-check only' + (a.limit ? ' on' : '')}>
           <input type="checkbox" checked=${a.limit} onChange=${(e) => { a.setLimit(e.target.checked); if (e.target.checked && isPersonal && !a.visibleTo.length && myGroups[0]) a.setVisibleTo([myGroups[0].id]); }} />
-          <span><b><${Icon} name="eyeOff" size=${15} /> ${isPersonal ? 'Gör synligt bara för vissa grupper' : 'Gör synligt bara för gruppen'}</b>
+          <span><b><${Icon} name="lock" size=${15} /> ${isPersonal ? 'Gör synligt bara för vissa grupper' : 'Gör synligt bara för gruppen'}</b>
             <small>${a.limit && names ? `Bara verifierade medlemmar i ${names} ser ${a.noun}. Andra ser inte att det finns.` : isPersonal ? 'Bara verifierade medlemmar i grupperna du väljer ser det. Andra ser inte att det finns.' : 'Bara gruppens verifierade medlemmar ser det. Andra ser inte att det finns.'}</small></span></label>`}
         ${a.limit && isPersonal && html`<${GroupsPicker} groups=${myGroups} others=${[]} value=${a.visibleTo} onChange=${a.setVisibleTo} />`}
       </div>

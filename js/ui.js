@@ -45,8 +45,8 @@ const ICONS = {
   add: '<path d="M12 5v14M5 12h14"/>',
   up: '<path d="M12 5 5 13h4.5v6h5v-6H19z"/>',
   down: '<path d="M12 19l7-8h-4.5V5h-5v6H5z"/>',
-  // Stängt öga, fil och gem: enkla linjeikoner i samma stil som de andra.
-  eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.4 5.2A9.8 9.8 0 0 1 12 5c5 0 8.5 4.4 9.5 7-.4 1-1.2 2.4-2.4 3.7M6.6 6.6C4.6 7.9 3.2 10 2.5 12c1 2.6 4.5 7 9.5 7 1.7 0 3.2-.5 4.5-1.2"/>',
+  // Lås, fil och gem: enkla linjeikoner i samma stil som de andra.
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
   file: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/>',
   clip: '<path d="M20.5 11.5 12 20a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.7a1.7 1.7 0 0 1-2.4-2.4L15 7.6"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>',
@@ -563,9 +563,9 @@ const limited = (p) => {
   const names = [p.group_id && p.visible_to.includes(p.group_id) ? p.group?.name : null, ...(p.visible_names || [])].filter(Boolean);
   return html`<${OnlyFor} names=${names} />`;
 };
-// Märkningen på allt som bara vissa grupper ser (inlägg, trådar, samtal): ett stängt öga och gruppernas namn.
+// Märkningen på allt som bara vissa grupper ser (inlägg, trådar, samtal): ett lås och gruppernas namn.
 export const OnlyFor = ({ names = [], short = false }) => html`<span class="only-for" title=${`Bara verifierade medlemmar i ${names.join(', ') || 'gruppen'} ser det här`}>
-  <${Icon} name="eyeOff" size=${13} />${short ? 'Bara gruppen' : `Bara ${names.join(', ') || 'gruppen'}`}</span>`;
+  <${Icon} name="lock" size=${13} />${short ? 'Bara gruppen' : `Bara ${names.join(', ') || 'gruppen'}`}</span>`;
 // Verifierad medlem i inläggets grupp: en liten bock bredvid namnet (gruppens admins verifierar).
 export const VerifiedBadge = ({ title = 'Verifierad medlem' }) => html`<span class="verified-badge" title=${title} aria-label=${title}><${Icon} name="verified" size=${14} /></span>`;
 export function PostHead({ post: p, children }) {
@@ -882,7 +882,7 @@ function CommentNode({ c, post, children, depth, onChange }) {
           <button type="button" class="link-quiet" onClick=${() => { setEditing(false); setDraft(c.body); }}>Avbryt</button>
           <button class="link strong" disabled=${!draft.trim() || busy}>Spara</button></form>`}
         ${!collapsed && !editing && html`<p class="c-body">${linkify(c.body)}${c.edited_at && html` <span class="muted small">(ändrad)</span>`}</p>
-          ${c.payout && html`<div class="payout" title="Syns bara för den som sökt och den som delar ut">🔒 ${c.payout}</div>`}`}
+          ${c.payout && html`<div class="payout" title="Syns bara för den som sökt och den som delar ut"><${Icon} name="lock" size=${13} /> ${c.payout}</div>`}`}
         <div class="c-meta">${timeAgo(c.created_at)}
           ${!collapsed && html` · <${LikeButton} liked=${c.liked} count=${c.like_count || 0} size=${14} label="kommentaren" likers=${{ kind: 'comment', id: c.id }} onToggle=${(on) => api.likeComment(c.id, on)} />`}
           ${!collapsed && html` · <button class="link-quiet" onClick=${() => setReplying((x) => !x)}>Svara</button>`}

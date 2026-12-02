@@ -1539,3 +1539,4 @@ div.fb-body { margin: 0 0 .6em; }
 .emb-one, .emb-two { max-width: 520px; }
 /* Enradiga fält: platshållaren får plats på en rad */
 .ed-single .ProseMirror p.is-editor-empty:first-child::before, .ed-grow .ProseMirror p.is-editor-empty:first-child::before { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.payout .icon, .only-for .icon, .ref-hidden .icon { vertical-align: -2px; }
