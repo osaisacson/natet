@@ -1550,3 +1550,9 @@ div.fb-body { margin: 0 0 .6em; }
 .attached-item img { background: var(--bg-soft); border: 1px solid var(--line); }
 .ed-single .ProseMirror p.is-editor-empty:first-child, .ed-grow .ProseMirror p.is-editor-empty:first-child { position: relative; }
 .ed-single .ProseMirror p.is-editor-empty:first-child::before, .ed-grow .ProseMirror p.is-editor-empty:first-child::before { position: absolute; left: 0; right: 0; top: 0; float: none; height: auto; width: auto; }
+/* "Syns bara för …" uppe till höger på bilden, som Evenemang och 1/3 */
+.only-badge { display: inline-flex; align-items: center; gap: 5px; max-width: min(260px, 70vw); color: #111; background: rgba(255,255,255,.94); }
+.only-badge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.textpost.has-corner { padding-top: 48px; }
+.post:has(.post-head .only-for) { box-shadow: none; }
+.textpost .img-badge:not(.time-left) { border: 1px solid var(--line); }

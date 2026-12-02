@@ -115,7 +115,7 @@ export function PostImg({ s, priority = false }) {
   </div>`;
 }
 
-export function Carousel({ slides, badge = null, leftBadge = null, priority = false }) {
+export function Carousel({ slides, badge = null, only = null, leftBadge = null, priority = false }) {
   const [i, setI] = useState(0);
   const ref = useRef();
   if (!slides.length) return null;
@@ -129,9 +129,7 @@ export function Carousel({ slides, badge = null, leftBadge = null, priority = fa
           : html`<${PostImg} s=${s} priority=${priority && j === 0} />`}</div>`)}
       </div>
       ${leftBadge && html`<span class="img-badge time-left">${leftBadge}</span>`}
-      ${(badge || slides.length > 1) && html`<div class="corner">
-        ${badge && html`<span class="img-badge">${badge}</span>`}
-        ${slides.length > 1 && html`<span class="counter">${i + 1}/${slides.length}</span>`}</div>`}
+      <${Corner} only=${only} badge=${badge}>${slides.length > 1 && html`<span class="counter">${i + 1}/${slides.length}</span>`}<//>
       ${slides.length > 1 && html`${i > 0 && html`<button class="nav prev" aria-label="Föregående bild" onClick=${() => to(i - 1)}>‹</button>`}
         ${i < slides.length - 1 && html`<button class="nav next" aria-label="Nästa bild" onClick=${() => to(i + 1)}>›</button>`}
         <div class="dots">${slides.map((_, j) => html`<span class=${j === i ? 'on' : ''}></span>`)}</div>`}
@@ -559,14 +557,14 @@ export function ThemePicker({ onPick, onClose, title = 'Lägg till i Biblioteket
 // "om Gruppnamn" under namnet: inlägget hör till gruppen, men personen talar inte för den.
 // Har en admin valt att publicera som gruppen är det tvärtom: gruppen är avsändaren och "via Namn" står under.
 // Inlägg som bara vissa grupper ser får en liten markering.
-const limited = (p) => {
-  if (!p.visible_to?.length) return null;
-  const names = [p.group_id && p.visible_to.includes(p.group_id) ? p.group?.name : null, ...(p.visible_names || [])].filter(Boolean);
-  return html`<${OnlyFor} names=${names} />`;
-};
+// Vilka grupper ett inlägg är begränsat till (tomt = alla ser det).
+const onlyNames = (p) => (p.visible_to?.length ? [p.group_id && p.visible_to.includes(p.group_id) ? p.group?.name : null, ...(p.visible_names || [])].filter(Boolean) : null);
 // Märkningen på allt som bara vissa grupper ser (inlägg, trådar, samtal): ett öga och gruppernas namn.
-export const OnlyFor = ({ names = [], short = false }) => html`<span class="only-for" title=${`Bara verifierade medlemmar i ${names.join(', ') || 'gruppen'} ser det här`}>
-  <${Icon} name="eye" size=${13} />${short ? 'Bara gruppen' : `Bara ${names.join(', ') || 'gruppen'}`}</span>`;
+export const OnlyFor = ({ names = [], short = false, cls = 'only-for' }) => html`<span class=${cls} title=${`Bara verifierade medlemmar i ${names.join(', ') || 'gruppen'} ser det här`}>
+  <${Icon} name="eye" size=${13} /><span>Syns bara för ${short || !names.length ? 'gruppen' : names.join(', ')}</span></span>`;
+// Märkena uppe till höger på bilden (eller textkortet): "Syns bara för …" överst, sedan typ (Evenemang, Säljes …).
+const Corner = ({ only, badge, children = null }) => (only || badge || children) && html`<div class="corner">
+  ${only && html`<${OnlyFor} names=${only} cls="img-badge only-badge" />`}${badge && html`<span class="img-badge">${badge}</span>`}${children}</div>`;
 // Verifierad medlem i inläggets grupp: en liten bock bredvid namnet (gruppens admins verifierar).
 export const VerifiedBadge = ({ title = 'Verifierad medlem' }) => html`<span class="verified-badge" title=${title} aria-label=${title}><${Icon} name="verified" size=${14} /></span>`;
 export function PostHead({ post: p, children }) {
@@ -574,13 +572,13 @@ export function PostHead({ post: p, children }) {
   const when = html`<span class="head-time" title=${new Date(p.created_at).toLocaleString('sv-SE')}> · ${timeAgo(p.created_at)}</span>`;
   if (p.as_group && g) return html`<div class="post-head">
     <a href=${'#/grupp/' + g.id}><${Avatar} src=${g.avatar_url} name=${g.name} size=${36} /></a>
-    <div class="who"><span class="who-line"><a class="strong" href=${'#/grupp/' + g.id}>${g.name}</a>${when}</span><a class="by" href=${'#/profil/' + a.id}>via ${a.name}</a>${limited(p)}</div>
+    <div class="who"><span class="who-line"><a class="strong" href=${'#/grupp/' + g.id}>${g.name}</a>${when}</span><a class="by" href=${'#/profil/' + a.id}>via ${a.name}</a></div>
     ${children}</div>`;
   return html`<div class="post-head">
     <a class="head-avatar" href=${'#/profil/' + a.id}><${Avatar} src=${a.avatar_url} name=${a.name} size=${36} />
       ${g && html`<span class="head-group" title=${g.name}><${Avatar} src=${g.avatar_url} name=${g.name} size=${18} /></span>`}</a>
     <div class="who"><span class="who-line"><a class="strong" href=${'#/profil/' + a.id}>${a.name}</a>${p.author_verified && html`<${VerifiedBadge} title=${`Verifierad medlem i ${g?.name || 'gruppen'}`} />`}${when}</span>
-      ${g && html`<a class="by" href=${'#/grupp/' + g.id}>om <b>${g.name}</b></a>`}${limited(p)}</div>
+      ${g && html`<a class="by" href=${'#/grupp/' + g.id}>om <b>${g.name}</b></a>`}</div>
     ${children}</div>`;
 }
 
@@ -788,14 +786,15 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
     const d = dayCount(String(p.deadline).slice(0, 10));
     return d < 0 ? 'Tiden är ute' : d === 0 ? 'Sista dagen' : d === 1 ? '1 dag kvar' : `${d} dagar kvar`;
   })() : null;
+  const only = onlyNames(p);
   return html`<article class="post">
     <${PostHead} post=${p}><${PostMenu} post=${p} onChange=${onChange} /><//>
-    ${p.slides.length ? html`<${Carousel} slides=${p.slides} badge=${badge} leftBadge=${timeLeft} priority=${priority || full} />`
-      : p.title ? html`<div class="textpost titled">${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}${badge && html`<span class="img-badge corner-solo">${badge}</span>`}
+    ${p.slides.length ? html`<${Carousel} slides=${p.slides} badge=${badge} only=${only} leftBadge=${timeLeft} priority=${priority || full} />`
+      : p.title ? html`<div class=${"textpost titled" + (only || badge ? " has-corner" : "")}>${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}<${Corner} only=${only} badge=${badge} />
           <h2 class="tp-title">${p.title}</h2>${p.caption && html`<${ClampText} text=${p.caption} lines=${7} full=${full} className="tp-body" />`}</div>`
       : plainText(p.caption).length > 160 || /\{\{|\n/.test(p.caption || '')
-        ? html`<div class="textpost long">${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}${badge && html`<span class="img-badge corner-solo">${badge}</span>`}<${ClampText} text=${p.caption} lines=${8} full=${full} /></div>`
-        : html`<div class="textpost">${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}${badge && html`<span class="img-badge corner-solo">${badge}</span>`}${linkify(p.caption)}</div>`}
+        ? html`<div class=${"textpost long" + (only || badge ? " has-corner" : "")}>${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}<${Corner} only=${only} badge=${badge} /><${ClampText} text=${p.caption} lines=${8} full=${full} /></div>`
+        : html`<div class=${"textpost" + (only || badge ? " has-corner" : "")}>${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}<${Corner} only=${only} badge=${badge} />${linkify(p.caption)}</div>`}
     <div class="post-body">
       ${p.slides.length > 0 && p.caption && html`<${ClampText} text=${p.caption} lines=${4} full=${full} className="caption" />`}
       ${kind === 'lokal' && html`<p class="space-info">${stanceOf(p) === 'behovs' && html`<b>Behövs: </b>`}${(p.space_functions || []).join(' · ')}
