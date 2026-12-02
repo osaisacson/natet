@@ -44,6 +44,7 @@ export function GroupView({ id }) {
   const [categorizing, setCategorizing] = useState(false);   // Redaktionen: grupp, aktör eller inte verifierad
   const [tab, setTab] = useState(undefined);                  // flikarna längst ner (Medlemmar öppnas från siffran överst)
   const [addingFriend, setAddingFriend] = useState(false);
+  const [friendInfo, setFriendInfo] = useState(false);
   const all = useAsync(() => (addingFriend ? api.listGroups() : Promise.resolve(null)), [addingFriend]);
   const mine = useAsync(() => api.myAdminRequests(), [id]);
   // Finns inte gruppen: kanske är den borttagen och inläggen flyttade till Biblioteket.
@@ -108,11 +109,14 @@ export function GroupView({ id }) {
     </div>
 
     ${asking && html`<${AdminRequestForm} group=${grp} onClose=${() => setAsking(false)} onDone=${() => { setAsking(false); mine.reload(); }} />`}
-    ${grp.friends_enabled !== false && (admin || grp.friends.length > 0) && html`<div class="label pad-x">Vänner</div>
+    ${grp.friends_enabled !== false && (admin || grp.friends.length > 0) && html`<div class="label pad-x label-info">Vänner
+      <button type="button" class="info-i" aria-expanded=${friendInfo} aria-label="Vad betyder Vänner?" onClick=${() => setFriendInfo((x) => !x)}>i</button></div>
+    ${friendInfo && html`<p class="hint pad-x small friend-info">Andra grupper och aktörer som ${grp.name} hänger ihop med. <b>Med bock</b> är kopplingen bekräftad från båda hållen. Utan bock har bara ${grp.name} valt dem.</p>`}
     <div class="row-scroll friends">
       ${admin && html`<button class="mini friend" onClick=${() => setAddingFriend(true)} aria-label="Lägg till en vän"><span class="friend-add">+</span><span>Lägg till</span></button>`}
       ${grp.friends.map((f) => html`<span class="mini friend" key=${f.id}>
-        <a href=${'#/grupp/' + f.id}><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '') + (f.locked ? ' editorial' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span>
+        <a href=${'#/grupp/' + f.id} title=${f.verified ? `${f.name} – bekräftad från båda hållen` : `${f.name} – inte bekräftad av ${f.name} än`}><span class="friend-av"><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '') + (f.locked ? ' editorial' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span>
+          ${f.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Bekräftad från båda hållen" /></span>`}</span>
           <span class="member-name">${f.name}</span></a>
         ${admin && html`<button class="friend-x" aria-label=${`Ta bort ${f.name} som vän`} onClick=${async () => { if (confirm(`Ta bort ${f.name} som vän?`) && await attempt(() => api.setFriend(id, f.id, false))) g.reload(); }}>×</button>`}</span>`)}
     </div>`}
@@ -194,6 +198,12 @@ export function GroupAdmin({ id }) {
     <${Header} title=${'Admin · ' + grp.name} back />
     <p class="hint pad-x">Gruppens admins delar på det här. Verifiera dem ni vet är med på riktigt – de får en bock och ser det som bara är för gruppen.</p>
     ${toVerify.length > 0 && html`<div class="label pad-x">Att verifiera (${toVerify.length})</div><div class="list">${toVerify.map(row)}</div>`}
+    ${(grp.friendRequests || []).length > 0 && html`<div class="label pad-x">Vill vara vänner (${grp.friendRequests.length})</div>
+      <p class="hint pad-x small">De här har valt ${grp.name} som vän. Bekräfta så blir kopplingen verifierad från båda hållen.</p>
+      <div class="list">${grp.friendRequests.map((f) => html`<div class="row" key=${f.id}>
+        <a href=${'#/grupp/' + f.id}><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span></a>
+        <span class="row-main"><a class="strong" href=${'#/grupp/' + f.id}>${f.name}</a></span>
+        <button class="btn small primary" onClick=${() => act(f.id, () => api.setFriend(id, f.id, true), `Ni är vänner med ${f.name}`)}>Bekräfta</button></div>`)}</div>`}
     <div class="label pad-x">Medlemmar och admins (${grp.members.length})</div>
     <${AddMember} groupId=${id} members=${grp.members} onAdded=${g.reload} />
     <div class="list">${grp.members.filter((m) => m.verified || m.role === 'admin').map(row)}</div>
@@ -313,22 +323,32 @@ export function GroupSettings({ id }) {
       <button class="btn primary block">Spara</button>
     </form>
 
-    <div class="label pad-x">Medlemmar och admins</div>
-    <p class="hint pad-x small">Att verifiera medlemmar och utse admins görs nu under Notiser. <a href=${`#/grupp/${id}/admin`}>Till admin för ${grp.name} ›</a></p>
-    <div class="pad danger-zone">
+    <section class="set-section">
+      <div class="label">Medlemmar och admins</div>
+      <p class="hint small">Att verifiera medlemmar, utse admins och bekräfta vänner görs på gruppens adminsida under Notiser.</p>
+      <a class="btn block nav-btn" href=${`#/grupp/${id}/admin`}><span>Till admin för ${grp.name}</span><span class="nav-chev" aria-hidden="true">›</span></a>
+    </section>
+
+    <section class="set-section info-section">
+      <div class="label">Information</div>
+      <ul class="admin-facts">
+        <li>Den som skapar en grupp blir admin.</li>
+        <li>Admins ändrar namn, beskrivning och bild, lägger till och tar bort medlemmar, utser fler admins och kan publicera inlägg som gruppen.</li>
+        <li>Alla medlemmar kan skapa och redigera gruppens projekt.</li>
+        <li>Vänner bekräftas av den andra gruppens admins.</li>
+        <li>Lämnar sista admin blir den som varit med längst admin.</li>
+        <li>Har ingen admin varit inloggad på ett år mejlas admins – efter 30 dagar tar den medlem som varit med längst över.</li>
+      </ul>
+    </section>
+
+    <section class="set-section danger-section">
+      <div class="label">Radera gruppen</div>
+      <p class="small">Gruppens alla inlägg, kommentarer och projekt tas också bort. Det går inte att ångra.</p>
       <button class="btn danger block" onClick=${async () => {
-        if (!confirm(`Ta bort ${grp.name}? Gruppens alla inlägg, kommentarer och projekt tas också bort. Det går inte att ångra.`)) return;
-        if (await attempt(() => api.deleteGroup(id), 'Gruppen togs bort')) { await refreshMe(); go('/'); }
-      }}>Ta bort gruppen</button>
-    </div>
-    <div class="label pad-x">Om admins</div>
-    <ul class="hint pad-x admin-facts">
-      <li>Den som skapar en grupp blir admin.</li>
-      <li>Admins ändrar namn, beskrivning och bild, lägger till och tar bort medlemmar, utser fler admins och kan publicera inlägg som gruppen.</li>
-      <li>Alla medlemmar kan skapa och redigera gruppens projekt.</li>
-      <li>Lämnar sista admin blir den som varit med längst admin.</li>
-      <li>Har ingen admin varit inloggad på ett år mejlas admins – efter 30 dagar tar den medlem som varit med längst över.</li>
-    </ul>
+        if (!confirm(`Radera ${grp.name}? Gruppens alla inlägg, kommentarer och projekt tas också bort. Det går inte att ångra.`)) return;
+        if (await attempt(() => api.deleteGroup(id), 'Gruppen är raderad')) { await refreshMe(); go('/'); }
+      }}>Radera gruppen</button>
+    </section>
   </div>`;
 }
 

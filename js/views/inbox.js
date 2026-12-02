@@ -25,8 +25,8 @@ function AdminBanners() {
   if (!t.data?.length) return null;
   return html`<div class="ed-banners">${t.data.map((g) => html`<a class="ed-banner admin-banner" key=${g.id} href=${`#/grupp/${g.id}/admin`}>
     <span class="ed-ico"><${Avatar} src=${g.avatar_url} name=${g.name} size=${32} /></span>
-    <span class="ed-main"><strong>Admin · ${g.name}</strong><small>${g.toVerify ? plural(g.toVerify, 'medlem', 'medlemmar') + ' att verifiera' : 'Medlemmar och admins'}</small></span>
-    ${g.toVerify > 0 && html`<span class="ed-n">${g.toVerify}</span>`}<span class="ed-chev" aria-hidden="true">›</span></a>`)}</div>`;
+    <span class="ed-main"><strong>Admin · ${g.name}</strong><small>${[g.toVerify && plural(g.toVerify, 'medlem', 'medlemmar') + ' att verifiera', g.friendRequests && plural(g.friendRequests, 'vänförfrågan', 'vänförfrågningar')].filter(Boolean).join(' · ') || 'Medlemmar, admins och vänner'}</small></span>
+    ${g.toVerify + (g.friendRequests || 0) > 0 && html`<span class="ed-n">${g.toVerify + (g.friendRequests || 0)}</span>`}<span class="ed-chev" aria-hidden="true">›</span></a>`)}</div>`;
 }
 
 // Bannern överst i notiserna – syns alltid för Redaktionen.

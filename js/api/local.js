@@ -333,8 +333,10 @@ export const api = {
       .sort((a, b) => (a.role === b.role ? a.joined_at.localeCompare(b.joined_at) : a.role === 'admin' ? -1 : 1))
       .map((m) => ({ user: profileOf(m.user_id), role: m.role, joined_at: m.joined_at, verified: !!m.verified }));
     const highlights = db.highlights.filter((h) => h.group_id === id).sort((a, b) => a.created_at.localeCompare(b.created_at));
-    const friends = (db.groupFriends || []).filter((f) => f.group_id === id).map((f) => groupOf(f.friend_id)).filter(Boolean);
-    return clone({ friends_enabled: true, ...g, members, highlights, friends });
+    const gf = db.groupFriends || [];
+    const friends = gf.filter((f) => f.group_id === id).map((f) => groupOf(f.friend_id) && { ...groupOf(f.friend_id), verified: gf.some((x) => x.group_id === f.friend_id && x.friend_id === id) }).filter(Boolean);
+    const friendRequests = gf.filter((f) => f.friend_id === id && !gf.some((x) => x.group_id === id && x.friend_id === f.group_id)).map((f) => groupOf(f.group_id)).filter(Boolean);
+    return clone({ friends_enabled: true, ...g, members, highlights, friends, friendRequests });
   },
   async createGroup({ name, description, homepage, country, region, city, address, postcode, lat, lng, selfType = null, adminTerms = false, avatarFile }) {
     if (!adminTerms) throw new Error('Bekräfta att du blir gruppens admin.');
@@ -366,7 +368,8 @@ export const api = {
   async adminGroupsTodo() {
     const me = db.session; if (!me) return [];
     return db.members.filter((m) => m.user_id === me && m.role === 'admin').map((m) => groupOf(m.group_id)).filter(Boolean)
-      .map((g) => ({ ...g, toVerify: db.members.filter((m) => m.group_id === g.id && !m.verified && m.role !== 'admin').length }));
+      .map((g) => ({ ...g, toVerify: db.members.filter((m) => m.group_id === g.id && !m.verified && m.role !== 'admin').length,
+        friendRequests: (db.groupFriends || []).filter((f) => f.friend_id === g.id && !(db.groupFriends || []).some((x) => x.group_id === g.id && x.friend_id === f.group_id)).length }));
   },
   async groupAdminBoard(groupId) { return clone({ log: [], notes: (db.groupAdminNotes || []).filter((n) => n.group_id === groupId).map((n) => ({ ...n, author: profileOf(n.author_id) })) }); },
   async addGroupAdminNote(groupId, body, parentId = null) { db.groupAdminNotes ??= []; db.groupAdminNotes.push({ id: uuid(), group_id: groupId, parent_id: parentId, body: body.trim(), author_id: needMe(), created_at: now() }); persist(); },

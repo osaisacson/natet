@@ -261,13 +261,17 @@ export const api = {
     return rows.map((r) => ({ ...r.group, role: r.role })).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
   },
   async getGroup(id) {
-    const g = ok(await sb.from('groups').select(`*, group_members(role, joined_at, verified, user:profiles!group_members_user_id_fkey(${PROFILE})), highlights(*), friends:group_friends!group_friends_group_id_fkey(created_at, friend:groups!group_friends_friend_id_fkey(id,name,avatar_url,actor,self_type,verified_at,locked))`).eq('id', id).single());
-    const { group_members, highlights, friends = [], ...rest } = g;
+    const g = ok(await sb.from('groups').select(`*, group_members(role, joined_at, verified, user:profiles!group_members_user_id_fkey(${PROFILE})), highlights(*), friends:group_friends!group_friends_group_id_fkey(created_at, friend:groups!group_friends_friend_id_fkey(id,name,avatar_url,actor,self_type,verified_at,locked)), fans:group_friends!group_friends_friend_id_fkey(created_at, group:groups!group_friends_group_id_fkey(id,name,avatar_url,actor,self_type,verified_at,locked))`).eq('id', id).single());
+    const { group_members, highlights, friends = [], fans = [], ...rest } = g;
+    const back = new Set(fans.map((f) => f.group?.id));
+    const mine = new Set(friends.map((f) => f.friend?.id));
     return {
       ...rest,
       members: group_members.sort((a, b) => (a.role === b.role ? a.joined_at.localeCompare(b.joined_at) : a.role === 'admin' ? -1 : 1)),
       highlights: highlights.sort((a, b) => a.created_at.localeCompare(b.created_at)),
-      friends: friends.sort((a, b) => a.created_at.localeCompare(b.created_at)).map((f) => f.friend).filter(Boolean),
+      // Vänner gruppen valt; verified = bekräftad från båda hållen. requests = grupper som valt den här men inte bekräftats.
+      friends: friends.sort((a, b) => a.created_at.localeCompare(b.created_at)).map((f) => f.friend && { ...f.friend, verified: back.has(f.friend.id) }).filter(Boolean),
+      friendRequests: fans.map((f) => f.group).filter((x) => x && !mine.has(x.id)),
     };
   },
   async createGroup({ name, description, homepage, country, region, city, address, postcode, lat, lng, selfType = null, adminTerms = false, avatarFile }) {
@@ -299,8 +303,15 @@ export const api = {
     if (!meId) return [];
     const mine = ok(await sb.from('group_members').select('group:groups(id,name,avatar_url,locked)').eq('user_id', meId).eq('role', 'admin')).map((r) => r.group).filter((g) => g && !g.locked);
     if (!mine.length) return [];
-    const rows = ok(await sb.from('group_members').select('group_id').in('group_id', mine.map((g) => g.id)).eq('verified', false).neq('role', 'admin'));
-    return mine.map((g) => ({ ...g, toVerify: rows.filter((r) => r.group_id === g.id).length })).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+    const ids = mine.map((g) => g.id);
+    const [rows, incoming, outgoing] = await Promise.all([
+      sb.from('group_members').select('group_id').in('group_id', ids).eq('verified', false).neq('role', 'admin').then(ok),
+      sb.from('group_friends').select('group_id, friend_id').in('friend_id', ids).then(ok),
+      sb.from('group_friends').select('group_id, friend_id').in('group_id', ids).then(ok),
+    ]);
+    const has = new Set(outgoing.map((r) => r.group_id + r.friend_id));
+    return mine.map((g) => ({ ...g, toVerify: rows.filter((r) => r.group_id === g.id).length,
+      friendRequests: incoming.filter((r) => r.friend_id === g.id && !has.has(g.id + r.group_id)).length })).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
   },
   // Gruppadmins gemensamma: historik och kommentarer i trådar.
   async groupAdminBoard(groupId) {

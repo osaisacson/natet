@@ -1627,3 +1627,22 @@ div.fb-body { margin: 0 0 .6em; }
 .network-page .net-box { height: calc(100vh - 200px); }
 .add-member input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft); margin: 4px 0 6px; }
 .admin-timeline { padding: 0 16px 16px; }
+/* Vänner: i-knappen och bocken för bekräftade */
+.label-info { display: flex; align-items: center; gap: 6px; }
+.info-i { width: 17px; height: 17px; border-radius: 50%; border: 1.2px solid var(--muted); background: none; color: var(--muted); font: italic 600 11px/1 Georgia, serif; display: inline-grid; place-items: center; padding: 0; cursor: pointer; }
+.info-i[aria-expanded="true"] { border-color: var(--text); color: var(--text); }
+.friend-info { margin: -2px 0 8px; }
+.friend-av { position: relative; display: inline-block; }
+.friend-av .gi-badge { position: absolute; top: auto; right: -3px; bottom: -2px; }
+
+/* Gruppinställningar: sektioner längst ner */
+.set-section { margin: 20px 16px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
+.set-section .label { margin: 0 0 6px; }
+.set-section .hint { margin: 0 0 4px; }
+.nav-btn { justify-content: space-between; text-decoration: none; color: var(--text); background: var(--bg-soft); border: 0; }
+.nav-chev { font-size: 20px; line-height: 1; color: var(--muted); }
+.info-section .admin-facts { margin: 0; padding-left: 18px; font-size: 14px; color: var(--text); line-height: 1.5; }
+.info-section .admin-facts li { margin-bottom: 6px; }
+.danger-section { margin-bottom: 32px; border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); background: color-mix(in srgb, var(--danger) 5%, transparent); }
+.danger-section .label { color: var(--danger); }
+.danger-section p { margin: 0 0 4px; color: var(--text); }
