@@ -115,7 +115,7 @@ export function AudienceFields({ a, allowAsGroup = true }) {
         <div class="vis-opts" role="radiogroup" aria-label="Synlighet">
           <label class="check"><input type="radio" name="synlighet" checked=${a.vis === 'all'} onChange=${() => a.setVis('all')} /><span>Alla</span></label>
           ${!isPersonal && a.group && html`<label class="check"><input type="radio" name="synlighet" checked=${a.vis === 'group'} onChange=${() => a.setVis('group')} />
-            <span><${Icon} name="eye" size=${15} /> ${a.group.name}</span></label>`}
+            <span>Bara ${a.group.name}</span></label>`}
           ${!noGroups && html`<label class="check"><input type="radio" name="synlighet" checked=${a.vis === 'pick'}
             onChange=${() => { a.setVis('pick'); if (!a.visibleTo.length) a.setVisibleTo(!isPersonal && groupId ? [groupId] : myGroups[0] ? [myGroups[0].id] : []); }} /><span>Välj</span></label>`}
         </div>
