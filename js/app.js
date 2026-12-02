@@ -4,7 +4,8 @@ import { api } from './api/index.js';
 import { useStore, refreshMe, refreshBadges, refreshAll, toast } from './store.js';
 import { Icon, Avatar, Count } from './ui.js';
 import { Home, PostView, Compose, feedScroll } from './views/feed.js';
-import { GroupView, GroupSettings, GroupVerify, NewGroup, Welcome } from './views/groups.js';
+import { GroupView, GroupSettings, GroupAdmin, NewGroup, Welcome } from './views/groups.js';
+import { NetworkView } from './views/network.js';
 import { AuthView, Search, Profile, EditProfile, NewPassword } from './views/people.js';
 import { Notifications, FinancePage, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView } from './views/inbox.js';
 import { MapView } from './views/map.js';
@@ -41,10 +42,11 @@ function route({ parts: [a, b, c], query }, visitor) {
     case 'ny': return html`<${Compose} groupId=${query.get('grupp')} type=${query.get('typ')} stance=${query.get('stance')} />`;
     case 'notiser': return b === 'finansiering' ? html`<${FinancePage} />` : html`<${Notifications} />`;
     case 'karta': return html`<${MapView} />`;
+    case 'natverk': return html`<${NetworkView} />`;
     case 'kalender': return html`<${Home} tab="evenemang" />`;   // gamla länkar
     case 'profil': return html`<${Profile} id=${b} showFollows=${query.get('folj') === '1'} />`;
     case 'redigera-profil': return html`<${EditProfile} section=${query.get('del')} />`;
-    case 'grupp': return c === 'installningar' ? html`<${GroupSettings} id=${b} />` : c === 'verifiera' ? html`<${GroupVerify} id=${b} />` : html`<${GroupView} id=${b} />`;
+    case 'grupp': return c === 'installningar' ? html`<${GroupSettings} id=${b} />` : c === 'verifiera' || c === 'admin' ? html`<${GroupAdmin} id=${b} />` : html`<${GroupView} id=${b} />`;
     case 'ny-grupp': return html`<${NewGroup} next=${query.get('next')} />`;
     case 'valkommen': return html`<${Welcome} />`;
     case 'post': return c === 'redigera' ? html`<${Compose} editId=${b} />` : html`<${PostView} id=${b} />`;
@@ -166,7 +168,7 @@ class Safe extends Component {
 
 // Sidor som använder hela bredden på större skärmar (flöden och rutnät). Övriga sidor (formulär, text, trådar)
 // får en läsbar spalt i mitten. Menyn har samma ordning som på mobilen: Hem, Bibliotek, Sök, Mer information, Profil.
-const WIDE = [undefined, 'karta', 'grupp', 'profil', 'minne', 'bibliotek', 'sok', 'post'];
+const WIDE = [undefined, 'karta', 'natverk', 'grupp', 'profil', 'minne', 'bibliotek', 'sok', 'post'];
 const AWAY_MS = 30 * 60 * 1000;   // 30 minuter
 // Hemknappen leder alltid till flödet (fliken Flöde, överst) – även om man redan är på startsidan i en annan flik.
 function goHome() {
@@ -218,7 +220,7 @@ function App() {
   if (!ready) return html`<${Splash} />`;
   return html`<div class="app">
     ${s.recovering ? html`<${NewPassword} />` : s.me ? html`<${PullIndicator} ...${pull} />
-      <main key=${r.path + '?' + r.query + '#' + epoch} style=${pull.y ? `transform: translateY(${pull.y}px)` : ''} data-ptr=${pull.state} class=${WIDE.includes(r.parts[0]) && !['installningar', 'verifiera'].includes(r.parts[2]) ? 'wide' : ''} data-page=${r.parts[0] || 'hem'}><${Safe}>${route(r, s.me.visitor)}<//></main><${BottomNav} r=${r} />` : html`<${AuthView} />`}
+      <main key=${r.path + '?' + r.query + '#' + epoch} style=${pull.y ? `transform: translateY(${pull.y}px)` : ''} data-ptr=${pull.state} class=${WIDE.includes(r.parts[0]) && !['installningar', 'verifiera', 'admin'].includes(r.parts[2]) ? 'wide' : ''} data-page=${r.parts[0] || 'hem'}><${Safe}>${route(r, s.me.visitor)}<//></main><${BottomNav} r=${r} />` : html`<${AuthView} />`}
     <${InstallSheet} />
     ${s.me && !s.me.visitor && html`<${RolePrompts} />`}
     ${s.toast && html`<div class="toast" role="status">${s.toast}</div>`}

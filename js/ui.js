@@ -19,6 +19,8 @@ const ICONS = {
   adjustments: '<path d="M4 10a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M6 4v4"/><path d="M6 12v8"/><path d="M10 16a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M12 4v10"/><path d="M12 18v2"/><path d="M16 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M18 4v1"/><path d="M18 9v11"/>',
   // "link" från Tabler Icons (tabler.io, MIT).
   link: '<path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/>',
+  // Nätverk: tre noder som hänger ihop.
+  network: '<circle cx="6" cy="6.5" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.5 6.8l7 .9M7 8.9l2 6.7M16.5 10.1l-5 5.9"/>',
   mapPin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   pin: '<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>',
   plus: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>',
@@ -909,15 +911,19 @@ function CommentNode({ c, post, children, depth, onChange }) {
 // Inlägg på en profil eller grupp, uppdelade som flikarna i flödet. Bara flikar med inlägg visas.
 const TYPE_TABS = [['flode', 'Flöde'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Resurser'], ['marknad', 'Marknad']];
 const typeTab = (p) => (p.is_event ? 'evenemang' : postType(p) === 'vanlig' ? 'flode' : postType(p));
-export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.' }) {
-  const groups = TYPE_TABS.map(([k, label]) => [k, label, posts.filter((p) => typeTab(p) === k)]).filter(([, , xs]) => xs.length);
-  const [tab, setTab] = useState(null);
+// extra: egna flikar längst till höger, t.ex. [['medlemmar', 'Medlemmar', 12, () => html`…`]]. tab/onTab: styr vald flik utifrån.
+export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.', extra = [], tab: outerTab, onTab }) {
+  const groups = [...TYPE_TABS.map(([k, label]) => [k, label, posts.filter((p) => typeTab(p) === k)]).filter(([, , xs]) => xs.length).map(([k, l, xs]) => [k, l, xs.length, xs]),
+    ...extra.map(([k, l, n, render]) => [k, l, n, null, render])];
+  const [innerTab, setInnerTab] = useState(null);
+  const tab = outerTab !== undefined ? outerTab : innerTab;
+  const setTab = (k) => { setInnerTab(k); onTab?.(k); };
   if (!groups.length) return html`<p class="empty">${empty}</p>`;
   const cur = groups.find(([k]) => k === tab) || groups[0];
   return html`<div class="typed-grid">
-    <div class="filterbar profile-tabs" role="tablist">${groups.map(([k, label, xs]) => html`<button role="tab" key=${k} aria-selected=${cur[0] === k} class=${cur[0] === k ? 'on' : ''}
-      onClick=${() => setTab(k)}>${label} <span class="tab-n">${xs.length}</span></button>`)}</div>
-    <${PostGrid} posts=${cur[2]} showAuthor=${showAuthor} empty=${empty} />
+    <div class="filterbar profile-tabs" role="tablist">${groups.map(([k, label, n]) => html`<button role="tab" key=${k} aria-selected=${cur[0] === k} class=${cur[0] === k ? 'on' : ''}
+      onClick=${() => setTab(k)}>${label} <span class="tab-n">${n}</span></button>`)}</div>
+    ${cur[4] ? cur[4]() : html`<${PostGrid} posts=${cur[3]} showAuthor=${showAuthor} empty=${empty} />`}
   </div>`;
 }
 
@@ -933,18 +939,49 @@ export function PostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.
 
 // Gå med i en grupp. Att lämna en grupp gör man under Redigera profil.
 // Följ en person, grupp eller aktör: det de lägger upp kan man välja att se i flödet (algoritmen).
+// Knapparna överst på profiler och grupper (som på Instagram): ljusgrå, lika breda. Följer/Medlem har en meny med ▾.
+export function DropButton({ label, items }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef();
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+  return html`<span class="drop" ref=${ref}>
+    <button type="button" class="pbtn" aria-expanded=${open} onClick=${() => setOpen((x) => !x)}>${label}<svg class="caret" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    ${open && html`<div class="drop-menu" role="menu">${items.map(([text, fn]) => html`<button type="button" role="menuitem" key=${text} onClick=${() => { setOpen(false); fn(); }}>${text}</button>`)}</div>`}
+  </span>`;
+}
+// Följ en person, grupp eller aktör: det de lägger upp kan man välja att se i flödet (algoritmen).
 export function FollowButton({ userId = null, groupId = null }) {
   const s = useStore();
   const on = userId ? s.follows.users.has(userId) : s.follows.groups.has(groupId);
   const [busy, setBusy] = useState(false);
-  async function toggle(e) {
-    e.preventDefault(); e.stopPropagation();
+  async function set(next) {
     if (needAccount('följa')) return;
     setBusy(true);
-    if (await attempt(() => api.follow({ userId, groupId }, !on))) await refreshFollows();
+    if (await attempt(() => api.follow({ userId, groupId }, next))) await refreshFollows();
     setBusy(false);
   }
-  return html`<button type="button" class=${'btn small follow-btn' + (on ? ' on' : ' primary')} aria-pressed=${on} disabled=${busy} onClick=${toggle}>${on ? 'Följer' : 'Följ'}</button>`;
+  if (on) return html`<${DropButton} label="Följer" items=${[['Sluta följa', () => set(false)]]} />`;
+  return html`<button type="button" class="pbtn" disabled=${busy} onClick=${() => set(true)}>Följ</button>`;
+}
+// Gå med i en grupp – eller Medlem ▾ med Gå ur gruppen.
+export function MemberButton({ group, onChange }) {
+  const s = useStore();
+  const member = s.memberOf.has(group.id);
+  if (group.locked) return member ? html`<span class="pbtn static">Medlem</span>` : null;
+  async function join() {
+    if (await attempt(() => api.joinGroup(group.id), `Välkommen till ${group.name}!`)) { await refreshMe(); onChange?.('join'); }
+  }
+  async function leave() {
+    if (!confirm(`Gå ur ${group.name}?`)) return;
+    if (await attempt(() => api.leaveGroup(group.id), `Du har gått ur ${group.name}`)) { await refreshMe(); onChange?.('leave'); }
+  }
+  if (member) return html`<${DropButton} label="Medlem" items=${[['Gå ur gruppen', leave]]} />`;
+  return html`<button type="button" class="pbtn" onClick=${join}>Gå med</button>`;
 }
 // Vilka man följer (från profilens ··· och från algoritmen).
 export function FollowsSheet({ onClose }) {

@@ -1572,3 +1572,57 @@ div.fb-body { margin: 0 0 .6em; }
 .textpost.has-corner { padding-top: 44px; }
 .rt-tags { display: block; margin-top: 4px; white-space: normal; }
 .event-where .icon { vertical-align: -3px; color: var(--muted); }
+.map-btn:has(+ .net-btn) { margin-right: 0; }
+
+/* ---------- Profilknappar (som Instagram): ljusgrå, lika breda ---------- */
+.profile-buttons { display: flex; gap: 6px; padding: 4px 16px 12px; }
+.profile-buttons > * { flex: 1; min-width: 0; }
+.profile-buttons > .square { flex: 0 0 40px; }
+.pbtn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 34px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: var(--bg-soft); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.pbtn:hover { background: var(--line); }
+.pbtn.static { cursor: default; }
+.pbtn.square { font-size: 20px; font-weight: 500; padding: 0; }
+.pbtn .caret { flex: none; opacity: .7; }
+.drop { position: relative; display: block; }
+.drop-menu { position: absolute; top: calc(100% + 4px); left: 0; min-width: 100%; z-index: 30; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 4px; }
+.drop-menu button { display: block; width: 100%; padding: 9px 12px; border: 0; background: none; border-radius: 6px; text-align: left; font: inherit; font-size: 14px; color: var(--text); white-space: nowrap; }
+.drop-menu button:hover { background: var(--bg-soft); }
+.follows-sheet .pbtn, .follow-row .pbtn { width: auto; }
+.follow-row .drop { flex: none; }
+.stat-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+.members-list .row { color: inherit; }
+
+/* Vänner: mindre ikoner än projekten */
+.friends { gap: 12px; }
+.mini.friend { position: relative; width: 56px; }
+.mini.friend a { display: flex; flex-direction: column; align-items: center; gap: 3px; color: inherit; text-decoration: none; }
+.mini.friend .member-name { font-size: 11px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-add { width: 44px; height: 44px; border-radius: 50%; border: 1.5px dashed var(--line); display: grid; place-items: center; font-size: 20px; color: var(--muted); }
+.mini.friend > span { font-size: 11px; }
+.friend-x { position: absolute; top: -4px; right: 0; width: 18px; height: 18px; border-radius: 50%; border: 0; background: var(--bg-soft); color: var(--muted); font-size: 12px; line-height: 1; display: grid; place-items: center; }
+.friend-pick { padding-bottom: 8px; }
+.admin-facts { margin: 0 0 24px; padding-left: 34px; }
+.admin-facts li { margin-bottom: 4px; }
+.admin-banner .ed-ico { background: none; }
+
+/* ---------- Nätverket ---------- */
+.network-page .net-box { height: calc(100vh - 170px); min-height: 360px; touch-action: none; }
+.net-link { stroke: var(--muted); stroke-opacity: .55; stroke-width: 1.2; }
+.net-link.mutual { stroke: var(--text); stroke-opacity: .55; stroke-width: 2.6; }
+.net-arrowhead { fill: var(--muted); }
+.net-bg { fill: var(--bg-soft); }
+.net-ring { fill: var(--line); }
+.net-ring.verified { fill: var(--accent); }
+.net-ring.actor { fill: #7fb2ec; }
+.net-initial { text-anchor: middle; font-size: 13px; font-weight: 700; fill: var(--muted); }
+.net-label { text-anchor: middle; font-size: 11px; fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; pointer-events: none; }
+.net-node.dim, .net-link.dim { opacity: .15; }
+.net-node { transition: opacity .15s; }
+.net-legend { padding: 0 16px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.net-key { display: inline-block; width: 22px; height: 0; border-top: 1.5px solid var(--muted); }
+.net-key.mutual { border-top: 3px solid var(--text); opacity: .6; }
+.net-legend { gap: 4px 16px; }
+.net-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.network-page .net-box { height: calc(100vh - 200px); }
+.add-member input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft); margin: 4px 0 6px; }

@@ -231,9 +231,9 @@ export function Profile({ id, showFollows = false }) {
     <div class="profile-info"><strong>${user.name}</strong>${user.bio && html`<${ClampText} text=${user.bio} lines=${2} className="bio" more="läs mer" />`}
       ${user.is_editor && html`<a class="role-badge" href="#/hjalp" title="Redaktionen modererar plattformen">Redaktionen</a>`}</div>
     ${(isMe || user.groups.length > 0) && html`<${GroupIcons} groups=${user.groups} canAdd=${isMe} />`}
-    ${!isMe && html`<div class="profile-actions">
+    ${!isMe && html`<div class="profile-buttons">
       <${FollowButton} userId=${id} />
-      <a class="btn" href=${'#/meddelanden/' + id}>Skicka meddelande</a>
+      <a class="pbtn" href=${'#/meddelanden/' + id}>Skicka meddelande</a>
     </div>`}
     ${follows && html`<${FollowsSheet} onClose=${() => setFollows(false)} />`}
     ${isMe && html`<${PushSetting} />`}

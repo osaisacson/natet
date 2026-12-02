@@ -333,7 +333,8 @@ export const api = {
       .sort((a, b) => (a.role === b.role ? a.joined_at.localeCompare(b.joined_at) : a.role === 'admin' ? -1 : 1))
       .map((m) => ({ user: profileOf(m.user_id), role: m.role, joined_at: m.joined_at, verified: !!m.verified }));
     const highlights = db.highlights.filter((h) => h.group_id === id).sort((a, b) => a.created_at.localeCompare(b.created_at));
-    return clone({ ...g, members, highlights });
+    const friends = (db.groupFriends || []).filter((f) => f.group_id === id).map((f) => groupOf(f.friend_id)).filter(Boolean);
+    return clone({ friends_enabled: true, ...g, members, highlights, friends });
   },
   async createGroup({ name, description, homepage, country, region, city, address, postcode, lat, lng, selfType = null, adminTerms = false, avatarFile }) {
     if (!adminTerms) throw new Error('Bekräfta att du blir gruppens admin.');
@@ -348,9 +349,10 @@ export const api = {
     persist();
     return clone(g);
   },
-  async updateGroup(id, { name, description, homepage, country, region, city, address, postcode, lat, lng, selfType, avatarFile }) {
+  async updateGroup(id, { name, description, homepage, country, region, city, address, postcode, lat, lng, selfType, avatarFile, friendsEnabled }) {
     needAdmin(id);
     const g = db.groups.find((x) => x.id === id);
+    if (friendsEnabled !== undefined) g.friends_enabled = !!friendsEnabled;
     if (selfType !== undefined) g.self_type = selfType || null;
     if (name?.trim()) g.name = name.trim();
     if (description !== undefined) g.description = description.trim();
@@ -358,6 +360,13 @@ export const api = {
     if (country !== undefined) Object.assign(g, await located({ country, region, city, address, postcode, lat, lng }));
     if (avatarFile) g.avatar_url = await storeImage(avatarFile, 400);
     persist();
+  },
+  async setFriend(groupId, friendId, on) { db.groupFriends ??= []; db.groupFriends = db.groupFriends.filter((f) => !(f.group_id === groupId && f.friend_id === friendId)); if (on) db.groupFriends.push({ group_id: groupId, friend_id: friendId, created_at: now() }); persist(); },
+  async listFriendships() { return clone(db.groupFriends || []); },
+  async adminGroupsTodo() {
+    const me = db.session; if (!me) return [];
+    return db.members.filter((m) => m.user_id === me && m.role === 'admin').map((m) => groupOf(m.group_id)).filter(Boolean)
+      .map((g) => ({ ...g, toVerify: db.members.filter((m) => m.group_id === g.id && !m.verified && m.role !== 'admin').length }));
   },
   async deleteGroup(id) {
     needAdmin(id);

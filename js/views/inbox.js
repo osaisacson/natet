@@ -19,6 +19,16 @@ const logNoteKind = (a) => (a.startsWith('group_') ? 'group' : a === 'report_don
 const CATEGORY = { group: 'Grupp', actor: 'Aktör', none: 'Inte verifierad' };
 const categoryOf = (g) => (g.verified_at ? (g.actor ? 'actor' : 'group') : 'none');
 
+// En rad per grupp man är admin för: medlemmar att verifiera och admins – samma upplägg som Redaktionens gemensamma.
+function AdminBanners() {
+  const t = useAsync(() => api.adminGroupsTodo(), []);
+  if (!t.data?.length) return null;
+  return html`<div class="ed-banners">${t.data.map((g) => html`<a class="ed-banner admin-banner" key=${g.id} href=${`#/grupp/${g.id}/admin`}>
+    <span class="ed-ico"><${Avatar} src=${g.avatar_url} name=${g.name} size=${32} /></span>
+    <span class="ed-main"><strong>Admin · ${g.name}</strong><small>${g.toVerify ? plural(g.toVerify, 'medlem', 'medlemmar') + ' att verifiera' : 'Medlemmar och admins'}</small></span>
+    ${g.toVerify > 0 && html`<span class="ed-n">${g.toVerify}</span>`}<span class="ed-chev" aria-hidden="true">›</span></a>`)}</div>`;
+}
+
 // Bannern överst i notiserna – syns alltid för Redaktionen.
 function EditorBanner() {
   const t = useAsync(() => api.editorTodos(), []);
@@ -251,6 +261,7 @@ export function Notifications() {
   return html`<div class="page">
     <${Header} title="Notiser" back />
     ${s.me.is_editor && html`<${EditorBanner} />`}
+    <${AdminBanners} />
     <${FinanceGroup} />
     ${n.loading && !n.data ? html`<${Loading} />` : n.error ? html`<${ErrorBox} error=${n.error} />`
       : !items.length ? html`<p class="empty">Inga notiser än. Här hamnar svar, gillningar, omnämnanden och beslut.</p>`

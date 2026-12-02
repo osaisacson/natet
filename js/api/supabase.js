@@ -261,12 +261,13 @@ export const api = {
     return rows.map((r) => ({ ...r.group, role: r.role })).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
   },
   async getGroup(id) {
-    const g = ok(await sb.from('groups').select(`*, group_members(role, joined_at, verified, user:profiles!group_members_user_id_fkey(${PROFILE})), highlights(*)`).eq('id', id).single());
-    const { group_members, highlights, ...rest } = g;
+    const g = ok(await sb.from('groups').select(`*, group_members(role, joined_at, verified, user:profiles!group_members_user_id_fkey(${PROFILE})), highlights(*), friends:group_friends!group_friends_group_id_fkey(created_at, friend:groups!group_friends_friend_id_fkey(id,name,avatar_url,actor,self_type,verified_at,locked))`).eq('id', id).single());
+    const { group_members, highlights, friends = [], ...rest } = g;
     return {
       ...rest,
       members: group_members.sort((a, b) => (a.role === b.role ? a.joined_at.localeCompare(b.joined_at) : a.role === 'admin' ? -1 : 1)),
       highlights: highlights.sort((a, b) => a.created_at.localeCompare(b.created_at)),
+      friends: friends.sort((a, b) => a.created_at.localeCompare(b.created_at)).map((f) => f.friend).filter(Boolean),
     };
   },
   async createGroup({ name, description, homepage, country, region, city, address, postcode, lat, lng, selfType = null, adminTerms = false, avatarFile }) {
@@ -276,8 +277,9 @@ export const api = {
     const avatar_url = avatarFile ? await upload(avatarFile, 400) : null;
     return ok(await sb.from('groups').insert({ name: name.trim(), description: (description || '').trim(), homepage: url, ...(await located({ country, region, city, address, postcode, lat, lng })), avatar_url, created_by: needMe(), self_type: selfType, admin_terms_at: new Date().toISOString() }).select().single());
   },
-  async updateGroup(id, { name, description, homepage, country, region, city, address, postcode, lat, lng, selfType, avatarFile }) {
+  async updateGroup(id, { name, description, homepage, country, region, city, address, postcode, lat, lng, selfType, avatarFile, friendsEnabled }) {
     const patch = {};
+    if (friendsEnabled !== undefined) patch.friends_enabled = !!friendsEnabled;
     if (selfType !== undefined) patch.self_type = selfType || null;
     if (name?.trim()) patch.name = name.trim();
     if (description !== undefined) patch.description = description.trim();
@@ -285,6 +287,20 @@ export const api = {
     if (country !== undefined) Object.assign(patch, await located({ country, region, city, address, postcode, lat, lng }));
     if (avatarFile) patch.avatar_url = await upload(avatarFile, 400);
     ok(await sb.from('groups').update(patch).eq('id', id));
+  },
+  // Vänner: en grupps admins väljer andra grupper och aktörer. Alla vänskaper (för nätverksgrafen).
+  async setFriend(groupId, friendId, on) {
+    if (on) { const { error } = await sb.from('group_friends').insert({ group_id: groupId, friend_id: friendId, created_by: needMe() }); if (error && error.code !== '23505') throw new Error(translate(error.message)); }
+    else ok(await sb.from('group_friends').delete().eq('group_id', groupId).eq('friend_id', friendId));
+  },
+  async listFriendships() { return ok(await sb.from('group_friends').select('group_id, friend_id')); },
+  // Gruppadmin: medlemmar att verifiera i de grupper man är admin för (en rad per grupp i notiserna).
+  async adminGroupsTodo() {
+    if (!meId) return [];
+    const mine = ok(await sb.from('group_members').select('group:groups(id,name,avatar_url,locked)').eq('user_id', meId).eq('role', 'admin')).map((r) => r.group).filter((g) => g && !g.locked);
+    if (!mine.length) return [];
+    const rows = ok(await sb.from('group_members').select('group_id').in('group_id', mine.map((g) => g.id)).eq('verified', false).neq('role', 'admin'));
+    return mine.map((g) => ({ ...g, toVerify: rows.filter((r) => r.group_id === g.id).length })).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
   },
   async deleteGroup(id) {
     // Gruppens inlägg tas bort först (annars blir de kvar som personliga inlägg).

@@ -2,6 +2,11 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-12-02T12:07', 'Profiler och grupper: Följ, Gå med och Meddelande överst (som på Instagram). Följer ▾ och Medlem ▾ har Sluta följa och Gå ur gruppen.'],
+  ['2026-12-02T12:07', 'Medlemmar är en flik längst till höger på gruppens sida – tryck på antalet medlemmar överst för att öppna den.'],
+  ['2026-12-02T12:07', 'Är du admin för en grupp finns den under Notiser: verifiera medlemmar och utse admins där.'],
+  ['2026-12-02T12:07', 'Vänner: en grupps admins kan välja andra grupper och aktörer som vänner (kan stängas av i inställningarna).'],
+  ['2026-12-02T12:07', 'Nätverk (ikonen bredvid kartan): se hur grupper och aktörer hänger ihop.'],
   ['2026-12-02T10:57', 'Texten ser ut som den blir: fet (⌘B), kursiv (⌘I) och radbrytningar – i inlägg, forumet, kommentarer och meddelanden.'],
   ['2026-12-02T10:57', 'Skriv @ för att nämna en person, grupp, aktör, ett inlägg eller en tråd, # för att tagga och / för fler val: lägg till poster, omröstning och fil.'],
   ['2026-12-02T10:57', 'Taggar skrivs direkt i texten (#odling). Fältet Taggar och knappen Länka till andra poster är borta.'],

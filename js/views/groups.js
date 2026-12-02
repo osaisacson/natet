@@ -2,7 +2,7 @@
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, toast } from '../store.js';
-import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, Sheet, MentionField, FollowButton } from '../ui.js';
+import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, Sheet, MentionField, FollowButton, MemberButton, GroupPicker } from '../ui.js';
 import { prettyUrl, countryNames, plainText } from '../util.js';
 import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
@@ -41,6 +41,9 @@ export function GroupView({ id }) {
   const [reporting, setReporting] = useState(false);
   const [asking, setAsking] = useState(false);
   const [categorizing, setCategorizing] = useState(false);   // Redaktionen: grupp, aktör eller inte verifierad
+  const [tab, setTab] = useState(undefined);                  // flikarna längst ner (Medlemmar öppnas från siffran överst)
+  const [addingFriend, setAddingFriend] = useState(false);
+  const all = useAsync(() => (addingFriend ? api.listGroups() : Promise.resolve(null)), [addingFriend]);
   const mine = useAsync(() => api.myAdminRequests(), [id]);
   // Finns inte gruppen: kanske är den borttagen och inläggen flyttade till Biblioteket.
   const gone = useAsync(() => (g.error ? api.getDeletedGroup(id) : Promise.resolve(null)), [g.error]);
@@ -77,13 +80,13 @@ export function GroupView({ id }) {
         // Nya grupper verifierar Redaktionen i sin gemensamma lista under Notiser; här kan kategorin bytas.
         s.me.is_editor && !grp.locked && [`Kategori: ${grp.verified_at ? (grp.actor ? 'aktör' : 'grupp') : 'inte verifierad'} – ändra`, () => setCategorizing(true)],
         // Gruppens samtal är för verifierade medlemmar (och admins).
-        grp.members.some((m) => m.user.id === s.me.id && (m.verified || m.role === 'admin')) && ['Gruppens samtal', async () => { const cid = await attempt(() => api.groupChat(id)); if (cid) go('/samtal/' + cid); }],
         s.me.is_editor && !admin && ['Ta bort gruppen', async () => { if (await editorDelete('group', id, `gruppen ${grp.name} och alla dess inlägg`)) { await refreshMe(); go('/'); } }, 'danger'],
       ]} /></span>
       <span class=${'group-ring' + (grp.verified_at ? ' verified' : '') + (grp.actor ? ' actor' : '') + (grp.locked ? ' editorial' : '')} title=${grp.verified_at ? (grp.actor ? 'Verifierad aktör' : 'Verifierad av Redaktionen') : 'Inte verifierad'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${84} /></span>
       <div class="stats">
         <div><b>${list.length}</b><span>inlägg</span></div>
-        <div><b>${grp.members.length}</b><span>medlemmar</span></div>
+        <button type="button" class="stat-btn" onClick=${() => { setTab('medlemmar'); requestAnimationFrame(() => document.querySelector('.typed-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }}>
+          <b>${grp.members.length}</b><span>medlemmar</span></button>
         <div><b>${grp.highlights.length}</b><span>projekt</span></div>
       </div>
     </div>
@@ -96,24 +99,28 @@ export function GroupView({ id }) {
         <small>${s.me.is_editor ? 'Du är med i Redaktionen och kan redan ändra gruppen via kugghjulet uppe till höger.' : pending ? 'Din förfrågan om att bli admin väntar på Redaktionen.' : grp.imported_from ? 'Är det er grupp? Bli admin och ta över den.' : 'Är du med i gruppen? Bli admin och ta hand om den.'}</small></span>
       ${!pending && !s.me.is_editor && html`<button class="btn small primary" onClick=${() => (member ? setAsking(true) : join())}>Bli admin</button>`}
     </div>`}
-    ${member && html`<div class="profile-actions">
-      <a class="btn primary" href=${'#/ny?grupp=' + id}>Nytt inlägg</a>
-    </div>`}
+    <div class="profile-buttons">
+      <${FollowButton} groupId=${id} />
+      <${MemberButton} group=${grp} onChange=${(what) => { g.reload(); if (what === 'join' && !hasAdmin && !grp.locked) setAsking(true); }} />
+      ${grp.members.some((m) => m.user.id === s.me.id && (m.verified || m.role === 'admin')) && html`<button type="button" class="pbtn" onClick=${async () => { const cid = await attempt(() => api.groupChat(id)); if (cid) go('/samtal/' + cid); }}>Meddelande</button>`}
+      ${member && html`<a class="pbtn square" href=${'#/ny?grupp=' + id} aria-label="Nytt inlägg" title="Nytt inlägg">+</a>`}
+    </div>
 
     ${asking && html`<${AdminRequestForm} group=${grp} onClose=${() => setAsking(false)} onDone=${() => { setAsking(false); mine.reload(); }} />`}
-    <div class="members-head">
-      ${!member && !grp.locked && html`<button class="btn primary small" onClick=${join}>Gå med i gruppen</button>`}
-      ${!member && html`<${FollowButton} groupId=${id} />`}
-      <span class="members-title">Medlemmar <span class="muted">(${grp.members.length})</span>${grp.locked && html` <a class="members-note" href="#/hjalp">Låst grupp</a>`}</span>
-      ${s.adminOf.has(id) && !grp.locked && html`<a class="btn small verify-btn" href=${`#/grupp/${id}/verifiera`} title="Verifiera medlemmar">Verifiera medlemmar</a>`}
-    </div>
-    ${grp.members.length > 0 && html`<div class="row-scroll members-row">
-      ${[...grp.members].sort((a, b) => (b.role === 'admin') - (a.role === 'admin')).map((m) => html`<a class="mini member" href=${'#/profil/' + m.user.id} key=${m.user.id}
-        title=${m.role === 'admin' ? `${m.user.name} (admin)` : m.user.name}>
-        <span class="member-av"><${Avatar} src=${m.user.avatar_url} name=${m.user.name} size=${40} />${m.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Verifierad medlem" /></span>`}</span>
-        <span class="member-name">${m.user.name.split(' ')[0]}</span>
-        ${m.role === 'admin' && !grp.locked && html`<small class="member-role">admin</small>`}</a>`)}
+    ${grp.friends_enabled !== false && (admin || grp.friends.length > 0) && html`<div class="label pad-x">Vänner</div>
+    <div class="row-scroll friends">
+      ${admin && html`<button class="mini friend" onClick=${() => setAddingFriend(true)} aria-label="Lägg till en vän"><span class="friend-add">+</span><span>Lägg till</span></button>`}
+      ${grp.friends.map((f) => html`<span class="mini friend" key=${f.id}>
+        <a href=${'#/grupp/' + f.id}><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '') + (f.locked ? ' editorial' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span>
+          <span class="member-name">${f.name}</span></a>
+        ${admin && html`<button class="friend-x" aria-label=${`Ta bort ${f.name} som vän`} onClick=${async () => { if (confirm(`Ta bort ${f.name} som vän?`) && await attempt(() => api.setFriend(id, f.id, false))) g.reload(); }}>×</button>`}</span>`)}
     </div>`}
+    ${addingFriend && html`<${Sheet} onClose=${() => setAddingFriend(false)}>
+      <p class="sheet-title">Lägg till en vän</p>
+      <div class="pad-x friend-pick"><${GroupPicker} groups=${[]} others=${(all.data || []).filter((x) => x.id !== id && !grp.friends.some((f) => f.id === x.id))} value=${null}
+        placeholder="Skriv namnet på en grupp eller aktör…" onChange=${async (fid) => { setAddingFriend(false); if (await attempt(() => api.setFriend(id, fid, true), 'Tillagd som vän')) g.reload(); }} /></div>
+      <button class="sheet-item muted" onClick=${() => setAddingFriend(false)}>Avbryt</button>
+    <//>`}
 
     ${(member || grp.highlights.length > 0) && html`<div class="label pad-x">Projekt</div>
     <div class="row-scroll highlights">
@@ -124,7 +131,13 @@ export function GroupView({ id }) {
     </div>`}
 
     <div class="grid-sep"></div>
-    <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." />
+    <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab}
+      extra=${[['medlemmar', 'Medlemmar', grp.members.length, () => html`<div class="list members-list">
+        ${[...grp.members].sort((a, b) => (b.role === 'admin') - (a.role === 'admin')).map((m) => html`<a class="row" href=${'#/profil/' + m.user.id} key=${m.user.id}>
+          <span class="member-av"><${Avatar} src=${m.user.avatar_url} name=${m.user.name} size=${40} />${m.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Verifierad medlem" /></span>`}</span>
+          <span class="row-main"><strong>${m.user.name}</strong>${m.role === 'admin' && !grp.locked && html`<small class="muted">Admin</small>`}</span></a>`)}
+        ${s.adminOf.has(id) && !grp.locked && html`<a class="row muted small" href=${`#/grupp/${id}/admin`}>Verifiera medlemmar och utse admins (under Notiser) ›</a>`}
+      </div>`]]} />
 
     ${reporting && html`<${ReportForm} kind="group" id=${id} name=${grp.name} onClose=${() => setReporting(false)} />`}
     ${categorizing && html`<${Sheet} onClose=${() => setCategorizing(false)}>
@@ -149,26 +162,41 @@ export function GroupView({ id }) {
   </div>`;
 }
 
-// Verifiera medlemmar: en enkel lista där gruppens admins (och Redaktionen) bockar i vilka som är med på riktigt.
-export function GroupVerify({ id }) {
+// Gruppens adminsida (nås från Notiser – en rad per grupp man är admin för): verifiera medlemmar, utse admins,
+// lägg till och ta bort medlemmar. Samma ställe för alla gruppens admins, som Redaktionens gemensamma lista.
+export function GroupAdmin({ id }) {
   const s = useStore();
   const g = useAsync(() => api.getGroup(id), [id]);
   const [busy, setBusy] = useState(null);
-  async function toggle(m) {
-    setBusy(m.user.id);
-    if (await attempt(() => api.setMemberVerified(id, m.user.id, !m.verified), m.verified ? `${m.user.name} är inte längre verifierad` : `${m.user.name} är verifierad`)) await g.reload();
-    setBusy(null);
-  }
   const grp = g.data;
+  async function act(uid, fn, msg) { setBusy(uid); if (await attempt(fn, msg)) { await refreshMe(); await g.reload(); } setBusy(null); }
+  if (g.loading && !grp) return html`<div class="page"><${Header} title="Admin" back /><${Loading} /></div>`;
+  if (g.error) return html`<div class="page"><${Header} title="Admin" back /><${ErrorBox} error=${g.error} /></div>`;
+  const redaktionen = s.me.is_editor && !grp.members.some((m) => m.role === 'admin');
+  if (!s.adminOf.has(id) && !redaktionen) return html`<div class="page"><${Header} title="Admin" back /><p class="empty">Bara gruppens admins ser det här.</p></div>`;
+  const toVerify = grp.members.filter((m) => !m.verified && m.role !== 'admin');
+  const row = (m) => {
+    const me = m.user.id === s.me.id;
+    return html`<div class="row" key=${m.user.id}>
+      <span class="member-av"><${Avatar} src=${m.user.avatar_url} name=${m.user.name} size=${40} />${m.verified && html`<span class="gi-badge"><${VerifiedBadge} /></span>`}</span>
+      <span class="row-main"><a class="strong" href=${'#/profil/' + m.user.id}>${m.user.name}${me ? ' (du)' : ''}</a><small class="muted">${m.role === 'admin' ? 'Admin' : 'Medlem'}${m.verified ? ' · verifierad' : ''}</small></span>
+      <span class="btnrow">
+        ${m.role !== 'admin' && html`<button class=${'btn small' + (m.verified ? '' : ' primary')} disabled=${busy === m.user.id} onClick=${() => act(m.user.id, () => api.setMemberVerified(id, m.user.id, !m.verified), m.verified ? 'Verifieringen är borttagen' : `${m.user.name} är verifierad`)}>${m.verified ? 'Ta bort verifiering' : 'Verifiera'}</button>`}
+        <${MoreMenu} items=${[
+          m.role === 'admin' ? ['Ta bort som admin', () => act(m.user.id, () => api.setMemberRole(id, m.user.id, 'member'), `${m.user.name} är inte längre admin`)]
+            : ['Gör till admin', () => act(m.user.id, () => api.setMemberRole(id, m.user.id, 'admin'), `${m.user.name} är nu admin`)],
+          !me && ['Ta bort ur gruppen', () => confirm(`Ta bort ${m.user.name} ur gruppen?`) && act(m.user.id, () => api.removeMember(id, m.user.id), 'Borttagen ur gruppen'), 'danger'],
+        ]} />
+      </span></div>`;
+  };
   return html`<div class="page">
-    <${Header} title="Verifiera medlemmar" back />
-    ${g.loading && !grp ? html`<${Loading} />` : g.error ? html`<${ErrorBox} error=${g.error} />` : html`
-      <p class="hint pad-x">Verifiera dem du vet är med i <b>${grp.name}</b> på riktigt. De får en bock på sina inlägg om gruppen och på gruppens bild på sin profil.</p>
-      <div class="list">${grp.members.map((m) => html`<label class="row verify-row" key=${m.user.id}>
-        <span class="member-av"><${Avatar} src=${m.user.avatar_url} name=${m.user.name} size=${40} />${m.verified && html`<span class="gi-badge"><${VerifiedBadge} /></span>`}</span>
-        <span class="row-main"><strong>${m.user.name}${m.user.id === s.me.id ? ' (du)' : ''}</strong><small class="muted">${m.role === 'admin' ? 'Admin' : 'Medlem'}${m.verified ? ' · verifierad' : ''}</small></span>
-        <input type="checkbox" class="switch" checked=${m.verified} disabled=${busy === m.user.id} onChange=${() => toggle(m)} aria-label=${`Verifiera ${m.user.name}`} />
-      </label>`)}</div>`}
+    <${Header} title=${'Admin · ' + grp.name} back />
+    <p class="hint pad-x">Gruppens admins delar på det här. Verifiera dem ni vet är med på riktigt – de får en bock och ser det som bara är för gruppen.</p>
+    ${toVerify.length > 0 && html`<div class="label pad-x">Att verifiera (${toVerify.length})</div><div class="list">${toVerify.map(row)}</div>`}
+    <div class="label pad-x">Medlemmar och admins (${grp.members.length})</div>
+    <${AddMember} groupId=${id} members=${grp.members} onAdded=${g.reload} />
+    <div class="list">${grp.members.filter((m) => m.verified || m.role === 'admin').map(row)}</div>
+    <p class="pad-x small"><a href=${'#/grupp/' + id}>Till ${grp.name} ›</a></p>
   </div>`;
 }
 
@@ -228,6 +256,7 @@ export function GroupSettings({ id }) {
   const [where, setWhere] = useState(null);
   const [file, setFile] = useState(null);
   const [selfType, setSelfType] = useState(undefined);
+  const [friendsOn, setFriendsOn] = useState(undefined);
   if (g.loading && !g.data) return html`<div class="page"><${Header} title="Inställningar" back /><${Loading} /></div>`;
   if (g.error) return html`<div class="page"><${Header} title="Inställningar" back /><${ErrorBox} error=${g.error} /></div>`;
   const grp = g.data;
@@ -237,7 +266,7 @@ export function GroupSettings({ id }) {
   async function save(e) {
     e.preventDefault();
     if (where && placeMissing(where)) return toast(placeMissing(where));
-    if (await attempt(() => api.updateGroup(id, { name: name ?? grp.name, description: desc ?? grp.description, homepage: homepage ?? grp.homepage ?? '', selfType: selfType === undefined ? grp.self_type : selfType, ...(where || { country: grp.country || 'Sverige', region: grp.region || '', city: grp.city || '', address: grp.address || '', postcode: grp.postcode || null, lat: grp.lat ?? null, lng: grp.lng ?? null }), avatarFile: file }), 'Sparat')) {
+    if (await attempt(() => api.updateGroup(id, { name: name ?? grp.name, description: desc ?? grp.description, homepage: homepage ?? grp.homepage ?? '', selfType: selfType === undefined ? grp.self_type : selfType, friendsEnabled: friendsOn === undefined ? grp.friends_enabled !== false : friendsOn, ...(where || { country: grp.country || 'Sverige', region: grp.region || '', city: grp.city || '', address: grp.address || '', postcode: grp.postcode || null, lat: grp.lat ?? null, lng: grp.lng ?? null }), avatarFile: file }), 'Sparat')) {
       await refreshMe(); g.reload();
     }
   }
@@ -252,35 +281,27 @@ export function GroupSettings({ id }) {
       <${SelfType} value=${selfType === undefined ? grp.self_type : selfType} onChange=${setSelfType} />
       <label>Hemsida <small>(valfri)</small><input inputmode="url" autocapitalize="off" value=${homepage ?? grp.homepage ?? ''} onInput=${(e) => setHomepage(e.target.value)} placeholder="https://…" /></label>
       <${PlaceFields} value=${where || { country: grp.country || 'Sverige', region: grp.region || '', city: grp.city || '', address: grp.address || '', postcode: grp.postcode || null, lat: grp.lat ?? null, lng: grp.lng ?? null }} onChange=${setWhere} />
+      <label class="check"><input type="checkbox" checked=${friendsOn === undefined ? grp.friends_enabled !== false : friendsOn} onChange=${(e) => setFriendsOn(e.target.checked)} />
+        <span>Visa Vänner <small>Andra grupper och aktörer ni hänger ihop med, överst på gruppens sida och i nätverket.</small></span></label>
       <button class="btn primary block">Spara</button>
     </form>
 
     <div class="label pad-x">Medlemmar och admins</div>
-    <p class="hint pad-x small">Verifiera de medlemmar ni vet är med i gruppen på riktigt – de får en bock bredvid namnet.</p>
-    ${!grp.locked && html`<${AddMember} groupId=${id} members=${grp.members} onAdded=${g.reload} />`}
-    ${grp.locked ? html`<p class="hint pad">Gruppen är låst: medlemmarna är Redaktionen. Lägg till eller ta bort någon via personens profil (Lägg till i / Ta bort ur Redaktionen).</p>` : html`<div class="list">
-      ${grp.members.map((m) => {
-        const me = m.user.id === s.me.id;
-        return html`<div class="row" key=${m.user.id}>
-          <${Avatar} src=${m.user.avatar_url} name=${m.user.name} size=${40} />
-          <span class="row-main"><strong>${m.user.name}${me ? ' (du)' : ''}${m.verified && html`<${VerifiedBadge} />`}</strong><small class="muted">${m.role === 'admin' ? 'Admin' : 'Medlem'}${m.verified ? ' · verifierad' : ''}</small></span>
-          <span class="btnrow">
-            <button class="btn small" onClick=${() => act(() => api.setMemberVerified(id, m.user.id, !m.verified), m.verified ? 'Verifieringen är borttagen' : `${m.user.name} är verifierad`)}>${m.verified ? 'Ta bort verifiering' : 'Verifiera'}</button>
-            ${m.role === 'admin'
-              ? html`<button class="btn small" onClick=${() => act(() => api.setMemberRole(id, m.user.id, 'member'), `${m.user.name} är inte längre admin`)}>Ta bort som admin</button>`
-              : html`<button class="btn small primary" onClick=${() => act(() => api.setMemberRole(id, m.user.id, 'admin'), `${m.user.name} är nu admin`)}>Gör till admin</button>`}
-            ${!me && html`<button class="btn small danger" onClick=${() => confirm(`Ta bort ${m.user.name} ur gruppen?`) && act(() => api.removeMember(id, m.user.id), 'Borttagen ur gruppen')}>Ta bort</button>`}
-          </span></div>`;
-      })}
-    </div>`}
+    <p class="hint pad-x small">Att verifiera medlemmar och utse admins görs nu under Notiser. <a href=${`#/grupp/${id}/admin`}>Till admin för ${grp.name} ›</a></p>
     <div class="pad danger-zone">
       <button class="btn danger block" onClick=${async () => {
         if (!confirm(`Ta bort ${grp.name}? Gruppens alla inlägg, kommentarer och projekt tas också bort. Det går inte att ångra.`)) return;
         if (await attempt(() => api.deleteGroup(id), 'Gruppen togs bort')) { await refreshMe(); go('/'); }
       }}>Ta bort gruppen</button>
     </div>
-    <p class="hint pad">Den som skapar en grupp blir admin. Admins kan ändra namn, beskrivning och bild, lägga till och ta bort medlemmar, utse fler admins och publicera inlägg som gruppen. Alla medlemmar kan skapa och redigera gruppens projekt.
-      Om sista admin lämnar blir den som varit med längst admin. Om ingen admin varit inloggad på ett år mejlas admins, och efter 30 dagar tar den medlem som varit med längst över.</p>
+    <div class="label pad-x">Om admins</div>
+    <ul class="hint pad-x admin-facts">
+      <li>Den som skapar en grupp blir admin.</li>
+      <li>Admins ändrar namn, beskrivning och bild, lägger till och tar bort medlemmar, utser fler admins och kan publicera inlägg som gruppen.</li>
+      <li>Alla medlemmar kan skapa och redigera gruppens projekt.</li>
+      <li>Lämnar sista admin blir den som varit med längst admin.</li>
+      <li>Har ingen admin varit inloggad på ett år mejlas admins – efter 30 dagar tar den medlem som varit med längst över.</li>
+    </ul>
   </div>`;
 }
 
