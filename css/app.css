@@ -1540,3 +1540,13 @@ div.fb-body { margin: 0 0 .6em; }
 /* Enradiga fält: platshållaren får plats på en rad */
 .ed-single .ProseMirror p.is-editor-empty:first-child::before, .ed-grow .ProseMirror p.is-editor-empty:first-child::before { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .payout .icon, .only-for .icon, .ref-hidden .icon { vertical-align: -2px; }
+/* Skrivfälten: 16px överallt, annars zoomar iPhone in när man trycker i dem (och appen stannar inzoomad). */
+.ed .ProseMirror, .ed .ed-loading, .ed-grow .ProseMirror, .ed-grow .ed-loading { font-size: 16px; }
+/* Bifogade bilder och filer ligger överst i skrivraden, så att inget hoppar. */
+.composer { flex-wrap: wrap; }
+.composer .attached { position: static; flex: 1 0 100%; min-width: 0; padding: 0 0 6px; border: 0; background: none; }
+.attached-list { max-width: 100%; }
+.ed-grow .ProseMirror, .ed-grow .ed-loading { min-height: 0; }   /* meddelandefältet: en rad som växer */
+.attached-item img { background: var(--bg-soft); border: 1px solid var(--line); }
+.ed-single .ProseMirror p.is-editor-empty:first-child, .ed-grow .ProseMirror p.is-editor-empty:first-child { position: relative; }
+.ed-single .ProseMirror p.is-editor-empty:first-child::before, .ed-grow .ProseMirror p.is-editor-empty:first-child::before { position: absolute; left: 0; right: 0; top: 0; float: none; height: auto; width: auto; }

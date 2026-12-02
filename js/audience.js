@@ -77,9 +77,9 @@ export function AudienceFields({ a, allowAsGroup = true }) {
   const g0 = a.group || myGroups.find((g) => g.id === groupId) || myGroups[0];
   const names = a.onlyGroups.map((g) => g.name).join(', ');
   return html`<div class="set-row">
-      <div class="set-label">Från</div>
+      <div class="set-label">Relaterar till</div>
       <div class="set-body">
-        <div class="rel-choice" role="radiogroup" aria-label="Från">
+        <div class="rel-choice" role="radiogroup" aria-label="Relaterar till">
           <button type="button" role="radio" aria-checked=${isPersonal} class=${'rel-opt' + (isPersonal ? ' on' : '')}
             onClick=${() => { a.setPersonal(true); a.setAsGroup(false); if (!a.visibleTo.length) a.setLimit(false); }}>
             <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${28} /><strong>${s.me.name}</strong><span class="rel-dot"></span></button>
@@ -105,7 +105,7 @@ export function AudienceFields({ a, allowAsGroup = true }) {
 
         ${(!isPersonal || !noGroups) && html`<label class=${'check aud-check only' + (a.limit ? ' on' : '')}>
           <input type="checkbox" checked=${a.limit} onChange=${(e) => { a.setLimit(e.target.checked); if (e.target.checked && isPersonal && !a.visibleTo.length && myGroups[0]) a.setVisibleTo([myGroups[0].id]); }} />
-          <span><b><${Icon} name="lock" size=${15} /> ${isPersonal ? 'Gör synligt bara för vissa grupper' : 'Gör synligt bara för gruppen'}</b>
+          <span><b><${Icon} name="eye" size=${15} /> ${isPersonal ? 'Gör synligt bara för vissa grupper' : 'Gör synligt bara för gruppen'}</b>
             <small>${a.limit && names ? `Bara verifierade medlemmar i ${names} ser ${a.noun}. Andra ser inte att det finns.` : isPersonal ? 'Bara verifierade medlemmar i grupperna du väljer ser det. Andra ser inte att det finns.' : 'Bara gruppens verifierade medlemmar ser det. Andra ser inte att det finns.'}</small></span></label>`}
         ${a.limit && isPersonal && html`<${GroupsPicker} groups=${myGroups} others=${[]} value=${a.visibleTo} onChange=${a.setVisibleTo} />`}
       </div>

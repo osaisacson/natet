@@ -133,7 +133,7 @@ export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Läg
   }
   if (!open) return html`<button class="fb-reply-closed" onClick=${() => !needAccount('kommentera') && setOpen(true)}>${placeholder}</button>`;
   return html`<form class="fb-reply" onSubmit=${send}>
-    <${MentionField} autofocus rows="3" value=${body} onChange=${setBody} placeholder=${placeholder + ' – @ nämn · # tagga · / fler val'} aria-label=${placeholder} />
+    <${MentionField} autofocus rows="3" value=${body} onChange=${setBody} placeholder=${placeholder + ' – @någon · # tagga · / fler val'} aria-label=${placeholder} />
     <div class="fb-compose-actions">
       <button type="button" class="btn small" onClick=${() => { setOpen(false); setBody(''); onCancel?.(); }}>Avbryt</button>
       <button class="btn small primary" disabled=${busy || !body.trim()}>${busy ? 'Skickar…' : submitLabel || (placeholder.startsWith('Svara') ? 'Svara' : 'Kommentera')}</button></div>

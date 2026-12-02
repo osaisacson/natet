@@ -305,16 +305,19 @@ function AttachButton({ files, setFiles }) {
       e.target.value = '';
     }} /></label>`;
 }
+// En förhandsbild per fil (skapas en gång, inte vid varje omritning).
+const previews = new WeakMap();
+const previewOf = (f) => { if (!previews.has(f)) previews.set(f, URL.createObjectURL(f)); return previews.get(f); };
 function Attached({ files, setFiles }) {
   if (!files.length) return null;
   return html`<div class="attached">
     <div class="attached-list">${files.map((f, i) => html`<span class="attached-item" key=${i}>
-      ${f.type.startsWith('image/') ? html`<img src=${URL.createObjectURL(f)} alt="" />` : html`<span class="attached-name"><${Icon} name="file" size=${16} />${f.name}</span>`}
+      ${f.type.startsWith('image/') ? html`<img src=${previewOf(f)} alt="" />` : html`<span class="attached-name"><${Icon} name="file" size=${16} />${f.name}</span>`}
       <button type="button" aria-label=${'Ta bort ' + f.name} onClick=${() => setFiles(files.filter((_, j) => j !== i))}>×</button></span>`)}</div>
     <small class="muted">Tas bort 24 timmar efter att mottagaren sett dem. Ladda ner det du vill spara.</small>
   </div>`;
 }
-const pendingFiles = (files) => files.map((f) => ({ path: f.name + f.size, name: f.name, size: f.size, mime: f.type, local: URL.createObjectURL(f) }));
+const pendingFiles = (files) => files.map((f) => ({ path: f.name + f.size, name: f.name, size: f.size, mime: f.type, local: previewOf(f) }));
 
 function Bubble({ kind, m, mine, tail }) {
   const me = state.me?.id;
@@ -445,8 +448,8 @@ export function Thread({ userId }) {
       })}
       <div ref=${end}></div>
     </div>
-    <${Attached} files=${files} setFiles=${setFiles} />
     <form class="composer" onSubmit=${send}>
+      <${Attached} files=${files} setFiles=${setFiles} />
       <${AttachButton} files=${files} setFiles=${setFiles} />
       <${MentionField} rows="1" autoGrow value=${body} onChange=${setBody} placeholder="Meddelande… @ /" aria-label="Meddelande"
         onKeyDown=${(e) => { e.preventDefault(); send(); }} />
@@ -561,8 +564,8 @@ export function ChatView({ chatId }) {
       })}
       <div ref=${end}></div>
     </div>
-    ${chat && html`<${Attached} files=${files} setFiles=${setFiles} />`}
     ${chat && html`<form class="composer" onSubmit=${send}>
+      <${Attached} files=${files} setFiles=${setFiles} />
       <${AttachButton} files=${files} setFiles=${setFiles} />
       <${MentionField} rows="1" autoGrow value=${body} onChange=${setBody} placeholder="Meddelande… @ /" aria-label="Meddelande"
         onKeyDown=${(e) => { e.preventDefault(); send(); }} />

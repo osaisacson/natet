@@ -195,7 +195,7 @@ function NewThread({ forum, onDone }) {
   return html`<form class="fb-compose" onSubmit=${submit}>
     <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder=${isFeedback ? 'Rubrik – en sak per inlägg' : 'Rubrik'} aria-label="Rubrik" />
     <${MentionField} rows="4" value=${body} onChange=${setBody} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
-      placeholder=${(isFeedback ? 'Vad vill du kunna göra, eller vad hände?' : 'Text (valfritt)') + ' @ nämn · # tagga · / fler val'} />
+      placeholder=${(isFeedback ? 'Vad vill du kunna göra, eller vad hände?' : 'Text (valfritt)') + ' @någon · # tagga · / fler val'} />
     ${!forum.pinned && html`<div class="settings-block-c"><${AudienceFields} a=${a} /></div>`}
     ${err && html`<p class="error">${err}</p>`}
     <div class="fb-compose-actions">
@@ -239,7 +239,7 @@ export function ThreadView({ id }) {
           · ${timeAgo(x.created_at)} <${StatusChip} status=${x.status} />${x.visible_to?.length ? html` <${OnlyFor} names=${x.group && x.visible_to.includes(x.group.id) ? [x.group.name] : []} />` : ''}</span>
         ${editing ? html`<form class="fb-compose" onSubmit=${saveEdit}>
             <input required autofocus maxlength="140" value=${draft.title} onInput=${(e) => setDraft({ ...draft, title: e.target.value })} aria-label="Rubrik" />
-            <${MentionField} rows="5" value=${draft.body} onChange=${(v) => setDraft((d) => ({ ...d, body: v }))} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar placeholder="Text (valfritt) @ nämn · # tagga · / fler val" />
+            <${MentionField} rows="5" value=${draft.body} onChange=${(v) => setDraft((d) => ({ ...d, body: v }))} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar placeholder="Text (valfritt) @någon · # tagga · / fler val" />
             ${!x.forum?.pinned && html`<div class="settings-block-c"><${AudienceFields} a=${a} /></div>`}
             <div class="fb-compose-actions"><button type="button" class="btn small" onClick=${() => setEditing(false)}>Avbryt</button>
               <button class="btn small primary" disabled=${draft.title.trim().length < 3}>Spara</button></div></form>`

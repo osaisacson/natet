@@ -36,14 +36,14 @@ function links(text, key) {
 }
 
 // Ett omnämnande av ett inlägg eller en tråd: visas bara med namn om man själv får se det.
-// Annars ett lås – så att inget läcker från det som bara en grupp ser.
+// Annars ett öga – så att inget läcker från det som bara en grupp ser.
 function RefMention({ label, id }) {
   const kind = id[0] === 't' ? 'thread' : 'post';
   const list = useRefs([{ kind, id: id.slice(2) }]);
   const r = list?.[0]?.ref;
   if (!r) return html`<span class="mention ref-post pending">@…</span>`;
   if (r.missing) return html`<span class="mention ref-hidden" title=${r.access === 'restricted' ? 'Bara för medlemmar i en grupp' : 'Finns inte längre'}>
-    <${Icon} name="lock" size=${14} />${r.access === 'restricted' ? 'Bara för en grupp' : 'Borttaget'}</span>`;
+    <${Icon} name="eye" size=${14} />${r.access === 'restricted' ? 'Bara för en grupp' : 'Borttaget'}</span>`;
   return html`<a class="mention ref-post" href=${mentionHref(id)} onClick=${stop}>@${label}</a>`;
 }
 function inline(line, key) {
@@ -94,7 +94,7 @@ function Block({ b }) {
 function Tile({ x, big = false }) {
   const r = x.ref;
   if (!r) return html`<span class="emb-tile skeleton"></span>`;
-  if (r.missing) return html`<span class="emb-tile emb-hidden"><${Icon} name="lock" size=${20} /><small>${r.access === 'restricted' ? 'Bara för en grupp' : 'Finns inte längre'}</small></span>`;
+  if (r.missing) return html`<span class="emb-tile emb-hidden"><${Icon} name="eye" size=${20} /><small>${r.access === 'restricted' ? 'Bara för en grupp' : 'Finns inte längre'}</small></span>`;
   if (x.kind === 'thread') return html`<a class="emb-tile emb-thread" href=${'#/o/' + (r.forum?.slug || 'feedback') + '/' + r.id} onClick=${stop}>
     <small class="muted">o/${r.forum?.slug || ''}</small><span class="emb-title">${r.title}</span></a>`;
   const img = r.slides?.[0] && r.slides[0].media_type !== 'video' ? r.slides[0].thumb_url || r.slides[0].image_url : null;
