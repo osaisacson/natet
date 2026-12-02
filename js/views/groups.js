@@ -113,7 +113,7 @@ export function GroupView({ id }) {
       <button type="button" class="info-i" aria-expanded=${friendInfo} aria-label="Vad betyder Vänner?" onClick=${() => setFriendInfo((x) => !x)}>i</button></div>
     ${friendInfo && html`<p class="hint pad-x small friend-info">Andra grupper och aktörer som ${grp.name} hänger ihop med. <b>Med bock</b> är kopplingen bekräftad från båda hållen. Utan bock har bara ${grp.name} valt dem.</p>`}
     <div class="row-scroll friends">
-      ${admin && html`<button class="mini friend" onClick=${() => setAddingFriend(true)} aria-label="Lägg till en vän"><span class="friend-add">+</span><span>Lägg till</span></button>`}
+      ${admin && html`<button class="mini friend friend-new" onClick=${() => setAddingFriend(true)} aria-label="Lägg till en vän"><span class="hl-cover new small">+</span><span class="member-name">Lägg till</span></button>`}
       ${grp.friends.map((f) => html`<span class="mini friend" key=${f.id}>
         <a href=${'#/grupp/' + f.id} title=${f.verified ? `${f.name} – bekräftad från båda hållen` : `${f.name} – inte bekräftad av ${f.name} än`}><span class="friend-av"><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '') + (f.locked ? ' editorial' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span>
           ${f.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Bekräftad från båda hållen" /></span>`}</span>
