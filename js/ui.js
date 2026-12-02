@@ -629,7 +629,7 @@ export async function sharePost(p) {
 }
 
 // Lång text: visas med de första raderna och "… se mer" (på inläggets egen sida visas allt).
-export function ClampText({ text, lines = 4, full = false, className = 'caption', more = '… se mer' }) {
+export function ClampText({ text, lines = 4, full = false, className = 'caption', more = '… se mer', tagTab = 'poster' }) {
   const ref = useRef();
   const [open, setOpen] = useState(full);
   const [over, setOver] = useState(false);
@@ -643,7 +643,7 @@ export function ClampText({ text, lines = 4, full = false, className = 'caption'
     return () => ro.disconnect();
   }, [text, open]);
   return html`<div class=${className + (open ? '' : ' clamped')}>
-    <div ref=${ref} class="clamp-body" style=${open ? '' : `--lines: ${lines}`}>${linkify(text)}</div>
+    <div ref=${ref} class="clamp-body" style=${open ? '' : `--lines: ${lines}`}><${RichText} text=${text} tagTab=${tagTab} /></div>
     ${!open && over && html`<button type="button" class="see-more" onClick=${(e) => { e.stopPropagation(); setOpen(true); }}>${more}</button>`}
   </div>`;
 }

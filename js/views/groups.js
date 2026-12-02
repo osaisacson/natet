@@ -2,7 +2,7 @@
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, toast } from '../store.js';
-import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, Sheet, MentionField, FollowButton, MemberButton, GroupPicker } from '../ui.js';
+import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker } from '../ui.js';
 import { prettyUrl, countryNames, plainText, timeAgo } from '../util.js';
 import { Comment, Reply } from './help.js';
 import { AdminRequestForm } from './roles.js';
@@ -92,7 +92,7 @@ export function GroupView({ id }) {
         <div><b>${grp.highlights.length}</b><span>projekt</span></div>
       </div>
     </div>
-    <div class="profile-info"><strong>${grp.name}</strong>${placeText(grp) && html`<span class="group-place">${placeText(grp)}</span>`}${grp.description && html`<p>${linkify(grp.description)}</p>`}
+    <div class="profile-info"><strong>${grp.name}</strong>${placeText(grp) && html`<span class="group-place">${placeText(grp)}</span>`}${grp.description && html`<p><${RichText} text=${grp.description} tagTab="grupper" /></p>`}
       ${grp.homepage && html`<a class="homepage" href=${grp.homepage} target="_blank" rel="noopener noreferrer">${prettyUrl(grp.homepage)}</a>`}</div>
     ${!hasAdmin && !grp.locked && html`<div class="nudge admin-nudge">
       <span>${grp.imported_from
@@ -314,7 +314,7 @@ export function GroupSettings({ id }) {
     <form class="form pad" onSubmit=${save}>
       <${ImagePicker} current=${grp.avatar_url} name=${grp.name} onFile=${setFile} label="Byt gruppbild" />
       <label>Namn<input required value=${name ?? grp.name} onInput=${(e) => setName(e.target.value)} /></label>
-      <label>Beskrivning<${MentionField} rows="3" value=${desc ?? grp.description ?? ''} onChange=${setDesc} /></label>
+      <label>Beskrivning<${MentionField} rows="3" value=${desc ?? grp.description ?? ''} onChange=${setDesc} placeholder="Vad gör ni? Vilka är ni? Tagga vilken omkonfiguration av samhället ni är mest intresserade av: #kultur #boende #ekonomi …" /></label>
       <${SelfType} value=${selfType === undefined ? grp.self_type : selfType} onChange=${setSelfType} />
       <label>Hemsida <small>(valfri)</small><input inputmode="url" autocapitalize="off" value=${homepage ?? grp.homepage ?? ''} onInput=${(e) => setHomepage(e.target.value)} placeholder="https://…" /></label>
       <${PlaceFields} value=${where || { country: grp.country || 'Sverige', region: grp.region || '', city: grp.city || '', address: grp.address || '', postcode: grp.postcode || null, lat: grp.lat ?? null, lng: grp.lng ?? null }} onChange=${setWhere} />
@@ -375,7 +375,7 @@ export function NewGroup({ next }) {
     <form class="form pad" onSubmit=${submit}>
       <${ImagePicker} name=${name} onFile=${setFile} label="Välj gruppbild" />
       <label>Namn<input required value=${name} onInput=${(e) => setName(e.target.value)} placeholder="t.ex. Gråvattengruppen Gottsunda" /></label>
-      <label>Beskrivning<${MentionField} rows="3" value=${desc} onChange=${setDesc} placeholder="Vad gör ni? Vilka är ni?" /></label>
+      <label>Beskrivning<${MentionField} rows="3" value=${desc} onChange=${setDesc} placeholder="Vad gör ni? Vilka är ni? Tagga vilken omkonfiguration av samhället ni är mest intresserade av: #kultur #boende #ekonomi …" /></label>
       <${SelfType} value=${selfType} onChange=${setSelfType} />
       <label>Hemsida <small>(valfri)</small><input inputmode="url" autocapitalize="off" value=${homepage} onInput=${(e) => setHomepage(e.target.value)} placeholder="https://…" /></label>
       <${PlaceFields} value=${where} onChange=${setWhere} />

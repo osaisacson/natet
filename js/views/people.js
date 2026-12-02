@@ -126,15 +126,16 @@ export function Search({ tab: initialTab, tags: initialTags }) {
     p.event_title, p.event_address, p.event_city, ...(p.space_functions || [])];
   const tagMatch = (p) => tags.every((t) => (p.categories || []).some((c) => c.toLowerCase() === t));
   const postMatch = (p) => has(...postText(p)) && tagMatch(p);
-  const allTags = [...new Set((posts.data || []).flatMap((p) => (p.categories || []).map((c) => c.toLowerCase())))].sort((a, b) => a.localeCompare(b, 'sv'));
+  const allTags = [...new Set([...(posts.data || []).flatMap((p) => p.categories || []), ...(groups.data || []).flatMap((g) => g.tags || []), ...(users.data || []).flatMap((u) => u.tags || [])].map((c) => c.toLowerCase()))].sort((a, b) => a.localeCompare(b, 'sv'));
+  const hasTags = (x) => tags.every((t) => (x.tags || []).some((c) => c.toLowerCase() === t));
 
   const localGroups = (groups.data || []).filter((g) => inPlace(g, place));
   // Folk i ett område = de som är med i grupperna där (var man själv bor syns bara för en själv).
   const memberIds = new Set(localGroups.flatMap((g) => g.member_ids || []));
-  const people = (users.data || []).filter((u) => (place.level === 'world' || memberIds.has(u.id)) && has(u.name));
+  const people = (users.data || []).filter((u) => (place.level === 'world' || memberIds.has(u.id)) && has(u.name, ...(u.tags || [])) && hasTags(u));
   const localPosts = (posts.data || []).filter((p) => postVisibleAt(p, place) && postMatch(p));
   const lists = {
-    grupper: localGroups.filter((g) => has(g.name, g.description, g.city, g.region, g.address)),
+    grupper: localGroups.filter((g) => has(g.name, g.description, g.city, g.region, g.address) && hasTags(g)),
     folk: people,
     poster: localPosts.filter((p) => postType(p) === 'vanlig' && !p.is_event),
     forum: [...(forum.data?.forums || []), ...(forum.data?.threads || [])],
@@ -228,7 +229,7 @@ export function Profile({ id, showFollows = false }) {
         <div><b>${user.groups.length}</b><span>grupper</span></div>
       </div>
     </div>
-    <div class="profile-info"><strong>${user.name}</strong>${user.bio && html`<${ClampText} text=${user.bio} lines=${2} className="bio" more="läs mer" />`}
+    <div class="profile-info"><strong>${user.name}</strong>${user.bio && html`<${ClampText} text=${user.bio} lines=${2} className="bio" more="läs mer" tagTab="folk" />`}
       ${user.is_editor && html`<a class="role-badge" href="#/hjalp" title="Redaktionen modererar plattformen">Redaktionen</a>`}</div>
     ${(isMe || user.groups.length > 0) && html`<${GroupIcons} groups=${user.groups} canAdd=${isMe} />`}
     ${!isMe && html`<div class="profile-buttons">
@@ -377,7 +378,7 @@ export function EditProfile({ section }) {
       <${ImagePicker} current=${s.me.avatar_url} name=${s.me.name} onFile=${setFile} label="Byt profilbild" />
       <label>Namn<input required value=${name} onInput=${(e) => setName(e.target.value)} /></label>
       <label>Om dig <small class="muted">(valfritt – syns på din profil)</small><${MentionField} rows="3" maxlength="600" value=${bio} onChange=${setBio}
-        placeholder="Vad gör du, vad brinner du för, vad kan du hjälpa till med?" /></label>
+        placeholder="Vad gör du, vad brinner du för? Tagga vilken omkonfiguration av samhället du är mest intresserad av: #kultur #boende #ekonomi …" /></label>
       <div id="plats"><${HomePlaceFields} value=${home} onChange=${setHome} groups=${groups.data} /></div>
       <small class="muted">Ingen kan se var du bor. Platsen bestämmer var appen startar, och stadsdelen kan synas som ett val i platslistan – aldrig kopplad till dig.</small>
       <button class="btn primary block">Spara</button>

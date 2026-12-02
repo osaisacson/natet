@@ -234,7 +234,7 @@ export const api = {
 
   // ---- Personer ----
   async listUsers(q = '') {
-    let query = sb.from('profiles').select(PROFILE).order('name');
+    let query = sb.from('profiles').select(PROFILE + ',tags').order('name');
     if (q.trim()) query = query.ilike('name', `%${q.trim()}%`);
     return ok(await query);
   },

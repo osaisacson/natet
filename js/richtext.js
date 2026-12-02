@@ -12,22 +12,22 @@ const URL_RE = /(#\/post\/[0-9a-f-]{36}|https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"”*]|
 const TAG_SPLIT = /(^|[^\p{L}\p{N}_&/#\\])(#[\p{L}\p{N}_][\p{L}\p{N}_-]{0,39})/gu;
 const stop = (e) => e.stopPropagation();
 
-function tags(text, key) {
+function tags(text, key, tab = 'poster') {
   const out = [];
   let last = 0;
   for (const m of text.matchAll(TAG_SPLIT)) {
     const at = m.index + m[1].length;
     if (at > last) out.push(text.slice(last, at));
     const t = m[2].slice(1).replace(/-+$/, '');
-    out.push(html`<a class="htag" key=${key + ':' + at} href=${'#/sok?flik=poster&tagg=' + encodeURIComponent(t.toLowerCase())} onClick=${stop}>#${t}</a>`);
+    out.push(html`<a class="htag" key=${key + ':' + at} href=${'#/sok?flik=' + tab + '&tagg=' + encodeURIComponent(t.toLowerCase())} onClick=${stop}>#${t}</a>`);
     last = at + 1 + t.length;
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
 }
-function links(text, key) {
+function links(text, key, tab) {
   return text.split(URL_RE).flatMap((part, i) => {
-    if (i % 2 === 0) return part ? tags(part, key + ':' + i) : [];
+    if (i % 2 === 0) return part ? tags(part, key + ':' + i, tab) : [];
     if (part.startsWith('#/post/')) return html`<a class="msg-link" key=${key + i} href=${part}>Visa inlägget</a>`;
     const url = part.startsWith('www.') ? 'https://' + part : part;
     const shown = part.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -46,19 +46,19 @@ function RefMention({ label, id }) {
     <${Icon} name="eye" size=${14} />${r.access === 'restricted' ? 'Bara för en grupp' : 'Borttaget'}</span>`;
   return html`<a class="mention ref-post" href=${mentionHref(id)} onClick=${stop}>@${label}</a>`;
 }
-function inline(line, key) {
+function inline(line, key, tab) {
   return parseInline(line).map((x, i) => {
     const k = key + '.' + i;
     let node = x.t === 'mention'
       ? (/^[pt]:/.test(x.id) ? html`<${RefMention} key=${k} label=${x.label} id=${x.id} />` : html`<a key=${k} class="mention" href=${mentionHref(x.id)} onClick=${stop}>@${x.label}</a>`)
-      : links(x.text, k);
+      : links(x.text, k, tab);
     if (x.i) node = html`<em key=${k + 'i'}>${node}</em>`;
     if (x.b) node = html`<strong key=${k + 'b'}>${node}</strong>`;
     return node;
   });
 }
 
-export function RichText({ text, className = '' }) {
+export function RichText({ text, className = '', tagTab = 'poster' }) {
   if (!text) return null;
   const lines = String(text).split('\n');
   const parts = [];
@@ -75,13 +75,13 @@ export function RichText({ text, className = '' }) {
   flush();
   return html`<span class=${'rt ' + className}>${parts.map((p, i) => {
     if (p.t === 'block') return html`<${Block} key=${'b' + i} b=${p.b} />`;
-    if (p.t === 'tags') return html`<span class="rt-tags" key=${'t' + i}>${inline(p.line.trim(), 't' + i)}</span>`;
+    if (p.t === 'tags') return html`<span class="rt-tags" key=${'t' + i}>${inline(p.line.trim(), 't' + i, tagTab)}</span>`;
     // Tomma rader närmast ett block tas bort (blocket har redan luft runt sig).
     let ls = p.lines;
     if (i > 0) while (ls.length && !ls[0].trim()) ls = ls.slice(1);
     if (i < parts.length - 1) while (ls.length && !ls[ls.length - 1].trim()) ls = ls.slice(0, -1);
     if (!ls.length) return null;
-    return ls.map((l, j) => html`${j > 0 ? '\n' : ''}${inline(l, i + ':' + j)}`);
+    return ls.map((l, j) => html`${j > 0 ? '\n' : ''}${inline(l, i + ':' + j, tagTab)}`);
   })}</span>`;
 }
 // Samma som förut (linkify) – nu med all formatering.

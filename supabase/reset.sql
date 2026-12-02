@@ -13,7 +13,7 @@ drop function if exists public.group_places(), public.is_editor(), public.need_e
 drop function if exists public.can_see_forum(uuid), public.fill_group_city(), public.is_verified_member(uuid, uuid), public.add_to_library(uuid, text[]), public.remove_from_library(uuid), public.delete_memory_theme(text, text), public.review_group(uuid, text), public.guard_edit_text(), public.on_comment_like(), public.on_rsvp(), public.prune_notifications() cascade;
 drop function if exists public.guard_forum(), public.forum_activity(), public.notify_forum_comment(), public.set_thread_posts(uuid, uuid[]) cascade;
 drop function if exists public.ref_access(uuid[]), public.poll_results(uuid[]), public.sees_message_file(text), public.attach_files(text, uuid, jsonb), public.send_message(uuid, text, jsonb),
-  public.send_chat_message(uuid, text, jsonb), public.on_dm_read(), public.on_chat_read(), public.expire_message_files(), public.on_group_friend(), public.on_group_admin_note(), public.log_group_admin() cascade;
+  public.send_chat_message(uuid, text, jsonb), public.on_dm_read(), public.on_chat_read(), public.expire_message_files(), public.on_group_friend(), public.on_group_admin_note(), public.log_group_admin(), public.text_tags(text), public.fill_text_tags() cascade;
 drop function if exists public.pledge_open(uuid), public.is_post_author(uuid), public.guard_post_pledges(), public.guard_pledge(), public.sum_pledges(),
   public.collect_pledges(uuid), public.decide_pledges(uuid, text, date), public.settle_pledges() cascade;
 drop function if exists public.is_member(uuid), public.is_admin(uuid), public.handle_new_user(), public.on_group_created(),
