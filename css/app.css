@@ -1537,3 +1537,5 @@ div.fb-body { margin: 0 0 .6em; }
 .textpost.long { background: var(--bg-soft); }
 .emb-many .emb-tile { flex-basis: min(42%, 220px); }
 .emb-one, .emb-two { max-width: 520px; }
+/* Enradiga fält: platshållaren får plats på en rad */
+.ed-single .ProseMirror p.is-editor-empty:first-child::before, .ed-grow .ProseMirror p.is-editor-empty:first-child::before { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

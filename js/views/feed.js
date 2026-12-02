@@ -327,7 +327,7 @@ export function PostView({ id }) {
             <${Comments} post=${post.data} onChange=${post.reload} />
           </section>
           <form class="comment-form" onSubmit=${send}>
-            <${MentionField} as="input" value=${body} onChange=${setBody} placeholder="Skriv en kommentar… @ nämn · # tagga · / fler val" aria-label="Kommentar" />
+            <${MentionField} as="input" value=${body} onChange=${setBody} placeholder="Kommentera… @ # /" aria-label="Kommentar" />
             <button class="link strong" disabled=${!body.trim() || busy}>Publicera</button>
           </form>
         </div>

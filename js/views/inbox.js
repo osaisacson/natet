@@ -448,7 +448,7 @@ export function Thread({ userId }) {
     <${Attached} files=${files} setFiles=${setFiles} />
     <form class="composer" onSubmit=${send}>
       <${AttachButton} files=${files} setFiles=${setFiles} />
-      <${MentionField} rows="1" autoGrow value=${body} onChange=${setBody} placeholder="Meddelande… @ nämn · / fler val" aria-label="Meddelande"
+      <${MentionField} rows="1" autoGrow value=${body} onChange=${setBody} placeholder="Meddelande… @ /" aria-label="Meddelande"
         onKeyDown=${(e) => { e.preventDefault(); send(); }} />
       <button class="send" disabled=${(!body.trim() && !files.length) || busy}>Skicka</button>
     </form>
@@ -564,7 +564,7 @@ export function ChatView({ chatId }) {
     ${chat && html`<${Attached} files=${files} setFiles=${setFiles} />`}
     ${chat && html`<form class="composer" onSubmit=${send}>
       <${AttachButton} files=${files} setFiles=${setFiles} />
-      <${MentionField} rows="1" autoGrow value=${body} onChange=${setBody} placeholder="Meddelande… @ nämn · / fler val" aria-label="Meddelande"
+      <${MentionField} rows="1" autoGrow value=${body} onChange=${setBody} placeholder="Meddelande… @ /" aria-label="Meddelande"
         onKeyDown=${(e) => { e.preventDefault(); send(); }} />
       <button class="send" disabled=${(!body.trim() && !files.length) || busy}>Skicka</button>
     </form>`}
