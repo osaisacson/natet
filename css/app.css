@@ -1563,3 +1563,10 @@ div.fb-body { margin: 0 0 .6em; }
 .vis-opts .check input { width: auto; margin: 0; }
 .vis-opts .check span { display: inline-flex; align-items: center; gap: 5px; }
 .vis-opts .check > span { flex-direction: row; align-items: center; justify-content: flex-start; flex: 0 1 auto; }
+/* "Syns bara för …": kant i kant i övre högra hörnet på bilden/kortet */
+.only-badge { position: absolute; top: 0; right: 0; z-index: 2; display: inline-flex; align-items: center; gap: 5px; max-width: min(280px, 75%);
+  padding: 6px 10px 6px 9px; border-radius: 0 0 0 10px; background: rgba(28, 32, 30, .78); color: #fff; font-size: 12px; font-weight: 600; border: 0; }
+.only-badge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.corner.below-only { top: 40px; }
+.textpost .only-badge { border-radius: 0 14px 0 10px; }
+.textpost.has-corner { padding-top: 44px; }

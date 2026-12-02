@@ -563,8 +563,9 @@ const onlyNames = (p) => (p.visible_to?.length ? [p.group_id && p.visible_to.inc
 export const OnlyFor = ({ names = [], short = false, cls = 'only-for' }) => html`<span class=${cls} title=${`Bara verifierade medlemmar i ${names.join(', ') || 'gruppen'} ser det här`}>
   <${Icon} name="eye" size=${13} /><span>Syns bara för ${short || !names.length ? 'gruppen' : names.join(', ')}</span></span>`;
 // Märkena uppe till höger på bilden (eller textkortet): "Syns bara för …" överst, sedan typ (Evenemang, Säljes …).
-const Corner = ({ only, badge, children = null }) => (only || badge || children) && html`<div class="corner">
-  ${only && html`<${OnlyFor} names=${only} cls="img-badge only-badge" />`}${badge && html`<span class="img-badge">${badge}</span>`}${children}</div>`;
+// "Syns bara för …" sitter kant i kant i hörnet; övriga märken (Evenemang, 1/3) under det.
+const Corner = ({ only, badge, children = null }) => html`${only && html`<${OnlyFor} names=${only} cls="only-badge" />`}
+  ${(badge || children) && html`<div class=${'corner' + (only ? ' below-only' : '')}>${badge && html`<span class="img-badge">${badge}</span>`}${children}</div>`}`;
 // Verifierad medlem i inläggets grupp: en liten bock bredvid namnet (gruppens admins verifierar).
 export const VerifiedBadge = ({ title = 'Verifierad medlem' }) => html`<span class="verified-badge" title=${title} aria-label=${title}><${Icon} name="verified" size=${14} /></span>`;
 export function PostHead({ post: p, children }) {
