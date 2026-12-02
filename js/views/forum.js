@@ -1,12 +1,13 @@
 // Forum: ett litet Reddit. Samtal heter o/namn och har trådar med röster och kommentarer.
-// o/feedback (förslag och problem med appen) är fäst överst. En tråd kan visa befintliga inlägg från appen.
+// o/feedback (förslag och problem med appen) är fäst överst. Inlägg läggs in i texten med /Lägg till poster eller @.
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
-import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, LinkPicker, LinkButton } from '../ui.js';
+import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, OnlyFor } from '../ui.js';
 import { timeAgo, plainText, forumSlug, postVisibleAt, placeLabel } from '../util.js';
 import { useAudience, AudienceFields } from '../audience.js';
 import { Votes, Reply, Comment } from './help.js';
+import { needAccount } from '../visitor.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const STATUS_TABS = [['forslag', 'Förslag', null], ['planerad', 'Planerade', 'planerad'], ['klar', 'Klara', 'klar'], ['stangd', 'Stängda', 'stangd']];
@@ -65,7 +66,7 @@ function ForumRow({ f }) {
       <strong>o/${f.slug}${f.pinned && html` <span class="pin-tag">Fäst</span>`}</strong>
       ${f.description && html`<span class="forum-desc">${plainText(f.description)}</span>`}
       <small class="muted">${f.group ? html`om <b>${f.group.name}</b> · ` : ''}${f.city ? f.city + ' · ' : ''}${f.thread_count != null ? plural(f.thread_count, 'tråd', 'trådar') + ' · ' : ''}aktiv ${timeAgo(f.last_activity_at || f.created_at)}
-        ${f.visible_to?.length ? html` <span class="fb-status limited">Bara gruppen</span>` : ''}</small>
+        ${f.visible_to?.length ? html` <${OnlyFor} short />` : ''}</small>
     </span>
     <span class="fb-go" aria-hidden="true">›</span>
   </a>`;
@@ -73,13 +74,20 @@ function ForumRow({ f }) {
 
 function ThreadRow({ t, showForum = false, onChange }) {
   return html`<a class="fb-card" href=${threadHref(t)}>
-    <span class="fb-meta">${showForum && html`<b>o/${t.forum?.slug}</b> · `}<${Avatar} src=${t.author?.avatar_url} name=${t.author?.name || '?'} size=${20} /> ${t.author?.name || 'Borttagen'} · ${timeAgo(t.last_activity_at || t.created_at)} <${StatusChip} status=${t.status} /></span>
+    <span class="fb-meta">${showForum && html`<b>o/${t.forum?.slug}</b> · `}<${Sender} t=${t} size=${20} link=${false} /> · ${timeAgo(t.last_activity_at || t.created_at)} <${StatusChip} status=${t.status} />
+      ${t.visible_to?.length ? html`<${OnlyFor} short />` : ''}</span>
     <strong class="fb-title">${t.title}</strong>
     ${t.body && html`<span class="fb-excerpt">${plainText(t.body)}</span>`}
     <span class="fb-bar"><${Votes} f=${t} onChange=${onChange} />
-      <span class="pill"><${Icon} name="chat" size=${16} /> ${t.comment_count}</span>
-      ${t.post_ids?.length > 0 && html`<span class="pill"><${Icon} name="image" size=${16} /> ${plural(t.post_ids.length, 'inlägg', 'inlägg')}</span>`}</span>
+      <span class="pill"><${Icon} name="chat" size=${16} /> ${t.comment_count}</span></span>
   </a>`;
+}
+
+// Vem tråden är från: personen, eller gruppen (publicerad som gruppen av en admin).
+function Sender({ t, size = 24, link = true }) {
+  const g = t.as_group && t.group;
+  const who = g ? { id: g.id, name: g.name, avatar_url: g.avatar_url, href: '#/grupp/' + g.id } : { ...(t.author || { name: 'Borttagen' }), href: '#/profil/' + t.author?.id };
+  return html`<${Avatar} src=${who.avatar_url} name=${who.name || '?'} size=${size} /> ${link ? html`<a href=${who.href}>${who.name}</a>` : who.name}${g && t.author ? html` <span class="muted">via ${t.author.name}</span>` : ''}`;
 }
 
 // ---------- Starta ett samtal ----------
@@ -150,7 +158,7 @@ export function ForumView({ slug }) {
         : (f.description || canEdit) && html`<p class="fb-intro">${f.description ? linkify(f.description) : html`<span class="muted">Ingen beskrivning än.</span>`}
           ${canEdit && html` <button class="link small" onClick=${() => { setDesc(f.description || ''); a.load({ ...f, author_id: f.created_by }); setEditing(true); }}>Ändra</button>`}</p>`}
       ${!editing && (f.group || f.city || f.visible_to?.length) && html`<p class="forum-meta muted small">${f.group ? html`om <a href=${'#/grupp/' + f.group.id}><b>${f.group.name}</b></a>` : ''}${f.group && f.city ? ' · ' : ''}${f.city || ''}
-        ${f.visible_to?.length ? html` <span class="fb-status limited">Bara gruppens verifierade medlemmar</span>` : ''}</p>`}
+        ${f.visible_to?.length ? html` <${OnlyFor} names=${f.group ? [f.group.name] : []} />` : ''}</p>`}
       <div class="fb-compose-wrap"><${NewThread} forum=${f} onDone=${() => { if (isFeedback) chooseTab('forslag'); setSort('nytt'); threads.reload(); }} /></div>
       ${isFeedback
         ? html`<div class="filterbar fb-tabs" role="tablist">${STATUS_TABS.map(([k, label, st]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => chooseTab(k)}>
@@ -163,56 +171,37 @@ export function ForumView({ slug }) {
   </div>`;
 }
 
-// "Skapa tråd": ser ut som ett fält, öppnas till rubrik, text och inlägg från appen.
+// "Skapa tråd": ser ut som ett fält, öppnas till rubrik, text och vem den är från (som ett inlägg).
 function NewThread({ forum, onDone }) {
   const s = useStore();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [links, setLinks] = useState([]);   // länkade inlägg och forumtrådar: { kind, id, obj }
-  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const isFeedback = forum.slug === 'feedback';
+  const a = useAudience({ initialGroup: forum.group?.id || null, noun: 'tråden' });
   const [err, setErr] = useState('');
   async function submit(e) {
     e.preventDefault(); setErr('');
+    const bad = a.validate();
+    if (bad) return setErr(bad);
     setBusy(true);
-    const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.id, postIds: links.filter((l) => l.kind === 'post').map((l) => l.id), threadIds: links.filter((l) => l.kind === 'thread').map((l) => l.id) }), 'Publicerat – nu kan andra rösta och kommentera');
+    const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.id, audience: a.payload() }), 'Publicerat – nu kan andra rösta och kommentera');
     setBusy(false);
-    if (id) { setTitle(''); setBody(''); setLinks([]); setOpen(false); onDone(); }
+    if (id) { setTitle(''); setBody(''); setOpen(false); onDone(); }
   }
-  if (!open) return html`<button class="fb-compose-closed" onClick=${() => setOpen(true)}>
+  if (!open) return html`<button class="fb-compose-closed" onClick=${() => !needAccount('skriva i forumet') && setOpen(true)}>
     <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${32} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Skriv något i o/${forum.slug}…`}</span></button>`;
   return html`<form class="fb-compose" onSubmit=${submit}>
     <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder=${isFeedback ? 'Rubrik – en sak per inlägg' : 'Rubrik'} aria-label="Rubrik" />
-    <${MentionField} rows="4" maxlength="4000" value=${body} onChange=${setBody} aria-label="Text"
-      placeholder=${isFeedback ? 'Beskriv mer: vad vill du kunna göra, eller vad hände och vad hade du väntat dig?' : 'Text (valfritt) – skriv @ för att hänvisa till en person, grupp eller ett inlägg'} />
-    ${links.length > 0 && html`<${PostStrip} items=${links} onRemove=${(l) => setLinks((xs) => xs.filter((x) => x.kind + x.id !== l.kind + l.id))} />`}
-    ${picking && html`<${LinkPicker} chosen=${links} onPick=${(l) => setLinks((xs) => xs.some((x) => x.kind + x.id === l.kind + l.id) ? xs.filter((x) => x.kind + x.id !== l.kind + l.id) : [...xs, l].slice(0, 20))} onClose=${() => setPicking(false)} />`}
+    <${MentionField} rows="4" value=${body} onChange=${setBody} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
+      placeholder=${(isFeedback ? 'Vad vill du kunna göra, eller vad hände?' : 'Text (valfritt)') + ' @ nämn · # tagga · / fler val'} />
+    ${!forum.pinned && html`<div class="settings-block-c"><${AudienceFields} a=${a} /></div>`}
     ${err && html`<p class="error">${err}</p>`}
-    <div class="fb-compose-actions"><${LinkButton} onClick=${() => setPicking((x) => !x)} />
+    <div class="fb-compose-actions">
       <button type="button" class="btn small" onClick=${() => setOpen(false)}>Avbryt</button>
       <button class="btn small primary" disabled=${busy || title.trim().length < 3}>${busy ? 'Publicerar…' : 'Publicera'}</button></div>
   </form>`;
-}
-
-// Inläggen i en tråd: små kort som går att svepa i sidled när de inte får plats.
-function PostStrip({ items, onRemove }) {
-  return html`<div class=${'post-strip' + (items.length === 1 ? ' single' : '')}>
-    ${items.map((l) => { const p = l.obj; return html`<div class="ps-card" key=${l.kind + l.id}>
-      ${l.kind === 'thread'
-        ? html`<a href=${'#/o/' + (p.forum?.slug || 'feedback') + '/' + p.id}>
-            <span class="ps-img ps-textimg ps-thread"><${Icon} name="chat" size=${22} /><span>${p.title}</span></span>
-            <span class="ps-body"><span class="ps-cap">${p.title}</span><small class="muted">Forum · o/${p.forum?.slug || ''}</small></span></a>`
-        : html`<a href=${'#/post/' + p.id}>
-            ${p.slides?.[0] && p.slides[0].media_type !== 'video'
-              ? html`<span class="ps-img" style=${p.slides[0].placeholder ? `background-image:url(${p.slides[0].placeholder})` : ''}><img src=${p.slides[0].thumb_url || p.slides[0].image_url} alt="" loading="lazy" decoding="async" /></span>`
-              : html`<span class="ps-img ps-textimg"><span>${plainText(p.caption).slice(0, 90)}</span></span>`}
-            <span class="ps-body"><span class="ps-cap">${plainText(p.caption) || 'Utan text'}</span>
-              <small class="muted">${p.group?.name || p.author?.name}</small></span></a>`}
-      ${onRemove && html`<button type="button" class="ps-x" aria-label="Ta bort ur tråden" onClick=${() => onRemove(l)}>✕</button>`}
-    </div>`; })}
-  </div>`;
 }
 
 // ---------- En tråd ----------
@@ -220,14 +209,16 @@ export function ThreadView({ id }) {
   const s = useStore();
   const f = useAsync(() => api.getFeedback(id), [id]);
   const [reporting, setReporting] = useState(false);
-  const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({ title: '', body: '' });
+  const a = useAudience({ editing: true, noun: 'tråden' });
   const x = f.data;
-  const mine = x?.author_id === s.me.id;
+  const mine = !!x && x.author_id === s.me.id;
   async function saveEdit(e) {
     e.preventDefault();
-    if (await attempt(() => api.updateThread(id, draft), 'Ändrat')) { setEditing(false); f.reload(); }
+    const bad = a.validate();
+    if (bad) return toast(bad);
+    if (await attempt(() => api.updateThread(id, { ...draft, audience: x.forum?.pinned ? null : a.payload() }), 'Ändrat')) { setEditing(false); f.reload(); }
   }
   const isFeedback = x?.forum?.slug === 'feedback';
   const kids = {};
@@ -240,33 +231,26 @@ export function ThreadView({ id }) {
     if ((x.status || null) === st) return;
     if (await attempt(() => api.setFeedbackStatus(id, st), st ? `Flyttat till ${{ klar: 'Klara', planerad: 'Planerade', stangd: 'Stängda' }[st]}` : 'Flyttat till Förslag')) f.reload();
   }
-  const links = x ? [...x.posts.map((p) => ({ kind: 'post', id: p.id, obj: p })), ...(x.threads || []).map((t) => ({ kind: 'thread', id: t.id, obj: t }))] : [];
-  async function setLinks(list) {
-    if (await attempt(() => api.setThreadPosts(id, list.filter((l) => l.kind === 'post').map((l) => l.id), list.filter((l) => l.kind === 'thread').map((l) => l.id)))) f.reload();
-  }
-  const toggleLink = (l) => setLinks(links.some((y) => y.kind + y.id === l.kind + l.id) ? links.filter((y) => y.kind + y.id !== l.kind + l.id) : [...links, l].slice(0, 20));
   return html`<div class="page feedback forum">
     <${Header} title=${x?.forum ? 'o/' + x.forum.slug : 'Forum'} back />
     ${f.loading && !x ? html`<${Loading} />` : f.error ? html`<${ErrorBox} error=${f.error} />` : html`
       <article class="fb-post">
-        <span class="fb-meta"><a href=${'#/o/' + x.forum?.slug}><b>o/${x.forum?.slug}</b></a> · <${Avatar} src=${x.author?.avatar_url} name=${x.author?.name || '?'} size=${24} />
-          <a href=${'#/profil/' + x.author?.id}>${x.author?.name}</a> · ${timeAgo(x.created_at)} <${StatusChip} status=${x.status} /></span>
+        <span class="fb-meta"><a href=${'#/o/' + x.forum?.slug}><b>o/${x.forum?.slug}</b></a> · <${Sender} t=${x} />
+          · ${timeAgo(x.created_at)} <${StatusChip} status=${x.status} />${x.visible_to?.length ? html` <${OnlyFor} names=${x.group && x.visible_to.includes(x.group.id) ? [x.group.name] : []} />` : ''}</span>
         ${editing ? html`<form class="fb-compose" onSubmit=${saveEdit}>
             <input required autofocus maxlength="140" value=${draft.title} onInput=${(e) => setDraft({ ...draft, title: e.target.value })} aria-label="Rubrik" />
-            <${MentionField} rows="5" maxlength="4000" value=${draft.body} onChange=${(v) => setDraft((d) => ({ ...d, body: v }))} aria-label="Text" placeholder="Text (valfritt)" />
+            <${MentionField} rows="5" value=${draft.body} onChange=${(v) => setDraft((d) => ({ ...d, body: v }))} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar placeholder="Text (valfritt) @ nämn · # tagga · / fler val" />
+            ${!x.forum?.pinned && html`<div class="settings-block-c"><${AudienceFields} a=${a} /></div>`}
             <div class="fb-compose-actions"><button type="button" class="btn small" onClick=${() => setEditing(false)}>Avbryt</button>
               <button class="btn small primary" disabled=${draft.title.trim().length < 3}>Spara</button></div></form>`
           : html`<h2>${x.title}</h2>
-            ${x.body && html`<p class="fb-body">${linkify(x.body)}</p>`}
+            ${x.body && html`<div class="fb-body">${linkify(x.body)}</div>`}
             ${x.edited_at && html`<p class="muted small">Ändrad ${timeAgo(x.edited_at)}</p>`}`}
-        ${links.length > 0 && html`<${PostStrip} items=${links} onRemove=${mine ? toggleLink : null} />`}
-        ${mine && !editing && html`<div class="thread-links"><${LinkButton} onClick=${() => setPicking((v) => !v)} /></div>`}
-        ${mine && picking && html`<${LinkPicker} chosen=${links} exclude=${'thread' + id} onPick=${toggleLink} onClose=${() => setPicking(false)} />`}
         <div class="fb-bar">
           <${Votes} f=${x} />
           <span class="pill"><${Icon} name="chat" size=${16} /> ${x.comments.length}</span>
           <span class="fb-more">
-            ${mine && !editing && html`<button class="link small muted" onClick=${() => { setDraft({ title: x.title, body: x.body || '' }); setEditing(true); }}>Ändra</button>`}
+            ${mine && !editing && html`<button class="link small muted" onClick=${() => { setDraft({ title: x.title, body: x.body || '' }); a.load(x); setEditing(true); }}>Ändra</button>`}
             ${(mine || s.me.is_editor) && html`<button class="link small muted" onClick=${del}>Ta bort</button>`}
             ${!mine && html`<button class="link small muted" onClick=${() => setReporting(true)}>Anmäl</button>`}
           </span>

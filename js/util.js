@@ -78,15 +78,8 @@ export function inPlace(group, place) {
 // Var ett inlägg hör hemma: i gruppens plats (även evenemang – adressen visas men styr inte var det syns).
 // Inlägg utan grupp har en egen plats som angavs när det skrevs (äldre evenemang utan grupp: adressens plats).
 const cityRegion = new Map();
-// Var inlägget syns: där det hör hemma och uppåt (som förut), och – om man valt en räckvidd – även i allt
-// som ligger inom den (ett inlägg för hela regionen syns i varje stad och stadsdel där).
-export const REACH_LEVELS = ['district', 'city', 'region', 'country'];
-export function postVisibleAt(p, place) {
-  const pl = postPlace(p);
-  if (inPlace(pl, place)) return true;
-  if (!pl || !p.reach || !place || place.level === 'world') return false;
-  return inPlace(place, { ...pl, level: p.reach });
-}
+// Var inlägget syns: där det hör hemma (avsändarens plats) och uppåt. Hur långt ut man ser väljer den som läser (algoritmen, sök).
+export const postVisibleAt = (p, place) => inPlace(postPlace(p), place);
 export function learnCityRegions(rows = []) {
   for (const r of rows) if (r?.city && r?.region) cityRegion.set(`${(r.country || '').toLowerCase()}|${r.city.toLowerCase()}`, r.region);
 }
@@ -126,8 +119,9 @@ export function zoomIn(place) {
 // Hemskärmens algoritm: vilken nivå man utgår från (hela världen, eller ens land, region, stad eller stadsdel) och sortering.
 // Sparas i webbläsaren. Förvalt: allt från hela världen, senaste först.
 export const ALGO_THREAD = '72b399a5-60cf-46dc-97a4-dbc3d731cec2';   // forumtråden "Gör en algoritm" (av Erik Berg) i o/feedback
-export function loadAlgo() {
-  try { return { scope: 'world', sort: 'new', ...JSON.parse(localStorage.getItem('algoritm') || '{}') }; } catch { return { scope: 'world', sort: 'new' }; }
+// show: 'all' eller 'following' (bara de man följer och ens egna grupper).
+export function loadAlgo(scope = 'world') {
+  try { return { scope, sort: 'new', show: 'all', ...JSON.parse(localStorage.getItem('algoritm') || '{}') }; } catch { return { scope, sort: 'new', show: 'all' }; }
 }
 export function saveAlgo(a) { try { localStorage.setItem('algoritm', JSON.stringify(a)); } catch {} }
 // Platsen som nivån betyder, utifrån ens hemplats. Saknas nivån i hemplatsen blir det närmaste större.
@@ -231,24 +225,54 @@ export const fmtDateTime = (iso) => new Date(iso).toLocaleString('sv-SE', { year
 // id är en person (bara id), en grupp (g:id), ett inlägg (p:id) eller en forumtråd (t:id).
 export const MENTION_RE = /@\[([^\]\n]{1,80})\]\(((?:[gpt]:)?[0-9a-f-]{36})\)/g;
 export const mentionHref = (id) => (id.startsWith('g:') ? '#/grupp/' + id.slice(2) : id.startsWith('p:') ? '#/post/' + id.slice(2) : id.startsWith('t:') ? '#/feedback/' + id.slice(2) : '#/profil/' + id);
-// En hänvisning som text, för att lägga in i ett textfält (inlägg eller forumtråd).
-export function refText(item) {
-  const t = String(item.title || 'Inlägg').replace(MENTION_RE, '$1').replace(/[\[\]()\n]/g, ' ').replace(/\s+/g, ' ').trim();
-  return `@[${t.length > 40 ? t.slice(0, 38).trim() + '…' : t || 'Inlägg'}](${item.kind === 'thread' ? 't:' : 'p:'}${item.id})`;
+// Block på en egen rad i texten: inlägg ({{poster:p:id,t:id}}), en omröstning ({{omrostning:id|Ja|Nej}}) och en fil ({{fil:url|namn|storlek}}).
+export const BLOCK_RE = /\{\{(poster|omrostning|fil):([^}\n]*)\}\}/g;
+export const BLOCK_LINE = /^\{\{(poster|omrostning|fil):([^}\n]*)\}\}$/;
+// Text utan formatering: @Namn i stället för @[Namn](id), inga block, inga stjärnor för fet/kursiv.
+export const plainText = (t) => String(t ?? '').replace(BLOCK_RE, '').replace(MENTION_RE, '@$1')
+  .replace(/\\\*/g, '\u0001').replace(/\*/g, '').replace(/\u0001/g, '*').replace(/\n{3,}/g, '\n\n').trim();
+// Taggar skrivs direkt i texten: #odling. Inte i webbadresser (…/#ankare) eller mitt i ord.
+export const TAG_RE = /(^|[^\p{L}\p{N}_&/#\\])#([\p{L}\p{N}_][\p{L}\p{N}_-]{0,39})/gu;
+export function extractTags(text) {
+  const t = plainText(String(text ?? '').replace(MENTION_RE, ' ')).replace(/https?:\/\/\S+|www\.\S+/g, ' ');
+  const out = [];
+  for (const m of t.matchAll(TAG_RE)) { const tag = m[2].replace(/-+$/, ''); if (tag && !out.some((x) => x.toLowerCase() === tag.toLowerCase())) out.push(tag); }
+  return out.slice(0, 20);
 }
-export const plainText = (t) => String(t ?? '').replace(MENTION_RE, '@$1');
-// Redigerbar form: @Namn i texten och en lista över vilka namn som är omnämnanden.
-export function toEditable(raw) {
-  const mentions = [];
-  const text = String(raw ?? '').replace(MENTION_RE, (_, name, id) => { if (!mentions.some((m) => m.id === id)) mentions.push({ name, id }); return '@' + name; });
-  return { text, mentions };
-}
-export function fromEditable(text, mentions) {
-  let out = text;
-  for (const m of [...mentions].sort((a, b) => b.name.length - a.name.length)) out = out.split('@' + m.name).join(`@[${m.name}](${m.id})`);
+// En rad text → delar med fet/kursiv och omnämnanden. ** = fet, * = kursiv, \* = en stjärna.
+// Används både av editorn (när en sparad text öppnas) och när texten visas. Stjärnor som aldrig stängs räknas som vanliga tecken.
+const INLINE_RE = /@\[([^\]\n]{1,80})\]\(((?:[gpt]:)?[0-9a-f-]{36})\)|\\\*|\*+/g;
+export function parseInline(line) {
+  const toks = [];
+  let last = 0;
+  for (const m of String(line).matchAll(INLINE_RE)) {
+    if (m.index > last) toks.push({ t: 'text', text: line.slice(last, m.index) });
+    if (m[1] != null) toks.push({ t: 'mention', label: m[1], id: m[2] });
+    else if (m[0] === '\\*') toks.push({ t: 'text', text: '*' });
+    else toks.push({ t: 'star', n: m[0].length, raw: m[0] });
+    last = m.index + m[0].length;
+  }
+  if (last < line.length) toks.push({ t: 'text', text: line.slice(last) });
+  const flip = (k) => (k.n === 1 ? ['i'] : k.n === 2 ? ['b'] : k.n === 3 ? ['b', 'i'] : []);
+  // Stjärnor som inte stängs på raden blir vanliga tecken.
+  for (let guard = 0; guard < 10; guard++) {
+    const open = { b: null, i: null };
+    for (const k of toks) if (k.t === 'star') for (const f of flip(k)) open[f] = open[f] ? null : k;
+    const bad = open.b || open.i;
+    if (!bad) break;
+    bad.t = 'text'; bad.text = bad.raw;
+  }
+  const out = [];
+  let b = false, i = false;
+  for (const k of toks) {
+    if (k.t === 'star') { if (k.n > 3) out.push({ t: 'text', text: k.raw, b, i }); else for (const f of flip(k)) { if (f === 'b') b = !b; else i = !i; } continue; }
+    const prev = out[out.length - 1];
+    if (k.t === 'text' && prev?.t === 'text' && prev.b === b && prev.i === i) prev.text += k.text;
+    else out.push({ ...k, b, i });
+  }
   return out;
 }
-
+export const plainLabel = (s) => String(s || '').replace(MENTION_RE, '$1').replace(/[\[\]()\n{}|*]/g, ' ').replace(/\s+/g, ' ').trim();
 export function timeAgo(iso) {
   const s = (Date.now() - new Date(iso)) / 1000;
   if (s < 60) return 'nyss';
@@ -289,10 +313,13 @@ export const visibleInFeed = (p) => !p.finance || !(p.finance.closed || p.financ
 export function normalizePostInput(input) {
   const kind = POST_TYPES[input.type] ? input.type : 'vanlig';
   const clean = (xs) => [...new Set((xs || []).map((c) => c.trim()).filter(Boolean))];
-  const categories = kind === 'vanlig' ? clean(input.tags) : [];
   const slides = input.slides || [];
   const caption = (input.caption || '').trim();
-  if (!slides.length && !caption) throw new Error('Lägg till minst en bild eller lite text.');
+  // Textinlägg har en rubrik (inlägg med bild eller video har ingen).
+  const title = slides.length ? null : String(input.title || '').replace(/\s+/g, ' ').trim().slice(0, 140) || null;
+  // Taggarna står i texten (#odling).
+  const categories = extractTags(caption);
+  if (!slides.length && !caption && !title) throw new Error('Skriv en rubrik eller lite text – eller lägg till en bild.');
   let finance = null, space = null;
   // Finansiering och resurser: behövs / finns (/ tips). Belopp och sista dag är valfria – resten i kommentarerna.
   const stance = STANCES[kind] ? (STANCES[kind][input.stance] ? input.stance : STANCE_DEFAULT[kind]) : null;
@@ -334,8 +361,7 @@ export function normalizePostInput(input) {
   }
   const place = input.place ? { country: input.place.country || null, region: input.place.region || null, city: input.place.city || null, postcode: input.place.postcode || null } : null;
   const visibleTo = [...new Set((input.visibleTo || []).filter(Boolean))];
-  const reach = REACH_LEVELS.includes(input.reach) ? input.reach : null;
-  return { stance, amount, deadline, unit, quantity, swish, swishName, reach, visibleTo, place, groupId: input.groupId || null, asGroup: !!(input.asGroup && input.groupId), caption, slides, kind, categories, isResource: kind !== 'vanlig' || categories.length > 0, finance, space, event };
+  return { title, stance, amount, deadline, unit, quantity, swish, swishName, visibleTo, place, groupId: input.groupId || null, asGroup: !!(input.asGroup && input.groupId), caption, slides, kind, categories, isResource: kind !== 'vanlig' || categories.length > 0, finance, space, event };
 }
 
 export async function resizeImage(file, max = 1280, quality = 0.82) {
@@ -403,7 +429,7 @@ export const eventColumns = (ev) => ev ? {
 } : { is_event: false, event_start: null, event_end: null, event_address: null, event_postcode: null, event_city: null,
   event_region: null, event_country: null, event_lat: null, event_lng: null, event_rsvp: true };
 
-export const eventTitle = (p) => plainText(p.caption || '').split(/\n|(?<=[.!?])\s/)[0].slice(0, 80) || 'Evenemang';
+export const eventTitle = (p) => p.title || plainText(p.caption || '').split(/\n|(?<=[.!?])\s/)[0].slice(0, 80) || 'Evenemang';
 export const fmtEventTime = (p) => {
   const s = new Date(p.event_start), e = p.event_end ? new Date(p.event_end) : null;
   const day = s.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });

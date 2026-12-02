@@ -14,6 +14,7 @@ import { InstallSheet } from './install.js';
 import { RolePrompts } from './views/roles.js';
 import { Memory } from './views/memory.js';
 import { startVisits } from './visits.js';
+import { needAccount, ACCOUNT_PAGES } from './visitor.js';
 
 startVisits();
 
@@ -25,7 +26,9 @@ function parse() {
   return { path, parts: path.split('/').filter(Boolean), query: new URLSearchParams(qs || '') };
 }
 
-function route({ parts: [a, b, c], query }) {
+function route({ parts: [a, b, c], query }, visitor) {
+  // Besökare: sidor som kräver ett konto visar frågan om att skapa ett, och flödet bakom.
+  if (visitor && ACCOUNT_PAGES.test(a || '')) { setTimeout(() => needAccount({ ny: 'lägga upp något', 'o-nytt': 'starta ett samtal', 'ny-grupp': 'skapa en grupp', meddelanden: 'skicka meddelanden', samtal: 'skicka meddelanden', notiser: 'få notiser' }[a] || 'göra det'), 0); return html`<${Home} />`; }
   switch (a) {
     case undefined: return html`<${Home} />`;
     case 'hjalp': return html`<${Help} />`;
@@ -39,7 +42,7 @@ function route({ parts: [a, b, c], query }) {
     case 'notiser': return b === 'finansiering' ? html`<${FinancePage} />` : html`<${Notifications} />`;
     case 'karta': return html`<${MapView} />`;
     case 'kalender': return html`<${Home} tab="evenemang" />`;   // gamla länkar
-    case 'profil': return html`<${Profile} id=${b} />`;
+    case 'profil': return html`<${Profile} id=${b} showFollows=${query.get('folj') === '1'} />`;
     case 'redigera-profil': return html`<${EditProfile} section=${query.get('del')} />`;
     case 'grupp': return c === 'installningar' ? html`<${GroupSettings} id=${b} />` : c === 'verifiera' ? html`<${GroupVerify} id=${b} />` : html`<${GroupView} id=${b} />`;
     case 'ny-grupp': return html`<${NewGroup} next=${query.get('next')} />`;
@@ -65,7 +68,9 @@ function BottomNav({ r }) {
     ${item('#/minne', 'Bibliotek', a === 'minne', html`<${Icon} name="memory" size=${26} />`)}
     ${item('#/sok', 'Sök', a === 'sok', html`<span class="nav-new-btn"><${Icon} name="search" size=${26} /></span>`, 0, 'nav-new')}
     ${item('#/hjalp', 'Mer information', a === 'hjalp' || a === 'feedback', html`<${Icon} name="help" size=${26} />`)}
-    ${item('#/profil/' + s.me.id, 'Profil', a === 'profil' && b === s.me.id, html`<span class="nav-avatar"><${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${26} /></span>`)}
+    ${s.me.visitor
+      ? item('#/', 'Logga in', false, html`<span class="nav-avatar"><${Avatar} name="?" size=${26} /></span>`, 0, '', (e) => { e.preventDefault(); needAccount('ha en profil'); })
+      : item('#/profil/' + s.me.id, 'Profil', a === 'profil' && b === s.me.id, html`<span class="nav-avatar"><${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${26} /></span>`)}
   </nav>`;
 }
 
@@ -213,9 +218,9 @@ function App() {
   if (!ready) return html`<${Splash} />`;
   return html`<div class="app">
     ${s.recovering ? html`<${NewPassword} />` : s.me ? html`<${PullIndicator} ...${pull} />
-      <main key=${r.path + '?' + r.query + '#' + epoch} style=${pull.y ? `transform: translateY(${pull.y}px)` : ''} data-ptr=${pull.state} class=${WIDE.includes(r.parts[0]) && !['installningar', 'verifiera'].includes(r.parts[2]) ? 'wide' : ''} data-page=${r.parts[0] || 'hem'}><${Safe}>${route(r)}<//></main><${BottomNav} r=${r} />` : html`<${AuthView} />`}
+      <main key=${r.path + '?' + r.query + '#' + epoch} style=${pull.y ? `transform: translateY(${pull.y}px)` : ''} data-ptr=${pull.state} class=${WIDE.includes(r.parts[0]) && !['installningar', 'verifiera'].includes(r.parts[2]) ? 'wide' : ''} data-page=${r.parts[0] || 'hem'}><${Safe}>${route(r, s.me.visitor)}<//></main><${BottomNav} r=${r} />` : html`<${AuthView} />`}
     <${InstallSheet} />
-    ${s.me && html`<${RolePrompts} />`}
+    ${s.me && !s.me.visitor && html`<${RolePrompts} />`}
     ${s.toast && html`<div class="toast" role="status">${s.toast}</div>`}
   </div>`;
 }

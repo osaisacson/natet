@@ -5,6 +5,29 @@ import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+// Text utan formatering: @Namn i stället för @[Namn](id), inga block ({{…}}) eller stjärnor för fet/kursiv.
+const plain = (t: string) => String(t || '').replace(/\{\{[a-z]+:[^}\n]*\}\}/g, '').replace(/@\[([^\]\n]{1,80})\]\([^)]*\)/g, '@$1')
+  .replace(/\\\*/g, '\u0001').replace(/\*/g, '').replace(/\u0001/g, '*').replace(/#\/post\/[0-9a-f-]{36}/g, '').replace(/\s+/g, ' ').trim();
+// Bara en bild eller fil i meddelandet: säg det i notisen.
+async function filesNote(col: string, id: string) {
+  const { data } = await sb.from('message_files').select('mime').eq(col, id);
+  if (!data?.length) return '';
+  const imgs = data.filter((f: any) => /^image\//.test(f.mime || '')).length;
+  return imgs === data.length ? (imgs === 1 ? 'Skickade en bild' : `Skickade ${imgs} bilder`) : data.length === 1 ? 'Skickade en fil' : `Skickade ${data.length} filer`;
+}
+// Bilder och filer i meddelanden vars tid gått ut (24 timmar efter att de setts, senast 7 dagar) tas bort ur lagringen.
+async function removeExpiredFiles() {
+  const now = new Date().toISOString();
+  const week = new Date(Date.now() - 7 * 864e5).toISOString();
+  const { data } = await sb.from('message_files').select('id, path').is('deleted_at', null).or(`expires_at.lt.${now},and(expires_at.is.null,created_at.lt.${week})`).limit(500);
+  if (!data?.length) return 0;
+  for (let i = 0; i < data.length; i += 100) {
+    const part = data.slice(i, i + 100);
+    await sb.storage.from('meddelanden').remove(part.map((f: any) => f.path));
+    await sb.from('message_files').update({ deleted_at: now }).in('id', part.map((f: any) => f.id));
+  }
+  return data.length;
+}
 const kr = (n: number) => new Intl.NumberFormat('sv-SE').format(Math.round(Number(n) || 0)) + ' kr';
 
 // Siffran på appikonen: olästa meddelanden och notiser, finansiering att göra, och för Redaktionen anmälningar och adminförfrågningar.
@@ -29,13 +52,14 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails(s.vapid_subject || 'mailto:omstallningsplatser@gmail.com', s.vapid_public, s.vapid_private);
 
   const { type, id } = await req.json();
+  if (type === 'rensa-filer') return new Response(String(await removeExpiredFiles()));
   let to: string | null = null, title = 'Omställningsplatser', body = '', url = './';
   let many: string[] = [];   // samtal med flera / hela gruppen: alla utom avsändaren och de som stängt av notiser
   if (type === 'messages') {
     const { data: m } = await sb.from('messages').select('from_id, to_id, body, sender:profiles!messages_from_id_fkey(name)').eq('id', id).single();
     if (!m) return new Response('ok');
     to = m.to_id; title = `Meddelande från ${(m as any).sender?.name || 'någon'}`;
-    body = String(m.body).replace(/#\/post\/[0-9a-f-]{36}/g, '').trim().slice(0, 120); url = `./#/meddelanden/${m.from_id}`;
+    body = (plain(m.body) || await filesNote('message_id', id)).slice(0, 120); url = `./#/meddelanden/${m.from_id}`;
   } else if (type === 'comments') {
     const { data: c } = await sb.from('comments').select('post_id, applied_amount, group:groups(name), post:posts(author_id)').eq('id', id).single();
     if (!c) return new Response('ok');
@@ -52,7 +76,7 @@ Deno.serve(async (req) => {
     many = members.filter((u: string) => u !== m.from_id && !muted.has(u));
     const who = (m as any).sender?.name || 'Någon';
     title = chat?.group?.name || chat?.title || who;
-    body = (title === who ? '' : `${who.split(' ')[0]}: `) + String(m.body).trim().slice(0, 120);
+    body = (title === who ? '' : `${who.split(' ')[0]}: `) + (plain(m.body) || await filesNote('chat_message_id', id)).slice(0, 120);
     url = `./#/samtal/${m.chat_id}`;
   }
   const targets = to ? [to] : many;

@@ -2,10 +2,11 @@
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshBadges, refreshMe, onRefresh } from '../store.js';
+import { needAccount } from '../visitor.js';
 import { ForumHome } from './forum.js';
 import { useAudience, AudienceFields } from '../audience.js';
-import { useMyPledges, raiseState, Icon, Avatar, Count, Header, PostCard, Comments, Loading, ErrorBox, Sheet, GroupPicker, GroupsPicker, AddressPicker, CropModal, MentionField, LinkPicker, LinkButton } from '../ui.js';
-import { PAYOUT_BANK_LIMIT, POST_TYPES, DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, regionName, eventColumns, zoomOut, fmtKr, visibleInFeed, canZoomOut, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, regionName as regName, LEVELS, refText } from '../util.js';
+import { useMyPledges, raiseState, Icon, Avatar, Count, Header, PostCard, Comments, Loading, ErrorBox, Sheet, GroupPicker, GroupsPicker, AddressPicker, CropModal, MentionField } from '../ui.js';
+import { PAYOUT_BANK_LIMIT, POST_TYPES, DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, regionName, eventColumns, zoomOut, fmtKr, visibleInFeed, canZoomOut, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, regionName as regName, LEVELS } from '../util.js';
 
 import { InstallHint } from '../install.js';
 import { CHANGES } from '../changelog.js';
@@ -123,8 +124,8 @@ const TAB_INFO = {
   lokal: { behovs: (w) => `Det här efterlyses i ${w} – har du något att låna ut?`, finns: (w) => `Lokaler, verktyg och annat att låna, använda mot en gentjänst eller hyra i ${w}.` },
   marknad: { saljes: (w) => `Säljes i ${w} – mat, saker och tjänster. Hör av dig till säljaren.`, kopes: (w) => `Det här vill folk i ${w} köpa – har du något?` },
 };
-// Flikar utan switch: en kort rad till vänster om plusknappen.
-const TAB_SHORT = { flode: (w) => html`Visar <b>${w}</b>`, evenemang: (w) => html`Kommande evenemang i <b>${w}</b>`, forum: (w) => html`Samtal i <b>${w}</b>` };
+// Flikar utan switch: en kort rad till vänster om plusknappen. Platsen leder till algoritmen.
+const TAB_SHORT = { flode: (w) => html`Du ser bara inlägg i ${w}`, evenemang: (w) => html`Du ser bara evenemang i ${w}`, forum: (w) => html`Du ser bara samtal i ${w}` };
 const TABS = [['flode', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Resurser'], ['marknad', 'Marknad']];
 
 // Överst under Pengar behövs: hur mycket man själv har lovat, så att man inte lovar för mycket.
@@ -146,27 +147,36 @@ function PledgeSummary() {
 // "Justera din algoritm": vad hemskärmen utgår från och hur det sorteras. Öppet och ändringsbart med flit.
 const SCOPE_LABEL = { world: 'Hela världen', country: 'Mitt land', region: 'Min region', city: 'Min stad', district: 'Min stadsdel' };
 function AlgoSheet({ algo, home, onChange, onClose }) {
+  const st = useStore();
   const levels = ['world', ...LEVELS.slice(1).filter((l) => home && ({ country: home.country, region: home.region, city: home.city, district: home.postcode || home.district })[l])];
   const name = (l) => (l === 'world' ? '' : l === 'country' ? home.country : l === 'region' ? regName(home.region) : l === 'city' ? home.city : home.district || home.postcode);
+  const nFollow = st.follows.list.length;
   return html`<div class="modal-bg sheet-bg" onClick=${(e) => e.target === e.currentTarget && onClose()}>
     <div class="sheet algo-sheet" role="dialog" aria-label="Justera din algoritm">
       <div class="sheet-grip" aria-hidden="true"></div>
       <h3 class="sheet-title">Justera din algoritm</h3>
+      <p class="algo-why">Algoritmer styr vad vi ser. Vi vill appropriera dem till vårt gemensamma syfte - därför är vår öppen och går att ändra.
+        Hur vill du att den ska fungera? <a href=${'#/o/feedback/' + ALGO_THREAD} onClick=${onClose}>Bidra i tråden ”Gör en algoritm” ›</a></p>
       <div class="algo-sec">
         <div class="label">Utgångsläge</div>
         <div class="algo-opts" role="radiogroup" aria-label="Utgångsläge">${levels.map((l) => html`<label class=${'algo-opt' + (algo.scope === l ? ' on' : '')} key=${l}>
           <input type="radio" name="algo-scope" checked=${algo.scope === l} onChange=${() => onChange({ ...algo, scope: l })} />
           <span><b>${SCOPE_LABEL[l]}</b>${name(l) ? html` <span class="muted">${name(l)}</span>` : ''}</span></label>`)}</div>
-        <p class="muted small">${home?.country ? html`Utgår från din plats${home.city ? ` (${[home.district, home.city].filter(Boolean).join(', ')})` : ''}. <a href="#/redigera-profil?del=plats" onClick=${onClose}>Byt plats</a>`
-          : html`Ange din plats för att kunna välja något närmare än hela världen. <a href="#/redigera-profil?del=plats" onClick=${onClose}>Ange plats</a>`}</p>
+        ${!st.me.visitor && html`<p class="muted small">${home?.country ? html`Utgår från din plats${home.city ? ` (${[home.district, home.city].filter(Boolean).join(', ')})` : ''}. <a href="#/redigera-profil?del=plats" onClick=${onClose}>Byt plats</a>`
+          : html`Ange din plats för att kunna välja något närmare än hela världen. <a href="#/redigera-profil?del=plats" onClick=${onClose}>Ange plats</a>`}</p>`}
+      </div>
+      <div class="algo-sec">
+        <div class="label">Visa</div>
+        <div class="stance-switch" role="radiogroup" aria-label="Visa">${[['all', 'Alla'], ['following', 'Bara de jag följer']].map(([k, label]) => html`<button type="button" role="radio" key=${k}
+          aria-checked=${(algo.show || 'all') === k} class=${(algo.show || 'all') === k ? 'on' : ''} onClick=${() => { if (k === 'following' && needAccount('följa')) return; onChange({ ...algo, show: k }); }}>${label}</button>`)}</div>
+        ${!st.me.visitor && html`<p class="muted small">${nFollow ? `Du följer ${nFollow} ${nFollow === 1 ? 'person eller grupp' : 'personer och grupper'}, och dina egna grupper räknas med.` : 'Du följer ingen än – tryck Följ på en profil eller grupp. Dina egna grupper räknas med.'}
+          <a href=${'#/profil/' + st.me.id + '?folj=1'} onClick=${onClose}>Vilka du följer ›</a></p>`}
       </div>
       <div class="algo-sec">
         <div class="label">Sortera</div>
         <div class="stance-switch" role="radiogroup" aria-label="Sortera">${[['new', 'Senaste'], ['comments', 'Mest kommenterade']].map(([k, label]) => html`<button type="button" role="radio" key=${k}
           aria-checked=${algo.sort === k} class=${algo.sort === k ? 'on' : ''} onClick=${() => onChange({ ...algo, sort: k })}>${label}</button>`)}</div>
       </div>
-      <p class="algo-why">Algoritmer styr vad vi ser. Vi vill appropriera dem till vårt gemensamma syfte - därför är vår öppen och går att ändra.
-        Hur vill du att den ska fungera? <a href=${'#/o/feedback/' + ALGO_THREAD} onClick=${onClose}>Bidra i tråden ”Gör en algoritm” ›</a></p>
       <button class="sheet-item muted" onClick=${onClose}>Klar</button>
     </div></div>`;
 }
@@ -195,7 +205,7 @@ export function Home({ tab: startTab }) {
     if (bar && on) bar.scrollTo({ left: Math.max(0, on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2), behavior: 'smooth' });
   }, [tab]);
   // Hemskärmens algoritm (inte platsväljaren – den finns under Sök): utgångsläge och sortering.
-  const [algo, setAlgoState] = useState(loadAlgo);
+  const [algo, setAlgoState] = useState(() => loadAlgo(s.me.visitor ? 'country' : 'world'));
   const [tuning, setTuning] = useState(false);
   const setAlgo = (a) => { saveAlgo(a); setAlgoState(a); };
   // Stadsdelens namn slås upp från postnumret (t.ex. 414 62 → Stigberget).
@@ -219,7 +229,9 @@ export function Home({ tab: startTab }) {
     lokal: stances.lokal === 'behovs' ? 'Efterlys något' : 'Erbjud något att låna',
     marknad: stances.marknad === 'kopes' ? 'Efterlys något att köpa' : 'Sälj något' }[tab];
 
-  const here = (posts.data || []).filter((p) => postVisibleAt(p, place));
+  // Bara de man följer (personer, grupper, aktörer – och ens egna grupper), om man valt det i algoritmen.
+  const followed = (p) => p.author_id === s.me.id || s.follows.users.has(p.author_id) || (p.group_id && (s.follows.groups.has(p.group_id) || s.memberOf.has(p.group_id)));
+  const here = (posts.data || []).filter((p) => postVisibleAt(p, place) && (algo.show !== 'following' || followed(p)));
   // Flödet är vanliga inlägg; finansiering, resurser och evenemang har egna flikar.
   const plain = here.filter((p) => postType(p) === 'vanlig' && !p.is_event);
   const finance = here.filter((p) => postType(p) === 'finansiering' && stanceOf(p) === stances.finansiering);
@@ -271,7 +283,7 @@ export function Home({ tab: startTab }) {
         ${STANCES[tab] ? html`<div class="stance-switch" role="radiogroup" aria-label="Visa">
           ${Object.entries(STANCES[tab]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stances[tab] === k}
             class=${stances[tab] === k ? 'on' : ''} onClick=${() => setStance(tab, k)}>${label}</button>`)}
-        </div>` : html`<p class="tab-short">${TAB_SHORT[tab]?.(where)}</p>`}
+        </div>` : html`<p class="tab-short">${TAB_SHORT[tab]?.(html`<button type="button" class="link place-link" onClick=${() => setTuning(true)}>${where}</button>${algo.show === 'following' ? ' från de du följer' : ''}`)}</p>`}
         <a class="post-here" href=${postHref} aria-label=${postLabel} title=${postLabel}>+</a>
       </div>
       ${tab === 'finansiering' && stances.finansiering === 'behovs' && html`<${PledgeSummary} />`}
@@ -297,7 +309,6 @@ export function Home({ tab: startTab }) {
 export function PostView({ id }) {
   const post = useAsync(() => api.getPost(id), [id]);
   const [body, setBody] = useState('');
-  const [linking, setLinking] = useState(false);
   const [busy, setBusy] = useState(false);
   async function send(e) {
     e.preventDefault();
@@ -315,10 +326,8 @@ export function PostView({ id }) {
             <h2 class="section-title">Kommentarer${post.data.finance ? ' och ansökningar' : ''}</h2>
             <${Comments} post=${post.data} onChange=${post.reload} />
           </section>
-          ${linking && html`<div class="comment-links"><${LinkPicker} onPick=${(l) => { setBody((b) => (b && !b.endsWith(' ') ? b + ' ' : b) + refText(l) + ' '); setLinking(false); }} onClose=${() => setLinking(false)} /></div>`}
           <form class="comment-form" onSubmit=${send}>
-            <${LinkButton} compact onClick=${() => setLinking((x) => !x)} />
-            <${MentionField} as="input" value=${body} onChange=${setBody} placeholder="Skriv en kommentar… (@ för att nämna någon)" aria-label="Kommentar" />
+            <${MentionField} as="input" value=${body} onChange=${setBody} placeholder="Skriv en kommentar… @ nämn · # tagga · / fler val" aria-label="Kommentar" />
             <button class="link strong" disabled=${!body.trim() || busy}>Publicera</button>
           </form>
         </div>
@@ -352,24 +361,6 @@ function FinanceSteps() {
 }
 
 // Chips att välja bland. Plus-chippen först öppnar ett litet fält: börja skriva för att välja ett befintligt eller lägga till ett nytt.
-// Taggar skrivs fritt: Enter, komma eller mellanslag gör en tagg av det man skrivit. # behövs inte.
-function TagInput({ value, onChange }) {
-  const [text, setText] = useState('');
-  const clean = (t) => t.replace(/^#+/, '').trim();
-  const add = (raw) => {
-    const t = clean(raw);
-    if (t && !value.some((v) => v.toLowerCase() === t.toLowerCase())) onChange([...value, t]);
-    setText('');
-  };
-  return html`<div class="tag-input">
-    ${value.map((t) => html`<span class="chip on" key=${t}>#${t.toLowerCase()}<button type="button" aria-label=${`Ta bort ${t}`} onClick=${() => onChange(value.filter((x) => x !== t))}>×</button></span>`)}
-    <input value=${text} placeholder=${value.length ? 'Fler taggar…' : 'T.ex. solceller, odling, vatten'} aria-label="Skriv en tagg"
-      onInput=${(e) => { const v = e.target.value; if (/[ ,]$/.test(v)) add(v.slice(0, -1)); else setText(v); }}
-      onKeyDown=${(e) => { const v = e.target.value; if (e.key === 'Enter') { e.preventDefault(); if (v.trim()) add(v); } if (e.key === 'Backspace' && !v && value.length) onChange(value.slice(0, -1)); }}
-      onBlur=${(e) => e.target.value.trim() && add(e.target.value)} />
-  </div>`;
-}
-
 function ChipPicker({ options, selected, onChange, placeholder }) {
   const [extra, setExtra] = useState([]);
   const [adding, setAdding] = useState(false);
@@ -413,10 +404,11 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   const [type, setType] = useState(FORM_TYPES[initialType] ? initialType : 'vanlig');
   const [slides, setSlides] = useState([]);
   const [caption, setCaption] = useState('');
-  const [linking, setLinking] = useState(false);   // "Länka till andra poster" – läggs in som länkar i texten
+  // Bild eller video – eller bara text (då med en rubrik).
+  const [mode, setMode] = useState('media');
+  const [title, setTitle] = useState('');
   // Relaterar till och Relevant för: samma komponent som i forumet (js/audience.js).
   const a = useAudience({ initialGroup, editing });
-  const [tags, setTags] = useState([]);
   const [functions, setFunctions] = useState([]);
   const [cost, setCost] = useState('gratis');
   const [price, setPrice] = useState('');
@@ -458,7 +450,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       setType(p.is_event ? 'evenemang' : postType(p));
       setSlides(p.slides.map((x) => ({ key: x.id, id: x.id, image_url: x.image_url, thumb_url: x.thumb_url || null, placeholder: x.placeholder || null, media_type: x.media_type || 'image', preview: x.image_url, text: x.text || '' })));
       setCaption(p.caption || ''); a.load(p);
-      setTags(p.categories || []);
+      setMode(p.slides.length ? 'media' : 'text'); setTitle(p.title || '');
       setFunctions(p.space_functions || []); setCost(p.space_cost || 'gratis'); setPrice(p.space_price || '');
       if (p.is_event && p.event_start) {
         const d = new Date(p.event_start), e = p.event_end ? new Date(p.event_end) : null;
@@ -504,8 +496,8 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
     setBusy(true);
     try {
       const payload = {
-        type: type === 'evenemang' ? 'vanlig' : type, ...a.payload(), caption, tags,
-        slides: slides.map(({ id, file, image_url, thumb_url, placeholder, media_type, text }) => ({ id, file, image_url, thumb_url: file ? null : thumb_url, placeholder: file ? null : placeholder, media_type, text })),
+        type: type === 'evenemang' ? 'vanlig' : type, ...a.payload(), caption, title: mode === 'text' ? title : null,
+        slides: (mode === 'text' ? [] : slides).map(({ id, file, image_url, thumb_url, placeholder, media_type, text }) => ({ id, file, image_url, thumb_url: file ? null : thumb_url, placeholder: file ? null : placeholder, media_type, text })),
         stance, amount, deadline, unit, quantity, swish, swishName,
         space: type === 'lokal' ? { functions, cost, price } : null,
         // Saknar adressen region tas den från gruppen (samma stad) eller från andra platser i appen.
@@ -533,16 +525,23 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, lokal: { behovs: 'Behövs', finns: 'Finns att låna' }, marknad: { saljes: 'Säljes', kopes: 'Köpes' } }[type][k]}</button>`)}
       </div>`}
 
-      <div class="media-strip">
+      <div class="mode-switch" role="radiogroup" aria-label="Bild eller text">
+        ${[['media', 'Bild eller video'], ['text', 'Bara text']].map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${mode === k}
+          class=${mode === k ? 'on' : ''} onClick=${() => setMode(k)}>${label}</button>`)}
+      </div>
+
+      ${mode === 'text' && html`<input class="title-input" value=${title} maxlength="140" onInput=${(e) => setTitle(e.target.value)} placeholder="Rubrik" aria-label="Rubrik" />`}
+
+      ${mode === 'media' && html`<div class="media-strip">
         ${slides.map((sl, i) => html`<div class=${'media-tile' + (sel === i ? ' sel' : '')} key=${sl.key} onClick=${() => setSel(sel === i ? null : i)}>
           ${sl.media_type === 'video' ? html`<video src=${sl.preview} muted playsinline preload="metadata"></video>` : html`<img src=${sl.preview} alt="" />`}
           ${sl.media_type === 'video' && html`<span class="media-kind">Video</span>`}
           <button type="button" class="media-x" aria-label="Ta bort" onClick=${(e) => { e.stopPropagation(); remove(i); setSel(null); }}>×</button>
         </div>`)}
         <label class="media-add"><input type="file" accept="image/*,video/*" multiple hidden onChange=${addFiles} />
-          <${Icon} name="image" /><span>${slides.length ? 'Fler' : 'Bild eller video'}</span></label>
-      </div>
-      ${sel != null && slides[sel] && html`<div class="media-edit">
+          <${Icon} name="image" /><span>${slides.length ? 'Fler' : 'Lägg till'}</span></label>
+      </div>`}
+      ${mode === 'media' && sel != null && slides[sel] && html`<div class="media-edit">
         <input value=${slides[sel].text} onInput=${(e) => update(sel, { text: e.target.value })} placeholder=${`Text till ${slides[sel].media_type === 'video' ? 'videon' : 'bilden'} (valfritt)`} />
         <div class="se-actions">
           ${slides[sel].media_type !== 'video' && html`<button type="button" class="link" onClick=${() => setCropping(sel)}>Beskär och zooma</button>`}
@@ -555,11 +554,11 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           onCancel=${() => setCropping(null)}
           onDone=${(file) => { update(cropping, { file, preview: URL.createObjectURL(file), media_type: 'image' }); setCropping(null); }} />`}
 
-      <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text"
-        placeholder=${(type === 'finansiering' ? { behovs: 'Vad behöver ni pengar till, och varför?', finns: 'Vad kan pengarna sökas för, vem kan söka och hur?', tips: 'Vilken fond, vilket bidrag eller stöd? Klistra in en länk.' }[stance]
+      <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
+        placeholder=${((type === 'finansiering' ? { behovs: 'Vad behöver ni pengar till, och varför?', finns: 'Vad kan pengarna sökas för, vem kan söka och hur?', tips: 'Vilken fond, vilket bidrag eller stöd? Klistra in en länk.' }[stance]
           : type === 'marknad' ? (stance === 'kopes' ? 'Vad vill du köpa? T.ex. "Köper 10 kg äpplen till must."' : 'Vad säljer du, och hur får man tag på det? T.ex. "Ekologiska ägg från gården, hämtas i Sanna."')
           : type === 'lokal' ? (stance === 'behovs' ? 'Vad behöver du, när och var? T.ex. "Behöver låna en sladdvinda på lördag."' : 'Var finns det, när går det att låna och hur bokar man?')
-          : type === 'evenemang' ? 'Vad händer? Vem är välkommen?' : null) || 'Vad vill du berätta? Skriv @ för att nämna någon.'} />
+          : type === 'evenemang' ? 'Vad händer? Vem är välkommen?' : null) || 'Vad vill du berätta?') + ' @ nämn · # tagga · / fler val'} />
 
       ${raising && html`<section class="field fin-form simple raise-form">
         <div class="inline2">
@@ -618,11 +617,6 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       <div class="settings-block-c">
         <${AudienceFields} a=${a} />
 
-        ${(type === 'vanlig' || type === 'evenemang') && html`<div class="set-row">
-          <div class="set-label">Taggar</div>
-          <div class="set-body"><${TagInput} value=${tags} onChange=${setTags} /></div>
-        </div>`}
-
         ${type === 'evenemang' && html`<div class="set-row">
           <div class="set-label">Plats</div>
           <div class="set-body">
@@ -641,8 +635,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       </div>
 
       ${err && html`<p class="error">${err}</p>`}
-      ${linking && html`<${LinkPicker} onPick=${(l) => { setCaption((c) => (c && !c.endsWith(' ') ? c + ' ' : c) + refText(l) + ' '); setLinking(false); }} onClose=${() => setLinking(false)} />`}
-      <div class="publish-bar"><${LinkButton} onClick=${() => setLinking((x) => !x)} /><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>
+      <div class="publish-bar"><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>
     </form>
   </div>`;
 }

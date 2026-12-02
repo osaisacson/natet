@@ -2,14 +2,15 @@
 import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { APP_NAME, AUTH_PROVIDERS, VAPID_PUBLIC_KEY } from '../config.js';
-import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast } from '../store.js';
-import { Icon, Count, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField } from '../ui.js';
+import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state, refreshFollows } from '../store.js';
+import { setVisitor, needAccount } from '../visitor.js';
+import { Icon, Count, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet } from '../ui.js';
 import { Terms } from './help.js';
 import { ForumResults } from './forum.js';
 import { AddEditorConfirm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome, PlaceSwitcher } from './place.js';
 import { EventsList, CalendarSetting } from './calendar.js';
-import { inPlace, postPlace, postVisibleAt, postType, placeLabel, zoomOut, canZoomOut } from '../util.js';
+import { inPlace, postPlace, postVisibleAt, postType, placeLabel, zoomOut, canZoomOut, plainText } from '../util.js';
 
 const PROVIDERS = {
   google: { label: 'Fortsätt med Google', icon: '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>' },
@@ -28,7 +29,7 @@ function ProviderButtons() {
 }
 
 export function AuthView() {
-  const [mode, setMode] = useState('login');
+  const [mode, setMode] = useState(() => state.authMode || 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -41,7 +42,7 @@ export function AuthView() {
   async function submit(e) {
     e.preventDefault(); setErr(''); setBusy(true);
     try {
-      if (mode === 'login') { await api.signIn({ email, password }); go('/'); }
+      if (mode === 'login') { await api.signIn({ email, password }); go(back()); }
       else if (mode === 'reset') {
         await api.requestPasswordReset(email);
         setInfo('Om det finns ett konto med den adressen har vi skickat ett mejl med en länk. Hittar du det inte? Titta i skräpposten.');
@@ -61,6 +62,9 @@ export function AuthView() {
   const places = useAsync(() => (signup ? api.listPlaces() : Promise.resolve([])), [signup]);
   const reset = mode === 'reset';
   const switchTo = (m) => { setMode(m); setErr(''); setInfo(''); };
+  // Tillbaka dit man var som besökare (annars flödet).
+  const back = () => { let h = null; try { h = sessionStorage.getItem('tillbaka'); sessionStorage.removeItem('tillbaka'); } catch {} return (h || '#/').replace(/^#/, '') || '/'; };
+  const browse = async () => { setVisitor(true); await refreshMe(); };
   return html`<div class="auth">
     <img class="auth-logo" src="icon.svg" alt="" width="72" height="72" />
     <h1 class="logo big">Omställningsplatser<small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
@@ -84,6 +88,7 @@ export function AuthView() {
       ? html`<p class="center"><button class="link strong" onClick=${() => switchTo('login')}>Tillbaka till inloggningen</button></p>`
       : html`<p class="center">${signup ? 'Har du redan ett konto? ' : 'Ny här? '}
           <button class="link strong" onClick=${() => switchTo(signup ? 'login' : 'signup')}>${signup ? 'Logga in' : 'Skapa konto'}</button></p>`}
+    ${!reset && html`<p class="center"><button class="link strong browse" onClick=${browse}>Bara titta lite</button></p>`}
     <p class="hint center"><a href="integritet.html">Integritet</a></p>
     ${api.mode === 'demo' && html`<p class="hint center">Demoläge: konton och inlägg sparas bara i den här webbläsaren.</p>`}
   </div>`;
@@ -117,7 +122,7 @@ export function Search({ tab: initialTab, tags: initialTags }) {
 
   const needle = dq.trim().toLowerCase();
   const has = (...xs) => !needle || xs.some((x) => String(x || '').toLowerCase().includes(needle));
-  const postText = (p) => [p.caption, p.author?.name, p.group?.name, ...(p.categories || []), ...(p.slides || []).map((x) => x.text),
+  const postText = (p) => [p.title, plainText(p.caption), p.author?.name, p.group?.name, ...(p.categories || []), ...(p.slides || []).map((x) => x.text),
     p.event_title, p.event_address, p.event_city, ...(p.space_functions || [])];
   const tagMatch = (p) => tags.every((t) => (p.categories || []).some((c) => c.toLowerCase() === t));
   const postMatch = (p) => has(...postText(p)) && tagMatch(p);
@@ -188,8 +193,9 @@ function GroupIcons({ groups, canAdd }) {
   </div>`;
 }
 
-export function Profile({ id }) {
+export function Profile({ id, showFollows = false }) {
   const s = useStore();
+  const [follows, setFollows] = useState(!!showFollows && id === s.me.id);
   const u = useAsync(() => api.getUser(id), [id]);
   const posts = useAsync(() => api.listPosts({ authorId: id }), [id]);
   const isMe = id === s.me.id;
@@ -208,7 +214,7 @@ export function Profile({ id }) {
       <a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${s.badges.notifications} /></a>
       <a class="iconbtn" href="#/meddelanden" aria-label="Meddelanden" title="Meddelanden"><${Icon} name="chat" /><${Count} n=${s.badges.messages} /></a></span>`} />
     <div class="profile-head">
-      <span class="profile-more"><${MoreMenu} items=${isMe ? [['Profil och inställningar', () => go('/redigera-profil')], ['Logga ut', logout]] : [
+      <span class="profile-more"><${MoreMenu} items=${isMe ? [['Profil och inställningar', () => go('/redigera-profil')], [`Följer (${s.follows.list.length})`, () => setFollows(true)], ['Logga ut', logout]] : [
         !s.me.is_editor && ['Anmäl användaren', () => setReporting(true)],
         s.me.is_editor && (user.is_editor
           ? ['Ta bort ur Redaktionen', () => confirm(`Ta bort ${user.name} ur Redaktionen?`) && editorAct(() => api.setEditor(id, false), `${user.name} är inte längre med i Redaktionen`)]
@@ -226,8 +232,10 @@ export function Profile({ id }) {
       ${user.is_editor && html`<a class="role-badge" href="#/hjalp" title="Redaktionen modererar plattformen">Redaktionen</a>`}</div>
     ${(isMe || user.groups.length > 0) && html`<${GroupIcons} groups=${user.groups} canAdd=${isMe} />`}
     ${!isMe && html`<div class="profile-actions">
-      <a class="btn primary" href=${'#/meddelanden/' + id}>Skicka meddelande</a>
+      <${FollowButton} userId=${id} />
+      <a class="btn" href=${'#/meddelanden/' + id}>Skicka meddelande</a>
     </div>`}
+    ${follows && html`<${FollowsSheet} onClose=${() => setFollows(false)} />`}
     ${isMe && html`<${PushSetting} />`}
     ${isMe && html`<${CalendarSetting} prompt />`}
     ${isMe && user.groups.length === 0 && html`<p class="muted small pad-x">Du är inte med i någon grupp än – tryck på <b>+</b> för att gå med i en eller skapa en ny.</p>`}

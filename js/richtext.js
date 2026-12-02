@@ -1,0 +1,167 @@
+// Visar text som skrivits i appen: radbrytningar, fet och kursiv, @omnämnanden, #taggar, länkar
+// och block (inlagda poster, omröstningar och filer). Samma format som editorn sparar (se js/editor.js).
+import { html, useState, useEffect } from './lib.js';
+import { api } from './api/index.js';
+import { state, toast } from './store.js';
+import { Avatar, Icon } from './ui.js';
+import { BLOCK_LINE, MENTION_RE, mentionHref, parseInline, plainText, postType, stanceBadge } from './util.js';
+import { parseBlock, useRefs, FileCard } from './editor.js';
+import { needAccount } from './visitor.js';
+
+const URL_RE = /(#\/post\/[0-9a-f-]{36}|https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"”*]|www\.[^\s<]+[^\s<.,;:!?)\]'"”*])/g;
+const TAG_SPLIT = /(^|[^\p{L}\p{N}_&/#\\])(#[\p{L}\p{N}_][\p{L}\p{N}_-]{0,39})/gu;
+const stop = (e) => e.stopPropagation();
+
+function tags(text, key) {
+  const out = [];
+  let last = 0;
+  for (const m of text.matchAll(TAG_SPLIT)) {
+    const at = m.index + m[1].length;
+    if (at > last) out.push(text.slice(last, at));
+    const t = m[2].slice(1).replace(/-+$/, '');
+    out.push(html`<a class="htag" key=${key + ':' + at} href=${'#/sok?flik=poster&tagg=' + encodeURIComponent(t.toLowerCase())} onClick=${stop}>#${t}</a>`);
+    last = at + 1 + t.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+function links(text, key) {
+  return text.split(URL_RE).flatMap((part, i) => {
+    if (i % 2 === 0) return part ? tags(part, key + ':' + i) : [];
+    if (part.startsWith('#/post/')) return html`<a class="msg-link" key=${key + i} href=${part}>Visa inlägget</a>`;
+    const url = part.startsWith('www.') ? 'https://' + part : part;
+    const shown = part.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+    return html`<a class="auto-link" key=${key + i} href=${url} title=${url} target="_blank" rel="noopener noreferrer" onClick=${stop}>${shown.length > 40 ? shown.slice(0, 38) + '…' : shown}</a>`;
+  });
+}
+
+// Ett omnämnande av ett inlägg eller en tråd: visas bara med namn om man själv får se det.
+// Annars ett stängt öga – så att inget läcker från det som bara en grupp ser.
+function RefMention({ label, id }) {
+  const kind = id[0] === 't' ? 'thread' : 'post';
+  const list = useRefs([{ kind, id: id.slice(2) }]);
+  const r = list?.[0]?.ref;
+  if (!r) return html`<span class="mention ref-post pending">@…</span>`;
+  if (r.missing) return html`<span class="mention ref-hidden" title=${r.access === 'restricted' ? 'Bara för medlemmar i en grupp' : 'Finns inte längre'}>
+    <${Icon} name="eyeOff" size=${14} />${r.access === 'restricted' ? 'Bara för en grupp' : 'Borttaget'}</span>`;
+  return html`<a class="mention ref-post" href=${mentionHref(id)} onClick=${stop}>@${label}</a>`;
+}
+function inline(line, key) {
+  return parseInline(line).map((x, i) => {
+    const k = key + '.' + i;
+    let node = x.t === 'mention'
+      ? (/^[pt]:/.test(x.id) ? html`<${RefMention} key=${k} label=${x.label} id=${x.id} />` : html`<a key=${k} class="mention" href=${mentionHref(x.id)} onClick=${stop}>@${x.label}</a>`)
+      : links(x.text, k);
+    if (x.i) node = html`<em key=${k + 'i'}>${node}</em>`;
+    if (x.b) node = html`<strong key=${k + 'b'}>${node}</strong>`;
+    return node;
+  });
+}
+
+export function RichText({ text, className = '' }) {
+  if (!text) return null;
+  const lines = String(text).split('\n');
+  const parts = [];
+  let buf = [];
+  const flush = () => { if (buf.length) parts.push({ t: 'text', lines: buf }); buf = []; };
+  for (const line of lines) {
+    const m = line.match(BLOCK_LINE);
+    const b = m && parseBlock(m[1], m[2]);
+    if (b) { flush(); parts.push({ t: 'block', b }); } else buf.push(line);
+  }
+  flush();
+  return html`<span class=${'rt ' + className}>${parts.map((p, i) => {
+    if (p.t === 'block') return html`<${Block} key=${'b' + i} b=${p.b} />`;
+    // Tomma rader närmast ett block tas bort (blocket har redan luft runt sig).
+    let ls = p.lines;
+    if (i > 0) while (ls.length && !ls[0].trim()) ls = ls.slice(1);
+    if (i < parts.length - 1) while (ls.length && !ls[ls.length - 1].trim()) ls = ls.slice(0, -1);
+    if (!ls.length) return null;
+    return ls.map((l, j) => html`${j > 0 ? '\n' : ''}${inline(l, i + ':' + j)}`);
+  })}</span>`;
+}
+// Samma som förut (linkify) – nu med all formatering.
+export const linkify = (text) => (text ? html`<${RichText} text=${text} />` : text);
+
+function Block({ b }) {
+  if (b.kind === 'poster') return html`<${PostsEmbed} items=${b.items} />`;
+  if (b.kind === 'omrostning') return html`<${Poll} id=${b.id} options=${b.options} />`;
+  if (b.kind === 'fil') return html`<span class="rt-block"><${FileCard} url=${b.url} name=${b.name} size=${b.size} /></span>`;
+  return null;
+}
+
+// ---------- Inlagda poster: ett kort (1), två bredvid varandra (2) eller en karusell (3 eller fler) ----------
+function Tile({ x, big = false }) {
+  const r = x.ref;
+  if (!r) return html`<span class="emb-tile skeleton"></span>`;
+  if (r.missing) return html`<span class="emb-tile emb-hidden"><${Icon} name="eyeOff" size=${20} /><small>${r.access === 'restricted' ? 'Bara för en grupp' : 'Finns inte längre'}</small></span>`;
+  if (x.kind === 'thread') return html`<a class="emb-tile emb-thread" href=${'#/o/' + (r.forum?.slug || 'feedback') + '/' + r.id} onClick=${stop}>
+    <small class="muted">o/${r.forum?.slug || ''}</small><span class="emb-title">${r.title}</span></a>`;
+  const img = r.slides?.[0] && r.slides[0].media_type !== 'video' ? r.slides[0].thumb_url || r.slides[0].image_url : null;
+  const who = r.as_group && r.group ? r.group : r.author;
+  const text = plainText(r.title || r.caption);
+  const badge = r.is_event ? 'Evenemang' : postType(r) !== 'vanlig' ? stanceBadge(r) : null;
+  return html`<a class=${'emb-tile' + (img ? ' has-img' : ' emb-text') + (big ? ' big' : '')} href=${'#/post/' + r.id} onClick=${stop}>
+    ${img ? html`<img src=${img} alt="" loading="lazy" decoding="async" />` : html`<span class="emb-title">${text.slice(0, 160)}</span>`}
+    ${badge && html`<span class="emb-badge">${badge}</span>`}
+    <span class="emb-foot"><${Avatar} src=${who?.avatar_url} name=${who?.name} size=${18} /><span>${who?.name || ''}</span></span>
+    ${img && big && text && html`<span class="emb-cap">${text.slice(0, 120)}</span>`}
+  </a>`;
+}
+export function PostsEmbed({ items }) {
+  const list = useRefs(items) || items;
+  const n = list.length;
+  if (!n) return null;
+  return html`<span class=${'rt-block emb ' + (n === 1 ? 'emb-one' : n === 2 ? 'emb-two' : 'emb-many')} onClick=${stop}>
+    ${list.map((x) => html`<${Tile} key=${x.kind + x.id} x=${x} big=${n === 1} />`)}</span>`;
+}
+
+// ---------- Omröstning: tryck på ett alternativ; resultatet syns när man röstat ----------
+const pollCache = new Map();
+const pollWait = new Map();
+let pollTimer = null;
+function loadPoll(id) {
+  if (pollCache.has(id)) return Promise.resolve(pollCache.get(id));
+  if (!pollWait.has(id)) {
+    let res; const p = new Promise((r) => { res = r; }); p.res = res;
+    pollWait.set(id, p);
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(async () => {
+      const batch = [...pollWait.entries()];
+      pollWait.clear();
+      let rows = [];
+      try { rows = await api.pollResults(batch.map(([k]) => k)); } catch { /* visas utan siffror */ }
+      for (const [k, w] of batch) { const v = shape(rows.filter((r) => r.poll_id === k)); pollCache.set(k, v); w.res(v); }
+    }, 30);
+  }
+  return pollWait.get(id);
+}
+const shape = (rows) => ({ counts: Object.fromEntries(rows.filter((r) => r.option != null).map((r) => [r.option, Number(r.n)])), mine: rows.find((r) => r.mine)?.option ?? null });
+function Poll({ id, options }) {
+  const [st, setSt] = useState(() => pollCache.get(id) || null);
+  useEffect(() => { let alive = true; loadPoll(id).then((v) => alive && setSt(v)); return () => { alive = false; }; }, [id]);
+  const counts = st?.counts || {};
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const voted = st?.mine != null;
+  async function vote(i) {
+    if (needAccount('rösta')) return;
+    const before = st;
+    const mine = st?.mine === i ? null : i;
+    const c = { ...counts };
+    if (st?.mine != null) c[st.mine] = (c[st.mine] || 1) - 1;
+    if (mine != null) c[mine] = (c[mine] || 0) + 1;
+    const next = { counts: c, mine };
+    setSt(next); pollCache.set(id, next);
+    try { await api.votePoll(id, mine); } catch (e) { setSt(before); pollCache.set(id, before); toast(e.message); }
+  }
+  return html`<span class="rt-block poll" onClick=${stop}>
+    ${options.map((o, i) => {
+      const n = counts[i] || 0, pct = total ? Math.round((n / total) * 100) : 0;
+      return html`<button type="button" key=${i} class=${'poll-opt' + (voted ? ' shown' : '') + (st?.mine === i ? ' mine' : '')} onClick=${() => vote(i)}
+        aria-pressed=${st?.mine === i}>
+        ${voted && html`<span class="poll-bar" style=${`width:${pct}%`}></span>`}
+        <span class="poll-label">${o}</span>${voted && html`<span class="poll-pct">${pct}%</span>`}</button>`;
+    })}
+    <small class="poll-total muted">${total} ${total === 1 ? 'röst' : 'röster'}</small>
+  </span>`;
+}

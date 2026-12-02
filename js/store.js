@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 import { placeFromHome, setOnlyCountry } from './util.js';
+import { visitorChosen, visitorMe, VISITOR_HOME } from './visitor.js';
 
 const listeners = new Set();
 // Vald plats för flödet (stad, region, land eller hela världen). Sparas i webbläsaren.
@@ -26,6 +27,7 @@ export const state = {
   place: loadPlace(),
   countries: [], onlyCountry: null,
   me: null, myGroups: [], memberOf: new Set(), adminOf: new Set(),
+  follows: { list: [], users: new Set(), groups: new Set() },   // vilka man följer
   badges: { notifications: 0, messages: 0, todos: 0 }, toast: null,
 };
 
@@ -64,7 +66,7 @@ export function toast(msg) {
 }
 
 export async function refreshBadges() {
-  if (!state.me) return;
+  if (!state.me || state.me.visitor) return;
   try {
     const badges = await api.badges();
     setState({ badges });
@@ -77,7 +79,17 @@ export async function refreshBadges() {
 export async function refreshMe() {
   const me = await api.getMe();
   setState({ recovering: !!api.isRecovering?.() });
-  if (!me) return setState({ me: null, myGroups: [], memberOf: new Set(), adminOf: new Set() });
+  if (!me) {
+    // Besökare ("Bara titta lite"): ser allt som inte är begränsat till en grupp. Sök utgår från Göteborg.
+    if (visitorChosen()) {
+      const countries = await api.listCountries().catch(() => []);
+      const only = countries.length === 1 ? countries[0] : countries.length ? null : 'Sverige';
+      setOnlyCountry(only);
+      if (!state.place) setPlace({ ...VISITOR_HOME, level: 'city' });
+      return setState({ me: visitorMe(), countries, onlyCountry: only, myGroups: [], memberOf: new Set(), adminOf: new Set(), follows: { list: [], users: new Set(), groups: new Set() } });
+    }
+    return setState({ me: null, myGroups: [], memberOf: new Set(), adminOf: new Set() });
+  }
   const [myGroups, countries] = await Promise.all([api.myGroups(), api.listCountries().catch(() => [])]);
   const only = countries.length === 1 ? countries[0] : countries.length ? null : 'Sverige';
   setOnlyCountry(only);
@@ -99,6 +111,11 @@ export async function refreshMe() {
   });
   beginVisit();
   refreshBadges();
+  refreshFollows();
+}
+export async function refreshFollows() {
+  const list = await api.myFollows().catch(() => []);
+  setState({ follows: { list, users: new Set(list.map((f) => f.user_id).filter(Boolean)), groups: new Set(list.map((f) => f.group_id).filter(Boolean)) } });
 }
 
 // Hämtar data asynkront och laddar om när beroenden ändras.
@@ -133,5 +150,5 @@ export function useAsync(fn, deps = []) {
 // Kör en åtgärd och visar felet som toast i stället för att krascha.
 export async function attempt(fn, okMsg) {
   try { const r = await fn(); if (okMsg) toast(okMsg); return r ?? true; }
-  catch (e) { toast(e.message || String(e)); return false; }
+  catch (e) { if (!e?.silent) toast(e.message || String(e)); return false; }
 }

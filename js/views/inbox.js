@@ -3,6 +3,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, goBack, attempt, refreshBadges, toast, state } from '../store.js';
 import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote, MentionField } from '../ui.js';
+import { FileCard, FILE_MAX } from '../editor.js';
 import { fmtKr, timeAgo, plainText } from '../util.js';
 import { Comment, Reply } from './help.js';
 
@@ -278,6 +279,43 @@ function firstEmoji(text) {
   const parts = typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter('sv', { granularity: 'grapheme' }).segment(text)].map((x) => x.segment) : [...text];
   return parts.find((g) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(g)) || null;
 }
+// Bilder och filer i ett meddelande. De tas bort 24 timmar efter att mottagaren sett dem – ladda ner det du vill spara.
+const hoursLeft = (iso) => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 36e5));
+function MessageFiles({ files, mine }) {
+  return html`<div class=${'msg-files' + (mine ? ' mine' : '')}>${files.map((f) => {
+    if (f.deleted_at || (!f.url && !f.local)) return html`<div class="msg-file gone" key=${f.id || f.path}><${Icon} name=${/^image\//.test(f.mime || '') ? 'image' : 'file'} size=${18} />
+      <span>${/^image\//.test(f.mime || '') ? 'Bilden' : f.name} togs bort efter 24 timmar</span></div>`;
+    const url = f.local || f.url;
+    const dl = f.url ? f.url + (f.url.includes('?') ? '&' : '?') + 'download=' + encodeURIComponent(f.name) : url;
+    const when = f.expires_at ? `Tas bort om ${hoursLeft(f.expires_at)} tim` : mine ? 'Tas bort 24 tim efter att den setts' : '';
+    return html`<div class="msg-file" key=${f.id || f.path}>
+      ${/^image\//.test(f.mime || '') ? html`<a href=${url} target="_blank" rel="noopener"><img src=${url} alt=${f.name} loading="lazy" /></a>` : html`<${FileCard} url=${url} name=${f.name} size=${f.size} />`}
+      ${!f.local && html`<span class="msg-file-meta">${when && html`<span>${when}</span>`}<a href=${dl} aria-label=${'Ladda ner ' + f.name}><${Icon} name="download" size=${15} /> Ladda ner</a></span>`}
+    </div>`;
+  })}</div>`;
+}
+// Gemet i skrivfältet: välj bilder och filer att skicka med.
+function AttachButton({ files, setFiles }) {
+  return html`<label class="attach" aria-label="Bifoga bild eller fil" title="Bifoga bild eller fil"><${Icon} name="clip" size=${22} />
+    <input type="file" multiple hidden onChange=${(e) => {
+      const picked = [...e.target.files];
+      const big = picked.find((f) => f.size > FILE_MAX);
+      if (big) toast(`${big.name} är för stor – högst 10 MB.`);
+      setFiles([...files, ...picked.filter((f) => f.size <= FILE_MAX)].slice(0, 10));
+      e.target.value = '';
+    }} /></label>`;
+}
+function Attached({ files, setFiles }) {
+  if (!files.length) return null;
+  return html`<div class="attached">
+    <div class="attached-list">${files.map((f, i) => html`<span class="attached-item" key=${i}>
+      ${f.type.startsWith('image/') ? html`<img src=${URL.createObjectURL(f)} alt="" />` : html`<span class="attached-name"><${Icon} name="file" size=${16} />${f.name}</span>`}
+      <button type="button" aria-label=${'Ta bort ' + f.name} onClick=${() => setFiles(files.filter((_, j) => j !== i))}>×</button></span>`)}</div>
+    <small class="muted">Tas bort 24 timmar efter att mottagaren sett dem. Ladda ner det du vill spara.</small>
+  </div>`;
+}
+const pendingFiles = (files) => files.map((f) => ({ path: f.name + f.size, name: f.name, size: f.size, mime: f.type, local: URL.createObjectURL(f) }));
+
 function Bubble({ kind, m, mine, tail }) {
   const me = state.me?.id;
   const [open, setOpen] = useState(false);
@@ -315,7 +353,9 @@ function Bubble({ kind, m, mine, tail }) {
         ${!typing && html`<button type="button" class="react-more" aria-label="Annan emoji" title="Annan emoji – öppnar tangentbordet"
           onClick=${() => { setTyping(true); emojiInput.current?.focus(); }}>+</button>`}
       </div>`}
-      <div class=${'bubble' + (tail ? ' tail' : '') + (m.pending ? ' pending' : '')} title="Tryck för att reagera" onClick=${() => !m.pending && setOpen((o) => !o)} onDblClick=${(e) => { e.preventDefault(); if (!m.pending) toggle('❤️'); }}>${linkify(m.body)}</div>
+      ${(m.files || []).length > 0 && html`<${MessageFiles} files=${m.files} mine=${mine} />`}
+      ${m.body && html`<div class=${'bubble' + (tail ? ' tail' : '') + (m.pending ? ' pending' : '')} title="Tryck för att reagera" onClick=${() => !m.pending && setOpen((o) => !o)} onDblClick=${(e) => { e.preventDefault(); if (!m.pending) toggle('❤️'); }}>${linkify(m.body)}</div>`}
+      ${!m.body && !(m.files || []).length && html`<div class="bubble pending">…</div>`}
       ${groups.length > 0 && html`<div class="reactions">${groups.map((g) => html`<button type="button" key=${g.emoji} class=${'react-chip' + (g.mine ? ' on' : '')}
         onClick=${() => toggle(g.emoji)} aria-label=${`${g.emoji} ${g.n}${g.mine ? ', du har reagerat' : ''}`}>${g.emoji}${g.n > 1 ? html`<span>${g.n}</span>` : ''}</button>`)}</div>`}
     </div>
@@ -335,11 +375,11 @@ export function Inbox() {
   const rows = [
     ...(c.data || []).map((x) => ({ key: 'u' + x.user.id, at: x.last.created_at, href: '#/meddelanden/' + x.user.id, unread: x.unread, muted: false,
       avatar: html`<${Avatar} src=${x.user.avatar_url} name=${x.user.name} size=${52} />`, title: x.user.name,
-      snippet: `${x.last.from_id === s.me.id ? 'Du: ' : ''}${x.last.body}` })),
+      snippet: `${x.last.from_id === s.me.id ? 'Du: ' : ''}${plainText(x.last.body) || 'Bild eller fil'}` })),
     ...(ch.data || []).map((x) => ({ key: 'c' + x.id, at: x.last_message_at, href: '#/samtal/' + x.id, unread: x.unread, muted: x.muted,
       avatar: x.group_id ? html`<span class="chat-av group"><${Avatar} src=${x.group_avatar} name=${x.group_name} size=${52} /></span>` : html`<span class="chat-av many"><${Avatar} name=${x.title || x.member_names || 'Samtal'} size=${52} /></span>`,
       title: x.group_id ? x.group_name : x.title || x.member_names || 'Samtal',
-      snippet: x.last_body ? `${x.last_from === s.me.id ? 'Du' : (x.last_from_name || '').split(' ')[0]}: ${x.last_body}` : `${x.member_count} deltagare`,
+      snippet: x.last_body != null ? `${x.last_from === s.me.id ? 'Du' : (x.last_from_name || '').split(' ')[0]}: ${plainText(x.last_body) || 'Bild eller fil'}` : `${x.member_count} deltagare`,
       sub: x.group_id ? 'Hela gruppen' : null })),
   ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const loading = (c.loading && !c.data) || (ch.loading && !ch.data);
@@ -364,6 +404,7 @@ export function Thread({ userId }) {
   const u = useAsync(() => api.getUser(userId), [userId]);
   const t = useAsync(() => api.getThread(userId), [userId]);
   const [body, setBody] = useState('');
+  const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState([]);   // skickade men inte bekräftade – visas direkt
   const end = useRef();
@@ -372,11 +413,12 @@ export function Thread({ userId }) {
   useEffect(() => { const i = setInterval(() => { if (!document.hidden) t.reload(); }, 15000); return () => clearInterval(i); }, [userId]); // hämtar nya meddelanden då och då
   async function send(e) {
     e?.preventDefault();
-    if (!body.trim() || busy) return;
-    const text = body;
-    setBody(''); setPending((p) => [...p, { id: 'p' + Date.now(), from_id: s.me.id, to_id: userId, body: text, created_at: new Date().toISOString(), pending: true }]);
-    if (await attempt(() => api.sendMessage(userId, text))) await t.reload(); else setBody(text);
-    setPending([]);
+    if ((!body.trim() && !files.length) || busy) return;
+    const text = body, fs = files;
+    setBody(''); setFiles([]); setBusy(true);
+    setPending((p) => [...p, { id: 'p' + Date.now(), from_id: s.me.id, to_id: userId, body: text, files: pendingFiles(fs), created_at: new Date().toISOString(), pending: true }]);
+    if (await attempt(() => api.sendMessage(userId, text, fs))) await t.reload(); else { setBody(text); setFiles(fs); }
+    setPending([]); setBusy(false);
   }
   const user = u.data;
   const msgs = [...(t.data || []), ...pending];
@@ -403,10 +445,12 @@ export function Thread({ userId }) {
       })}
       <div ref=${end}></div>
     </div>
+    <${Attached} files=${files} setFiles=${setFiles} />
     <form class="composer" onSubmit=${send}>
-      <${MentionField} rows="1" autoGrow value=${body} onChange=${setBody} placeholder="Meddelande…" aria-label="Meddelande"
-        onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
-      <button class="send" disabled=${!body.trim() || busy}>Skicka</button>
+      <${AttachButton} files=${files} setFiles=${setFiles} />
+      <${MentionField} rows="1" autoGrow value=${body} onChange=${setBody} placeholder="Meddelande… @ nämn · / fler val" aria-label="Meddelande"
+        onKeyDown=${(e) => { e.preventDefault(); send(); }} />
+      <button class="send" disabled=${(!body.trim() && !files.length) || busy}>Skicka</button>
     </form>
   </div>`;
 }
@@ -462,6 +506,7 @@ export function ChatView({ chatId }) {
   const s = useStore();
   const t = useAsync(() => api.getChat(chatId), [chatId]);
   const [body, setBody] = useState('');
+  const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
   const [muted, setMuted] = useState(null);
   const [pending, setPending] = useState([]);
@@ -473,11 +518,12 @@ export function ChatView({ chatId }) {
   const isMuted = muted ?? chat?.muted ?? false;
   async function send(e) {
     e?.preventDefault();
-    if (!body.trim() || busy) return;
-    const text = body;
-    setBody(''); setPending((p) => [...p, { id: 'p' + Date.now(), from_id: s.me.id, body: text, created_at: new Date().toISOString(), pending: true }]);
-    if (await attempt(() => api.sendChatMessage(chatId, text))) await t.reload(); else setBody(text);
-    setPending([]);
+    if ((!body.trim() && !files.length) || busy) return;
+    const text = body, fs = files;
+    setBody(''); setFiles([]); setBusy(true);
+    setPending((p) => [...p, { id: 'p' + Date.now(), from_id: s.me.id, body: text, files: pendingFiles(fs), created_at: new Date().toISOString(), pending: true }]);
+    if (await attempt(() => api.sendChatMessage(chatId, text, fs))) await t.reload(); else { setBody(text); setFiles(fs); }
+    setPending([]); setBusy(false);
   }
   async function toggleMute() {
     const next = !isMuted;
@@ -515,10 +561,12 @@ export function ChatView({ chatId }) {
       })}
       <div ref=${end}></div>
     </div>
+    ${chat && html`<${Attached} files=${files} setFiles=${setFiles} />`}
     ${chat && html`<form class="composer" onSubmit=${send}>
-      <${MentionField} rows="1" autoGrow value=${body} onChange=${setBody} placeholder="Meddelande…" aria-label="Meddelande"
-        onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
-      <button class="send" disabled=${!body.trim() || busy}>Skicka</button>
+      <${AttachButton} files=${files} setFiles=${setFiles} />
+      <${MentionField} rows="1" autoGrow value=${body} onChange=${setBody} placeholder="Meddelande… @ nämn · / fler val" aria-label="Meddelande"
+        onKeyDown=${(e) => { e.preventDefault(); send(); }} />
+      <button class="send" disabled=${(!body.trim() && !files.length) || busy}>Skicka</button>
     </form>`}
   </div>`;
 }

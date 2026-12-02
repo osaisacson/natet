@@ -2,7 +2,7 @@
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, toast } from '../store.js';
-import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, Sheet, MentionField } from '../ui.js';
+import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, Sheet, MentionField, FollowButton } from '../ui.js';
 import { prettyUrl, countryNames, plainText } from '../util.js';
 import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
@@ -103,6 +103,7 @@ export function GroupView({ id }) {
     ${asking && html`<${AdminRequestForm} group=${grp} onClose=${() => setAsking(false)} onDone=${() => { setAsking(false); mine.reload(); }} />`}
     <div class="members-head">
       ${!member && !grp.locked && html`<button class="btn primary small" onClick=${join}>Gå med i gruppen</button>`}
+      ${!member && html`<${FollowButton} groupId=${id} />`}
       <span class="members-title">Medlemmar <span class="muted">(${grp.members.length})</span>${grp.locked && html` <a class="members-note" href="#/hjalp">Låst grupp</a>`}</span>
       ${s.adminOf.has(id) && !grp.locked && html`<a class="btn small verify-btn" href=${`#/grupp/${id}/verifiera`} title="Verifiera medlemmar">Verifiera medlemmar</a>`}
     </div>

@@ -39,7 +39,8 @@ db.forums ??= [
 ];
 db.feedback = db.feedback.filter((f) => f.id !== 'a1a0a1a0-0000-4000-8000-000000000001');
 if (!db.feedback.some((f) => f.id === '72b399a5-60cf-46dc-97a4-dbc3d731cec2')) db.feedback.push({ id: '72b399a5-60cf-46dc-97a4-dbc3d731cec2', author_id: db.profiles[0]?.id, title: 'Gör en algoritm', body: 'Hemskärmen har en enkel algoritm: du väljer utgångsläge och sortering. Hur vill du att den ska fungera?', status: null, created_at: new Date().toISOString() });
-for (const f of db.feedback) { f.forum_id ??= db.forums[0].id; f.post_ids ??= []; f.last_activity_at ??= f.created_at; }
+for (const f of db.feedback) { f.forum_id ??= db.forums[0].id; f.last_activity_at ??= f.created_at; }
+db.pollVotes ??= []; db.follows ??= []; db.messageFiles ??= [];
 for (const fo of db.forums) fo.last_activity_at ??= db.feedback.filter((f) => f.forum_id === fo.id).map((f) => f.last_activity_at).sort().at(-1) || fo.created_at;
 db.postLikes ??= [];
 db.commentLikes ??= [];
@@ -188,7 +189,7 @@ function removeUser(id) {
   for (const [email, c] of Object.entries(db.credentials)) if (c.id === id) delete db.credentials[email];
 }
 const threadAudienceLocal = (a) => ({ group_id: a.groupId || null, country: a.place?.country || null, region: a.place?.region || null, city: a.place?.city || null,
-  postcode: a.place?.postcode || null, reach: a.reach || null, visible_to: a.visibleTo?.length ? a.visibleTo : null });
+  postcode: a.place?.postcode || null, as_group: !!(a.asGroup && a.groupId), visible_to: a.visibleTo?.length ? a.visibleTo : null });
 const forumVisible = (id) => { const f = db.forums.find((x) => x.id === id); return !f || canSee({ visible_to: f.visible_to, author_id: f.created_by }); };
 const forumOf = (id) => { const f = db.forums.find((x) => x.id === id); return f ? { id: f.id, slug: f.slug, pinned: f.pinned } : null; };
 const shapeForum = (f) => ({ ...clone(f), group: f.group_id ? groupOf(f.group_id) : null, thread_count: db.feedback.filter((t) => t.forum_id === f.id).length });
@@ -444,7 +445,7 @@ export const api = {
     if (v.groupId && !membership(v.groupId, me)) throw new Error('Du kan bara posta i grupper du är med i.');
     const t = now();
     const post = {
-      id: uuid(), author_id: me, group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && membership(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, reach: v.reach, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
+      id: uuid(), author_id: me, group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && membership(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event),
       fin_total: v.finance?.total ?? null, fin_mode: v.finance?.mode ?? null, fin_expires_at: v.finance?.expiresAt ?? null, fin_closed: false,
       created_at: t, updated_at: t, last_activity_at: t, slides: await buildSlides(v.slides),
@@ -462,7 +463,7 @@ export const api = {
     const v = normalizePostInput(input);
     if (p.fin_total != null && !v.finance) throw new Error('Ett finansieringsinlägg kan inte byta typ. Stäng det i stället via ··· på inlägget.');
     if (v.groupId && v.groupId !== p.group_id && !membership(v.groupId, me)) throw new Error('Du kan bara posta i grupper du är med i.');
-    Object.assign(p, { group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && membership(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, reach: v.reach, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: now(),
+    Object.assign(p, { group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && membership(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: now(),
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event) });
     if (v.finance) {
       if (p.fin_total == null) Object.assign(p, { fin_total: v.finance.total, fin_mode: v.finance.mode });
@@ -776,9 +777,10 @@ export const api = {
     persist();
     return clone(msgs.sort((a, b) => a.created_at.localeCompare(b.created_at)).map((m) => ({ ...m, reactions: db.dmReactions.filter((r) => r.message_id === m.id).map(({ user_id, emoji }) => ({ user_id, emoji })) })));
   },
-  async sendMessage(userId, body) {
+  async sendMessage(userId, body, files = []) {
     const me = needMe();
-    if (!body?.trim()) throw new Error('Skriv något först.');
+    if (!body?.trim() && !files.length) throw new Error('Skriv något först.');
+    if (files.length) throw new Error('Filer i meddelanden fungerar inte i demoläget.');
     if (userId === me) throw new Error('Du kan inte skicka till dig själv.');
     db.messages.push({ id: uuid(), from_id: me, to_id: userId, body: body.trim(), read: false, created_at: now() });
     persist();
@@ -883,9 +885,10 @@ export const api = {
     return clone({ ...c, group: c.group_id ? groupOf(c.group_id) : null, members, muted: !!chatRow(id, me).muted,
       messages: db.chatMessages.filter((m) => m.chat_id === id).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((m) => ({ ...m, from: profileOf(m.from_id), reactions: db.chatReactions.filter((r) => r.message_id === m.id).map(({ user_id, emoji }) => ({ user_id, emoji })) })) });
   },
-  async sendChatMessage(id, body) {
+  async sendChatMessage(id, body, files = []) {
     const me = needMe();
-    if (!body?.trim()) throw new Error('Skriv något först.');
+    if (!body?.trim() && !files.length) throw new Error('Skriv något först.');
+    if (files.length) throw new Error('Filer i meddelanden fungerar inte i demoläget.');
     const c = db.chats.find((x) => x.id === id);
     if (!c || !inChat(c, me)) throw new Error('Du är inte med i samtalet.');
     const t = now();
@@ -1069,22 +1072,52 @@ export const api = {
   async getFeedback(id) {
     const f = db.feedback.find((x) => x.id === id);
     if (!f) throw new Error('Tråden finns inte (längre).');
-    return { ...shapeFeedback(f), posts: await api.postsByIds(f.post_ids || []),
-      threads: (f.thread_ids || []).map((i) => db.feedback.find((t) => t.id === i)).filter(Boolean).map((t) => ({ id: t.id, title: t.title, created_at: t.created_at, forum: forumOf(t.forum_id) })),
+    return { ...shapeFeedback(f),
       comments: db.feedbackComments.filter((c) => c.feedback_id === id).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((c) => ({ ...clone(c), author: profileOf(c.author_id) })) };
   },
   async postsByIds(ids) { return (ids || []).map((id) => db.posts.find((p) => p.id === id)).filter(Boolean).map(shapePost); },
-  async setThreadPosts(id, ids, threadIds = []) {
-    const f = db.feedback.find((x) => x.id === id);
-    if (!f || f.author_id !== needMe()) throw new Error('Bara den som skrev tråden kan ändra den.');
-    if (ids.length > 20) throw new Error('Högst 20 inlägg per tråd.');
-    f.post_ids = [...ids]; f.thread_ids = [...threadIds]; persist();
+  async refsByIds({ posts = [], threads = [] }) {
+    const ps = await api.postsByIds(posts);
+    const ts = threads.map((i) => db.feedback.find((t) => t.id === i)).filter(Boolean).map((t) => ({ id: t.id, title: t.title, created_at: t.created_at, forum: forumOf(t.forum_id) }));
+    const access = Object.fromEntries([...posts, ...threads].map((i) => [i, ps.some((p) => p.id === i) || ts.some((t) => t.id === i) ? 'ok' : db.posts.some((p) => p.id === i) ? 'restricted' : 'gone']));
+    return { posts: ps, threads: ts, access };
   },
-  async createFeedback({ title, body, forumId = null, postIds = [], threadIds = [], audience = null }) {
+  async pollResults(ids) {
+    const me = db.session;
+    const out = [];
+    for (const id of ids) for (const v of db.pollVotes.filter((x) => x.poll_id === id)) {
+      let r = out.find((x) => x.poll_id === id && x.option === v.option);
+      if (!r) out.push(r = { poll_id: id, option: v.option, n: 0, mine: false });
+      r.n++; if (v.user_id === me) r.mine = true;
+    }
+    return out;
+  },
+  async votePoll(id, option) {
+    const me = needMe();
+    db.pollVotes = db.pollVotes.filter((v) => !(v.poll_id === id && v.user_id === me));
+    if (option != null) db.pollVotes.push({ poll_id: id, user_id: me, option });
+    persist();
+  },
+  async uploadFile(file) {
+    needMe();
+    if (file.size > 10 * 1024 * 1024) throw new Error('Filen är för stor – högst 10 MB.');
+    return { url: URL.createObjectURL(file), name: file.name.slice(0, 120), size: file.size };
+  },
+  async myFollows() {
+    const me = db.session;
+    return clone(db.follows.filter((f) => f.follower_id === me).map((f) => ({ ...f, user: f.user_id ? profileOf(f.user_id) : null, group: f.group_id ? groupOf(f.group_id) : null })));
+  },
+  async follow({ userId = null, groupId = null }, on) {
+    const me = needMe();
+    db.follows = db.follows.filter((f) => !(f.follower_id === me && f.user_id === userId && f.group_id === groupId));
+    if (on) db.follows.push({ follower_id: me, user_id: userId, group_id: groupId, created_at: now() });
+    persist();
+  },
+  async createFeedback({ title, body, forumId = null, audience = null }) {
     const me = needMe();
     if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
     const forum_id = forumId || db.forums.find((x) => x.slug === 'feedback').id;
-    const f = { id: uuid(), author_id: me, forum_id, post_ids: postIds.slice(0, 20), thread_ids: threadIds.slice(0, 20), title: title.trim(), body: (body || '').trim(), status: null, created_at: now(), ...(audience ? threadAudienceLocal(audience) : {}) };
+    const f = { id: uuid(), author_id: me, forum_id, title: title.trim(), body: (body || '').trim(), status: null, created_at: now(), ...(audience ? threadAudienceLocal(audience) : {}) };
     db.feedback.push(f); db.feedbackVotes.push({ feedback_id: f.id, user_id: me, value: 1 }); touchThread(f);
     persist(); return f.id;
   },

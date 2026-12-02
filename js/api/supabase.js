@@ -105,9 +105,11 @@ function shapePost(p) {
 // Inläggets egen plats används bara när det saknar grupp.
 const placeCols = (v) => ({ country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null });
 // Poäng = upp minus ner; min röst följer med.
-// Grupp, plats, räckvidd och "bara gruppen" för ett samtal i forumet (samma som för inlägg).
-const threadAudience = (a) => ({ group_id: a.groupId || null, country: a.place?.country || null, region: a.place?.region || null, city: a.place?.city || null,
-  postcode: a.place?.postcode || null, reach: a.reach || null, visible_to: a.visibleTo?.length ? a.visibleTo : null });
+// Avsändare och "bara gruppen" – samma val som för inlägg (js/audience.js).
+// Ett samtal (o/namn) har också en plats (avsändarens); en tråd ärver samtalets plats men kan publiceras som gruppen.
+const forumAudience = (a) => ({ group_id: a.groupId || null, country: a.place?.country || null, region: a.place?.region || null, city: a.place?.city || null,
+  postcode: a.place?.postcode || null, visible_to: a.visibleTo?.length ? a.visibleTo : null });
+const threadAudience = (a) => ({ group_id: a.groupId || null, as_group: !!(a.asGroup && a.groupId), visible_to: a.visibleTo?.length ? a.visibleTo : null });
 const shapeFeedback = ({ feedback_votes: v = [], feedback_comments: c = [], ...f }) => ({
   ...f, score: v.reduce((n, x) => n + x.value, 0), ups: v.filter((x) => x.value > 0).length, downs: v.filter((x) => x.value < 0).length,
   my_vote: v.find((x) => x.user_id === meId)?.value || 0, comment_count: c[0]?.count ?? 0,
@@ -139,6 +141,31 @@ async function writeSlides(postId, slides) {
     if (s.id) ok(await sb.from('post_slides').update(row).eq('id', s.id));
     else ok(await sb.from('post_slides').insert(row));
   }
+}
+
+// Bilder och filer i meddelanden: privat lagring, tas bort 24 timmar efter att mottagaren sett dem.
+// Bilder krymps först (som i inlägg). Länkarna gäller en timme åt gången.
+async function uploadMessageFiles(files) {
+  const out = [];
+  for (const f of files) {
+    if (f.size > 10 * 1024 * 1024) throw new Error(`${f.name} är för stor – högst 10 MB.`);
+    const image = /^image\/(jpeg|png|webp|heic|heif|gif)$/i.test(f.type) && !/gif$/i.test(f.type);
+    const blob = image ? await resizeImage(f, 1600, 0.82) : f;
+    const name = (image ? f.name.replace(/\.[^.]+$/, '') + '.jpg' : f.name).replace(/[^\p{L}\p{N}._ -]/gu, '_').slice(-100) || 'fil';
+    const path = `${needMe()}/${crypto.randomUUID()}/${name}`;
+    ok(await sb.storage.from('meddelanden').upload(path, blob, { contentType: image ? 'image/jpeg' : f.type || 'application/octet-stream' }));
+    out.push({ path, name: image ? name : f.name.slice(0, 200), size: blob.size, mime: image ? 'image/jpeg' : f.type || null });
+  }
+  return out;
+}
+async function withFiles(msgs) {
+  const paths = msgs.flatMap((m) => (m.files || []).filter((f) => !f.deleted_at).map((f) => f.path));
+  if (paths.length) {
+    const { data } = await sb.storage.from('meddelanden').createSignedUrls(paths, 3600);
+    const urls = Object.fromEntries((data || []).filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]));
+    for (const m of msgs) for (const f of m.files || []) f.url = urls[f.path] || null;
+  }
+  return msgs;
 }
 
 export const api = {
@@ -305,7 +332,7 @@ export const api = {
     const v = normalizePostInput(input);
     await ensureCategories(v.categories);
     const post = ok(await sb.from('posts').insert({
-      author_id: needMe(), group_id: v.groupId, as_group: v.asGroup, visible_to: v.visibleTo?.length ? v.visibleTo : null, reach: v.reach, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, ...placeCols(v), caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
+      author_id: needMe(), group_id: v.groupId, as_group: v.asGroup, visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, ...placeCols(v), caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event),
       fin_total: v.finance?.total ?? null, fin_mode: v.finance?.mode ?? null, fin_expires_at: v.finance?.expiresAt ?? null,
     }).select('id').single());
@@ -317,7 +344,7 @@ export const api = {
     await ensureCategories(v.categories);
     const current = ok(await sb.from('posts').select('fin_total').eq('id', id).single());
     if (current.fin_total != null && !v.finance) throw new Error('Ett finansieringsinlägg kan inte byta typ. Stäng det i stället via ··· på inlägget.');
-    const patch = { group_id: v.groupId, as_group: v.asGroup, visible_to: v.visibleTo?.length ? v.visibleTo : null, reach: v.reach, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, ...placeCols(v), caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: new Date().toISOString(),
+    const patch = { group_id: v.groupId, as_group: v.asGroup, visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, ...placeCols(v), caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: new Date().toISOString(),
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event) };
     if (v.finance) {
       if (current.fin_total == null) Object.assign(patch, { fin_total: v.finance.total, fin_mode: v.finance.mode });
@@ -466,15 +493,16 @@ export const api = {
   },
   async getThread(userId) {
     const me = needMe();
-    const msgs = ok(await sb.from('messages').select('*, reactions:dm_reactions(user_id, emoji)')
-      .or(`and(from_id.eq.${me},to_id.eq.${userId}),and(from_id.eq.${userId},to_id.eq.${me})`).order('created_at'));
+    const msgs = await withFiles(ok(await sb.from('messages').select('*, reactions:dm_reactions(user_id, emoji), files:message_files(*)')
+      .or(`and(from_id.eq.${me},to_id.eq.${userId}),and(from_id.eq.${userId},to_id.eq.${me})`).order('created_at')));
     // Markeras som lästa i bakgrunden, och bara om det finns något oläst – meddelandena visas direkt.
     if (msgs.some((m) => m.to_id === me && !m.read)) sb.from('messages').update({ read: true }).eq('to_id', me).eq('from_id', userId).eq('read', false).then(() => {}, () => {});
     return msgs;
   },
-  async sendMessage(userId, body) {
-    if (!body?.trim()) throw new Error('Skriv något först.');
-    ok(await sb.from('messages').insert({ from_id: needMe(), to_id: userId, body: body.trim() }));
+  async sendMessage(userId, body, files = []) {
+    if (!body?.trim() && !files.length) throw new Error('Skriv något först.');
+    const up = await uploadMessageFiles(files);
+    ok(await sb.rpc('send_message', { p_to: userId, p_body: (body || '').trim(), p_files: up }));
   },
 
   // ---- Gilla ----
@@ -502,15 +530,16 @@ export const api = {
   async getChat(id) {
     const chat = ok(await sb.from('chats').select('*, group:groups(id,name,avatar_url), chat_members(user_id, muted, user:profiles!chat_members_user_id_fkey(' + PROFILE + '))').eq('id', id).maybeSingle());
     if (!chat) throw new Error('Samtalet finns inte, eller så är du inte med i det.');
-    const msgs = ok(await sb.from('chat_messages').select(`*, from:profiles!chat_messages_from_id_fkey(${PROFILE}), reactions:chat_reactions(user_id, emoji)`).eq('chat_id', id).order('created_at').limit(500));
+    const msgs = await withFiles(ok(await sb.from('chat_messages').select(`*, from:profiles!chat_messages_from_id_fkey(${PROFILE}), reactions:chat_reactions(user_id, emoji), files:message_files(*)`).eq('chat_id', id).order('created_at').limit(500)));
     const lastAt = msgs.at(-1)?.created_at;
     if (lastAt && lastAt !== readUpTo.get(id)) { readUpTo.set(id, lastAt); sb.rpc('mark_chat_read', { p_chat: id }).then(() => {}, () => {}); }
     const { chat_members: cm = [], ...c } = chat;
     return { ...c, members: cm.map((m) => m.user).filter(Boolean), muted: !!cm.find((m) => m.user_id === meId)?.muted, messages: msgs };
   },
-  async sendChatMessage(id, body) {
-    if (!body?.trim()) throw new Error('Skriv något först.');
-    ok(await sb.from('chat_messages').insert({ chat_id: id, from_id: needMe(), body: body.trim() }));
+  async sendChatMessage(id, body, files = []) {
+    if (!body?.trim() && !files.length) throw new Error('Skriv något först.');
+    const up = await uploadMessageFiles(files);
+    ok(await sb.rpc('send_chat_message', { p_chat: id, p_body: (body || '').trim(), p_files: up }));
   },
   // Reagera med en emoji på ett meddelande (kind 'dm' = två personer, 'chat' = samtal med flera eller en grupp).
   async react(kind, messageId, emoji, on) {
@@ -602,12 +631,12 @@ export const api = {
   async createForum({ slug, description, audience = null }) {
     const s = forumSlug(slug);
     if (s.length < 2) throw new Error('Namnet behöver minst två tecken (bokstäver, siffror eller bindestreck).');
-    const { error } = await sb.from('forums').insert({ slug: s, description: (description || '').trim() || null, created_by: needMe(), ...(audience ? threadAudience(audience) : {}) });
+    const { error } = await sb.from('forums').insert({ slug: s, description: (description || '').trim() || null, created_by: needMe(), ...(audience ? forumAudience(audience) : {}) });
     if (error?.code === '23505') throw new Error(`o/${s} finns redan – gå med i det samtalet i stället.`);
     if (error) throw error;
     return s;
   },
-  async updateForum(id, { description, audience = null }) { ok(await sb.from('forums').update({ description: (description || '').trim() || null, ...(audience ? threadAudience(audience) : {}) }).eq('id', id)); },
+  async updateForum(id, { description, audience = null }) { ok(await sb.from('forums').update({ description: (description || '').trim() || null, ...(audience ? forumAudience(audience) : {}) }).eq('id', id)); },
   async searchForum(q) {
     const t = q.trim().replace(/[%,()]/g, ' ');
     if (!t) return { forums: [], threads: [] };
@@ -625,12 +654,8 @@ export const api = {
   async getFeedback(id) {
     const f = ok(await sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode), feedback_votes(user_id,value), feedback_comments(count)`).eq('id', id).maybeSingle());
     if (!f) throw new Error('Tråden finns inte (längre).');
-    const [comments, posts, threads] = await Promise.all([
-      sb.from('feedback_comments').select(`*, author:profiles!feedback_comments_author_id_fkey(${PROFILE})`).eq('feedback_id', id).order('created_at').then(ok),
-      api.postsByIds(f.post_ids || []),
-      f.thread_ids?.length ? sb.from('feedback').select('id, title, created_at, forum:forums(id,slug)').in('id', f.thread_ids).then(ok).then((ts) => f.thread_ids.map((i) => ts.find((t) => t.id === i)).filter(Boolean)) : [],
-    ]);
-    return { ...shapeFeedback(f), comments, posts, threads };
+    const comments = ok(await sb.from('feedback_comments').select(`*, author:profiles!feedback_comments_author_id_fkey(${PROFILE})`).eq('feedback_id', id).order('created_at'));
+    return { ...shapeFeedback(f), comments };
   },
   // Inlägg i den ordning de valdes. Inlägg man inte får se (eller som tagits bort) hoppas över.
   async postsByIds(ids) {
@@ -638,11 +663,45 @@ export const api = {
     const ps = await markVerified(ok(await sb.from('posts').select(POST_SELECT).in('id', ids)).map(shapePost));
     return ids.map((id) => ps.find((p) => p.id === id)).filter(Boolean);
   },
-  async setThreadPosts(id, ids, threadIds = []) { ok(await sb.rpc('set_thread_posts', { p_id: id, p_posts: ids, p_threads: threadIds })); },
-  async createFeedback({ title, body, forumId = null, postIds = [], threadIds = [], audience = null }) {
+  // Inlägg och trådar som nämns eller läggs in i en text (se js/editor.js). access: 'ok' | 'restricted' (bara en grupp) | 'gone'.
+  async refsByIds({ posts = [], threads = [] }) {
+    const [ps, ts, acc] = await Promise.all([
+      posts.length ? api.postsByIds(posts) : [],
+      threads.length ? sb.from('feedback').select('id, title, created_at, forum:forums(id,slug)').in('id', threads).then(ok) : [],
+      sb.rpc('ref_access', { p_ids: [...posts, ...threads] }).then((r) => r.data || [], () => []),
+    ]);
+    return { posts: ps, threads: ts, access: Object.fromEntries(acc.map((r) => [r.id, r.access])) };
+  },
+  // Omröstningar: alternativen står i texten, rösterna i databasen.
+  async pollResults(ids) { return ids.length ? ok(await sb.rpc('poll_results', { p_ids: ids })) : []; },
+  async votePoll(id, option) {
+    if (option == null) ok(await sb.from('poll_votes').delete().eq('poll_id', id).eq('user_id', needMe()));
+    else ok(await sb.from('poll_votes').upsert({ poll_id: id, user_id: needMe(), option }, { onConflict: 'poll_id,user_id' }));
+  },
+  // En fil i ett inlägg eller en tråd (/Fil): sparas bredvid bilderna, högst 10 MB.
+  async uploadFile(file) {
+    if (file.size > 10 * 1024 * 1024) throw new Error('Filen är för stor – högst 10 MB.');
+    const name = file.name.replace(/[^\p{L}\p{N}._ -]/gu, '_').slice(-100) || 'fil';
+    const path = `${needMe()}/filer/${crypto.randomUUID()}/${name}`;
+    ok(await sb.storage.from('media').upload(path, file, { contentType: file.type || 'application/octet-stream', cacheControl: FOREVER }));
+    return { url: sb.storage.from('media').getPublicUrl(path).data.publicUrl, name: file.name.slice(0, 120), size: file.size };
+  },
+  // ---- Följa personer, grupper och aktörer ----
+  async myFollows() { return meId ? ok(await sb.from('follows').select('user_id, group_id, created_at, user:profiles!follows_user_id_fkey(id,name,avatar_url), group:groups(id,name,avatar_url,actor,verified_at,locked)').eq('follower_id', meId)) : []; },
+  async follow({ userId = null, groupId = null }, on) {
+    if (on) {
+      const { error } = await sb.from('follows').insert({ follower_id: needMe(), user_id: userId, group_id: groupId });
+      if (error && error.code !== '23505') throw new Error(translate(error.message));   // redan följd: inget fel
+    } else {
+      let q = sb.from('follows').delete().eq('follower_id', needMe());
+      q = userId ? q.eq('user_id', userId) : q.eq('group_id', groupId);
+      ok(await q);
+    }
+  },
+  async createFeedback({ title, body, forumId = null, audience = null }) {
     if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
     const forum_id = forumId || (await api.getForum('feedback')).id;
-    const f = ok(await sb.from('feedback').insert({ title: title.trim(), body: (body || '').trim(), author_id: needMe(), forum_id, post_ids: postIds, thread_ids: threadIds, ...(audience ? threadAudience(audience) : {}) }).select('id').single());
+    const f = ok(await sb.from('feedback').insert({ title: title.trim(), body: (body || '').trim(), author_id: needMe(), forum_id, ...(audience ? threadAudience(audience) : {}) }).select('id').single());
     ok(await sb.from('feedback_votes').insert({ feedback_id: f.id, user_id: needMe(), value: 1 }));
     return f.id;
   },

@@ -2,8 +2,12 @@
 import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 import { SUPABASE_URL } from './config.js';
-import { state, go, goBack, toast, refreshBadges, refreshMe, attempt, useAsync } from './store.js';
-import { fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, eventTitle, calendarSubscribed, mentionHref, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText, toEditable, fromEditable } from './util.js';
+import { state, go, goBack, toast, refreshBadges, refreshMe, attempt, useAsync, useStore, refreshFollows } from './store.js';
+import { fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, eventTitle, calendarSubscribed, mentionHref, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
+import { Editor } from './editor.js';
+import { linkify, RichText } from './richtext.js';
+import { needAccount } from './visitor.js';
+export { linkify, RichText };
 
 const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',
@@ -41,6 +45,11 @@ const ICONS = {
   add: '<path d="M12 5v14M5 12h14"/>',
   up: '<path d="M12 5 5 13h4.5v6h5v-6H19z"/>',
   down: '<path d="M12 19l7-8h-4.5V5h-5v6H5z"/>',
+  // Stängt öga, fil och gem: enkla linjeikoner i samma stil som de andra.
+  eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.4 5.2A9.8 9.8 0 0 1 12 5c5 0 8.5 4.4 9.5 7-.4 1-1.2 2.4-2.4 3.7M6.6 6.6C4.6 7.9 3.2 10 2.5 12c1 2.6 4.5 7 9.5 7 1.7 0 3.2-.5 4.5-1.2"/>',
+  file: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/>',
+  clip: '<path d="M20.5 11.5 12 20a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.7a1.7 1.7 0 0 1-2.4-2.4L15 7.6"/>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>',
   layers: '<rect x="8" y="3" width="13" height="13" rx="2"/><path d="M16 21H5a2 2 0 0 1-2-2V8"/>',
 };
 export const Icon = ({ name, size = 24 }) => html`<svg class="icon" width=${size} height=${size} viewBox="0 0 24 24" fill="none"
@@ -551,11 +560,12 @@ export function ThemePicker({ onPick, onClose, title = 'Lägg till i Biblioteket
 // Inlägg som bara vissa grupper ser får en liten markering.
 const limited = (p) => {
   if (!p.visible_to?.length) return null;
-  const own = p.group_id && p.visible_to.includes(p.group_id);
-  const others = p.visible_names || [];
-  const text = own ? ['Syns bara för gruppen', ...others].join(', ') : `Syns bara för ${others.join(', ') || 'valda grupper'}`;
-  return html`<span class="limited" title="Bara medlemmar i de här grupperna ser inlägget">${text}</span>`;
+  const names = [p.group_id && p.visible_to.includes(p.group_id) ? p.group?.name : null, ...(p.visible_names || [])].filter(Boolean);
+  return html`<${OnlyFor} names=${names} />`;
 };
+// Märkningen på allt som bara vissa grupper ser (inlägg, trådar, samtal): ett stängt öga och gruppernas namn.
+export const OnlyFor = ({ names = [], short = false }) => html`<span class="only-for" title=${`Bara verifierade medlemmar i ${names.join(', ') || 'gruppen'} ser det här`}>
+  <${Icon} name="eyeOff" size=${13} />${short ? 'Bara gruppen' : `Bara ${names.join(', ') || 'gruppen'}`}</span>`;
 // Verifierad medlem i inläggets grupp: en liten bock bredvid namnet (gruppens admins verifierar).
 export const VerifiedBadge = ({ title = 'Verifierad medlem' }) => html`<span class="verified-badge" title=${title} aria-label=${title}><${Icon} name="verified" size=${14} /></span>`;
 export function PostHead({ post: p, children }) {
@@ -630,7 +640,7 @@ export function ClampText({ text, lines = 4, full = false, className = 'caption'
     return () => ro.disconnect();
   }, [text, open]);
   return html`<div class=${className + (open ? '' : ' clamped')}>
-    <div ref=${ref} class="clamp-body" style=${open ? '' : `-webkit-line-clamp: ${lines}`}>${linkify(text)}</div>
+    <div ref=${ref} class="clamp-body" style=${open ? '' : `--lines: ${lines}`}>${linkify(text)}</div>
     ${!open && over && html`<button type="button" class="see-more" onClick=${(e) => { e.stopPropagation(); setOpen(true); }}>${more}</button>`}
   </div>`;
 }
@@ -780,7 +790,9 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
   return html`<article class="post">
     <${PostHead} post=${p}><${PostMenu} post=${p} onChange=${onChange} /><//>
     ${p.slides.length ? html`<${Carousel} slides=${p.slides} badge=${badge} leftBadge=${timeLeft} priority=${priority || full} />`
-      : plainText(p.caption).length > 160
+      : p.title ? html`<div class="textpost titled">${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}${badge && html`<span class="img-badge corner-solo">${badge}</span>`}
+          <h2 class="tp-title">${p.title}</h2>${p.caption && html`<${ClampText} text=${p.caption} lines=${7} full=${full} className="tp-body" />`}</div>`
+      : plainText(p.caption).length > 160 || /\{\{|\n/.test(p.caption || '')
         ? html`<div class="textpost long">${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}${badge && html`<span class="img-badge corner-solo">${badge}</span>`}<${ClampText} text=${p.caption} lines=${8} full=${full} /></div>`
         : html`<div class="textpost">${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}${badge && html`<span class="img-badge corner-solo">${badge}</span>`}${linkify(p.caption)}</div>`}
     <div class="post-body">
@@ -791,7 +803,6 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
       ${kind === 'finansiering' && stanceOf(p) === 'behovs' && p.amount > 0 && html`<${RaiseBox} post=${p} full=${full} onChange=${onChange} />`}
       ${kind === 'finansiering' && !p.finance && !(stanceOf(p) === 'behovs' && p.amount > 0) && (p.amount != null || p.deadline) && html`<p class="money-info">
         ${p.amount != null && html`<b>${fmtKr(p.amount)}</b>`}${p.amount != null && p.deadline && ' · '}${p.deadline && html`<span>Senast ${new Date(p.deadline).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' })}</span>`}</p>`}
-      ${kind === 'vanlig' && p.categories?.length > 0 && html`<p class="topics">${p.categories.map((c) => html`<a href=${'#/sok?flik=poster&tagg=' + encodeURIComponent(c.toLowerCase())} title=${`Visa inlägg med #${c.toLowerCase()}`}>#${c.toLowerCase()}</a>`)}</p>`}
       ${p.is_event && p.event_start && html`<${EventBox} post=${p} />`}
       ${p.finance && html`<${FinanceBox} post=${p} onApply=${() => setApplying(true)} />`}
       <div class="post-actions">
@@ -908,50 +919,10 @@ export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg
   </div>`;
 }
 
-// "Länka till andra poster": välj bland inlägg av alla slag (flöde, kalender, finansiering, resurser, marknad) och forumtrådar.
-// onPick får { kind: 'post' | 'thread', id, title, obj }.
-const KIND_LABEL = (p) => (p.is_event ? 'Kalender' : { vanlig: 'Flöde', finansiering: 'Finansiering', lokal: 'Resurser', marknad: 'Marknad' }[postType(p)] || 'Inlägg');
-// Knappen "Länka till andra poster" – står till vänster om Avbryt/Publicera.
-export function LinkButton({ onClick, compact = false }) {
-  return html`<button type="button" class=${'link-posts' + (compact ? ' compact' : '')} onClick=${onClick} aria-label="Länka till andra poster" title="Länka till andra poster">
-    <${Icon} name="link" size=${17} />${!compact && html`<span>Länka till andra poster</span>`}</button>`;
-}
-export function LinkPicker({ chosen = [], onPick, onClose, exclude = null }) {
-  const [q, setQ] = useState('');
-  const [debounced, setDebounced] = useState('');
-  useEffect(() => { const t = setTimeout(() => setDebounced(q.trim()), 250); return () => clearTimeout(t); }, [q]);
-  const found = useAsync(async () => {
-    const [ps, th] = await Promise.all([
-      api.listPosts({ q: debounced, limit: 20 }).catch(() => []),
-      (debounced ? api.searchForum(debounced).then((r) => r.threads) : api.listFeedback().then((xs) => xs.slice(0, 12))).catch(() => []),
-    ]);
-    return [
-      ...ps.map((p) => ({ kind: 'post', id: p.id, obj: p, at: p.created_at, title: plainText(p.caption) || 'Utan text', sub: `${KIND_LABEL(p)} · ${p.group?.name || p.author?.name || ''}`,
-        thumb: p.slides?.[0] && p.slides[0].media_type !== 'video' ? p.slides[0].thumb_url || p.slides[0].image_url : null })),
-      ...th.map((t) => ({ kind: 'thread', id: t.id, obj: t, at: t.last_activity_at || t.created_at, title: t.title, sub: `Forum · o/${t.forum?.slug || ''}`, thumb: null })),
-    ].filter((x) => x.kind + x.id !== exclude).sort((a, b) => (b.at || '').localeCompare(a.at || ''));
-  }, [debounced]);
-  const ids = new Set(chosen.map((c) => c.kind + c.id));
-  return html`<div class="post-picker">
-    <div class="post-picker-head">
-      <input type="search" autofocus value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök bland inlägg och forumtrådar…" aria-label="Sök inlägg och forumtrådar" />
-      <button type="button" class="btn small" onClick=${onClose}>Klar</button>
-    </div>
-    ${found.loading && !found.data ? html`<${Loading} />` : html`<div class="post-picker-list">
-      ${(found.data || []).map((x) => html`<button type="button" key=${x.kind + x.id} class=${'pp-item' + (ids.has(x.kind + x.id) ? ' on' : '')} aria-pressed=${ids.has(x.kind + x.id)} onClick=${() => onPick(x)}>
-        ${x.thumb ? html`<img src=${x.thumb} alt="" loading="lazy" />` : html`<span class="pp-text">${x.kind === 'thread' ? html`<${Icon} name="chat" size=${20} />` : x.title.slice(0, 40)}</span>`}
-        <span class="pp-main"><span class="pp-cap">${x.title.slice(0, 90)}</span><small class="muted">${x.sub}</small></span>
-        <span class="pp-check" aria-hidden="true">${ids.has(x.kind + x.id) ? '✓' : '+'}</span>
-      </button>`)}
-      ${found.data && !found.data.length && html`<p class="muted small">Inget matchar.</p>`}
-    </div>`}
-  </div>`;
-}
-
 export function PostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.' }) {
   if (!posts.length) return html`<p class="empty">${empty}</p>`;
   return html`<div class="grid">${posts.map((p) => html`<a class="tile" href=${'#/post/' + p.id} key=${p.id}>
-    ${p.slides[0] ? html`<img src=${p.slides[0].thumb_url || p.slides[0].image_url} alt="" loading="lazy" decoding="async" />` : html`<span class="tile-text">${plainText(p.caption)}</span>`}
+    ${p.slides[0] ? html`<img src=${p.slides[0].thumb_url || p.slides[0].image_url} alt="" loading="lazy" decoding="async" />` : html`<span class="tile-text">${p.title && html`<b class="tile-title">${p.title}</b>`}${plainText(p.caption)}</span>`}
     ${p.slides.length > 1 && html`<span class="tile-icon"><${Icon} name="layers" size=${18} /></span>`}
     ${(p.is_event || postType(p) !== 'vanlig') && html`<span class="tile-kind">${p.is_event ? 'Evenemang' : { finansiering: 'Finansiering', lokal: 'Resurs', marknad: stanceBadge(p) }[postType(p)]}</span>`}
     ${showAuthor && html`<span class="tile-author"><${Avatar} src=${p.author.avatar_url} name=${p.author.name} size=${20} /></span>`}
@@ -959,6 +930,36 @@ export function PostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.
 }
 
 // Gå med i en grupp. Att lämna en grupp gör man under Redigera profil.
+// Följ en person, grupp eller aktör: det de lägger upp kan man välja att se i flödet (algoritmen).
+export function FollowButton({ userId = null, groupId = null }) {
+  const s = useStore();
+  const on = userId ? s.follows.users.has(userId) : s.follows.groups.has(groupId);
+  const [busy, setBusy] = useState(false);
+  async function toggle(e) {
+    e.preventDefault(); e.stopPropagation();
+    if (needAccount('följa')) return;
+    setBusy(true);
+    if (await attempt(() => api.follow({ userId, groupId }, !on))) await refreshFollows();
+    setBusy(false);
+  }
+  return html`<button type="button" class=${'btn small follow-btn' + (on ? ' on' : ' primary')} aria-pressed=${on} disabled=${busy} onClick=${toggle}>${on ? 'Följer' : 'Följ'}</button>`;
+}
+// Vilka man följer (från profilens ··· och från algoritmen).
+export function FollowsSheet({ onClose }) {
+  const s = useStore();
+  const list = s.follows.list;
+  return html`<div class="modal-bg sheet-bg" onClick=${(e) => e.target === e.currentTarget && onClose()}>
+    <div class="sheet likers" role="dialog" aria-label="Du följer">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h3 class="sheet-title">Du följer</h3>
+      ${!list.length ? html`<p class="muted small pad-x">Ingen än. Tryck <b>Följ</b> på en profil eller grupp.</p>`
+        : html`<div class="likers-list">${list.map((f) => { const x = f.user || f.group || { name: 'Borttagen' }; const href = f.user ? '#/profil/' + f.user_id : '#/grupp/' + f.group_id;
+          return html`<div class="liker follow-row" key=${f.user_id || f.group_id}><a href=${href} onClick=${onClose}><${Avatar} src=${x.avatar_url} name=${x.name} size=${40} /><strong>${x.name}</strong></a>
+            <${FollowButton} userId=${f.user_id} groupId=${f.group_id} /></div>`; })}</div>`}
+      <button class="sheet-item muted" onClick=${onClose}>Stäng</button>
+    </div></div>`;
+}
+
 export function JoinButton({ group, onChange }) {
   if (state.memberOf.has(group.id)) return html`<span class="member-label">Med ✓</span>`;
   if (group.locked) return html`<span class="member-label" title="Medlemmarna är Redaktionen">Låst</span>`;
@@ -1073,89 +1074,5 @@ export function CropModal({ file, src, shape = 'circle', title = 'Placera bilden
   <//>`;
 }
 
-// Textfält där man kan nämna någon: skriv @ och början av ett namn, välj i listan.
-// I fältet står @Namn; det som sparas (value/onChange) är @[Namn](id), så att det blir en länk och personen får en notis.
-export function MentionField({ value, onChange, as = 'textarea', onKeyDown, autoGrow = false, ...rest }) {
-  const [st, setSt] = useState(() => toEditable(value));
-  const [q, setQ] = useState(null);       // { start, text } – det som skrivits efter @
-  const [hits, setHits] = useState([]);
-  const [active, setActive] = useState(0);
-  const ref = useRef();
-  useEffect(() => { if (fromEditable(st.text, st.mentions) !== (value ?? '')) setSt(toEditable(value)); }, [value]);
-  useEffect(() => {
-    if (!q) { setHits([]); return; }
-    let alive = true;
-    // Sök bland personer, grupper och inlägg (de två första mest, inlägg bara när man skrivit något).
-    const t = setTimeout(() => Promise.all([
-      api.listUsers(q.text).catch(() => []),
-      api.listGroups(q.text).catch(() => []),
-      q.text.trim().length >= 2 ? api.listPosts({ q: q.text, limit: 5 }).catch(() => []) : Promise.resolve([]),
-    ]).then(([us, gs, ps]) => {
-      if (!alive) return;
-      const clean = (x) => plainText(x).replace(/[\[\]()\n]/g, ' ').replace(/\s+/g, ' ').trim();
-      setHits([
-        ...us.filter((u) => u.id !== state.me?.id).slice(0, 4).map((u) => ({ id: u.id, name: u.name, avatar: u.avatar_url, kind: 'Person' })),
-        ...gs.filter((g) => !g.locked || true).slice(0, 3).map((g) => ({ id: 'g:' + g.id, name: g.name, avatar: g.avatar_url, kind: 'Grupp' })),
-        ...ps.slice(0, 3).map((p) => { const c = clean(p.caption) || 'Inlägg'; return { id: 'p:' + p.id, name: c.length > 40 ? c.slice(0, 38).trim() + '…' : c, avatar: p.slides?.[0]?.thumb_url || p.slides?.[0]?.image_url, kind: 'Inlägg', square: true }; }),
-      ]);
-      setActive(0);
-    }, () => {}), 150);
-    return () => { alive = false; clearTimeout(t); };
-  }, [q?.text]);
-  function detect(text, caret) {
-    const before = text.slice(0, caret);
-    const i = before.lastIndexOf('@');
-    if (i < 0 || (i > 0 && !/[\s(]/.test(before[i - 1]))) return null;
-    const t = before.slice(i + 1);
-    if (t.includes('\n') || t.length > 30 || (t.match(/ /g) || []).length > 1) return null;
-    return { start: i, text: t };
-  }
-  function input(e) {
-    const text = e.target.value;
-    const mentions = st.mentions.filter((m) => text.includes('@' + m.name));
-    setSt({ text, mentions });
-    onChange(fromEditable(text, mentions));
-    setQ(detect(text, e.target.selectionStart ?? text.length));
-    if (autoGrow) { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px'; }
-  }
-  function pick(u) {
-    const el = ref.current;
-    const caret = el?.selectionStart ?? st.text.length;
-    const text = st.text.slice(0, q.start) + '@' + u.name + ' ' + st.text.slice(caret);
-    const mentions = [...st.mentions.filter((m) => m.id !== u.id), { name: u.name, id: u.id }];
-    setSt({ text, mentions }); onChange(fromEditable(text, mentions)); setQ(null);
-    const pos = q.start + u.name.length + 2;
-    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(pos, pos); });
-  }
-  function key(e) {
-    if (q && hits.length) {
-      if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => (a + 1) % hits.length); return; }
-      if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => (a - 1 + hits.length) % hits.length); return; }
-      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pick(hits[active]); return; }
-      if (e.key === 'Escape') { setQ(null); return; }
-    }
-    onKeyDown?.(e);
-  }
-  const Tag = as;
-  return html`<div class="mention-field">
-    <${Tag} ref=${ref} value=${st.text} onInput=${input} onKeyDown=${key} onBlur=${() => setTimeout(() => setQ(null), 150)} ...${rest} />
-    ${q && hits.length > 0 && html`<div class="ta-list mention-list" role="listbox">${hits.map((u, i) => html`<button type="button" role="option" key=${u.id}
-      class=${'ta-item' + (i === active ? ' on' : '')} onPointerDown=${(e) => e.preventDefault()} onClick=${() => pick(u)}>
-      <${Avatar} src=${u.avatar} name=${u.name} size=${24} /><span>${u.name}</span><small class="muted">${u.kind}</small></button>`)}</div>`}
-  </div>`;
-}
-
-// Gör webbadresser (https://…, www.…), omnämnanden (@Namn) och "#/post/<id>" klickbara i all text.
-const LINK_RE = /(@\[[^\]\n]{1,80}\]\((?:[gpt]:)?[0-9a-f-]{36}\)|#\/post\/[0-9a-f-]{36}|https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"”]|www\.[^\s<]+[^\s<.,;:!?)\]'"”])/g;
-export function linkify(text) {
-  if (!text) return text;
-  return String(text).split(LINK_RE).map((part, i) => {
-    if (i % 2 === 0) return part;
-    if (part.startsWith('@[')) { const m = part.match(/^@\[(.+)\]\(((?:[gpt]:)?[0-9a-f-]{36})\)$/); return html`<a class=${'mention' + (/^[pt]:/.test(m[2]) ? ' ref-post' : '')} href=${mentionHref(m[2])} onClick=${(e) => e.stopPropagation()}>@${m[1]}</a>`; }
-    if (part.startsWith('#/post/')) return html`<a class="msg-link" href=${part}>Visa inlägget</a>`;
-    const url = part.startsWith('www.') ? 'https://' + part : part;
-    // Långa adresser kortas i texten (hela adressen finns kvar i länken och syns när man håller över den).
-    const shown = part.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
-    return html`<a class="auto-link" href=${url} title=${url} target="_blank" rel="noopener noreferrer" onClick=${(e) => e.stopPropagation()}>${shown.length > 40 ? shown.slice(0, 38) + '…' : shown}</a>`;
-  });
-}
+// Alla textfält i appen: samma redigerare överallt (fet, kursiv, radbrytningar, @, # och /). Se js/editor.js.
+export const MentionField = (props) => html`<${Editor} ...${props} />`;

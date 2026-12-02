@@ -3,8 +3,9 @@ import { EDITOR_POWERS } from './roles.js';
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
-import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, LinkPicker, LinkButton } from '../ui.js';
-import { timeAgo, refText } from '../util.js';
+import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField } from '../ui.js';
+import { timeAgo } from '../util.js';
+import { needAccount } from '../visitor.js';
 import { CONTACT_EMAIL } from '../config.js';
 
 const OPEN_COLLECTIVE = 'https://opencollective.com/post-growth-sverige';
@@ -85,6 +86,7 @@ export function Help() {
     <${Section} title="Integritet">
       <p>Vi samlar bara in det som behövs för att appen ska fungera: namn, e-post, profilbild och det du själv lägger upp. Ingen kan se var du bor – din stad och stadsdel kan synas som ett val i platslistan, men aldrig kopplat till dig.
         Vi säljer inga uppgifter, har ingen reklam och spårar dig inte.</p>
+      <p>Appen går att titta i utan konto. Besökare ser allt som inte är gjort synligt bara för en grupp – även vilka som är medlemmar i grupperna.</p>
       <p><a href="integritet.html">Läs hela integritetspolicyn ›</a></p>
     <//>
     <${Section} title="Anmäla innehåll">
@@ -123,18 +125,16 @@ export function Votes({ f, onChange }) {
 export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Lägg till en kommentar', initial = '', submitLabel = null }) {
   const [open, setOpen] = useState(autofocus);
   const [body, setBody] = useState(initial);
-  const [picking, setPicking] = useState(false);   // länka till andra poster (läggs in som länkar i texten)
   const [busy, setBusy] = useState(false);
   async function send(e) {
     e.preventDefault(); setBusy(true);
     if (await onSend(body)) { setBody(''); setOpen(autofocus); onCancel?.(); }
     setBusy(false);
   }
-  if (!open) return html`<button class="fb-reply-closed" onClick=${() => setOpen(true)}>${placeholder}</button>`;
+  if (!open) return html`<button class="fb-reply-closed" onClick=${() => !needAccount('kommentera') && setOpen(true)}>${placeholder}</button>`;
   return html`<form class="fb-reply" onSubmit=${send}>
-    <${MentionField} autofocus rows="3" value=${body} onChange=${setBody} placeholder=${placeholder} aria-label=${placeholder} />
-    ${picking && html`<${LinkPicker} onPick=${(l) => { setBody((b) => (b && !b.endsWith(' ') ? b + ' ' : b) + refText(l) + ' '); setPicking(false); }} onClose=${() => setPicking(false)} />`}
-    <div class="fb-compose-actions"><${LinkButton} onClick=${() => setPicking((x) => !x)} />
+    <${MentionField} autofocus rows="3" value=${body} onChange=${setBody} placeholder=${placeholder + ' – @ nämn · # tagga · / fler val'} aria-label=${placeholder} />
+    <div class="fb-compose-actions">
       <button type="button" class="btn small" onClick=${() => { setOpen(false); setBody(''); onCancel?.(); }}>Avbryt</button>
       <button class="btn small primary" disabled=${busy || !body.trim()}>${busy ? 'Skickar…' : submitLabel || (placeholder.startsWith('Svara') ? 'Svara' : 'Kommentera')}</button></div>
   </form>`;
@@ -165,9 +165,9 @@ export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null })
         ${collapsed ? html`<button class="link small muted" onClick=${() => setCollapsed(false)}>Visa ${plural(children.length + 1, 'kommentar', 'kommentarer')}</button>` : html`
           ${editing ? html`<${Reply} autofocus initial=${c.body} placeholder="Ändra kommentaren" submitLabel="Spara"
               onSend=${async (b) => { const ok = await attempt(() => o.update(c.id, b), 'Ändrat'); if (ok) { setEditing(false); reload(); } return ok; }} onCancel=${() => setEditing(false)} />`
-            : html`<p>${linkify(c.body)}${c.edited_at && html` <span class="muted small">(ändrad)</span>`}</p>`}
+            : html`<div class="fb-c-text">${linkify(c.body)}${c.edited_at && html` <span class="muted small">(ändrad)</span>`}</div>`}
           <div class="fb-c-actions">
-            <button onClick=${() => setReplying(true)}><${Icon} name="chat" size=${15} /> Svara</button>
+            <button onClick=${() => !needAccount('svara') && setReplying(true)}><${Icon} name="chat" size=${15} /> Svara</button>
             ${author.id === me && !editing && html`<button onClick=${() => setEditing(true)}>Ändra</button>`}
             ${o.canRemove(c) && html`<button onClick=${del}>Ta bort</button>`}
           </div>

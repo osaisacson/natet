@@ -2,6 +2,14 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-12-02T10:57', 'Texten ser ut som den blir: fet (⌘B), kursiv (⌘I) och radbrytningar – i inlägg, forumet, kommentarer och meddelanden.'],
+  ['2026-12-02T10:57', 'Skriv @ för att nämna en person, grupp, aktör, ett inlägg eller en tråd, # för att tagga och / för fler val: lägg till poster, omröstning och fil.'],
+  ['2026-12-02T10:57', 'Taggar skrivs direkt i texten (#odling). Fältet Taggar och knappen Länka till andra poster är borta.'],
+  ['2026-12-02T10:57', 'Nytt inlägg: välj Bild eller video – eller Bara text, med rubrik.'],
+  ['2026-12-02T10:57', 'Skicka bilder och filer i meddelanden. De tas bort 24 timmar efter att mottagaren sett dem – ladda ner det du vill spara.'],
+  ['2026-12-02T10:57', 'Följ personer, grupper och aktörer – och välj i algoritmen att bara se de du följer.'],
+  ['2026-12-02T10:57', 'Bara titta lite: appen går att titta i utan konto.'],
+  ['2026-12-02T10:57', 'Det som bara en grupp ser märks med ett stängt öga. Välj Från och ”Gör synligt bara för gruppen” när du lägger upp något – även i forumet.'],
   ['2026-12-01T09:05', 'Justera din algoritm (uppe till vänster på startsidan): välj om du ser allt från hela världen eller närmare dig, och sortera på senaste eller mest kommenterade. Platsväljaren finns kvar under Sök.'],
   ['2026-12-01T09:05', 'Länka till andra poster – inlägg av alla slag och forumtrådar – när du skriver inlägg, trådar och kommentarer.'],
   ['2026-12-01T08:24', 'Skriv @ för att hänvisa till en person, grupp eller ett inlägg – i inlägg, kommentarer, forumet, meddelanden och beskrivningar.'],
