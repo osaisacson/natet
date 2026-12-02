@@ -2,6 +2,7 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-12-02T12:10', 'Gruppens adminsida (under Notiser) har en gemensam tidslinje: det som hänt och admins kommentarer i trådar. Bara gruppens admins ser den.'],
   ['2026-12-02T12:07', 'Profiler och grupper: Följ, Gå med och Meddelande överst (som på Instagram). Följer ▾ och Medlem ▾ har Sluta följa och Gå ur gruppen.'],
   ['2026-12-02T12:07', 'Medlemmar är en flik längst till höger på gruppens sida – tryck på antalet medlemmar överst för att öppna den.'],
   ['2026-12-02T12:07', 'Är du admin för en grupp finns den under Notiser: verifiera medlemmar och utse admins där.'],

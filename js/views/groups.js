@@ -3,7 +3,8 @@ import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, toast } from '../store.js';
 import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, Sheet, MentionField, FollowButton, MemberButton, GroupPicker } from '../ui.js';
-import { prettyUrl, countryNames, plainText } from '../util.js';
+import { prettyUrl, countryNames, plainText, timeAgo } from '../util.js';
+import { Comment, Reply } from './help.js';
 import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
 
@@ -196,8 +197,34 @@ export function GroupAdmin({ id }) {
     <div class="label pad-x">Medlemmar och admins (${grp.members.length})</div>
     <${AddMember} groupId=${id} members=${grp.members} onAdded=${g.reload} />
     <div class="list">${grp.members.filter((m) => m.verified || m.role === 'admin').map(row)}</div>
+    <${AdminTimeline} groupId=${id} key=${grp.members.map((m) => m.user.id + m.role + m.verified).join()} />
     <p class="pad-x small"><a href=${'#/grupp/' + id}>Till ${grp.name} ›</a></p>
   </div>`;
+}
+
+// Det som hänt och admins kommentarer, i tidsordning (samma upplägg som Redaktionens trådar).
+function AdminTimeline({ groupId }) {
+  const s = useStore();
+  const b = useAsync(() => api.groupAdminBoard(groupId), [groupId]);
+  if (!b.data) return b.error ? html`<${ErrorBox} error=${b.error} />` : null;
+  const kids = {};
+  for (const c of b.data.notes) (kids[c.parent_id || 'root'] ||= []).push(c);
+  const timeline = [...b.data.log.map((l) => ({ type: 'event', at: l.created_at, l })), ...(kids.root || []).map((c) => ({ type: 'note', at: c.created_at, c }))].sort((x, y) => x.at.localeCompare(y.at));
+  const ops = {
+    reply: (body, parentId) => api.addGroupAdminNote(groupId, body, parentId),
+    update: (nid, body) => api.updateGroupAdminNote(nid, body),
+    remove: (nid) => api.deleteGroupAdminNote(nid),
+    canRemove: (c) => c.author?.id === s.me.id,
+  };
+  return html`<div class="label pad-x">Admins emellan</div>
+    <div class="fb-comments ed-timeline admin-timeline">
+      ${!timeline.length && html`<p class="muted small fb-none">Inget har hänt än. Skriv gärna här när ni bestämmer något – bara gruppens admins ser det.</p>`}
+      ${timeline.map((x) => x.type === 'event'
+        ? html`<div class="ed-event" key=${x.l.id}><${Avatar} src=${x.l.actor?.avatar_url} name=${x.l.actor?.name || '?'} size=${22} />
+            <span><b>${x.l.actor?.name || 'Någon'}</b> ${x.l.summary} <small class="muted">· ${timeAgo(x.l.created_at)}</small></span></div>`
+        : html`<${Comment} key=${x.c.id} c=${x.c} kids=${kids} me=${s.me.id} editor=${false} reload=${b.reload} ops=${ops} />`)}
+      <${Reply} placeholder="Skriv till de andra admins" onSend=${async (body) => { const ok = await attempt(() => api.addGroupAdminNote(groupId, body)); if (ok) b.reload(); return ok; }} />
+    </div>`;
 }
 
 function HighlightEditor({ groupId, highlight, posts, onClose, onSaved }) {

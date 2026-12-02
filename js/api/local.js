@@ -368,6 +368,10 @@ export const api = {
     return db.members.filter((m) => m.user_id === me && m.role === 'admin').map((m) => groupOf(m.group_id)).filter(Boolean)
       .map((g) => ({ ...g, toVerify: db.members.filter((m) => m.group_id === g.id && !m.verified && m.role !== 'admin').length }));
   },
+  async groupAdminBoard(groupId) { return clone({ log: [], notes: (db.groupAdminNotes || []).filter((n) => n.group_id === groupId).map((n) => ({ ...n, author: profileOf(n.author_id) })) }); },
+  async addGroupAdminNote(groupId, body, parentId = null) { db.groupAdminNotes ??= []; db.groupAdminNotes.push({ id: uuid(), group_id: groupId, parent_id: parentId, body: body.trim(), author_id: needMe(), created_at: now() }); persist(); },
+  async updateGroupAdminNote(id, body) { const n = (db.groupAdminNotes || []).find((x) => x.id === id); if (n) { n.body = body.trim(); n.edited_at = now(); persist(); } },
+  async deleteGroupAdminNote(id) { db.groupAdminNotes = (db.groupAdminNotes || []).filter((x) => x.id !== id && x.parent_id !== id); persist(); },
   async deleteGroup(id) {
     needAdmin(id);
     for (const p of db.posts.filter((x) => x.group_id === id)) await api.deletePost(p.id);

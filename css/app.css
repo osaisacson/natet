@@ -1626,3 +1626,4 @@ div.fb-body { margin: 0 0 .6em; }
 .net-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .network-page .net-box { height: calc(100vh - 200px); }
 .add-member input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft); margin: 4px 0 6px; }
+.admin-timeline { padding: 0 16px 16px; }

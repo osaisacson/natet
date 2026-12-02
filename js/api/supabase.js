@@ -302,6 +302,23 @@ export const api = {
     const rows = ok(await sb.from('group_members').select('group_id').in('group_id', mine.map((g) => g.id)).eq('verified', false).neq('role', 'admin'));
     return mine.map((g) => ({ ...g, toVerify: rows.filter((r) => r.group_id === g.id).length })).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
   },
+  // Gruppadmins gemensamma: historik och kommentarer i trådar.
+  async groupAdminBoard(groupId) {
+    const [log, notes] = await Promise.all([
+      sb.from('group_admin_log').select(`*, actor:profiles!group_admin_log_actor_id_fkey(${PROFILE})`).eq('group_id', groupId).order('created_at').limit(300).then(ok),
+      sb.from('group_admin_notes').select(`*, author:profiles!group_admin_notes_author_id_fkey(${PROFILE})`).eq('group_id', groupId).order('created_at').then(ok),
+    ]);
+    return { log, notes };
+  },
+  async addGroupAdminNote(groupId, body, parentId = null) {
+    if (!body?.trim()) throw new Error('Skriv något först.');
+    ok(await sb.from('group_admin_notes').insert({ group_id: groupId, parent_id: parentId, body: body.trim(), author_id: needMe() }));
+  },
+  async updateGroupAdminNote(id, body) {
+    if (!body?.trim()) throw new Error('Skriv något först.');
+    ok(await sb.from('group_admin_notes').update({ body: body.trim() }).eq('id', id));
+  },
+  async deleteGroupAdminNote(id) { ok(await sb.from('group_admin_notes').delete().eq('id', id)); },
   async deleteGroup(id) {
     // Gruppens inlägg tas bort först (annars blir de kvar som personliga inlägg).
     ok(await sb.from('posts').delete().eq('group_id', id));
