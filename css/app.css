@@ -1556,3 +1556,10 @@ div.fb-body { margin: 0 0 .6em; }
 .textpost.has-corner { padding-top: 48px; }
 .post:has(.post-head .only-for) { box-shadow: none; }
 .textpost .img-badge:not(.time-left) { border: 1px solid var(--line); }
+/* Synlighet: Alla / gruppen / Välj */
+.vis-hint { display: block; margin-bottom: 6px; }
+.vis-opts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.vis-opts .check { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.vis-opts .check input { width: auto; margin: 0; }
+.vis-opts .check span { display: inline-flex; align-items: center; gap: 5px; }
+.vis-opts .check > span { flex-direction: row; align-items: center; justify-content: flex-start; flex: 0 1 auto; }

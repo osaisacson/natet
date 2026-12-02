@@ -9,7 +9,7 @@ export const CHANGES = [
   ['2026-12-02T10:57', 'Skicka bilder och filer i meddelanden. De tas bort 24 timmar efter att mottagaren sett dem – ladda ner det du vill spara.'],
   ['2026-12-02T10:57', 'Följ personer, grupper och aktörer – och välj i algoritmen att bara se de du följer.'],
   ['2026-12-02T10:57', 'Bara titta lite: appen går att titta i utan konto.'],
-  ['2026-12-02T10:57', 'Det som bara en grupp ser märks med ett öga. Välj vad det relaterar till och ”Gör synligt bara för gruppen” när du lägger upp något – även i forumet.'],
+  ['2026-12-02T10:57', 'Det som bara en grupp ser märks med ett öga. Välj Synlighet (Alla, gruppen eller Välj) när du lägger upp något – även i forumet.'],
   ['2026-12-01T09:05', 'Justera din algoritm (uppe till vänster på startsidan): välj om du ser allt från hela världen eller närmare dig, och sortera på senaste eller mest kommenterade. Platsväljaren finns kvar under Sök.'],
   ['2026-12-01T09:05', 'Länka till andra poster – inlägg av alla slag och forumtrådar – när du skriver inlägg, trådar och kommentarer.'],
   ['2026-12-01T08:24', 'Skriv @ för att hänvisa till en person, grupp eller ett inlägg – i inlägg, kommentarer, forumet, meddelanden och beskrivningar.'],
