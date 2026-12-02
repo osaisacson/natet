@@ -378,7 +378,7 @@ export function EditProfile({ section }) {
       <${ImagePicker} current=${s.me.avatar_url} name=${s.me.name} onFile=${setFile} label="Byt profilbild" />
       <label>Namn<input required value=${name} onInput=${(e) => setName(e.target.value)} /></label>
       <label>Om dig <small class="muted">(valfritt – syns på din profil)</small><${MentionField} rows="3" maxlength="600" value=${bio} onChange=${setBio}
-        placeholder="Vad gör du, vad brinner du för? Tagga vilken omkonfiguration av samhället du är mest intresserad av: #kultur #boende #ekonomi …" /></label>
+        placeholder="Vad gör du, vad brinner du för? Tagga vad du vill ska fungera annorlunda i samhället: #kultur #boende #ekonomi …" /></label>
       <div id="plats"><${HomePlaceFields} value=${home} onChange=${setHome} groups=${groups.data} /></div>
       <small class="muted">Ingen kan se var du bor. Platsen bestämmer var appen startar, och stadsdelen kan synas som ett val i platslistan – aldrig kopplad till dig.</small>
       <button class="btn primary block">Spara</button>

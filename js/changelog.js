@@ -2,7 +2,7 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
-  ['2026-12-02T12:37', 'Tagga beskrivningen av din grupp, aktör eller profil med vilken omkonfiguration av samhället ni är mest intresserade av (#kultur #boende #ekonomi …). Taggarna går att söka på.'],
+  ['2026-12-02T12:37', 'Tagga beskrivningen av din grupp, aktör eller profil med vad ni vill ska fungera annorlunda i samhället (#kultur #boende #ekonomi …). Taggarna går att söka på.'],
   ['2026-12-02T12:15', 'Vänner bekräftas av den andra gruppens admins (på adminsidan under Notiser). Bekräftade vänner har en bock – tryck på i vid Vänner för en förklaring.'],
   ['2026-12-02T12:10', 'Gruppens adminsida (under Notiser) har en gemensam tidslinje: det som hänt och admins kommentarer i trådar. Bara gruppens admins ser den.'],
   ['2026-12-02T12:07', 'Profiler och grupper: Följ, Gå med och Meddelande överst (som på Instagram). Följer ▾ och Medlem ▾ har Sluta följa och Gå ur gruppen.'],

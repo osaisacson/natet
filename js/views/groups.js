@@ -314,7 +314,7 @@ export function GroupSettings({ id }) {
     <form class="form pad" onSubmit=${save}>
       <${ImagePicker} current=${grp.avatar_url} name=${grp.name} onFile=${setFile} label="Byt gruppbild" />
       <label>Namn<input required value=${name ?? grp.name} onInput=${(e) => setName(e.target.value)} /></label>
-      <label>Beskrivning<${MentionField} rows="3" value=${desc ?? grp.description ?? ''} onChange=${setDesc} placeholder="Vad gör ni? Vilka är ni? Tagga vilken omkonfiguration av samhället ni är mest intresserade av: #kultur #boende #ekonomi …" /></label>
+      <label>Beskrivning<${MentionField} rows="3" value=${desc ?? grp.description ?? ''} onChange=${setDesc} placeholder="Vad gör ni? Vilka är ni? Tagga vad ni vill ska fungera annorlunda i samhället: #kultur #boende #ekonomi …" /></label>
       <${SelfType} value=${selfType === undefined ? grp.self_type : selfType} onChange=${setSelfType} />
       <label>Hemsida <small>(valfri)</small><input inputmode="url" autocapitalize="off" value=${homepage ?? grp.homepage ?? ''} onInput=${(e) => setHomepage(e.target.value)} placeholder="https://…" /></label>
       <${PlaceFields} value=${where || { country: grp.country || 'Sverige', region: grp.region || '', city: grp.city || '', address: grp.address || '', postcode: grp.postcode || null, lat: grp.lat ?? null, lng: grp.lng ?? null }} onChange=${setWhere} />
@@ -375,7 +375,7 @@ export function NewGroup({ next }) {
     <form class="form pad" onSubmit=${submit}>
       <${ImagePicker} name=${name} onFile=${setFile} label="Välj gruppbild" />
       <label>Namn<input required value=${name} onInput=${(e) => setName(e.target.value)} placeholder="t.ex. Gråvattengruppen Gottsunda" /></label>
-      <label>Beskrivning<${MentionField} rows="3" value=${desc} onChange=${setDesc} placeholder="Vad gör ni? Vilka är ni? Tagga vilken omkonfiguration av samhället ni är mest intresserade av: #kultur #boende #ekonomi …" /></label>
+      <label>Beskrivning<${MentionField} rows="3" value=${desc} onChange=${setDesc} placeholder="Vad gör ni? Vilka är ni? Tagga vad ni vill ska fungera annorlunda i samhället: #kultur #boende #ekonomi …" /></label>
       <${SelfType} value=${selfType} onChange=${setSelfType} />
       <label>Hemsida <small>(valfri)</small><input inputmode="url" autocapitalize="off" value=${homepage} onInput=${(e) => setHomepage(e.target.value)} placeholder="https://…" /></label>
       <${PlaceFields} value=${where} onChange=${setWhere} />
