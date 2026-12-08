@@ -11,7 +11,6 @@ import { Notifications, FinancePage, EditorList, Inbox, Thread, NewMessage, NewC
 import { MapView } from './views/map.js';
 import { Help } from './views/help.js';
 import { ForumView, ThreadView, NewForum } from './views/forum.js';
-import { InstallSheet } from './install.js';
 import { RolePrompts } from './views/roles.js';
 import { Memory } from './views/memory.js';
 import { startVisits } from './visits.js';
@@ -221,7 +220,6 @@ function App() {
   return html`<div class="app">
     ${s.recovering ? html`<${NewPassword} />` : s.me ? html`<${PullIndicator} ...${pull} />
       <main key=${r.path + '?' + r.query + '#' + epoch} style=${pull.y ? `transform: translateY(${pull.y}px)` : ''} data-ptr=${pull.state} class=${WIDE.includes(r.parts[0]) && !['installningar', 'verifiera', 'admin'].includes(r.parts[2]) ? 'wide' : ''} data-page=${r.parts[0] || 'hem'}><${Safe}>${route(r, s.me.visitor)}<//></main><${BottomNav} r=${r} />` : html`<${AuthView} />`}
-    <${InstallSheet} />
     ${s.me && !s.me.visitor && html`<${RolePrompts} />`}
     ${s.toast && html`<div class="toast" role="status">${s.toast}</div>`}
   </div>`;

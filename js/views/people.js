@@ -68,6 +68,8 @@ export function AuthView() {
   return html`<div class="auth">
     <img class="auth-logo" src="icon.svg" alt="" width="72" height="72" />
     <h1 class="logo big">Omställningsplatser<small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
+    ${!reset && html`<button type="button" class="btn block browse" onClick=${browse}>Bara titta lite<small>Utan konto – du kan skapa ett när du vill</small></button>
+      <p class="auth-or muted"><span>eller</span></p>`}
     <form class="form card" onSubmit=${submit}>
       ${!reset && html`<${ProviderButtons} />`}
       ${reset && html`<p><strong>Glömt lösenordet?</strong><br /><span class="muted">Skriv din e-postadress så skickar vi en länk där du kan välja ett nytt.</span></p>`}
@@ -88,7 +90,6 @@ export function AuthView() {
       ? html`<p class="center"><button class="link strong" onClick=${() => switchTo('login')}>Tillbaka till inloggningen</button></p>`
       : html`<p class="center">${signup ? 'Har du redan ett konto? ' : 'Ny här? '}
           <button class="link strong" onClick=${() => switchTo(signup ? 'login' : 'signup')}>${signup ? 'Logga in' : 'Skapa konto'}</button></p>`}
-    ${!reset && html`<p class="center"><button class="link strong browse" onClick=${browse}>Bara titta lite</button></p>`}
     <p class="hint center"><a href="integritet.html">Integritet</a></p>
     ${api.mode === 'demo' && html`<p class="hint center">Demoläge: konton och inlägg sparas bara i den här webbläsaren.</p>`}
   </div>`;
