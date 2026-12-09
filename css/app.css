@@ -1846,3 +1846,4 @@ button.ed-banner { border: 0; font: inherit; text-align: left; cursor: pointer; 
 /* En tråd man kommit till via en länk (t.ex. en notis) markeras en stund. */
 .adm-row.hl { animation: th-hl 2.4s ease-out; border-radius: 12px; }
 @keyframes th-hl { from { background: var(--accent-soft); } to { background: transparent; } }
+.since-v { font-size: 11.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 2px; }
