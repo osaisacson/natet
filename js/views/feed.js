@@ -8,7 +8,7 @@ import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields } from '../audience.js';
 import { useMyPledges, raiseState, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, Logo } from '../ui.js';
-import { PAYOUT_BANK_LIMIT, DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion } from '../util.js';
+import { PAYOUT_BANK_LIMIT, DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
 
@@ -50,7 +50,49 @@ function usePagedPosts() {
     busy.current = false;
   }
   useEffect(() => { load(true); return onRefresh(() => { busy.current = false; return load(true); }); }, []);   // vid återkomst: hämtar om lika många som visas
-  return { ...st, data: st.data && st.data.filter(visibleInFeed), more: () => !ref.current.done && load(false), reload: () => load(true) };
+  // Som på Instagram: nya inlägg hämtas av sig själva (varje minut och när man kommer tillbaka till appen).
+  // Är man högst upp läggs de in direkt; har man scrollat ner visas en bubbla "Nya inlägg" som tar en upp.
+  const [fresh, setFresh] = useState([]);
+  const freshRef = useRef(fresh); freshRef.current = fresh;
+  const atTop = () => scrollY < 60;
+  function addFresh(list) {
+    setSt((x) => { const ids = new Set((x.data || []).map((p) => p.id)); return { ...x, data: [...list.filter((p) => !ids.has(p.id)), ...(x.data || [])] }; });
+    setFresh([]);
+  }
+  async function check() {
+    const cur = ref.current.data;
+    if (document.hidden || busy.current || !cur?.length) return;
+    const top = await api.listPosts({ before: null, limit: FIRST }).catch(() => null);
+    if (!top) return;
+    const ids = new Set([...ref.current.data.map((p) => p.id), ...freshRef.current.map((p) => p.id)]);
+    const newest = ref.current.data[0]?.created_at || '';
+    const nu = top.filter((p) => !ids.has(p.id) && p.created_at > newest);
+    if (!nu.length) return;
+    const all = [...nu, ...freshRef.current];
+    if (atTop()) addFresh(all); else setFresh(all);
+  }
+  useEffect(() => {
+    const t = setInterval(check, 60000);
+    const onVis = () => { if (!document.hidden) check(); };
+    // Scrollar man själv upp till toppen läggs de väntande in.
+    const onScroll = () => { if (freshRef.current.length && atTop()) addFresh(freshRef.current); };
+    document.addEventListener('visibilitychange', onVis);
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); removeEventListener('scroll', onScroll); };
+  }, []);
+  const showFresh = () => { addFresh(freshRef.current); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  return { ...st, data: st.data && st.data.filter(visibleInFeed), fresh: fresh.filter(visibleInFeed), showFresh, check, more: () => !ref.current.done && load(false), reload: () => load(true) };
+}
+
+// Bubblan "Nya inlägg" när nya inlägg kommit medan man scrollat ner: upp till tre ansikten, tryck så kommer man upp.
+function FreshPill({ posts }) {
+  const list = posts.fresh;
+  if (!list?.length) return null;
+  const faces = [...new Map(list.map((p) => [p.author_id, p.author])).values()].filter(Boolean).slice(0, 3);
+  return html`<button type="button" class="fresh-pill" onClick=${posts.showFresh} aria-label="Visa nya inlägg">
+    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 10V2.5M2.5 6 6 2.5 9.5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    ${faces.length > 0 && html`<span class="fresh-faces">${faces.map((a) => html`<${Avatar} key=${a.id} src=${a.avatar_url} name=${a.name} size=${22} />`)}</span>`}
+    <span>Nya inlägg</span></button>`;
 }
 
 // Grå platshållare medan de första inläggen hämtas (som i Instagram), i stället för en text.
@@ -355,7 +397,7 @@ export function Home({ tab: startTab }) {
       : shown.length === 0 && !posts.done ? html`<${FeedSkeleton} n=${1} />`
       : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om pengar', lokal: stances.lokal === 'behovs' ? 'Inget efterlyst' : 'Inga resurser', marknad: stances.marknad === 'kopes' ? 'Inget efterfrågat' : 'Inget till salu' }[tab]} i ${where}${(fn || cost) ? ' som matchar' : ' än'}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
-      : html`<div class="feed">${shown.map((p, i) => html`<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
+      : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
     ${!['evenemang', 'forum', 'karta', 'natverk'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
   </div>`;
 }

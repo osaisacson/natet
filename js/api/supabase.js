@@ -2,7 +2,7 @@
 // Biblioteket laddas av api/index.js som en enda fil (window.supabase).
 const { createClient } = window.supabase;
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
-import { postThemes, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, tinyPlaceholder, forumSlug } from '../util.js';
+import { postThemes, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, tinyPlaceholder, forumSlug, eventColumns } from '../util.js';
 
 // Kommer man hit via länken i ett "återställ lösenord"-mejl står det type=recovery i adressen.
 // Läses av innan Supabase hinner ta bort det.

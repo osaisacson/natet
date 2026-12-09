@@ -1828,3 +1828,15 @@ fieldset.self-type .check:has(input:checked) { border-color: var(--accent); back
 .zoom-track input[type=range]::-webkit-slider-thumb { background-size: 20px 24px; }
 .zoom-track input[type=range]::-moz-range-thumb { background-size: 20px 24px; }
 .topbar.brand.feed-top .zoomer { padding-top: 23px; }
+/* Nya inlägg (som på Instagram): en bubbla högst upp när nya inlägg kommit medan man scrollat ner. */
+.fresh-pill { position: fixed; z-index: 30; top: 100px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px;
+  height: 36px; padding: 0 14px 0 12px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit; font-size: 14px; font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0,0,0,.18); cursor: pointer; animation: fresh-in .3s ease-out; -webkit-tap-highlight-color: transparent; }
+.fresh-faces { display: inline-flex; }
+.fresh-faces > * { border: 1.5px solid var(--accent); border-radius: 50%; }
+.fresh-faces > * + * { margin-left: -7px; }
+@keyframes fresh-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (min-width: 760px) { .fresh-pill { left: calc(50% + 120px); } }
+@media (prefers-reduced-motion: reduce) { .fresh-pill { animation: none; } }
+body:has(.feed-top.tucked) .fresh-pill { top: 14px; }
+.fresh-pill { transition: top .25s ease; }

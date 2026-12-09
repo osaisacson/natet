@@ -191,4 +191,6 @@ export default {
   'Till {}': 'To {}',
   'Dra hela vägen till vänster för att välja {}': 'Drag all the way to the left to choose a {}',
   'Översatt · Visa original': 'Translated · Show original',
+  'Nya inlägg': 'New posts',
+  'Visa nya inlägg': 'Show new posts',
 };

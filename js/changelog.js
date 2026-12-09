@@ -2,6 +2,7 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-12-10T21:00', 'Nya inlägg kommer av sig själva, som på Instagram: är du högst upp i flödet läggs de in direkt, har du scrollat ner visas en bubbla Nya inlägg som tar dig upp. Du behöver inte längre dra ner för att uppdatera.'],
   ['2026-12-10T20:00', 'Inlägg och kommentarer på ett annat språk än ditt översätts automatiskt när de syns, direkt i webbläsaren (texten skickas ingenstans). Det som översatts sparas, och Visa original visar texten som den skrevs.'],
   ['2026-12-10T19:00', 'Nålen på platsreglaget är lika hög som ikonerna uppe till höger och står i linje med dem. Står reglaget på hela världen visar en liten pil att man kan dra åt vänster.'],
   ['2026-12-10T18:30', 'Ingen mörk ruta blinkar längre när man trycker på platsreglaget med fingret.'],
