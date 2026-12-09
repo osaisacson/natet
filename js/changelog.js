@@ -2,7 +2,7 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
-  ['2026-12-10T19:00', 'Ikonerna uppe till höger står i linje med platsens namn under reglaget. Står reglaget på hela världen visar en liten pil att man kan dra åt vänster.'],
+  ['2026-12-10T19:00', 'Nålen på platsreglaget är lika hög som ikonerna uppe till höger och står i linje med dem. Står reglaget på hela världen visar en liten pil att man kan dra åt vänster.'],
   ['2026-12-10T18:30', 'Ingen mörk ruta blinkar längre när man trycker på platsreglaget med fingret.'],
   ['2026-12-10T18:00', 'Platsreglaget går åt andra hållet: hela världen längst till höger, där det startar, och man drar åt vänster för att komma närmare, ner till sin stadsdel.'],
   ['2026-12-10T16:00', 'Gruppens adminsida är bara en tråd: det som väntar överst, sedan det admins skrivit och det som hänt. Inställningar är kugghjulet på gruppens sida, och medlemmarna redigeras under fliken Medlemmar där. Appen är på svenska om man inte väljer något annat.'],
