@@ -3,16 +3,16 @@ import { lang } from '../i18n.js';
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, goBack, attempt, refreshBadges, toast, state } from '../store.js';
-import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote, MentionField, editorDelete, chatWithAdmins } from '../ui.js';
+import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote, MentionField, editorDelete, chatWithAdmins, chatWithEditors } from '../ui.js';
 import { FileCard, FILE_MAX } from '../editor.js';
-import { fmtKr, timeAgo, plainText } from '../util.js';
+import { fmtKr, timeAgo, plainText, panelTitle } from '../util.js';
 import { LogEntry, BotThread } from './help.js';
 
 const KIND = { post: 'Inlägg', group: 'Grupp', user: 'Användare', feedback: 'Feedback' };
 const targetHref = (r) => ({ post: '#/post/', group: '#/grupp/', user: '#/profil/', feedback: '#/feedback/' }[r.kind] + r.target_id);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-// ---------- Redaktionens gemensamma: en löpande tråd, som gruppens admintråd men med Redaktionens befogenheter ----------
+// ---------- Redaktionens panel: en löpande tråd, som gruppens admintråd men med Redaktionens befogenheter ----------
 // Nätet startar en tråd per grupp, anmälan och admin-förfrågan; det som hänt och Redaktionens kommentarer hamnar under.
 const NOTE_KIND = { group: 'group', report: 'report', admin: 'admin_request' };
 const CATEGORY = { group: 'Grupp', actor: 'Aktör', none: 'Inte verifierad' };
@@ -24,7 +24,7 @@ function AdminBanners() {
   if (!t.data?.length) return null;
   return html`<div class="ed-banners">${t.data.map((g) => html`<a class="ed-banner admin-banner" key=${g.id} href=${`#/grupp/${g.id}/admin`}>
     <span class="ed-ico"><${Avatar} src=${g.avatar_url} name=${g.name} size=${32} /></span>
-    <span class="ed-main"><strong>Admin · ${g.name}</strong>${(g.toVerify || g.friendRequests) ? html`<small>${[g.toVerify && plural(g.toVerify, 'medlem', 'medlemmar') + ' att verifiera', g.friendRequests && plural(g.friendRequests, 'vänförfrågan', 'vänförfrågningar')].filter(Boolean).join(' · ')}</small>` : ''}</span>
+    <span class="ed-main"><strong>${panelTitle(g.name)}</strong>${(g.toVerify || g.friendRequests) ? html`<small>${[g.toVerify && plural(g.toVerify, 'medlem', 'medlemmar') + ' att verifiera', g.friendRequests && plural(g.friendRequests, 'vänförfrågan', 'vänförfrågningar')].filter(Boolean).join(' · ')}</small>` : ''}</span>
     ${g.toVerify + (g.friendRequests || 0) > 0 && html`<span class="ed-n">${g.toVerify + (g.friendRequests || 0)}</span>`}<span class="ed-chev" aria-hidden="true">›</span></a>`)}</div>`;
 }
 
@@ -34,7 +34,7 @@ function EditorBanner() {
   const n = t.data ? t.data.groupsToVerify.length + t.data.reports.filter((r) => !r.done_at).length + t.data.adminRequests.length : 0;
   return html`<div class="ed-banners"><a class="ed-banner" href="#/redaktion">
     <span class="ed-ico"><${Icon} name="verified" size=${20} /></span>
-    <span class="ed-main"><strong>Redaktionens gemensamma</strong></span>
+    <span class="ed-main"><strong>Redaktionens panel</strong></span>
     ${n > 0 && html`<span class="ed-n">${n}</span>`}<span class="ed-chev" aria-hidden="true">›</span></a></div>`;
 }
 
@@ -61,7 +61,7 @@ export function EditorList({ id }) {
   const [q, setQ] = useState('');
   // En länk till en viss tråd (t.ex. från en notis) skrollar dit och markerar den.
   useEffect(() => { if (id && b.data) document.getElementById('th-' + id)?.scrollIntoView({ block: 'center' }); }, [id, !!b.data]);
-  const head = html`<${Header} title="Redaktionens gemensamma" back />`;
+  const head = html`<${Header} title="Redaktionens panel" back />`;
   if (!s.me.is_editor) return html`<div class="page">${head}<p class="empty">Bara för Redaktionen.</p></div>`;
   if (b.loading && !b.data) return html`<div class="page">${head}<${Loading} /></div>`;
   if (b.error) return html`<div class="page">${head}<${ErrorBox} error=${b.error} /></div>`;
@@ -77,43 +77,39 @@ export function EditorList({ id }) {
     canRemove: (c) => c.author?.id === s.me.id,
   });
 
-  // En tråd per grupp, anmälan och admin-förfrågan: vad Nätet skriver, knapparna för det som väntar och menyn på namnet.
+  // En tråd per grupp, anmälan och admin-förfrågan: vad Nätet skriver och det man kan göra – det troligaste först (förvalt).
+  // Färgen på valet: ok (grönt), warn (gult), danger (rött), annars neutralt.
   const threads = [];
   for (const g of d.groups) {
     const todo = !g.verified_at && !g.verify_skipped_at;
     const own = (t) => (g.self_type === t ? ' (deras val)' : '');
     const review = (v, msg) => act(g.id, () => api.reviewGroup(g.id, v), msg);
-    const verify = [['Verifiera som grupp' + own('group'), review('group', `${g.name} är verifierad`)], ['Verifiera som aktör' + own('actor'), review('actor', `${g.name} är verifierad som aktör`)]];
-    threads.push({ id: g.id, nk: 'group', at: g.created_at, name: g.name, todo,
+    threads.push({ id: g.id, nk: 'group', at: g.created_at, name: g.name, href: '#/grupp/' + g.id, todo,
       text: todo ? 'är ny och vill bli verifierad.' : g.verified_at ? (g.actor ? '– verifierad aktör.' : '– verifierad grupp.') : '– inte verifierad (Inte nu).',
-      primary: todo ? verify : [],
       actions: [
-        ...(todo ? [...verify, ['Inte nu', review('skip', 'Markerad som Inte nu')]]
-          : Object.entries({ group: 'Gör till grupp', actor: 'Gör till aktör', none: 'Ta bort verifieringen' }).filter(([v]) => v !== categoryOf(g))
-            .map(([v, label]) => [label, review(v, `${g.name}: ${CATEGORY[v].toLowerCase()}`)])),
+        ...(todo ? [['Verifiera som grupp' + own('group'), review('group', `${g.name} är verifierad`), 'ok'],
+          ['Verifiera som aktör' + own('actor'), review('actor', `${g.name} är verifierad som aktör`), 'ok'],
+          ['Inte nu', review('skip', 'Markerad som Inte nu'), 'warn']]
+          : Object.entries({ group: ['Gör till grupp'], actor: ['Gör till aktör'], none: ['Ta bort verifieringen', 'warn'] }).filter(([v]) => v !== categoryOf(g))
+            .map(([v, [label, kind]]) => [label, review(v, `${g.name}: ${CATEGORY[v].toLowerCase()}`), kind])),
         ['Skriv till gruppens admins', () => chatWithAdmins(g, `Redaktionen · ${g.name}`)],
-        ['Visa gruppen', () => go('/grupp/' + g.id)],
-        ['Ta bort gruppen…', async () => { if (await editorDelete('group', g.id, `gruppen ${g.name} och alla dess inlägg`)) reload(); }, 'danger'],
+        ['Ta bort gruppen', async () => { if (await editorDelete('group', g.id, `gruppen ${g.name} och alla dess inlägg`)) reload(); }, 'danger'],
       ] });
   }
-  for (const g of d.deleted) threads.push({ id: g.id, nk: 'group', at: g.deleted_at, name: g.name, todo: false, text: '– borttagen.', primary: [],
-    actions: g.library_theme ? [['Inläggen i Biblioteket', () => go('/minne/' + encodeURIComponent(g.library_theme))]] : [] });
+  for (const g of d.deleted) threads.push({ id: g.id, nk: 'group', at: g.deleted_at, name: g.name, href: g.library_theme ? '#/minne/' + encodeURIComponent(g.library_theme) : null,
+    todo: false, text: g.library_theme ? '– borttagen. Inläggen finns i Biblioteket.' : '– borttagen.', actions: [] });
   for (const r of d.reports) {
-    const done = act(r.id, () => api.setReportDone(r.id, true), 'Avbockad');
-    threads.push({ id: r.id, nk: 'report', at: r.created_at, name: `${KIND[r.kind]}: ${r.target_name || 'okänt'}`, todo: !r.done_at,
+    threads.push({ id: r.id, nk: 'report', at: r.created_at, name: `${KIND[r.kind]}: ${r.target_name || 'okänt'}`, href: targetHref(r), todo: !r.done_at,
       text: `– anmäld av ${r.reporter?.name || 'okänd'}: ”${r.reason}”`,
-      primary: r.done_at ? [] : [['Bocka av', done]],
-      actions: [['Öppna det anmälda', () => { location.hash = targetHref(r); }],
-        r.done_at ? ['Öppna igen', act(r.id, () => api.setReportDone(r.id, false), 'Öppnad igen')] : ['Bocka av som hanterad', done]] });
+      actions: [r.done_at ? ['Öppna igen', act(r.id, () => api.setReportDone(r.id, false), 'Öppnad igen'), 'warn']
+        : ['Bocka av som hanterad', act(r.id, () => api.setReportDone(r.id, true), 'Avbockad'), 'ok']] });
   }
   for (const r of d.adminRequests) {
     const pending = r.status === 'pending';
-    const yes = act(r.id, () => api.decideAdminRequest(r.id, true), `${r.user?.name} får bekräfta och blir sedan admin`);
-    const no = act(r.id, () => api.decideAdminRequest(r.id, false), 'Avslaget');
-    threads.push({ id: r.id, nk: 'admin', at: r.created_at, name: r.user?.name || 'Någon', todo: pending,
+    threads.push({ id: r.id, nk: 'admin', at: r.created_at, name: r.user?.name || 'Någon', href: '#/profil/' + r.user_id, todo: pending,
       text: `${pending ? 'vill bli' : 'ville bli'} admin för ${r.group?.name || 'en grupp'}: ”${r.message}”`,
-      primary: pending ? [['Godkänn', yes], ['Avslå', no]] : [],
-      actions: [...(pending ? [['Godkänn', yes], ['Avslå', no]] : []), ['Visa profilen', () => go('/profil/' + r.user_id)], ['Visa gruppen', () => go('/grupp/' + r.group_id)]] });
+      actions: pending ? [['Godkänn', act(r.id, () => api.decideAdminRequest(r.id, true), `${r.user?.name} får bekräfta och blir sedan admin`), 'ok'],
+        ['Avslå', act(r.id, () => api.decideAdminRequest(r.id, false), 'Avslaget'), 'danger']] : [] });
   }
   const ids = new Set(threads.map((t) => t.id));
   for (const t of threads) {
@@ -132,6 +128,10 @@ export function EditorList({ id }) {
 
   return html`<div class="page feedback forum">
     ${head}
+    <div class="ed-banners adm-chat"><button type="button" class="ed-banner" onClick=${() => chatWithEditors()}>
+      <span class="ed-ico"><${Icon} name="chat" size=${20} /></span>
+      <span class="ed-main"><strong>Samtal med Redaktionen</strong></span>
+      <span class="ed-chev" aria-hidden="true">›</span></button></div>
     <div class="forum-top adm-search"><label class="forum-search">
       <${Icon} name="search" size=${18} />
       <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök i tråden" aria-label="Sök i Redaktionens tråd" />
@@ -140,7 +140,7 @@ export function EditorList({ id }) {
     <div class="fb-comments ed-timeline admin-timeline">
       ${rows.map((r) => r.l
         ? html`<${LogEntry} key=${r.id} l=${r.l} chip=${logChip(r.l)} />`
-        : html`<${BotThread} key=${r.id} id=${r.id} at=${r.at} name=${r.name} text=${r.text} primary=${r.primary} actions=${r.actions} busy=${busy === r.id}
+        : html`<${BotThread} key=${r.id} id=${r.id} at=${r.at} name=${r.name} href=${r.href} text=${r.text} actions=${r.actions} busy=${busy === r.id}
             items=${r.items} kids=${kids} me=${s.me.id} ops=${opsFor(NOTE_KIND[r.nk], r.id)} reload=${reload} chipOf=${logChip} undoOf=${undoOf} highlight=${r.id === id}
             onReply=${(body) => api.addEditorNote(NOTE_KIND[r.nk], r.id, body)} />`)}
       ${!rows.length && html`<p class="muted small fb-none">${needle ? `Inget i tråden matchar ”${q.trim()}”.` : 'Här hamnar nya grupper, anmälningar och de som vill bli admin – och allt Redaktionen gör med dem.'}</p>`}

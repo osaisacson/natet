@@ -499,3 +499,6 @@ export function postThemes(p, votes = []) {
   const first = [...votes].filter((v) => v.themes?.length || v.theme).sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''))[0];
   return first ? [...(first.themes?.length ? first.themes : [first.theme])] : [];
 }
+
+// "Gråvattengruppens panel" – svensk genitiv: inget extra s efter s, x eller z.
+export const panelTitle = (name) => (/[sxz]$/i.test(name) ? `${name} panel` : `${name}s panel`);

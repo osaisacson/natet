@@ -1826,19 +1826,22 @@ body:has(.feed-top.tucked) .fresh-pill { top: 14px; }
 .events > .prompt-card { margin-top: 4px; }
 /* Admintråden som en löpande tråd: Nätet (bot) med en liten N, knapparna direkt i raden. */
 .bot-av { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--text); color: var(--bg); font-size: 12px; font-weight: 800; letter-spacing: -.02em; }
-.adm-acts { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; }
-.adm-acts .btn.small { height: 28px; padding: 0 12px; font-size: 13px; }
 .adm-row .fb-c-text .strong { font-weight: 600; color: var(--text); }
-/* Namnet i admintrådens första rad som en liten meny – samma stil som Hela världen. Menyn ligger osynlig ovanpå
-   (16 px, så att iPhone inte zoomar) och öppnar telefonens egen lista. */
-.name-pill { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 10px; margin-right: 2px;
-  border-radius: 999px; background: var(--bg-soft); font-size: 14px; font-weight: 600; line-height: 24px; color: var(--text); vertical-align: 1px;
-  cursor: pointer; -webkit-tap-highlight-color: transparent; max-width: 100%; }
-.name-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.name-pill svg { flex: none; color: var(--muted); }
-.name-pill:active { background: var(--line); }
-.name-pill select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; border: 0; margin: 0; padding: 0; }
-.adm-subject-line { line-height: 1.6; }
+/* Admintrådarna: det man kan göra är en färgad pill med valet förvalt (tryck för att byta) och OK bredvid.
+   Menyn ligger osynlig ovanpå pillen (16 px, så att iPhone inte zoomar) och öppnar telefonens egen lista. */
+.adm-name { font-weight: 600; color: var(--text); text-decoration: none; }
+.adm-name:hover { text-decoration: underline; }
+.act-pick { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; }
+.act-pill { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 12px; max-width: 100%;
+  border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 30px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  background: var(--bg-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.act-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act-pill svg { flex: none; opacity: .7; }
+.act-pill.ok { background: #e3f1e7; color: #1f5f36; box-shadow: inset 0 0 0 1px #b9dcc4; }
+.act-pill.warn { background: #fbf0dc; color: #7a4a05; box-shadow: inset 0 0 0 1px #efd5a6; }
+.act-pill.danger { background: #fbe5e3; color: #9b2a20; box-shadow: inset 0 0 0 1px #f0c0ba; }
+.act-pill select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; border: 0; margin: 0; padding: 0; }
+.act-ok { height: 30px; padding: 0 14px; font-size: 13px; font-weight: 600; border-radius: 999px; }
 .adm-search { padding-top: 12px; }
 button.ed-banner { border: 0; font: inherit; text-align: left; cursor: pointer; }
 .adm-chat { padding-top: 12px; }
@@ -1846,4 +1849,4 @@ button.ed-banner { border: 0; font: inherit; text-align: left; cursor: pointer; 
 /* En tråd man kommit till via en länk (t.ex. en notis) markeras en stund. */
 .adm-row.hl { animation: th-hl 2.4s ease-out; border-radius: 12px; }
 @keyframes th-hl { from { background: var(--accent-soft); } to { background: transparent; } }
-.since-v { font-size: 11.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 2px; }
+.since-v { font-size: 10.5px; font-weight: 400; color: var(--muted); opacity: .6; font-variant-numeric: tabular-nums; margin-right: 3px; letter-spacing: .01em; }

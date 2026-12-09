@@ -986,6 +986,18 @@ export async function chatWithAdmins(g, title = `${g.name} · admins`) {
   if (id) go('/samtal/' + id);
 }
 
+// Samtalet med alla i Redaktionen – skapas första gången, sedan öppnas samma.
+export async function chatWithEditors(title = 'Redaktionen') {
+  const r = await attempt(() => api.listEditors());
+  if (!r) return;
+  const others = r.editors.filter((u) => u?.id && u.id !== state.me.id).map((u) => u.id);
+  if (!others.length) return toast('Det finns ingen annan i Redaktionen än du.');
+  const have = (await api.listChats().catch(() => [])).find((c) => c.title === title);
+  if (have) return go('/samtal/' + have.id);
+  const id = await attempt(() => api.createChat(title, others));
+  if (id) go('/samtal/' + id);
+}
+
 export function MemberButton({ group, onChange }) {
   const s = useStore();
   const member = s.memberOf.has(group.id);

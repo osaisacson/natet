@@ -1,6 +1,6 @@
 // Frågetecknet: feedback, om plattformen, Redaktionen, finansiering och det juridiska.
 import { EDITOR_POWERS } from './roles.js';
-import { html, useState } from '../lib.js';
+import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
 import { Icon, Avatar, Header, Loading, linkify, MentionField, LangSwitch } from '../ui.js';
@@ -196,24 +196,34 @@ export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null })
   </div>`;
 }
 
-// Namnet som en liten meny, som Hela världen: tryck så kommer det man kan göra (telefonens egen lista).
-export function NamePill({ name, actions, busy }) {
-  return html`<label class="name-pill"><span>${name}</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <select disabled=${busy} value="" aria-label=${`${name} – vad vill du göra?`} onChange=${(e) => { const i = e.target.value; e.target.value = ''; if (i !== '') actions[Number(i)][1](); }}>
-      <option value="">${name}</option>
-      ${actions.map(([label, , kind], i) => html`<option key=${i} value=${i} class=${kind || ''}>${label}</option>`)}
-    </select></label>`;
+// Det man kan göra i en admintråd: en färgad pill med det troligaste förvalt (tryck för att byta) och OK bredvid.
+// Färgen följer valet – ok (grönt), warn (gult), danger (rött), annars neutralt – så att man ser vad OK gör.
+// Själva menyn ligger osynlig ovanpå pillen (16 px, så att iPhone inte zoomar) och öppnar telefonens egen lista.
+export function ActionPicker({ actions, busy }) {
+  const sig = actions.map((a) => a[0]).join('|');
+  const [sel, setSel] = useState(0);
+  useEffect(() => setSel(0), [sig]);
+  if (!actions.length) return null;
+  const i = Math.min(sel, actions.length - 1);
+  const [label, fn, kind = 'neutral'] = actions[i];
+  return html`<div class="act-pick">
+    <label class=${'act-pill ' + kind}><span>${label}</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <select disabled=${busy} value=${String(i)} aria-label="Välj vad du vill göra" onChange=${(e) => setSel(Number(e.target.value))}>
+        ${actions.map(([l], j) => html`<option key=${j} value=${String(j)}>${l}</option>`)}
+      </select></label>
+    <button type="button" class="btn small act-ok" disabled=${busy} onClick=${fn}>OK</button>
+  </div>`;
 }
 
 // En tråd i en löpande admintråd (gruppens admins, Redaktionen): Nätet startar den med namnet som meny och läget,
 // knapparna för det som väntar, och under det allt som hänt och det som skrivits, i tidsordning.
-export function BotThread({ id = null, at, name, text, primary = [], actions, busy, items, kids, me, ops, reload, onReply, chipOf = () => null, undoOf = () => null, highlight = false }) {
+export function BotThread({ id = null, at, name, href = null, text, actions = [], busy, items, kids, me, ops, reload, onReply, chipOf = () => null, undoOf = () => null, highlight = false }) {
   const [replying, setReplying] = useState(false);
   return html`<div id=${id ? 'th-' + id : undefined} class=${'fb-c adm-row bot' + (highlight ? ' hl' : '')}>
     <div class="fb-c-head"><span class="bot-av" aria-hidden="true">N</span><strong>Nätet</strong> <span class="muted">· ${timeAgo(at)}</span></div>
     <div class="fb-c-body"><span class="fb-thread-line" aria-hidden="true"></span><div class="fb-c-main">
-      <div class="fb-c-text adm-subject-line"><${NamePill} name=${name} actions=${actions} busy=${busy} /> ${text}</div>
-      ${primary.length > 0 && html`<div class="adm-acts">${primary.map(([label, fn], i) => html`<button key=${i} class=${'btn small' + (i === 0 ? ' primary' : '')} disabled=${busy} onClick=${fn}>${label}</button>`)}</div>`}
+      <div class="fb-c-text">${href ? html`<a class="adm-name" href=${href}>${name}</a>` : html`<strong>${name}</strong>`} ${text}</div>
+      <${ActionPicker} actions=${actions} busy=${busy} />
       <div class="fb-c-actions"><button onClick=${() => setReplying(true)}><${Icon} name="chat" size=${15} /> Svara</button></div>
       ${replying && html`<${Reply} autofocus placeholder="Svara" submitLabel="Svara"
         onSend=${async (body) => { const ok = await attempt(() => onReply(body)); if (ok) { setReplying(false); reload(); } return ok; }} onCancel=${() => setReplying(false)} />`}

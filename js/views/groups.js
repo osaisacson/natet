@@ -3,7 +3,7 @@ import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, toast } from '../store.js';
 import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, Count } from '../ui.js';
-import { prettyUrl, plainText, timeAgo } from '../util.js';
+import { prettyUrl, plainText, timeAgo, panelTitle } from '../util.js';
 import { Comment, LogEntry, BotThread } from './help.js';
 import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
@@ -81,7 +81,7 @@ export function GroupView({ id }) {
   const adminTodo = grp.members.filter((m) => !m.verified && m.role !== 'admin').length + (grp.friendRequests || []).length;
   return html`<div class="page">
     <${Header} title=${grp.name} back right=${admin && html`<span class="group-tools">
-      <a class="iconbtn" href=${`#/grupp/${id}/admin`} aria-label="Admintråd" title="Admintråd"><${Icon} name="verified" /><${Count} n=${adminTodo} /></a>
+      <a class="iconbtn" href=${`#/grupp/${id}/admin`} aria-label="Panelen" title="Panelen"><${Icon} name="verified" /><${Count} n=${adminTodo} /></a>
       <a class="iconbtn" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a></span>`} />
     <div class="profile-head">
       <span class="profile-more"><${MoreMenu} items=${[
@@ -164,7 +164,7 @@ export function GroupView({ id }) {
 }
 
 // Gruppens adminsida (nås från Notiser – en rad per grupp man är admin för): verifiera medlemmar, utse admins,
-// lägg till och ta bort medlemmar. Samma ställe för alla gruppens admins, som Redaktionens gemensamma lista.
+// lägg till och ta bort medlemmar. Samma ställe för alla gruppens admins, som Redaktionens panel.
 // Medlemmarna, redigerbara för gruppens admins (fliken Medlemmar på gruppens sida):
 // verifiera, gör till admin, ta bort – och på ens egen rad: gå ur gruppen (Redaktionen: lämna Redaktionen).
 function MembersEditor({ id, grp, reload }) {
@@ -203,7 +203,7 @@ export function GroupAdminPage({ id }) {
   const s = useStore();
   const g = useAsync(() => api.getGroup(id), [id]);
   const grp = g.data;
-  const head = html`<${Header} title=${'Admin' + (grp ? ' · ' + grp.name : '')} back
+  const head = html`<${Header} title=${grp ? panelTitle(grp.name) : 'Panel'} back
     right=${grp && html`<a class="iconbtn" href=${'#/grupp/' + id} aria-label=${`Till ${grp.name}`} title=${`Till ${grp.name}`}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${26} /></a>`} />`;
   if (g.loading && !grp) return html`<div class="page">${head}<${Loading} /></div>`;
   if (g.error) return html`<div class="page">${head}<${ErrorBox} error=${g.error} /></div>`;
@@ -272,37 +272,37 @@ function AdminThread({ id, grp, onChange }) {
     .filter((r) => !needle || hay(r).includes(needle));
 
   // Läget just nu, vad Nätet skriver i trådens första rad och det man kan göra.
+  // Läget just nu (texten efter namnet) och det man kan göra – det troligaste först, så att det är förvalt.
+  // Färgen säger vad valet gör: ok (grönt), warn (gult), danger (rött), annars neutralt.
   function stateOf(x) {
     const tid = x.key, t = x.t;
     if (t.type === 'group') {
       const friend = (grp.friends || []).find((f) => f.id === tid);
       const asks = (grp.friendRequests || []).some((f) => f.id === tid);
       return {
+        href: '#/grupp/' + tid,
         text: asks && !friend ? 'vill att ni blir vänner.' : friend ? (friend.verified ? 'och ni är vänner.' : '– ni har frågat om att bli vänner.') : '– inte vänner.',
-        primary: asks && !friend ? ['Bekräfta', () => act(tid, () => api.setFriend(id, tid, true), `Ni är vänner med ${t.name}`)] : null,
         actions: [
-          friend ? ['Ta bort som vän', () => confirm(`Ta bort ${t.name} som vän?`) && act(tid, () => api.setFriend(id, tid, false), `${t.name} är inte längre vän`), 'danger']
-            : asks ? ['Bekräfta', () => act(tid, () => api.setFriend(id, tid, true), `Ni är vänner med ${t.name}`)]
-            : ['Lägg till som vän', () => act(tid, () => api.setFriend(id, tid, true), `${t.name} är tillagd som vän`)],
-          ['Visa gruppen', () => go('/grupp/' + tid)],
+          friend ? ['Ta bort som vän', () => act(tid, () => api.setFriend(id, tid, false), `${t.name} är inte längre vän`), 'danger']
+            : asks ? ['Bekräfta vänskapen', () => act(tid, () => api.setFriend(id, tid, true), `Ni är vänner med ${t.name}`), 'ok']
+            : ['Lägg till som vän', () => act(tid, () => api.setFriend(id, tid, true), `${t.name} är tillagd som vän`), 'ok'],
         ],
       };
     }
     const m = grp.members.find((y) => y.user.id === tid);
     const name = t.name;
-    const profile = ['Visa profilen', () => go('/profil/' + tid)];
-    if (!m) return { text: '– inte med i gruppen.', primary: null, actions: [...(grp.locked ? [] : [['Lägg till i gruppen igen', () => act(tid, () => api.addMember(id, tid), `${name} är med igen`)]]), profile] };
+    const href = '#/profil/' + tid;
+    if (!m) return { href, text: '– inte med i gruppen.', actions: grp.locked ? [] : [['Lägg till i gruppen igen', () => act(tid, () => api.addMember(id, tid), `${name} är med igen`), 'ok']] };
     const pending = !m.verified && m.role !== 'admin';
     return {
+      href,
       text: pending ? 'vill vara med i gruppen.' : m.role === 'admin' ? '– admin.' : '– verifierad medlem.',
-      primary: pending ? ['Verifiera', () => act(tid, () => api.setMemberVerified(id, tid, true), `${name} är verifierad`)] : null,
       actions: [
-        pending && ['Verifiera', () => act(tid, () => api.setMemberVerified(id, tid, true), `${name} är verifierad`)],
-        m.verified && m.role !== 'admin' && ['Ta bort verifieringen', () => act(tid, () => api.setMemberVerified(id, tid, false), 'Verifieringen är borttagen')],
-        !grp.locked && (m.role === 'admin' ? ['Ta bort som admin', () => act(tid, () => api.setMemberRole(id, tid, 'member'), `${name} är inte längre admin`)]
-          : ['Gör till admin', () => act(tid, () => api.setMemberRole(id, tid, 'admin'), `${name} är nu admin`)]),
-        tid !== s.me.id && !grp.locked && ['Ta bort ur gruppen', () => confirm(`Ta bort ${name} ur gruppen?`) && act(tid, () => api.removeMember(id, tid), 'Borttagen ur gruppen'), 'danger'],
-        profile,
+        pending && ['Verifiera', () => act(tid, () => api.setMemberVerified(id, tid, true), `${name} är verifierad`), 'ok'],
+        !grp.locked && m.role !== 'admin' && ['Gör till admin', () => act(tid, () => api.setMemberRole(id, tid, 'admin'), `${name} är nu admin`)],
+        m.verified && m.role !== 'admin' && ['Ta bort verifieringen', () => act(tid, () => api.setMemberVerified(id, tid, false), 'Verifieringen är borttagen'), 'warn'],
+        !grp.locked && m.role === 'admin' && ['Ta bort som admin', () => act(tid, () => api.setMemberRole(id, tid, 'member'), `${name} är inte längre admin`), 'warn'],
+        tid !== s.me.id && !grp.locked && ['Ta bort ur gruppen', () => act(tid, () => api.removeMember(id, tid), 'Borttagen ur gruppen'), 'danger'],
       ].filter(Boolean),
     };
   }
@@ -319,7 +319,7 @@ function AdminThread({ id, grp, onChange }) {
     </label></div>
     <div class="fb-comments ed-timeline admin-timeline">
       ${rows.map((r) => r.x
-        ? (() => { const st = stateOf(r.x); return html`<${BotThread} key=${r.key} at=${r.x.at} name=${r.x.t.name} text=${st.text} primary=${st.primary ? [st.primary] : []}
+        ? (() => { const st = stateOf(r.x); return html`<${BotThread} key=${r.key} at=${r.x.at} name=${r.x.t.name} href=${st.href} text=${st.text}
             actions=${st.actions} busy=${busy === r.key} items=${r.x.items} kids=${kids} me=${s.me.id} ops=${ops} reload=${reload}
             onReply=${(body) => api.addGroupAdminNote(id, body, null, r.key)} />`; })()
         : r.l ? html`<${LogEntry} key=${r.key} l=${r.l} />`
