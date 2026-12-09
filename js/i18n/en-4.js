@@ -222,4 +222,11 @@ export default {
   'Ansvarig': 'Responsible',
   'Redaktionen för Nätet är ansvarig för dina personuppgifter. Kontakt:': 'The Editors of Nätet are responsible for your personal data. Contact:',
   'Läs hela integritetspolicyn ›': 'Read the full privacy policy ›',
+  'Vänförfrågan skickad': 'Friend request sent',
+  'Inte vänner': 'Not friends',
+  'Inte verifierad (Inte nu)': 'Not verified (Not now)',
+  'Hanterad': 'Handled',
+  'Godkänd': 'Approved',
+  'Admin nu': 'Admin now',
+  '– inläggen finns i Biblioteket.': '– the posts are in the Library.',
 };
