@@ -319,11 +319,19 @@ export const api = {
       sb.from('group_admin_log').select(`*, actor:profiles!group_admin_log_actor_id_fkey(${PROFILE})`).eq('group_id', groupId).order('created_at').limit(300).then(ok),
       sb.from('group_admin_notes').select(`*, author:profiles!group_admin_notes_author_id_fkey(${PROFILE})`).eq('group_id', groupId).order('created_at').then(ok),
     ]);
-    return { log, notes };
+    // Vem eller vilken grupp raderna gäller (target_id kan vara en person eller en grupp).
+    const ids = [...new Set([...log, ...notes].map((x) => x.target_id).filter(Boolean))];
+    const targets = {};
+    if (ids.length) {
+      const [ps, gs] = await Promise.all([sb.from('profiles').select(PROFILE).in('id', ids).then(ok), sb.from('groups').select('id, name, avatar_url, verified_at, actor').in('id', ids).then(ok)]);
+      for (const p of ps) targets[p.id] = { type: 'person', ...p };
+      for (const g of gs) targets[g.id] = { type: 'group', ...g };
+    }
+    return { log, notes, targets };
   },
-  async addGroupAdminNote(groupId, body, parentId = null) {
+  async addGroupAdminNote(groupId, body, parentId = null, targetId = null) {
     if (!body?.trim()) throw new Error('Skriv något först.');
-    ok(await sb.from('group_admin_notes').insert({ group_id: groupId, parent_id: parentId, body: body.trim(), author_id: needMe() }));
+    ok(await sb.from('group_admin_notes').insert({ group_id: groupId, parent_id: parentId, body: body.trim(), author_id: needMe(), ...(targetId ? { target_id: targetId } : {}) }));
   },
   async updateGroupAdminNote(id, body) {
     if (!body?.trim()) throw new Error('Skriv något först.');

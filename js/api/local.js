@@ -379,8 +379,14 @@ export const api = {
       .map((g) => ({ ...g, toVerify: db.members.filter((m) => m.group_id === g.id && !m.verified && m.role !== 'admin').length,
         friendRequests: (db.groupFriends || []).filter((f) => f.friend_id === g.id && !(db.groupFriends || []).some((x) => x.group_id === g.id && x.friend_id === f.group_id)).length }));
   },
-  async groupAdminBoard(groupId) { return clone({ log: (db.groupAdminLog || []).filter((l) => l.group_id === groupId).map((l) => ({ ...l, actor: profileOf(l.actor_id) })), notes: (db.groupAdminNotes || []).filter((n) => n.group_id === groupId).map((n) => ({ ...n, author: profileOf(n.author_id) })) }); },
-  async addGroupAdminNote(groupId, body, parentId = null) { db.groupAdminNotes ??= []; db.groupAdminNotes.push({ id: uuid(), group_id: groupId, parent_id: parentId, body: body.trim(), author_id: needMe(), created_at: now() }); persist(); },
+  async groupAdminBoard(groupId) {
+    const log = (db.groupAdminLog || []).filter((l) => l.group_id === groupId).map((l) => ({ ...l, actor: profileOf(l.actor_id) }));
+    const notes = (db.groupAdminNotes || []).filter((n) => n.group_id === groupId).map((n) => ({ ...n, author: profileOf(n.author_id) }));
+    const targets = {};
+    for (const id of new Set([...log, ...notes].map((x) => x.target_id).filter(Boolean))) { const g = groupOf(id); targets[id] = g ? { type: 'group', ...g } : { type: 'person', ...profileOf(id) }; }
+    return clone({ log, notes, targets });
+  },
+  async addGroupAdminNote(groupId, body, parentId = null, targetId = null) { db.groupAdminNotes ??= []; db.groupAdminNotes.push({ id: uuid(), group_id: groupId, parent_id: parentId, target_id: targetId, body: body.trim(), author_id: needMe(), created_at: now() }); persist(); },
   async updateGroupAdminNote(id, body) { const n = (db.groupAdminNotes || []).find((x) => x.id === id); if (n) { n.body = body.trim(); n.edited_at = now(); persist(); } },
   async deleteGroupAdminNote(id) { db.groupAdminNotes = (db.groupAdminNotes || []).filter((x) => x.id !== id && x.parent_id !== id); persist(); },
   async deleteGroup(id) {
@@ -400,6 +406,7 @@ export const api = {
   },
   async leaveGroup(id) {
     const me = needMe();
+    if (membership(id, me)) adminLog(id, 'remove', me, `${profileOf(me)?.name || 'någon'} gick ur gruppen`);
     db.members = db.members.filter((m) => !(m.group_id === id && m.user_id === me));
     ensureAdmin(id); persist();
   },
@@ -409,6 +416,7 @@ export const api = {
     if (!m) return;
     const was = m.role;
     m.role = role === 'admin' ? 'admin' : 'member';
+    if (m.role !== was) adminLog(gid, 'role', uid, m.role === 'admin' ? `gjorde ${(profileOf(uid)?.name || 'någon')} till admin` : `tog bort ${(profileOf(uid)?.name || 'någon')} som admin`);
     if (m.role === 'admin' && was !== 'admin' && uid !== me) notify(uid, 'admin', `gjorde dig till admin för ${groupOf(gid).name}`, { actor_id: me, group_id: gid });
     ensureAdmin(gid); persist();
   },
@@ -416,11 +424,12 @@ export const api = {
     const me = needAdmin(gid);
     const g = db.groups.find((x) => x.id === gid);
     if (g.locked) throw new Error('Gruppen är låst – medlemmarna är Redaktionen.');
-    if (!membership(gid, uid)) { db.members.push({ group_id: gid, user_id: uid, role: 'member', joined_at: now() }); if (uid !== me) notify(uid, 'admin', `lade till dig i ${g.name}`, { actor_id: me, group_id: gid }); }
+    if (!membership(gid, uid)) { db.members.push({ group_id: gid, user_id: uid, role: 'member', joined_at: now() }); adminLog(gid, 'add', uid, `lade till ${(profileOf(uid)?.name || 'någon')}`); if (uid !== me) notify(uid, 'admin', `lade till dig i ${g.name}`, { actor_id: me, group_id: gid }); }
     persist();
   },
   async removeMember(gid, uid) {
     if (uid !== needMe()) needAdmin(gid);
+    if (membership(gid, uid)) adminLog(gid, 'remove', uid, uid === db.session ? `${(profileOf(uid)?.name || 'någon')} gick ur gruppen` : `tog bort ${(profileOf(uid)?.name || 'någon')} ur gruppen`);
     db.members = db.members.filter((m) => !(m.group_id === gid && m.user_id === uid));
     ensureAdmin(gid); persist();
   },

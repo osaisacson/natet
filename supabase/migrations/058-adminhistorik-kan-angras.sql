@@ -1,7 +1,23 @@
--- 058: Det som hänt i gruppens admintråd säger vem eller vilken grupp det gällde, så att det kan ångras
--- (verifiering av medlemmar och vänner). Ändrar inget som redan finns – lägger bara till två kolumner.
-alter table public.group_admin_log add column if not exists kind text;
-alter table public.group_admin_log add column if not exists target_id uuid;
+-- 058: Gruppens admintråd samlas per person och grupp: allt som hänt (verifierad, admin, vän …) och det admins
+-- skrivit om någon hamnar under just den personen eller gruppen. Ändrar inget som redan finns – lägger till kolumner.
+alter table public.group_admin_log add column if not exists kind text;         -- verify, unverify, role, add, remove, friend, unfriend
+alter table public.group_admin_log add column if not exists target_id uuid;    -- personen eller gruppen det gällde
+alter table public.group_admin_notes add column if not exists target_id uuid;  -- skrivet under en person eller grupp i tråden
+
+create or replace function public.on_group_admin_note() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'UPDATE' then
+    if new.body is distinct from old.body then new.edited_at := now(); end if;
+    new.group_id := old.group_id; new.parent_id := old.parent_id; new.author_id := old.author_id; new.target_id := old.target_id;
+    return new;
+  end if;
+  insert into notifications (user_id, kind, actor_id, group_id, link, body)
+  select gm.user_id, 'admin_note', new.author_id, new.group_id, '#/grupp/' || new.group_id || '/admin',
+    'skrev till admins i ' || (select name from groups where id = new.group_id) || ': ' || left(new.body, 60)
+  from group_members gm where gm.group_id = new.group_id and gm.role = 'admin' and gm.user_id is distinct from new.author_id;
+  return new;
+end $$;
 
 create or replace function public.log_group_admin() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -44,4 +60,4 @@ begin
   return null;
 end $$;
 
-select count(*) filter (where column_name in ('kind', 'target_id')) as nya_kolumner from information_schema.columns where table_name = 'group_admin_log';
+select count(*) as nya_kolumner from information_schema.columns where (table_name = 'group_admin_log' and column_name in ('kind', 'target_id')) or (table_name = 'group_admin_notes' and column_name = 'target_id');  -- ska vara 3

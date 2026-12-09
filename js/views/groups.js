@@ -4,7 +4,7 @@ import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, toast } from '../store.js';
 import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, Count } from '../ui.js';
 import { prettyUrl, plainText } from '../util.js';
-import { Comment, LogEntry, ThreadComposer } from './help.js';
+import { Comment, LogEntry, ThreadComposer, Reply } from './help.js';
 import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
 import { MapPanel } from './map.js';
@@ -196,35 +196,22 @@ function MembersEditor({ id, grp, reload }) {
   </div>`;
 }
 
-// Gruppens admintråd: det som väntar överst (vill vara med, vill vara vänner), sedan fältet att skriva i och
-// allt som hänt – samma upplägg som Redaktionens trådar. Inställningar och medlemmar finns på gruppens sida.
+// Gruppens admintråd. Allt admins gör finns här: varje person och grupp det gäller har en egen liten tråd med
+// det som hänt (verifierad, admin, vän …) och det admins skrivit, och med knapparna för det man kan göra nu.
+// Det som väntar (vill vara med, vill vara vänner) står överst; sedan det där något hänt senast.
 export function GroupAdminPage({ id }) {
   const s = useStore();
   const g = useAsync(() => api.getGroup(id), [id]);
-  const [busy, setBusy] = useState(null);
   const grp = g.data;
-  async function act(key, fn, msg) { setBusy(key); if (await attempt(fn, msg)) { await refreshMe(); await g.reload(); refreshBadges(); } setBusy(null); }
   const head = html`<${Header} title=${'Admin' + (grp ? ' · ' + grp.name : '')} back
     right=${grp && html`<a class="iconbtn" href=${'#/grupp/' + id} aria-label=${`Till ${grp.name}`} title=${`Till ${grp.name}`}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${26} /></a>`} />`;
   if (g.loading && !grp) return html`<div class="page">${head}<${Loading} /></div>`;
   if (g.error) return html`<div class="page">${head}<${ErrorBox} error=${g.error} /></div>`;
   const redaktionen = s.me.is_editor && !grp.members.some((m) => m.role === 'admin');
   if (!s.adminOf.has(id) && !redaktionen) return html`<div class="page">${head}<p class="empty">Bara gruppens admins ser det här.</p></div>`;
-  const toVerify = grp.members.filter((m) => !m.verified && m.role !== 'admin');
-  const reqs = grp.friendRequests || [];
   return html`<div class="page feedback forum">
     ${head}
-    ${(toVerify.length > 0 || reqs.length > 0) && html`<div class="admin-waiting">
-    ${toVerify.length > 0 && html`<div class="label pad-x">Vill vara med (${toVerify.length})</div><div class="list">${toVerify.map((m) => html`<div class="row" key=${m.user.id}>
-      <a href=${'#/profil/' + m.user.id}><${Avatar} src=${m.user.avatar_url} name=${m.user.name} size=${40} /></a>
-      <span class="row-main"><a class="strong" href=${'#/profil/' + m.user.id}>${m.user.name}</a></span>
-      <button class="btn small primary" disabled=${busy === m.user.id} onClick=${() => act(m.user.id, () => api.setMemberVerified(id, m.user.id, true), `${m.user.name} är verifierad`)}>Verifiera</button></div>`)}</div>`}
-    ${reqs.length > 0 && html`<div class="label pad-x">Vill vara vänner (${reqs.length})</div><div class="list">${reqs.map((f) => html`<div class="row" key=${f.id}>
-      <a href=${'#/grupp/' + f.id}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></a>
-      <span class="row-main"><a class="strong" href=${'#/grupp/' + f.id}>${f.name}</a></span>
-      <button class="btn small primary" disabled=${busy === f.id} onClick=${() => act(f.id, () => api.setFriend(id, f.id, true), `Ni är vänner med ${f.name}`)}>Bekräfta</button></div>`)}</div>`}
-    </div>`}
-    <${AdminTimeline} groupId=${id} grp=${grp} onChange=${g.reload} key=${grp.members.map((m) => m.user.id + m.role + m.verified).join() + reqs.length} />
+    <${AdminThread} id=${id} grp=${grp} onChange=${g.reload} />
   </div>`;
 }
 
@@ -234,42 +221,107 @@ export function GroupSettingsPage({ id }) {
 }
 
 // Det som hänt och det admins skrivit, i tidsordning (samma upplägg som Redaktionens trådar).
-// Verifieringar och vänner går att ångra direkt i tråden: bara det senaste om samma person eller grupp,
-// och bara om det fortfarande gäller (ingen har ändrat sedan). Ångrandet blir en egen rad, som i sin tur kan ångras.
-const UNDO = {
-  verify: { still: (g, t) => g.members.some((m) => m.user.id === t && m.verified), undo: (id, t) => api.setMemberVerified(id, t, false), msg: 'Verifieringen är borttagen' },
-  unverify: { still: (g, t) => g.members.some((m) => m.user.id === t && !m.verified), undo: (id, t) => api.setMemberVerified(id, t, true), msg: 'Verifierad igen' },
-  friend: { still: (g, t) => (g.friends || []).some((f) => f.id === t), undo: (id, t) => api.setFriend(id, t, false), msg: 'Inte längre vänner' },
-  unfriend: { still: (g, t) => !(g.friends || []).some((f) => f.id === t), undo: (id, t) => api.setFriend(id, t, true), msg: 'Vänner igen' },
-};
-const UNDO_GROUP = { verify: 'v', unverify: 'v', friend: 'f', unfriend: 'f' };
+// Gör något… – samma lilla meny som i Redaktionens tråd.
+function ActionPill({ actions, busy }) {
+  if (!actions.length) return null;
+  return html`<label class="ed-action-pill"><span>Gör något…</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <select class="ed-action" disabled=${busy} value="" aria-label="Gör något" onChange=${(e) => { const i = e.target.value; e.target.value = ''; if (i !== '') actions[Number(i)][1](); }}>
+      <option value="">Gör något…</option>
+      ${actions.map(([label, , kind], i) => html`<option key=${i} value=${i} class=${kind || ''}>${label}</option>`)}
+    </select></label>`;
+}
 
-function AdminTimeline({ groupId, grp, onChange }) {
+function AdminThread({ id, grp, onChange }) {
   const s = useStore();
-  const b = useAsync(() => api.groupAdminBoard(groupId), [groupId]);
-  if (!b.data) return b.error ? html`<${ErrorBox} error=${b.error} />` : null;
-  const latest = new Map();   // senaste raden per person/grupp och sort (verifiering eller vänskap)
-  for (const l of b.data.log) if (UNDO[l.kind] && l.target_id) latest.set(UNDO_GROUP[l.kind] + l.target_id, l.id);
-  const undoFor = (l) => {
-    const u = UNDO[l.kind];
-    if (!u || !grp || latest.get(UNDO_GROUP[l.kind] + l.target_id) !== l.id || !u.still(grp, l.target_id)) return null;
-    return async () => { if (await attempt(() => u.undo(groupId, l.target_id), u.msg)) { await refreshMe(); refreshBadges(); onChange?.(); } };
-  };
-  const kids = {};
-  for (const c of b.data.notes) (kids[c.parent_id || 'root'] ||= []).push(c);
-  const timeline = [...b.data.log.map((l) => ({ type: 'event', at: l.created_at, l })), ...(kids.root || []).map((c) => ({ type: 'note', at: c.created_at, c }))].sort((x, y) => y.at.localeCompare(x.at));   // senaste överst
+  const b = useAsync(() => api.groupAdminBoard(id), [id]);
+  const [busy, setBusy] = useState(null);
+  if (!b.data) return b.error ? html`<${ErrorBox} error=${b.error} />` : html`<${Loading} />`;
+  const reload = () => { b.reload(); onChange(); refreshBadges(); };
+  async function act(key, fn, msg) { setBusy(key); if (await attempt(fn, msg)) { await refreshMe(); reload(); } setBusy(null); }
   const ops = {
-    reply: (body, parentId) => api.addGroupAdminNote(groupId, body, parentId),
+    reply: (body, parentId) => api.addGroupAdminNote(id, body, parentId),
     update: (nid, body) => api.updateGroupAdminNote(nid, body),
     remove: (nid) => api.deleteGroupAdminNote(nid),
     canRemove: (c) => c.author?.id === s.me.id,
   };
-  return html`<${ThreadComposer} placeholder="Skriv till de andra admins…" onComment=${(body) => api.addGroupAdminNote(groupId, body)} reload=${b.reload} />
-    <div class="fb-comments ed-timeline admin-timeline">
-      ${!timeline.length && html`<p class="muted small fb-none">Bara gruppens admins ser tråden.</p>`}
-      ${timeline.map((x) => x.type === 'event'
-        ? html`<${LogEntry} key=${x.l.id} l=${x.l} onUndo=${undoFor(x.l)} />`
-        : html`<${Comment} key=${x.c.id} c=${x.c} kids=${kids} me=${s.me.id} editor=${false} reload=${b.reload} ops=${ops} />`)}
+  const kids = {};
+  for (const c of b.data.notes) if (c.parent_id) (kids[c.parent_id] ||= []).push(c);
+  const targets = b.data.targets || {};
+
+  // En tråd per person eller grupp.
+  const subj = new Map();
+  const ensure = (tid, t) => { if (!subj.has(tid)) subj.set(tid, { id: tid, t, items: [], last: '' }); const x = subj.get(tid); x.t ||= t; return x; };
+  const toVerify = grp.members.filter((m) => !m.verified && m.role !== 'admin');
+  for (const m of toVerify) { const x = ensure(m.user.id, { type: 'person', ...m.user }); x.pending = 'join'; x.last = m.joined_at || ''; }
+  for (const f of grp.friendRequests || []) { const x = ensure(f.id, { type: 'group', ...f }); x.pending = 'friend'; }
+  const free = [];
+  for (const l of b.data.log) {
+    const t = l.target_id && (targets[l.target_id] || subj.get(l.target_id)?.t);
+    if (t) ensure(l.target_id, t).items.push({ type: 'event', at: l.created_at, l }); else free.push({ type: 'event', at: l.created_at, l });
+  }
+  for (const c of b.data.notes) {
+    if (c.parent_id) continue;
+    const t = c.target_id && (targets[c.target_id] || subj.get(c.target_id)?.t);
+    if (t) ensure(c.target_id, t).items.push({ type: 'note', at: c.created_at, c }); else free.push({ type: 'note', at: c.created_at, c });
+  }
+  for (const x of subj.values()) { x.items.sort((p, q) => p.at.localeCompare(q.at)); const end = x.items.at(-1)?.at || ''; if (end > x.last) x.last = end; }
+  const all = [...subj.values()];
+  const pending = all.filter((x) => x.pending).sort((p, q) => q.last.localeCompare(p.last));
+  const rest = [...all.filter((x) => !x.pending).map((x) => ({ type: 'subject', at: x.last, x })), ...free].sort((p, q) => q.at.localeCompare(p.at));
+
+  // Läget just nu och det man kan göra, för en person eller en grupp.
+  function stateOf(x) {
+    const t = x.t;
+    if (t.type === 'group') {
+      const friend = (grp.friends || []).find((f) => f.id === x.id);
+      const primary = x.pending === 'friend' ? ['Bekräfta', () => act(x.id, () => api.setFriend(id, x.id, true), `Ni är vänner med ${t.name}`)] : null;
+      const actions = [friend ? ['Ta bort som vän', () => confirm(`Ta bort ${t.name} som vän?`) && act(x.id, () => api.setFriend(id, x.id, false), `${t.name} är inte längre vän`), 'danger']
+        : !x.pending && ['Lägg till som vän', () => act(x.id, () => api.setFriend(id, x.id, true), `${t.name} är tillagd som vän`)]].filter(Boolean);
+      return { href: '#/grupp/' + x.id, label: x.pending ? 'Vill vara vänner' : friend ? (friend.verified ? 'Vän' : 'Ni har frågat om att bli vänner') : 'Inte vän', primary, actions };
+    }
+    const m = grp.members.find((y) => y.user.id === x.id);
+    const me = x.id === s.me.id;
+    const name = t.name;
+    if (!m) return { href: '#/profil/' + x.id, label: 'Inte med i gruppen', primary: null,
+      actions: grp.locked ? [] : [['Lägg till i gruppen igen', () => act(x.id, () => api.addMember(id, x.id), `${name} är med igen`)]] };
+    const primary = !m.verified && m.role !== 'admin' ? ['Verifiera', () => act(x.id, () => api.setMemberVerified(id, x.id, true), `${name} är verifierad`)] : null;
+    const actions = [
+      m.verified && m.role !== 'admin' && ['Ta bort verifieringen', () => act(x.id, () => api.setMemberVerified(id, x.id, false), 'Verifieringen är borttagen')],
+      !grp.locked && (m.role === 'admin' ? ['Ta bort som admin', () => act(x.id, () => api.setMemberRole(id, x.id, 'member'), `${name} är inte längre admin`)]
+        : ['Gör till admin', () => act(x.id, () => api.setMemberRole(id, x.id, 'admin'), `${name} är nu admin`)]),
+      !me && !grp.locked && ['Ta bort ur gruppen', () => confirm(`Ta bort ${name} ur gruppen?`) && act(x.id, () => api.removeMember(id, x.id), 'Borttagen ur gruppen'), 'danger'],
+    ].filter(Boolean);
+    return { href: '#/profil/' + x.id, label: x.pending ? 'Vill vara med' : m.role === 'admin' ? 'Admin' : m.verified ? 'Verifierad medlem' : 'Medlem, inte verifierad', primary, actions };
+  }
+
+  const item = (it) => it.type === 'event'
+    ? html`<${LogEntry} key=${it.l.id} l=${it.l} />`
+    : html`<${Comment} key=${it.c.id} c=${it.c} kids=${kids} me=${s.me.id} editor=${false} reload=${reload} ops=${ops} />`;
+  const subject = (x) => {
+    const st = stateOf(x);
+    const t = x.t;
+    return html`<section class=${'adm-subject' + (x.pending ? ' pending' : '')} key=${x.id}>
+      <div class="adm-head">
+        <a href=${st.href}>${t.type === 'group'
+          ? html`<span class=${'group-ring small' + (t.verified_at ? ' verified' : '') + (t.actor ? ' actor' : '')}><${Avatar} src=${t.avatar_url} name=${t.name} size=${36} /></span>`
+          : html`<${Avatar} src=${t.avatar_url} name=${t.name} size=${36} />`}</a>
+        <span class="row-main"><a class="strong" href=${st.href}>${t.name}</a><small class=${x.pending ? 'adm-wants' : 'muted'}>${st.label}</small></span>
+        <span class="adm-acts">
+          ${st.primary && html`<button class="btn small primary" disabled=${busy === x.id} onClick=${st.primary[1]}>${st.primary[0]}</button>`}
+          <${ActionPill} actions=${st.actions} busy=${busy === x.id} />
+        </span>
+      </div>
+      ${x.items.length > 0 && html`<div class="fb-comments adm-items">${x.items.map(item)}</div>`}
+      <div class="adm-reply"><${Reply} placeholder=${`Skriv om ${t.name}…`} submitLabel="Skicka"
+        onSend=${async (body) => { const ok = await attempt(() => api.addGroupAdminNote(id, body, null, x.id)); if (ok) b.reload(); return ok; }} /></div>
+    </section>`;
+  };
+
+  return html`<${ThreadComposer} placeholder="Skriv till de andra admins…" onComment=${(body) => api.addGroupAdminNote(id, body)} reload=${b.reload} />
+    <div class="adm-thread">
+      ${pending.map(subject)}
+      ${rest.map((r) => r.type === 'subject' ? subject(r.x) : html`<div class="fb-comments adm-free" key=${r.l?.id || r.c.id}>${item(r)}</div>`)}
+      ${!pending.length && !rest.length && html`<p class="muted small fb-none">Här hamnar allt admins gör – nya som vill vara med, verifieringar, admins och vänner – och det ni skriver till varandra. Bara gruppens admins ser tråden.</p>`}
     </div>`;
 }
 
