@@ -20,13 +20,13 @@ const logNoteKind = (a) => (a.startsWith('group_') ? 'group' : a === 'report_don
 const CATEGORY = { group: 'Grupp', actor: 'Aktör', none: 'Inte verifierad' };
 const categoryOf = (g) => (g.verified_at ? (g.actor ? 'actor' : 'group') : 'none');
 
-// En rad per grupp man är admin för: medlemmar att verifiera och admins – samma upplägg som Redaktionens gemensamma.
+// En rad per grupp man är admin för, till gruppens admintråd – med en kort text bara när något väntar.
 function AdminBanners() {
   const t = useAsync(() => api.adminGroupsTodo(), []);
   if (!t.data?.length) return null;
   return html`<div class="ed-banners">${t.data.map((g) => html`<a class="ed-banner admin-banner" key=${g.id} href=${`#/grupp/${g.id}/admin`}>
     <span class="ed-ico"><${Avatar} src=${g.avatar_url} name=${g.name} size=${32} /></span>
-    <span class="ed-main"><strong>Admin · ${g.name}</strong><small>${[g.toVerify && plural(g.toVerify, 'medlem', 'medlemmar') + ' att verifiera', g.friendRequests && plural(g.friendRequests, 'vänförfrågan', 'vänförfrågningar')].filter(Boolean).join(' · ') || 'Medlemmar, admins och vänner'}</small></span>
+    <span class="ed-main"><strong>Admin · ${g.name}</strong>${(g.toVerify || g.friendRequests) ? html`<small>${[g.toVerify && plural(g.toVerify, 'medlem', 'medlemmar') + ' att verifiera', g.friendRequests && plural(g.friendRequests, 'vänförfrågan', 'vänförfrågningar')].filter(Boolean).join(' · ')}</small>` : ''}</span>
     ${g.toVerify + (g.friendRequests || 0) > 0 && html`<span class="ed-n">${g.toVerify + (g.friendRequests || 0)}</span>`}<span class="ed-chev" aria-hidden="true">›</span></a>`)}</div>`;
 }
 

@@ -185,4 +185,8 @@ export default {
   'Avbockad av {}': 'Marked as handled by {}',
   'Godkänn': 'Approve',
   'Avslå': 'Reject',
+  'Admintråd': 'Admin thread',
+  'Verifierad': 'Verified',
+  'Inte verifierad': 'Not verified',
+  'Till {}': 'To {}',
 };

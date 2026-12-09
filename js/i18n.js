@@ -8,9 +8,7 @@ export const LANGS = [['sv', 'Svenska'], ['en', 'English'], ['uk', 'Україн
 
 function initial() {
   try { const v = localStorage.getItem(KEY); if (LANGS.some(([k]) => k === v)) return v; } catch { /* ok */ }
-  const nav = (navigator.languages || [navigator.language || 'sv']).join(',');
-  if (/(^|,)uk/i.test(nav)) return 'uk';
-  return /(^|,)(sv|nb|nn|no|da)/i.test(nav) || !nav ? 'sv' : 'en';
+  return 'sv';   // svenska om man inte själv valt något annat under kugghjulet → Språk
 }
 export const lang = initial();
 export const locale = { en: 'en-GB', uk: 'uk-UA' }[lang] || 'sv-SE';

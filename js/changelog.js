@@ -2,6 +2,7 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-12-10T16:00', 'Gruppens adminsida är bara en tråd: det som väntar överst, sedan det admins skrivit och det som hänt. Inställningar är kugghjulet på gruppens sida, och medlemmarna redigeras under fliken Medlemmar där. Appen är på svenska om man inte väljer något annat.'],
   ['2026-12-10T14:00', 'Appen heter nu Nätet. Algoritm har en egen rad under kugghjulet, och Logga ut ligger längst ner där. Vem som helst kan skriva till en grupps admins. Gå ur en grupp eller Redaktionen gör du på gruppens adminsida. Redaktionens trådar visar bara det som behöver er, och allt som hänt står i tråden.'],
   ['2026-12-10T11:00', 'Redaktionens gemensamma är enklare: en rad per grupp med Att göra eller ✓, och hur många nya kommentarer det finns. I gruppens tråd kan Redaktionen skriva till gruppens admins. Gruppens adminsida är en tråd: det som väntar överst, sedan allt som hänt och det admins skrivit.'],
   ['2026-12-10T10:00', 'Finansiering visar allt i en lista – märket på inlägget säger om pengar behövs, finns eller är ett tips. Resurser heter nu Commons. Språk väljs direkt under kugghjulet. I Nätverk: Lägg till koppling.'],

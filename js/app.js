@@ -5,7 +5,7 @@ import { api } from './api/index.js';
 import { useStore, refreshMe, refreshBadges, refreshAll, toast, go } from './store.js';
 import { Icon, Avatar, Count } from './ui.js';
 import { Home, PostView, Compose, NewPost, tabForType, feedScroll, AlgoPage } from './views/feed.js';
-import { GroupView, GroupAdminPage, NewGroup, Welcome } from './views/groups.js';
+import { GroupView, GroupAdminPage, GroupSettingsPage, NewGroup, Welcome } from './views/groups.js';
 import { AuthView, Search, Profile, EditProfile, NewPassword, AppSettings } from './views/people.js';
 import { Notifications, FinancePage, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView } from './views/inbox.js';
 import { Help } from './views/help.js';
@@ -47,7 +47,7 @@ function route({ parts: [a, b, c], query }, visitor) {
     case 'redigera-profil': return html`<${EditProfile} section=${query.get('del')} />`;
     case 'installningar': return html`<${AppSettings} section=${query.get('del')} />`;
     case 'algoritm': return html`<${AlgoPage} />`;
-    case 'grupp': return ['installningar', 'verifiera', 'admin', 'admins-medlemmar'].includes(c) ? html`<${GroupAdminPage} id=${b} tab=${c === 'admins-medlemmar' ? 'medlemmar' : c} key=${b} />` : html`<${GroupView} id=${b} />`;
+    case 'grupp': return c === 'installningar' ? html`<${GroupSettingsPage} id=${b} key=${b} />` : c === 'verifiera' || c === 'admin' ? html`<${GroupAdminPage} id=${b} key=${b} />` : html`<${GroupView} id=${b} />`;
     case 'ny-grupp': return html`<${NewGroup} next=${query.get('next')} />`;
     case 'valkommen': return html`<${Welcome} />`;
     case 'post': return c === 'redigera' ? html`<${Compose} editId=${b} />` : html`<${PostView} id=${b} />`;

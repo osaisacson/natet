@@ -1802,3 +1802,4 @@ div.fb-body { margin: 0 0 .6em; }
 .ed-composer-row { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 6px; }
 .ed-action { margin-right: auto; font: inherit; font-size: 14px; font-weight: 600; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-soft); color: var(--text); max-width: 70%; }
 .ed-timeline { padding-top: 4px; }
+.group-tools { display: inline-flex; gap: 6px; }
