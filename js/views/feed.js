@@ -323,7 +323,7 @@ export function Home({ tab: startTab }) {
   const place = view.level === 'world' ? { level: 'world' } : withRegion(view);
   const out = zoomOut(view);
   const choose = (t) => { setTab(t); try { sessionStorage.setItem('tab', t); } catch {} };
-  // Behövs / Finns (/ Tips) per flik – kommer ihåg valet under besöket.
+  // Säljes / Köpes i Marknad – kommer ihåg valet under besöket.
   const [stances, setStances] = useState(() => { try { return { ...STANCE_DEFAULT, ...JSON.parse(sessionStorage.getItem('stances') || '{}') }; } catch { return { ...STANCE_DEFAULT }; } });
   const setStance = (t, k) => setStances((x) => { const n = { ...x, [t]: k }; try { sessionStorage.setItem('stances', JSON.stringify(n)); } catch {} return n; });
   // Bara de man följer (personer, grupper, aktörer – och ens egna grupper), om man valt det i algoritmen.
@@ -332,7 +332,7 @@ export function Home({ tab: startTab }) {
   // Flödet är vanliga inlägg; finansiering, resurser och evenemang har egna flikar.
   const plain = here.filter((p) => postType(p) === 'vanlig' && !p.is_event);
   const finance = here.filter((p) => postType(p) === 'finansiering');   // alla – märket på inlägget säger Pengar behövs/finns/tips
-  const spaces = here.filter((p) => postType(p) === 'lokal' && stanceOf(p) === stances.lokal);
+  const spaces = here.filter((p) => postType(p) === 'lokal' && stanceOf(p) !== 'behovs');
   const market = here.filter((p) => postType(p) === 'marknad' && stanceOf(p) === stances.marknad);
   const functions = [...new Set(spaces.flatMap((p) => p.space_functions || []))].sort((a, b) => a.localeCompare(b, 'sv'));
   const has = (text, needle) => text.toLowerCase().includes(needle.trim().toLowerCase());
@@ -382,7 +382,7 @@ export function Home({ tab: startTab }) {
       </div>
     </div>`}
     ${tab === 'finansiering' && html`<div class="tab-head"><${PledgeSummary} /></div>`}
-    ${tab === 'lokal' && stances.lokal === 'finns' && html`<div class="space-filters">
+    ${tab === 'lokal' && html`<div class="space-filters">
       <${FilterCombo} value=${fn} onChange=${setFn} options=${functions} placeholder="Vad" />
       <${FilterCombo} value=${cost} onChange=${setCost} options=${Object.values(SPACE_COSTS)} placeholder="Kostnad" />
     </div>`}
@@ -394,7 +394,7 @@ export function Home({ tab: startTab }) {
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`} />`
       : posts.loading && !posts.data ? html`<${FeedSkeleton} />` : posts.error ? html`<${ErrorBox} error=${posts.error} />`
       : shown.length === 0 && !posts.done ? html`<${FeedSkeleton} n=${1} />`
-      : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om pengar', lokal: stances.lokal === 'behovs' ? 'Inget efterlyst' : 'Inga resurser', marknad: stances.marknad === 'kopes' ? 'Inget efterfrågat' : 'Inget till salu' }[tab]} i ${where}${(fn || cost) ? ' som matchar' : ' än'}.
+      : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om pengar', lokal: 'Inga resurser', marknad: stances.marknad === 'kopes' ? 'Inget efterfrågat' : 'Inget till salu' }[tab]} i ${where}${(fn || cost) ? ' som matchar' : ' än'}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
       : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
     ${!['evenemang', 'forum', 'karta', 'natverk'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
@@ -497,7 +497,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   const [quantity, setQuantity] = useState('');
   const [amount, setAmount] = useState('');
   // Byter man typ och valet saknas där (t.ex. Tips för resurser) blir det Finns.
-  useEffect(() => { if (STANCES[type] && !STANCES[type][stance]) setStance(STANCE_DEFAULT[type]); }, [type]);
+  useEffect(() => { if (!STANCES[type]?.[stance]) setStance(STANCE_DEFAULT[type] || 'finns'); }, [type]);
   const [deadline, setDeadline] = useState('');
   // Pengar behövs = insamling: vart pengarna ska swishas (förifyllt med det man använde senast).
   const [swish, setSwish] = useState(() => { try { return localStorage.getItem('swish') || ''; } catch { return ''; } });
@@ -599,9 +599,9 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           class=${type === k ? 'on' : ''} onClick=${() => setType(k)}>${label}</button>`)}
       </div>`}
 
-      ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', lokal: 'Resurs', marknad: 'Säljes eller köpes' }[type]}>
+      ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Säljes eller köpes' }[type]}>
         ${Object.entries(STANCES[type]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stance === k}
-          class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, lokal: { behovs: 'Behövs', finns: 'Finns att låna' }, marknad: { saljes: 'Säljes', kopes: 'Köpes' } }[type][k]}</button>`)}
+          class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, marknad: { saljes: 'Säljes', kopes: 'Köpes' } }[type][k]}</button>`)}
       </div>`}
 
       <div class="mode-switch" role="radiogroup" aria-label="Bild eller text">
@@ -636,7 +636,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
         placeholder=${((type === 'finansiering' ? { behovs: 'Vad behöver ni pengar till, och varför?', finns: 'Vad kan pengarna sökas för, vem kan söka och hur?', tips: 'Vilken fond, vilket bidrag eller stöd? Klistra in en länk.' }[stance]
           : type === 'marknad' ? (stance === 'kopes' ? 'Vad vill du köpa? T.ex. "Köper 10 kg äpplen till must."' : 'Vad säljer du, och hur får man tag på det? T.ex. "Ekologiska ägg från gården, hämtas i Sanna."')
-          : type === 'lokal' ? (stance === 'behovs' ? 'Vad behöver du, när och var? T.ex. "Behöver låna en sladdvinda på lördag."' : 'Var finns det, när går det att låna och hur bokar man?')
+          : type === 'lokal' ? 'Var finns det, när går det att låna och hur bokar man?'
           : type === 'evenemang' ? 'Vad händer? Vem är välkommen?' : null) || 'Skriv något…') + ' @någon · # tagga · / fler val'} />
 
       ${raising && html`<section class="field fin-form simple raise-form">
@@ -674,13 +674,12 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       </section>`}
 
       ${type === 'lokal' && html`<section class="field">
-        <div class="label">${stance === 'behovs' ? 'Vad behövs?' : 'Vad är det, och vad kan det användas till?'}</div>
-        <${ChipPicker} options=${spaceOptions.data || DEFAULT_FUNCTIONS} selected=${functions} onChange=${setFunctions} placeholder=${stance === 'behovs' ? 'T.ex. sladdvinda, släpvagn, lokal…' : 'T.ex. borrmaskin, kök, släpvagn…'} />
-        ${stance !== 'behovs' && html`<div class="label">Vad kostar det?</div>
+        <div class="label">Vad är det, och vad kan det användas till?</div>
+        <${ChipPicker} options=${spaceOptions.data || DEFAULT_FUNCTIONS} selected=${functions} onChange=${setFunctions} placeholder="T.ex. borrmaskin, kök, släpvagn…" />
+        <div class="label">Vad kostar det?</div>
         ${Object.entries(SPACE_COSTS).map(([k, label]) => html`<label class="radio" key=${k}>
           <input type="radio" name="cost" checked=${cost === k} onChange=${() => setCost(k)} /><span>${label}</span></label>`)}
-        ${cost === 'kostar' && html`<label>Pris<input value=${price} onInput=${(e) => setPrice(e.target.value)} placeholder="t.ex. 200 kr per dag" /></label>`}`}
-        ${stance === 'behovs' && html`<small class="muted">Den som har något att låna ut svarar i kommentarerna.</small>`}
+        ${cost === 'kostar' && html`<label>Pris<input value=${price} onInput=${(e) => setPrice(e.target.value)} placeholder="t.ex. 200 kr per dag" /></label>`}
       </section>`}
 
       ${type === 'evenemang' && html`<section class="field event-form">

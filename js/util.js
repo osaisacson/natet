@@ -6,10 +6,10 @@ export const postType = (p) => p.kind || (p.fin_total != null ? 'finansiering' :
 // Resurser (sparas som typen "lokal"): vad det är och vad det kostar. Lokaler, verktyg, maskiner, mark, fordon …
 export const DEFAULT_FUNCTIONS = ['Lokal', 'Verktyg', 'Maskin', 'Fordon', 'Mark', 'Verkstad', 'Kök', 'Möteslokal', 'Förråd', 'Odling', 'Övernattning'];
 export const SPACE_COSTS = { gratis: 'Gratis', gentjanst: 'Mot gentjänst', kostar: 'Kostar' };
-// Finansiering och resurser: något behövs, något finns – eller (finansiering) ett tips om var pengar finns.
+// Finansiering: pengar behövs, finns – eller ett tips om var pengar finns. Marknad: säljes eller köpes.
+// Commons (lokal) har bara det som finns att låna – äldre "behövs"-inlägg visas inte där.
 export const STANCES = {
   finansiering: { behovs: 'Behövs', finns: 'Finns', tips: 'Tips' },
-  lokal: { behovs: 'Behövs', finns: 'Finns' },
   marknad: { saljes: 'Säljes', kopes: 'Köpes' },
 };
 // Förvalt läge per typ.
@@ -360,7 +360,7 @@ export function normalizePostInput(input) {
   if (!slides.length && !caption && !title) throw new Error('Skriv en rubrik eller lite text – eller lägg till en bild.');
   let finance = null, space = null;
   // Finansiering och resurser: behövs / finns (/ tips). Belopp och sista dag är valfria – resten i kommentarerna.
-  const stance = STANCES[kind] ? (STANCES[kind][input.stance] ? input.stance : STANCE_DEFAULT[kind]) : null;
+  const stance = STANCES[kind]?.[input.stance] ? input.stance : STANCE_DEFAULT[kind] || null;
   const amountNum = Number(String(input.amount ?? '').replace(/[\s kr]/g, '').replace(',', '.'));
   const amount = (kind === 'finansiering' || kind === 'marknad') && input.amount !== '' && input.amount != null && amountNum >= 0 ? amountNum : null;
   // Marknad: enhet (kg, st, liter …) och hur mycket som finns (eller önskas).
@@ -382,8 +382,8 @@ export function normalizePostInput(input) {
   }
   if (kind === 'lokal') {
     const functions = clean(input.space?.functions);
-    if (!functions.length) throw new Error(stance === 'behovs' ? 'Skriv vad som behövs.' : 'Ange minst en sak som beskriver resursen.');
-    const cost = stance === 'behovs' ? null : SPACE_COSTS[input.space?.cost] ? input.space.cost : 'gratis';
+    if (!functions.length) throw new Error('Ange minst en sak som beskriver resursen.');
+    const cost = SPACE_COSTS[input.space?.cost] ? input.space.cost : 'gratis';
     space = { functions, cost, price: cost === 'kostar' ? (input.space?.price || '').trim() || null : null };
   }
   let event = null;

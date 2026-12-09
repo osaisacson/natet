@@ -109,10 +109,10 @@ export function AudienceFields({ a, allowAsGroup = true }) {
     </div>
 
     <div class="set-row">
-      <div class="set-label">Synlighet</div>
+      <div class="set-label">Välj vem som ska kunna se posten</div>
       <div class="set-body">
         <small class="muted vis-hint">Välj vem som kan se ${a.noun}.</small>
-        <div class="vis-opts" role="radiogroup" aria-label="Synlighet">
+        <div class="vis-opts" role="radiogroup" aria-label="Välj vem som ska kunna se posten">
           <label class="check"><input type="radio" name="synlighet" checked=${a.vis === 'all'} onChange=${() => a.setVis('all')} /><span>Alla</span></label>
           ${!isPersonal && a.group && html`<label class="check"><input type="radio" name="synlighet" checked=${a.vis === 'group'} onChange=${() => a.setVis('group')} />
             <span>Bara ${a.group.name}</span></label>`}

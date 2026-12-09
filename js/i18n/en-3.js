@@ -275,4 +275,5 @@ export default {
   'Inga notiser än.': 'No notifications yet.',
   'Bara gruppens admins.': 'Only the group’s admins.',
   'Att göra': 'To do',
+  'Välj vem som ska kunna se posten': 'Choose who can see the post',
 };
