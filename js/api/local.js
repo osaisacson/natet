@@ -167,7 +167,14 @@ function notify(user_id, kind, body, extra = {}) {
     post_id: extra.post_id ?? null, group_id: extra.group_id ?? null, read: false, created_at: now() });
 }
 // Ingen blir admin automatiskt längre: en grupp utan admin sköts av Redaktionen.
-function ensureAdmin() {}
+// Samtalet med gruppens admins (chats.admins_of) har alltid precis gruppens admins som deltagare.
+function ensureAdmin(gid) {
+  const c = gid && db.chats.find((x) => x.admins_of === gid);
+  if (!c) return;
+  const admins = db.members.filter((m) => m.group_id === gid && m.role === 'admin').map((m) => m.user_id);
+  db.chatMembers = db.chatMembers.filter((m) => m.chat_id !== c.id || admins.includes(m.user_id));
+  for (const u of admins) if (!db.chatMembers.some((m) => m.chat_id === c.id && m.user_id === u)) db.chatMembers.push({ chat_id: c.id, user_id: u, muted: false, last_read_at: now() });
+}
 function needEditor() { const me = needMe(); if (!db.editors.includes(me)) throw new Error('Bara Redaktionen kan göra det.'); return me; }
 function log(actor_id, action, target_id, summary) { db.editorLog.push({ id: uuid(), actor_id, action, target_id, summary, created_at: now(), reverted_at: null, reverted_by: null }); }
 function removeFeedback(id) {
@@ -362,6 +369,7 @@ export const api = {
   async updateGroup(id, { name, description, homepage, country, region, city, address, postcode, lat, lng, selfType, avatarFile, friendsEnabled }) {
     needAdmin(id);
     const g = db.groups.find((x) => x.id === id);
+    const before = clone(g);
     if (friendsEnabled !== undefined) g.friends_enabled = !!friendsEnabled;
     if (selfType !== undefined) g.self_type = selfType || null;
     if (name?.trim()) g.name = name.trim();
@@ -369,6 +377,17 @@ export const api = {
     if (homepage !== undefined) g.homepage = normalizeUrl(homepage);
     if (country !== undefined) Object.assign(g, await located({ country, region, city, address, postcode, lat, lng }));
     if (avatarFile) g.avatar_url = await storeImage(avatarFile, 400);
+    // Det som ändrats hamnar i gruppens panel, med vem som gjorde det.
+    const changed = [
+      g.name !== before.name && `bytte namn från ${before.name} till ${g.name}`,
+      g.description !== before.description && 'ändrade beskrivningen',
+      (g.homepage || null) !== (before.homepage || null) && 'ändrade hemsidan',
+      g.avatar_url !== before.avatar_url && 'bytte bild',
+      ['country', 'region', 'city', 'address', 'postcode'].some((k) => (g[k] || null) !== (before[k] || null)) && 'ändrade platsen',
+      (g.self_type || null) !== (before.self_type || null) && `sa att gruppen är ${g.self_type === 'actor' ? 'en aktör' : 'en grupp'}`,
+      (g.friends_enabled ?? true) !== (before.friends_enabled ?? true) && (g.friends_enabled ? 'slog på vänner' : 'stängde av vänner'),
+    ].filter(Boolean);
+    if (changed.length) adminLog(id, 'settings', null, changed.join(' · '));
     persist();
   },
   async setFriend(groupId, friendId, on) { db.groupFriends ??= []; if (on !== (db.groupFriends || []).some((f) => f.group_id === groupId && f.friend_id === friendId)) adminLog(groupId, on ? 'friend' : 'unfriend', friendId, (on ? 'la till ' : 'tog bort ') + (groupOf(friendId)?.name || 'en grupp') + ' som vän'); db.groupFriends = db.groupFriends.filter((f) => !(f.group_id === groupId && f.friend_id === friendId)); if (on) db.groupFriends.push({ group_id: groupId, friend_id: friendId, created_at: now() }); persist(); },
@@ -438,14 +457,15 @@ export const api = {
     if (!title?.trim()) throw new Error('Ge projektet ett namn.');
     const desc = (description || '').trim() || null;
     const h = id && db.highlights.find((x) => x.id === id);
-    if (h) { h.title = title.trim(); h.description = desc; h.post_ids = post_ids; }
-    else db.highlights.push({ id: uuid(), group_id: gid, title: title.trim(), description: desc, post_ids, created_at: now() });
+    if (h) { h.title = title.trim(); h.description = desc; h.post_ids = post_ids; adminLog(gid, 'settings', null, `ändrade projektet ${h.title}`); }
+    else { db.highlights.push({ id: uuid(), group_id: gid, title: title.trim(), description: desc, post_ids, created_at: now() }); adminLog(gid, 'settings', null, `lade till projektet ${title.trim()}`); }
     persist();
   },
   async deleteHighlight(id) {
     const h = db.highlights.find((x) => x.id === id);
     if (!h) return;
     needMember(h.group_id);
+    adminLog(h.group_id, 'settings', null, `tog bort projektet ${h.title}`);
     db.highlights = db.highlights.filter((x) => x.id !== id);
     persist();
   },
@@ -953,6 +973,26 @@ export const api = {
     if (!(m.verified || m.role === 'admin')) throw new Error('Gruppens samtal är för verifierade medlemmar. Be en admin i gruppen verifiera dig.');
     let c = db.chats.find((x) => x.group_id === groupId);
     if (!c) { c = { id: uuid(), title: null, group_id: groupId, created_by: me, created_at: now(), last_message_at: now() }; db.chats.push(c); persist(); }
+    return c.id;
+  },
+  // Samtalet med gruppens admins: finns redan ett samtal med precis gruppens admins blir det samtalet, annars skapas ett.
+  // Deltagarna följer sedan med när någon blir eller slutar vara admin (ensureAdmin).
+  async groupAdminChat(gid) {
+    const me = needMe();
+    const admins = db.members.filter((m) => m.group_id === gid && m.role === 'admin').map((m) => m.user_id);
+    if (!admins.includes(me)) throw new Error('Bara gruppens admins.');
+    let c = db.chats.find((x) => x.admins_of === gid);
+    if (!c) {
+      const same = (cid) => { const ms = db.chatMembers.filter((m) => m.chat_id === cid).map((m) => m.user_id); return ms.length === admins.length && admins.every((a) => ms.includes(a)); };
+      c = db.chats.filter((x) => !x.group_id && !x.admins_of && same(x.id)).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at))[0];
+      if (c) c.admins_of = gid;
+    }
+    if (!c) {
+      if (admins.length < 2) throw new Error('Gruppen har inga andra admins än du.');
+      c = { id: uuid(), title: `Admins · ${groupOf(gid).name}`, group_id: null, admins_of: gid, created_by: me, created_at: now(), last_message_at: now() };
+      db.chats.push(c);
+    }
+    ensureAdmin(gid); persist();
     return c.id;
   },
   async setChatMuted(id, muted) { chatRow(id, needMe()).muted = muted; persist(); },

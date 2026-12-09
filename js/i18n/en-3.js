@@ -272,4 +272,7 @@ export default {
   'Redaktionens panel': 'Editorial panel',
   'Panelen': 'The panel',
   'Panel': 'Panel',
+  'Inga notiser än.': 'No notifications yet.',
+  'Bara gruppens admins.': 'Only the group’s admins.',
+  'Att göra': 'To do',
 };

@@ -599,6 +599,7 @@ export const api = {
     if (on) ok(await sb.from(table).upsert({ message_id: messageId, user_id: needMe(), emoji }, { onConflict: 'message_id,user_id,emoji', ignoreDuplicates: true }));
     else ok(await sb.from(table).delete().eq('message_id', messageId).eq('user_id', needMe()).eq('emoji', emoji));
   },
+  async groupAdminChat(groupId) { return ok(await sb.rpc('group_admin_chat', { p_group: groupId })); },
   async createChat(title, userIds) { return ok(await sb.rpc('create_chat', { p_title: title || null, p_users: userIds })); },
   async groupChat(groupId) { return ok(await sb.rpc('group_chat', { p_group: groupId })); },
   async setChatMuted(id, muted) { ok(await sb.rpc('set_chat_muted', { p_chat: id, p_muted: muted })); },

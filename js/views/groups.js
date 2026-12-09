@@ -268,7 +268,8 @@ function AdminThread({ id, grp, onChange }) {
   const needle = q.trim().toLowerCase();
   const textOf = (c) => [c.body, ...(kids[c.id] || []).map(textOf)].join(' ');
   const hay = (r) => (r.x ? [r.x.t.name, ...r.x.items.map((it) => it.l ? it.l.summary : textOf(it.c))] : [r.l ? r.l.summary : textOf(r.c)]).join(' ').toLowerCase();
-  const rows = [...[...threads.values()].map((x) => ({ key: x.key, at: x.last, x })), ...loose].sort((p, q) => q.at.localeCompare(p.at))
+  // Det som väntar på er överst, sedan det som hänt senast.
+  const rows = [...[...threads.values()].map((x) => ({ key: x.key, at: x.last, x, todo: stateOf(x).todo })), ...loose].sort((p, q) => (!!q.todo - !!p.todo) || q.at.localeCompare(p.at))
     .filter((r) => !needle || hay(r).includes(needle));
 
   // Läget just nu, vad Nätet skriver i trådens första rad och det man kan göra.
@@ -281,6 +282,7 @@ function AdminThread({ id, grp, onChange }) {
       const asks = (grp.friendRequests || []).some((f) => f.id === tid);
       return {
         href: '#/grupp/' + tid,
+        todo: asks && !friend,
         text: asks && !friend ? 'vill att ni blir vänner.' : friend ? (friend.verified ? 'och ni är vänner.' : '– ni har frågat om att bli vänner.') : '– inte vänner.',
         actions: [
           friend ? ['Ta bort som vän', () => act(tid, () => api.setFriend(id, tid, false), `${t.name} är inte längre vän`), 'danger']
@@ -296,6 +298,7 @@ function AdminThread({ id, grp, onChange }) {
     const pending = !m.verified && m.role !== 'admin';
     return {
       href,
+      todo: pending,
       text: pending ? 'vill vara med i gruppen.' : m.role === 'admin' ? '– admin.' : '– verifierad medlem.',
       actions: [
         pending && ['Verifiera', () => act(tid, () => api.setMemberVerified(id, tid, true), `${name} är verifierad`), 'ok'],
@@ -308,7 +311,7 @@ function AdminThread({ id, grp, onChange }) {
   }
 
   // Överst: samtalet med alla gruppens admins (skapas första gången man trycker), sedan sök.
-  return html`<div class="ed-banners adm-chat"><button type="button" class="ed-banner" onClick=${() => chatWithAdmins(grp, `Admins · ${grp.name}`)}>
+  return html`<div class="ed-banners adm-chat"><button type="button" class="ed-banner" onClick=${async () => { const cid = await attempt(() => api.groupAdminChat(id)); if (cid) go('/samtal/' + cid); }}>
       <span class="ed-ico"><${Icon} name="chat" size=${20} /></span>
       <span class="ed-main"><strong>Samtal med gruppens admins</strong></span>
       <span class="ed-chev" aria-hidden="true">›</span></button></div>
@@ -319,7 +322,7 @@ function AdminThread({ id, grp, onChange }) {
     </label></div>
     <div class="fb-comments ed-timeline admin-timeline">
       ${rows.map((r) => r.x
-        ? (() => { const st = stateOf(r.x); return html`<${BotThread} key=${r.key} at=${r.x.at} name=${r.x.t.name} href=${st.href} text=${st.text}
+        ? (() => { const st = stateOf(r.x); return html`<${BotThread} key=${r.key} at=${r.x.at} name=${r.x.t.name} href=${st.href} text=${st.text} todo=${st.todo}
             actions=${st.actions} busy=${busy === r.key} items=${r.x.items} kids=${kids} me=${s.me.id} ops=${ops} reload=${reload}
             onReply=${(body) => api.addGroupAdminNote(id, body, null, r.key)} />`; })()
         : r.l ? html`<${LogEntry} key=${r.key} l=${r.l} />`

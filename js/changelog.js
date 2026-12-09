@@ -3,6 +3,7 @@
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess – och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-09T23:55', 'Samtalet med gruppens admins följer med när någon blir eller slutar vara admin. Ändringar i gruppen – namn, beskrivning, bild, plats, projekt – syns i panelen med vem som gjorde dem. Det som väntar på er är markerat Att göra.', '1.113'],
   ['2026-12-09T23:40', 'Admintrådarna heter Redaktionens panel och gruppens panel. Välj vad du vill göra i den färgade knappen och tryck OK. Samtal med Redaktionen ligger överst.', '1.112'],
   ['2026-12-09T23:35', 'Uppdateringarna i Sedan sist har versionsnummer.', '1.111'],
   ['2026-12-09T23:33', 'Redaktionens panel är en löpande tråd: en tråd per ny grupp, anmälan och admin-förfrågan, med allt som händer under.', '1.110'],

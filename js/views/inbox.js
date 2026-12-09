@@ -140,7 +140,7 @@ export function EditorList({ id }) {
     <div class="fb-comments ed-timeline admin-timeline">
       ${rows.map((r) => r.l
         ? html`<${LogEntry} key=${r.id} l=${r.l} chip=${logChip(r.l)} />`
-        : html`<${BotThread} key=${r.id} id=${r.id} at=${r.at} name=${r.name} href=${r.href} text=${r.text} actions=${r.actions} busy=${busy === r.id}
+        : html`<${BotThread} key=${r.id} id=${r.id} at=${r.at} name=${r.name} href=${r.href} text=${r.text} todo=${r.todo} actions=${r.actions} busy=${busy === r.id}
             items=${r.items} kids=${kids} me=${s.me.id} ops=${opsFor(NOTE_KIND[r.nk], r.id)} reload=${reload} chipOf=${logChip} undoOf=${undoOf} highlight=${r.id === id}
             onReply=${(body) => api.addEditorNote(NOTE_KIND[r.nk], r.id, body)} />`)}
       ${!rows.length && html`<p class="muted small fb-none">${needle ? `Inget i tråden matchar ”${q.trim()}”.` : 'Här hamnar nya grupper, anmälningar och de som vill bli admin – och allt Redaktionen gör med dem.'}</p>`}
@@ -240,7 +240,7 @@ export function Notifications() {
     <${AdminBanners} />
     <${FinanceGroup} />
     ${n.loading && !n.data ? html`<${Loading} />` : n.error ? html`<${ErrorBox} error=${n.error} />`
-      : !items.length ? html`<p class="empty">Inga notiser än. Här hamnar svar, gillningar, omnämnanden och beslut.</p>`
+      : !items.length ? html`<p class="empty">Inga notiser än.</p>`
       : html`
         ${fresh.length > 0 && html`<div class="label pad-x">Nytt</div><div class="list">${fresh.map(row)}</div>`}
         ${older.length > 0 && html`${fresh.length > 0 && html`<div class="label pad-x">Tidigare</div>`}<div class="list">${older.slice(0, shown).map(row)}</div>

@@ -217,10 +217,10 @@ export function ActionPicker({ actions, busy }) {
 
 // En tråd i en löpande admintråd (gruppens admins, Redaktionen): Nätet startar den med namnet som meny och läget,
 // knapparna för det som väntar, och under det allt som hänt och det som skrivits, i tidsordning.
-export function BotThread({ id = null, at, name, href = null, text, actions = [], busy, items, kids, me, ops, reload, onReply, chipOf = () => null, undoOf = () => null, highlight = false }) {
+export function BotThread({ id = null, at, name, href = null, text, actions = [], todo = false, busy, items, kids, me, ops, reload, onReply, chipOf = () => null, undoOf = () => null, highlight = false }) {
   const [replying, setReplying] = useState(false);
-  return html`<div id=${id ? 'th-' + id : undefined} class=${'fb-c adm-row bot' + (highlight ? ' hl' : '')}>
-    <div class="fb-c-head"><span class="bot-av" aria-hidden="true">N</span><strong>Nätet</strong> <span class="muted">· ${timeAgo(at)}</span></div>
+  return html`<div id=${id ? 'th-' + id : undefined} class=${'fb-c adm-row bot' + (todo ? ' needs-act' : '') + (highlight ? ' hl' : '')}>
+    <div class="fb-c-head"><span class="bot-av" aria-hidden="true">N</span><strong>Nätet</strong> <span class="muted">· ${timeAgo(at)}</span>${todo && html`<span class="todo-chip">Att göra</span>`}</div>
     <div class="fb-c-body"><span class="fb-thread-line" aria-hidden="true"></span><div class="fb-c-main">
       <div class="fb-c-text">${href ? html`<a class="adm-name" href=${href}>${name}</a>` : html`<strong>${name}</strong>`} ${text}</div>
       <${ActionPicker} actions=${actions} busy=${busy} />
