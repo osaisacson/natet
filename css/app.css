@@ -1281,11 +1281,6 @@ button.row { width: 100%; text-align: left; }
 .ed-check { display: flex; gap: 12px; font-size: 14.5px; }
 .ed-check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
 .ed-check small, small.block { display: block; margin-top: 2px; }
-.ed-group { display: flex; gap: 12px; color: var(--text); text-decoration: none; }
-.ed-group > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ed-notes-toggle { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
-.ed-notes { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--bg-soft); font-size: 14px; }
-.ed-note { display: flex; gap: 8px; align-items: flex-start; }
 .history-sec { margin-top: 12px; }
 .ed-handled { display: flex; align-items: center; gap: 12px; }
 .ed-handled select { flex: none; max-width: 150px; }
@@ -1296,9 +1291,6 @@ button.row { width: 100%; text-align: left; }
 .history li.hist-item { flex-direction: column; align-items: stretch; }
 
 /* Redaktionens historik: som trådar i forumet, med ett märke för resultatet */
-.ed-history { padding-top: 4px; }
-.ed-hist { cursor: default; }
-.ed-hist.reverted .fb-title { text-decoration: line-through; opacity: .6; }
 .ed-thread { padding: 4px 0 0; border-top: 0; }
 .ed-item .ed-thread, .ed-hist .ed-thread { margin-top: 2px; }
 .ed-chip.ok { background: var(--accent-soft); color: var(--accent); }
@@ -1312,7 +1304,6 @@ button.row { width: 100%; text-align: left; }
 .story-ring.verified.editorial, .group-ring.verified.editorial { background: linear-gradient(45deg, #2f3a45, #6b7987, #aab6c1); }
 .gone-group { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .mem-intro .icon { display: inline-block; vertical-align: -3px; }
-.ed-hist small .icon { display: inline-block; vertical-align: -2px; }
 
 /* Redaktionens gemensamma: flikar, trådar och tidslinje */
 .filterbar a[role=tab] { flex: 0 0 auto; padding: 11px 12px; font-size: 13.5px; font-weight: 600; color: var(--muted); border-bottom: 1.5px solid transparent; margin-bottom: -1px; white-space: nowrap; text-decoration: none; }
@@ -1322,7 +1313,6 @@ button.row { width: 100%; text-align: left; }
 .ed-sub { display: inline-block; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .ed-chip.new { background: var(--accent); color: #fff; }
 .ed-cat { grid-template-columns: repeat(3, 1fr); margin: 8px 0 4px; }
-.ed-title { font-size: 17px; }
 .ed-timeline { display: flex; flex-direction: column; gap: 8px; }
 .ed-event { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--bg-soft); font-size: 13.5px; }
 .ed-event.reverted > span { opacity: .6; }
@@ -1762,8 +1752,6 @@ div.fb-body { margin: 0 0 .6em; }
 .app-menu-item.sub { padding-left: 22px; font-size: 14px; }
 .app-menu-item.sub.on { font-weight: 600; }
 /* Redaktionens gemensamma: en kort rad per tråd – Att göra eller ✓, och nya kommentarer. */
-.ed-rows .ed-row { gap: 12px; }
-.ed-row .ed-sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ed-todo-tag { flex: none; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #f6e3c7; color: #8a4b00; }
 .ed-ok { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: #e2f0e6; color: #2f6b45; }
 .ed-fresh { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; color: var(--accent, #2f6b45); }
@@ -1790,22 +1778,11 @@ div.fb-body { margin: 0 0 .6em; }
 .login-logo .brand-logo path { fill: currentColor; }
 .app-menu-out { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 12px; color: var(--muted); }
 .algo-why { font-size: 15px; line-height: 1.5; margin: 0 0 18px; }
-.ed-note { display: block; font-size: 13px; font-weight: 600; color: #8a4b00; }
-.ed-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #e0882a; }
 .algo-why a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
-.ed-desc { margin-top: 14px; }
 /* Redaktionens tråd: fältet att skriva i överst, med menyn Gör något… bredvid Skicka. */
-.ed-composer { margin: 0 16px 8px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
-.ed-composer textarea { width: 100%; border: 0; resize: vertical; font: inherit; font-size: 15px; background: none; color: var(--text); outline: none; min-height: 44px; }
-.ed-composer-row { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 6px; }
-.ed-action { margin-right: auto; font: inherit; font-size: 14px; font-weight: 600; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-soft); color: var(--text); max-width: 70%; }
 .ed-timeline { padding-top: 4px; }
 .group-tools { display: inline-flex; gap: 6px; }
 /* Adminvyerna: luft, kanter och samma fält att skriva i överallt. */
-.ed-composer { margin: 16px 16px 8px; border: 1px solid var(--line); }
-.ed-composer textarea { resize: none; }
-.ed-action { font-size: 14px; font-weight: 500; height: 34px; padding: 0 12px; }
-.ed-composer-row .btn.small { height: 34px; }
 .admin-waiting { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .admin-waiting .label:first-child { margin-top: 14px; }
 .admin-timeline { padding-top: 4px; }
@@ -1814,7 +1791,6 @@ fieldset.self-type { border: 0; margin: 0; padding: 0; min-width: 0; display: fl
 fieldset.self-type legend { padding: 0; margin: 0 0 6px; }
 fieldset.self-type .check { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; }
 fieldset.self-type .check:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
-.ed-rows .ed-row { min-height: 64px; }
 /* Ingen mörk ruta när man trycker på reglaget med fingret (mobilens tryckmarkering). */
 .zoomer, .zoomer * { -webkit-tap-highlight-color: transparent; }
 .zoom-track input[type=range] { -webkit-user-select: none; user-select: none; touch-action: pan-y; }
@@ -1848,18 +1824,9 @@ body:has(.feed-top.tucked) .fresh-pill { top: 14px; }
 .prompt-card small.muted { display: block; margin-top: 10px; font-size: 12px; }
 .prompt-later { display: block; margin-top: 8px; padding: 0; color: var(--muted); }
 .events > .prompt-card { margin-top: 4px; }
-/* Gör något…: en liten pill som Hela världen-väljaren. Själva menyn (select) ligger osynlig ovanpå, i 16 px så att
-   iPhone inte zoomar in när man trycker – och öppnar telefonens egen lista. */
-.ed-action-pill { position: relative; margin-right: auto; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 12px;
-  border-radius: 999px; background: var(--bg-soft); font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.ed-action-pill svg { color: var(--muted); flex: none; }
-.ed-action-pill:active { background: var(--line); }
-.ed-action-pill .ed-action { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; padding: 0; opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; border: 0; }
-.ed-composer-row .btn.small { height: 30px; }
 /* Admintråden som en löpande tråd: Nätet (bot) med en liten N, knapparna direkt i raden. */
 .bot-av { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--text); color: var(--bg); font-size: 12px; font-weight: 800; letter-spacing: -.02em; }
 .adm-acts { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; }
-.adm-acts .ed-action-pill { margin-right: 0; }
 .adm-acts .btn.small { height: 28px; padding: 0 12px; font-size: 13px; }
 .adm-row .fb-c-text .strong { font-weight: 600; color: var(--text); }
 /* Namnet i admintrådens första rad som en liten meny – samma stil som Hela världen. Menyn ligger osynlig ovanpå
@@ -1876,3 +1843,6 @@ body:has(.feed-top.tucked) .fresh-pill { top: 14px; }
 button.ed-banner { border: 0; font: inherit; text-align: left; cursor: pointer; }
 .adm-chat { padding-top: 12px; }
 .adm-chat + .adm-search { padding-top: 4px; }
+/* En tråd man kommit till via en länk (t.ex. en notis) markeras en stund. */
+.adm-row.hl { animation: th-hl 2.4s ease-out; border-radius: 12px; }
+@keyframes th-hl { from { background: var(--accent-soft); } to { background: transparent; } }

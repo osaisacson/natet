@@ -141,41 +141,6 @@ export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Läg
   </form>`;
 }
 
-// En kommentar med svar i trådar. Används i forumet och för Redaktionens diskussioner (då med egna "ops").
-// Fältet överst i en tråd (Redaktionens och gruppens admins): skriv en kommentar, och i Redaktionens tråd välj vad ni gör i menyn bredvid.
-// Har man skrivit något när man väljer sparas texten som skäl, direkt efter valet.
-export function ThreadComposer({ actions = [], onComment, reload, placeholder = 'Skriv en kommentar…' }) {
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function send() {
-    if (!text.trim() || busy) return;
-    setBusy(true);
-    if (await attempt(() => onComment(text.trim()))) { setText(''); reload(); }
-    setBusy(false);
-  }
-  async function pick(i) {
-    const a = actions[i];
-    if (!a || busy) return;
-    setBusy(true);
-    const ok = await a[1]();
-    if (ok && text.trim() && await attempt(() => onComment(text.trim()))) setText('');
-    setBusy(false);
-    if (ok) reload();
-  }
-  return html`<div class="ed-composer">
-    <textarea rows="2" value=${text} onInput=${(e) => setText(e.target.value)} placeholder=${placeholder} aria-label=${placeholder}
-      onKeyDown=${(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(); }}></textarea>
-    <div class="ed-composer-row">
-      ${actions.length > 0 && html`<label class="ed-action-pill"><span>Gör något…</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <select class="ed-action" disabled=${busy} value="" onChange=${(e) => { const i = e.target.value; e.target.value = ''; if (i !== '') pick(Number(i)); }} aria-label="Gör något">
-        <option value="">Gör något…</option>
-        ${actions.map(([label, , kind], i) => html`<option key=${i} value=${i} class=${kind || ''}>${label}</option>`)}
-      </select></label>`}
-      <button type="button" class="btn small primary" disabled=${!text.trim() || busy} onClick=${send}>Skicka</button>
-    </div>
-  </div>`;
-}
-
 // Något som hänt (t.ex. "verifierade gruppen") – ser ut som en kommentar i tråden, så att allt står på ett ställe.
 export function LogEntry({ l, chip = null, onUndo = null }) {
   const who = l.actor || { id: '', name: 'Redaktionen' };
@@ -192,6 +157,7 @@ export function LogEntry({ l, chip = null, onUndo = null }) {
   </div>`;
 }
 
+// En kommentar med svar i trådar. Används i forumet och i admintrådarna (då med egna "ops").
 export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null }) {
   const [replying, setReplying] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -227,5 +193,33 @@ export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null })
           ${children.map((k) => html`<${Comment} key=${k.id} c=${k} kids=${kids} me=${me} editor=${editor} feedbackId=${feedbackId} reload=${reload} ops=${ops} />`)}`}
       </div>
     </div>
+  </div>`;
+}
+
+// Namnet som en liten meny, som Hela världen: tryck så kommer det man kan göra (telefonens egen lista).
+export function NamePill({ name, actions, busy }) {
+  return html`<label class="name-pill"><span>${name}</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <select disabled=${busy} value="" aria-label=${`${name} – vad vill du göra?`} onChange=${(e) => { const i = e.target.value; e.target.value = ''; if (i !== '') actions[Number(i)][1](); }}>
+      <option value="">${name}</option>
+      ${actions.map(([label, , kind], i) => html`<option key=${i} value=${i} class=${kind || ''}>${label}</option>`)}
+    </select></label>`;
+}
+
+// En tråd i en löpande admintråd (gruppens admins, Redaktionen): Nätet startar den med namnet som meny och läget,
+// knapparna för det som väntar, och under det allt som hänt och det som skrivits, i tidsordning.
+export function BotThread({ id = null, at, name, text, primary = [], actions, busy, items, kids, me, ops, reload, onReply, chipOf = () => null, undoOf = () => null, highlight = false }) {
+  const [replying, setReplying] = useState(false);
+  return html`<div id=${id ? 'th-' + id : undefined} class=${'fb-c adm-row bot' + (highlight ? ' hl' : '')}>
+    <div class="fb-c-head"><span class="bot-av" aria-hidden="true">N</span><strong>Nätet</strong> <span class="muted">· ${timeAgo(at)}</span></div>
+    <div class="fb-c-body"><span class="fb-thread-line" aria-hidden="true"></span><div class="fb-c-main">
+      <div class="fb-c-text adm-subject-line"><${NamePill} name=${name} actions=${actions} busy=${busy} /> ${text}</div>
+      ${primary.length > 0 && html`<div class="adm-acts">${primary.map(([label, fn], i) => html`<button key=${i} class=${'btn small' + (i === 0 ? ' primary' : '')} disabled=${busy} onClick=${fn}>${label}</button>`)}</div>`}
+      <div class="fb-c-actions"><button onClick=${() => setReplying(true)}><${Icon} name="chat" size=${15} /> Svara</button></div>
+      ${replying && html`<${Reply} autofocus placeholder="Svara" submitLabel="Svara"
+        onSend=${async (body) => { const ok = await attempt(() => onReply(body)); if (ok) { setReplying(false); reload(); } return ok; }} onCancel=${() => setReplying(false)} />`}
+      ${items.map((it) => it.type === 'event'
+        ? html`<${LogEntry} key=${it.l.id} l=${it.l} chip=${chipOf(it.l)} onUndo=${undoOf(it.l)} />`
+        : html`<${Comment} key=${it.c.id} c=${it.c} kids=${kids} me=${me} editor=${false} reload=${reload} ops=${ops} />`)}
+    </div></div>
   </div>`;
 }

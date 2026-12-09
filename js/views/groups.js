@@ -4,7 +4,7 @@ import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, toast } from '../store.js';
 import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, Count } from '../ui.js';
 import { prettyUrl, plainText, timeAgo } from '../util.js';
-import { Comment, LogEntry, Reply } from './help.js';
+import { Comment, LogEntry, BotThread } from './help.js';
 import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
 import { MapPanel } from './map.js';
@@ -225,7 +225,6 @@ export function GroupSettingsPage({ id }) {
 // eller grupp – "Johan Berg vill vara med" – och allt som sedan händer med just dem (verifierad, admin, borttagen …)
 // hamnar som svar under den, blandat med det admins skriver. På namnet finns en liten meny (som Hela världen) med det
 // man kan göra nu. Tråden med det senaste som hänt står överst.
-const BOT = { id: '', name: 'Nätet', bot: true };
 function AdminThread({ id, grp, onChange }) {
   const s = useStore();
   const b = useAsync(() => api.groupAdminBoard(id), [id]);
@@ -320,40 +319,14 @@ function AdminThread({ id, grp, onChange }) {
     </label></div>
     <div class="fb-comments ed-timeline admin-timeline">
       ${rows.map((r) => r.x
-        ? html`<${AdminThreadRow} key=${r.key} x=${r.x} st=${stateOf(r.x)} busy=${busy === r.key} kids=${kids} me=${s.me.id} ops=${ops} reload=${reload}
-            onReply=${(body) => api.addGroupAdminNote(id, body, null, r.key)} />`
+        ? (() => { const st = stateOf(r.x); return html`<${BotThread} key=${r.key} at=${r.x.at} name=${r.x.t.name} text=${st.text} primary=${st.primary ? [st.primary] : []}
+            actions=${st.actions} busy=${busy === r.key} items=${r.x.items} kids=${kids} me=${s.me.id} ops=${ops} reload=${reload}
+            onReply=${(body) => api.addGroupAdminNote(id, body, null, r.key)} />`; })()
         : r.l ? html`<${LogEntry} key=${r.key} l=${r.l} />`
         : html`<${Comment} key=${r.key} c=${r.c} kids=${kids} me=${s.me.id} editor=${false} reload=${reload} ops=${ops} />`)}
       ${!rows.length && needle && html`<p class="muted small fb-none">Inget i tråden matchar ”${q.trim()}”.</p>`}
       ${!rows.length && !needle && html`<p class="muted small fb-none">Här hamnar allt admins gör – nya som vill vara med, verifieringar, admins och vänner – och det ni skriver till varandra. Bara gruppens admins ser tråden.</p>`}
     </div>`;
-}
-
-// Namnet som en liten meny, som Hela världen: tryck så kommer det man kan göra (telefonens egen lista).
-function NamePill({ name, actions, busy }) {
-  return html`<label class="name-pill"><span>${name}</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <select disabled=${busy} value="" aria-label=${`${name} – vad vill du göra?`} onChange=${(e) => { const i = e.target.value; e.target.value = ''; if (i !== '') actions[Number(i)][1](); }}>
-      <option value="">${name}</option>
-      ${actions.map(([label, , kind], i) => html`<option key=${i} value=${i} class=${kind || ''}>${label}</option>`)}
-    </select></label>`;
-}
-
-// Trådens första rad (från Nätet) med namnet som meny, och under den allt som hänt och det admins svarat.
-function AdminThreadRow({ x, st, busy, kids, me, ops, reload, onReply }) {
-  const [replying, setReplying] = useState(false);
-  return html`<div class="fb-c adm-row bot">
-    <div class="fb-c-head"><span class="bot-av" aria-hidden="true">N</span><strong>Nätet</strong> <span class="muted">· ${timeAgo(x.at)}</span></div>
-    <div class="fb-c-body"><span class="fb-thread-line" aria-hidden="true"></span><div class="fb-c-main">
-      <div class="fb-c-text adm-subject-line"><${NamePill} name=${x.t.name} actions=${st.actions} busy=${busy} /> ${st.text}</div>
-      ${st.primary && html`<div class="adm-acts"><button class="btn small primary" disabled=${busy} onClick=${st.primary[1]}>${st.primary[0]}</button></div>`}
-      <div class="fb-c-actions"><button onClick=${() => setReplying(true)}><${Icon} name="chat" size=${15} /> Svara</button></div>
-      ${replying && html`<${Reply} autofocus placeholder="Svara" submitLabel="Svara"
-        onSend=${async (body) => { const ok = await attempt(() => onReply(body)); if (ok) { setReplying(false); reload(); } return ok; }} onCancel=${() => setReplying(false)} />`}
-      ${x.items.map((it) => it.type === 'event'
-        ? html`<${LogEntry} key=${it.l.id} l=${it.l} />`
-        : html`<${Comment} key=${it.c.id} c=${it.c} kids=${kids} me=${me} editor=${false} reload=${reload} ops=${ops} />`)}
-    </div></div>
-  </div>`;
 }
 
 function HighlightEditor({ groupId, highlight, posts, onClose, onSaved }) {
