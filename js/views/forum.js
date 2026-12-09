@@ -43,7 +43,7 @@ export function ForumHome({ place = null, sort = 'new' }) {
         <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök samtal och trådar" aria-label="Sök i forumet" />
         ${q && html`<button type="button" class="link subtle" aria-label="Rensa" onClick=${() => setQ('')}>✕</button>`}
       </label>
-      <a class="forum-new-btn" href="#/o-nytt" aria-label="Nytt samtal" title="Nytt samtal" onClick=${(e) => { if (needAccount('starta ett samtal')) e.preventDefault(); }}><span aria-hidden="true">+</span></a>
+      <a class="forum-new-btn" href="#/o-nytt" aria-label="Nytt samtal" title="Nytt samtal" onClick=${(e) => { if (needAccount('starta ett samtal')) e.preventDefault(); }}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></a>
     </div>
     ${q.trim() ? (!hits ? html`<${Loading} />` : html`
       ${hits.forums.length > 0 && html`<div class="label pad-x">Samtal</div><div class="forum-list">${hits.forums.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>`}
@@ -64,7 +64,6 @@ export function ForumResults({ data }) {
 
 function ForumRow({ f }) {
   return html`<a class=${'forum-row' + (f.pinned ? ' pinned' : '')} href=${'#/o/' + f.slug}>
-    <span class="forum-mark" aria-hidden="true">${f.pinned ? html`<${Icon} name="pin" size=${18} />` : 'o/'}</span>
     <span class="forum-main">
       <strong>o/${f.slug}${f.pinned && html` <span class="pin-tag">Fäst</span>`}</strong>
       ${f.description && html`<span class="forum-desc">${plainText(f.description)}</span>`}
