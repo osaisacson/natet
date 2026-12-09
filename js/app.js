@@ -34,7 +34,7 @@ function route({ parts: [a, b, c], query }, visitor) {
     case undefined: return html`<${Home} />`;
     case 'hjalp': return html`<${Help} />`;
     case 'feedback': return b ? html`<${ThreadView} id=${b} key=${b} />` : html`<${ForumView} slug="feedback" />`;   // gamla länkar
-    case 'o': return c ? html`<${ThreadView} id=${c} key=${c} />` : html`<${ForumView} slug=${decodeURIComponent(b || 'feedback')} key=${b} />`;
+    case 'o': return c ? html`<${ThreadView} id=${c} key=${c} />` : html`<${ForumView} slug=${decodeURIComponent(b || 'feedback')} startNew=${query.get('ny')} key=${b} />`;
     case 'o-nytt': return html`<${NewForum} name=${query.get('namn')} />`;
     case 'sok': return html`<${Search} tab=${query.get('flik')} tags=${query.get('tagg')} />`;
     case 'bibliotek':
@@ -64,9 +64,11 @@ function newHere(e) {
   const { parts: [a, b] } = parse();
   if (needAccount('lägga upp något')) return;
   let tab = 'flode', group = null;
+  // Forumet är ett eget fall: i ett samtal blir + en ny tråd där, på forumfliken ett nytt samtal.
+  if (a === 'o') return go(`/o/${b || 'feedback'}?ny=${Date.now()}`);
   if (!a) { try { tab = sessionStorage.getItem('tab') || 'flode'; } catch { /* ok */ } }
-  else if (a === 'o' || a === 'feedback') tab = 'forum';
-  else if (a === 'kalender') tab = 'evenemang';
+  if (tab === 'forum' || a === 'o-nytt') return go('/o-nytt');
+  if (a === 'kalender') tab = 'evenemang';
   else if (a === 'grupp' && b) group = b;
   let stance = null;
   try { stance = JSON.parse(sessionStorage.getItem('stances') || '{}')[tab] || null; } catch { /* ok */ }

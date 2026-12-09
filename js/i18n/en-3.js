@@ -125,4 +125,5 @@ export default {
   'Lämna': 'Leave', 'Via Redaktionen': 'Via the editorial team', 'Dina grupper': 'Your groups', 'Byt profilbild': 'Change profile picture',
   'Vad gör du, vad brinner du för? Tagga vad du vill ska fungera annorlunda i samhället: #kultur #boende #ekonomi …': 'What do you do, what are you passionate about? Tag what you want to work differently in society: #culture #housing #economy …',
   'Om dig': 'About you', 'Ingen kan se var du bor. Platsen bestämmer var appen startar, och stadsdelen kan synas som ett val i platslistan – aldrig kopplad till dig.': 'No one can see where you live. The location decides where the app starts, and the district may appear as a choice in the location list – never linked to you.',
+  'Nytt samtal': 'New conversation', 'Ny tråd i': 'New thread in', 'Starta en ny tråd i {}…': 'Start a new thread in {}…', 'Nytt förslag eller problem': 'New suggestion or problem', 'starta ett samtal': 'start a conversation',
 };

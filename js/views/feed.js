@@ -3,7 +3,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshBadges, refreshMe, onRefresh } from '../store.js';
 import { needAccount } from '../visitor.js';
-import { ForumHome, NewForum } from './forum.js';
+import { ForumHome } from './forum.js';
 import { useAudience, AudienceFields } from '../audience.js';
 import { useMyPledges, raiseState, Icon, Avatar, Count, Header, PostCard, Comments, Loading, ErrorBox, Sheet, GroupPicker, GroupsPicker, AddressPicker, CropModal, MentionField } from '../ui.js';
 import { PAYOUT_BANK_LIMIT, POST_TYPES, DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, regionName, eventColumns, zoomOut, fmtKr, visibleInFeed, canZoomOut, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, regionName as regName, LEVELS, hasLevel, withRegion, getOnlyCountry } from '../util.js';
@@ -671,13 +671,14 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
 }
 
 // ---------- Lägg upp något (+ i mitten av menyn) ----------
-// Överst en rad med flikarna (Flöde, Forum, Kalender …) som går att svepa: den som hamnar i mitten väljs,
+// Överst en rad med flikarna (Flöde, Kalender, Finansiering …) som går att svepa: den som hamnar i mitten väljs,
 // och formuläret under byter till den sortens inlägg. Förvalt: fliken man var på när man tryckte på +.
 const TAB_TYPE = { flode: 'vanlig', evenemang: 'evenemang', finansiering: 'finansiering', lokal: 'lokal', marknad: 'marknad' };
 const TYPE_TAB = { vanlig: 'flode', evenemang: 'evenemang', finansiering: 'finansiering', lokal: 'lokal', marknad: 'marknad' };
 export const tabForType = (t) => TYPE_TAB[t] || null;
+const POST_TABS = TABS.filter(([k]) => k !== 'forum');   // forumet har sitt eget + (nytt samtal / ny tråd)
 export function NewPost({ tab: startTab, stance, groupId }) {
-  const [tab, setTab] = useState(TABS.some(([k]) => k === startTab) ? startTab : 'flode');
+  const [tab, setTab] = useState(POST_TABS.some(([k]) => k === startTab) ? startTab : 'flode');
   const bar = useRef();
   const auto = useRef(0);   // tid då vi själva scrollade raden (då ska scrollen inte byta flik)
   const center = (smooth) => {
@@ -708,10 +709,9 @@ export function NewPost({ tab: startTab, stance, groupId }) {
   return html`<div class="page new-post">
     <${Header} title="Lägg upp" back />
     <div class="type-line" role="tablist" aria-label="Vad vill du lägga upp?" ref=${bar}>
-      ${TABS.map(([k, label]) => html`<button type="button" role="tab" key=${k} data-tab=${k} aria-selected=${tab === k} class=${tab === k ? 'on' : ''}
+      ${POST_TABS.map(([k, label]) => html`<button type="button" role="tab" key=${k} data-tab=${k} aria-selected=${tab === k} class=${tab === k ? 'on' : ''}
         onClick=${() => choose(k)}>${label}</button>`)}
     </div>
-    ${tab === 'forum' ? html`<${NewForum} key="forum" embedded />`
-      : html`<${Compose} key=${tab} embedded type=${TAB_TYPE[tab]} stance=${tab === startTab ? stance : undefined} groupId=${groupId} />`}
+    ${html`<${Compose} key=${tab} embedded type=${TAB_TYPE[tab]} stance=${tab === startTab ? stance : undefined} groupId=${groupId} />`}
   </div>`;
 }

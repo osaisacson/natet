@@ -37,11 +37,14 @@ export function ForumHome({ place = null, sort = 'new' }) {
   const all = (list.data || []).filter((f) => forumHere(f, place || { level: 'world' }))
     .sort((a, b) => (b.pinned - a.pinned) || (sort === 'comments' ? (b.thread_count || 0) - (a.thread_count || 0) : 0) || (b.last_activity_at || '').localeCompare(a.last_activity_at || ''));
   return html`<div class="forum-home">
-    <label class="forum-search">
-      <${Icon} name="search" size=${18} />
-      <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök samtal och trådar" aria-label="Sök i forumet" />
-      ${q && html`<button type="button" class="link subtle" aria-label="Rensa" onClick=${() => setQ('')}>✕</button>`}
-    </label>
+    <div class="forum-top">
+      <label class="forum-search">
+        <${Icon} name="search" size=${18} />
+        <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök samtal och trådar" aria-label="Sök i forumet" />
+        ${q && html`<button type="button" class="link subtle" aria-label="Rensa" onClick=${() => setQ('')}>✕</button>`}
+      </label>
+      <a class="forum-new-btn" href="#/o-nytt" onClick=${(e) => { if (needAccount('starta ett samtal')) e.preventDefault(); }}><span aria-hidden="true">+</span> Nytt samtal</a>
+    </div>
     ${q.trim() ? (!hits ? html`<${Loading} />` : html`
       ${hits.forums.length > 0 && html`<div class="label pad-x">Samtal</div><div class="forum-list">${hits.forums.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>`}
       ${hits.threads.length > 0 && html`<div class="label pad-x">Trådar</div><div class="forum-list">${hits.threads.map((t) => html`<${ThreadRow} key=${t.id} t=${t} showForum />`)}</div>`}
@@ -49,7 +52,7 @@ export function ForumHome({ place = null, sort = 'new' }) {
         <br /><a href=${'#/o-nytt?namn=' + encodeURIComponent(forumSlug(q))}>Starta o/${forumSlug(q) || 'ett-samtal'} ›</a></p>`}`)
     : list.loading && !list.data ? html`<${Loading} />` : list.error ? html`<${ErrorBox} error=${list.error} />`
     : html`<div class="forum-list">${all.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>
-      ${all.length < 3 && html`<p class="muted small pad-x">Saknas ett samtal? Tryck på <b>+</b> och starta ett – t.ex. o/solceller eller o/odling.</p>`}`}
+      ${all.length < 3 && html`<p class="muted small pad-x">Saknas ett samtal? Tryck på <b>Nytt samtal</b> och starta ett – t.ex. o/solceller eller o/odling.</p>`}`}
   </div>`;
 }
 
@@ -123,7 +126,7 @@ export function NewForum({ name, embedded = false }) {
 }
 
 // ---------- Ett samtal: trådar ----------
-export function ForumView({ slug }) {
+export function ForumView({ slug, startNew }) {
   const s = useStore();
   const forum = useAsync(() => api.getForum(slug), [slug]);
   const f = forum.data;
@@ -159,7 +162,7 @@ export function ForumView({ slug }) {
           ${canEdit && html` <button class="link small" onClick=${() => { setDesc(f.description || ''); a.load({ ...f, author_id: f.created_by }); setEditing(true); }}>Ändra</button>`}</p>`}
       ${!editing && (f.group || f.city || f.visible_to?.length) && html`<p class="forum-meta muted small">${f.group ? html`om <a href=${'#/grupp/' + f.group.id}><b>${f.group.name}</b></a>` : ''}${f.group && f.city ? ' · ' : ''}${f.city || ''}
         ${f.visible_to?.length ? html` <${OnlyFor} names=${f.group ? [f.group.name] : []} />` : ''}</p>`}
-      <div class="fb-compose-wrap"><${NewThread} forum=${f} onDone=${() => { if (isFeedback) chooseTab('forslag'); setSort('nytt'); threads.reload(); }} /></div>
+      <div class="fb-compose-wrap"><${NewThread} forum=${f} startNew=${startNew} onDone=${() => { if (isFeedback) chooseTab('forslag'); setSort('nytt'); threads.reload(); }} /></div>
       ${isFeedback
         ? html`<div class="filterbar fb-tabs" role="tablist">${STATUS_TABS.map(([k, label, st]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => chooseTab(k)}>
             ${label}${threads.data ? html` <span class="tab-n">${count(st)}</span>` : ''}</button>`)}</div>`
@@ -172,9 +175,12 @@ export function ForumView({ slug }) {
 }
 
 // "Skapa tråd": ser ut som ett fält, öppnas till rubrik, text och vem den är från (som ett inlägg).
-function NewThread({ forum, onDone }) {
+function NewThread({ forum, onDone, startNew }) {
   const s = useStore();
   const [open, setOpen] = useState(false);
+  const box = useRef();
+  // + i menyn när man är i ett samtal: öppna "Ny tråd" direkt.
+  useEffect(() => { if (startNew && !needAccount('skriva i forumet')) { setOpen(true); requestAnimationFrame(() => box.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); } }, [startNew]);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -191,8 +197,9 @@ function NewThread({ forum, onDone }) {
     if (id) { setTitle(''); setBody(''); setOpen(false); onDone(); }
   }
   if (!open) return html`<button class="fb-compose-closed" onClick=${() => !needAccount('skriva i forumet') && setOpen(true)}>
-    <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${32} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Skriv något i o/${forum.slug}…`}</span></button>`;
-  return html`<form class="fb-compose" onSubmit=${submit}>
+    <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${32} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Starta en ny tråd i o/${forum.slug}…`}</span></button>`;
+  return html`<form class="fb-compose" onSubmit=${submit} ref=${box}>
+    <div class="fb-compose-title">${isFeedback ? 'Nytt förslag eller problem' : html`Ny tråd i <b>o/${forum.slug}</b>`}</div>
     <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder=${isFeedback ? 'Rubrik – en sak per inlägg' : 'Rubrik'} aria-label="Rubrik" />
     <${MentionField} rows="4" value=${body} onChange=${setBody} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
       placeholder=${(isFeedback ? 'Vad vill du kunna göra, eller vad hände?' : 'Text (valfritt)') + ' @någon · # tagga · / fler val'} />

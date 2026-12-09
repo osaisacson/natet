@@ -1190,6 +1190,12 @@ button.row { width: 100%; text-align: left; }
 
 /* Forum: o/samtal med trådar */
 .forum-home { padding: 4px 0 24px; }
+.forum-top { display: flex; align-items: center; gap: 8px; margin: 4px 12px 10px; }
+.forum-top .forum-search { flex: 1; min-width: 0; margin: 0; }
+.forum-new-btn { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 9px 13px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.forum-new-btn span { font-size: 18px; line-height: 1; font-weight: 500; }
+.fb-compose-title { font-size: 14px; color: var(--muted); margin-bottom: 2px; }
+.fb-compose-title b { color: var(--text); }
 .forum-search { display: flex; align-items: center; gap: 8px; margin: 4px 12px 10px; padding: 9px 12px; border-radius: 12px; background: var(--bg-soft); color: var(--muted); }
 .forum-search input { flex: 1; min-width: 0; border: 0; background: none; padding: 0; font-size: 15px; color: var(--text); outline: none; }
 .forum-search input::-webkit-search-cancel-button { display: none; }
@@ -1701,3 +1707,4 @@ div.fb-body { margin: 0 0 .6em; }
 .type-line button { flex: none; scroll-snap-align: center; padding: 7px 14px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--muted); transition: color .15s, background .15s; }
 .type-line button.on { color: var(--accent); background: var(--accent-soft); }
 .new-post .compose, .new-post .forum-new { padding-top: 14px; }
+.fb-compose { scroll-margin-top: 64px; }
