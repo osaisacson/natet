@@ -984,6 +984,8 @@ export const api = {
   },
   // Samtalet med gruppens admins: finns redan ett samtal med precis gruppens admins blir det samtalet, annars skapas ett.
   // Deltagarna följer sedan med när någon blir eller slutar vara admin (ensureAdmin).
+  // I demoläget skickas felrapporter ingenstans – de syns bara i konsolen.
+  async reportError(r) { console.info('Felrapport (demo):', r); },
   async groupAdminChat(gid) {
     const me = needMe();
     const admins = db.members.filter((m) => m.group_id === gid && m.role === 'admin').map((m) => m.user_id);

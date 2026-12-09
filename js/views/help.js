@@ -73,7 +73,7 @@ export function Help() {
     <div class="help-lang"><span>Språk</span><${LangSwitch} /></div>
     <a class="feedback-banner" href="#/n/feedback">
       <span class="fb-icon"><${Icon} name="chat" size=${26} /></span>
-      <span><strong>Tyck till om appen</strong><small>Förslag, problem och idéer om appen.</small></span>
+      <span><strong>Feedback</strong><small>Förslag, problem och idéer om appen.</small></span>
       <span class="fb-go">›</span>
     </a>
     <${Section} title="Om Nätet" open><${About} /><//>
@@ -84,11 +84,31 @@ export function Help() {
       <p class="small muted">Länken går just nu till Post Growth Sverige – den är bara ett exempel på hur detta kan hanteras.</p>
     <//>
     <${Section} title="Användarvillkor"><${Terms} /><//>
-    <${Section} title="Integritet">
-      <p>Vi samlar bara in det som behövs för att appen ska fungera: namn, e-post, profilbild och det du själv lägger upp. Ingen kan se var du bor – din stad och stadsdel kan synas som ett val i platslistan, men aldrig kopplat till dig.
-        Vi säljer inga uppgifter, har ingen reklam och spårar dig inte.</p>
-      <p>Appen går att titta i utan konto. Besökare ser allt som inte är gjort synligt bara för en grupp – även vilka som är medlemmar i grupperna.</p>
-      <p><a href="integritet.html">Läs hela integritetspolicyn ›</a></p>
+    <${Section} title="Integritet och dataskydd">
+      <div class="prose privacy">
+        <p>Vi samlar bara in det som behövs för att appen ska fungera. Vi säljer inga uppgifter, har ingen reklam och spårar dig inte.</p>
+        <h4>Vad vi sparar</h4>
+        <ul>
+          <li>Ditt konto: e-post, namn, smeknamn och profilbild.</li>
+          <li>Det du lägger upp: inlägg, bilder, kommentarer, meddelanden och vilka grupper du är med i.</li>
+          <li>Din plats: land, region, stad och postnummer som du själv anger. Ingen kan se var du bor.</li>
+          <li>När du senast var aktiv, så att grupper utan aktiva admins kan få nya.</li>
+          <li>Felrapporter: går något fel i appen skickas felet, var i appen det hände och vilken sorts telefon eller dator det var. Inte vem det hände eller vad du skrev.</li>
+        </ul>
+        <h4>Varför vi får spara det</h4>
+        <p>Uppgifterna behövs för att ge dig tjänsten du har bett om när du skapade kontot (avtal enligt dataskyddsförordningen, GDPR). Felrapporterna sparar vi för att kunna laga appen (berättigat intresse).</p>
+        <h4>Vem som ser vad</h4>
+        <p>Inlägg, kommentarer, grupper och profiler syns för alla, även för besökare utan konto, om de inte är gjorda synliga bara för vissa grupper. Meddelanden syns bara för dem som är med i samtalet. Anmälningar syns bara för Redaktionen.</p>
+        <h4>Var uppgifterna finns</h4>
+        <p>Allt lagras hos Supabase på servrar inom EU. Appen ligger på GitHub Pages. Adresser och postnummer slås upp hos OpenStreetMap, och notiser till din telefon går via Apple eller Google.</p>
+        <h4>Hur länge</h4>
+        <p>Så länge du har kvar ditt konto. Raderar du kontot tas din profil, plats, dina inlägg, kommentarer och meddelanden bort direkt. Filer i meddelanden tas bort ett dygn efter att mottagaren sett dem.</p>
+        <h4>Dina rättigheter</h4>
+        <p>Du har rätt att få veta vilka uppgifter vi har om dig, att få dem rättade eller raderade och att få ut dem. Mejla oss så hjälper vi dig. Tycker du att vi hanterar dina uppgifter fel kan du klaga hos Integritetsskyddsmyndigheten (IMY).</p>
+        <h4>Ansvarig</h4>
+        <p>Redaktionen för Nätet är ansvarig för dina personuppgifter. Kontakt: <a href=${'mailto:' + CONTACT_EMAIL}>${CONTACT_EMAIL}</a>.</p>
+        <p><a href="integritet.html">Läs hela integritetspolicyn ›</a></p>
+      </div>
     <//>
     <${Section} title="Anmäla innehåll">
       <p>Ser du något som bryter mot villkoren? Tryck på <b>···</b> på inlägget och välj <b>Anmäl till Redaktionen</b>. Grupper och personer anmäler du längst ner på deras sidor.</p>

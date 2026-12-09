@@ -13,6 +13,7 @@ import { ForumView, ThreadView, NewForum } from './views/forum.js';
 import { RolePrompts } from './views/roles.js';
 import { Memory } from './views/memory.js';
 import { startVisits } from './visits.js';
+import { reportError } from './errors.js';   // fångar också fel som ingen annan fångar
 import { needAccount, ACCOUNT_PAGES } from './visitor.js';
 
 startVisits();
@@ -178,7 +179,7 @@ function Splash() {
 // Fångar fel på en sida så att appen inte blir en vit, fryst skärm.
 class Safe extends Component {
   constructor() { super(); this.state = { error: null }; }
-  componentDidCatch(error) { console.error(error); this.setState({ error }); }
+  componentDidCatch(error) { console.error(error); reportError(error, 'sidan kraschade'); this.setState({ error }); }
   render() {
     if (!this.state.error) return this.props.children;
     return html`<div class="crash">

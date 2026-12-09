@@ -3,12 +3,13 @@
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess – och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
-  ['2026-12-10T01:55', 'Gruppens panel har en genväg till samtalet med verifierade medlemmar. Där har admins ett diskret admin-märke. Nålen på platsreglaget är lika hög som ikonerna bredvid.', '1.122'],
-  ['2026-12-10T01:40', 'Pilen vid platsreglaget rör sig lugnare: en mjuk glidning åt vänster med paus emellan.', '1.121'],
-  ['2026-12-10T01:30', 'Märket på Commons visar vad det kostar: priset, Mot gentjänst eller Gratis. Marknaden har Bortskänkes. Pilen vid platsreglaget syns nu på iPhone.', '1.120'],
-  ['2026-12-10T01:15', 'Marknaden har också sökruta och filter: säljes eller köpes, och ett prisreglage. I Commons kommer Vad före Kostnad.', '1.119'],
-  ['2026-12-10T01:00', 'Commons har en sökruta och en filterknapp där du väljer kostnad och vad det är.', '1.118'],
-  ['2026-12-10T00:50', 'Grupper du är admin eller verifierad medlem i följer du automatiskt, så Följ-knappen syns inte där. Lägg upp är en bred knapp överst och öppnar ett inlägg i flödet.', '1.117'],
+  ['2026-12-10T00:47', 'Om har en tydligare del om integritet och dataskydd. Går något fel i appen skickas det automatiskt till Felrapporter under Feedback, utan vem det hände.', '1.123'],
+  ['2026-12-10T00:46', 'Gruppens panel har en genväg till samtalet med verifierade medlemmar. Där har admins ett diskret admin-märke. Nålen på platsreglaget är lika hög som ikonerna bredvid.', '1.122'],
+  ['2026-12-10T00:45', 'Pilen vid platsreglaget rör sig lugnare: en mjuk glidning åt vänster med paus emellan.', '1.121'],
+  ['2026-12-10T00:44', 'Märket på Commons visar vad det kostar: priset, Mot gentjänst eller Gratis. Marknaden har Bortskänkes. Pilen vid platsreglaget syns nu på iPhone.', '1.120'],
+  ['2026-12-10T00:43', 'Marknaden har också sökruta och filter: säljes eller köpes, och ett prisreglage. I Commons kommer Vad före Kostnad.', '1.119'],
+  ['2026-12-10T00:42', 'Commons har en sökruta och en filterknapp där du väljer kostnad och vad det är.', '1.118'],
+  ['2026-12-10T00:41', 'Grupper du är admin eller verifierad medlem i följer du automatiskt, så Följ-knappen syns inte där. Lägg upp är en bred knapp överst och öppnar ett inlägg i flödet.', '1.117'],
   ['2026-12-10T00:40', 'Vänförfrågningar mellan grupper syns i båda gruppernas paneler: vem som frågade och när, och vem som bekräftade.', '1.116'],
   ['2026-12-10T00:20', 'Platser känns igen oavsett språk: Poltava och Полтавська область är samma region. Samtalet med gruppens admins öppnas igen utan fel.', '1.115'],
   ['2026-12-10T00:05', 'Commons har bara det som finns att låna – valet Behövs/Finns är borttaget.', '1.114'],

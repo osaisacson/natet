@@ -1,6 +1,7 @@
 // Liten global state: inloggad användare, mina grupper och siffror på ikonerna.
 import { useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
+import { reportError } from './errors.js';
 import { placeFromHome, setOnlyCountry } from './util.js';
 import { visitorChosen, visitorMe, VISITOR_HOME } from './visitor.js';
 
@@ -150,5 +151,5 @@ export function useAsync(fn, deps = []) {
 // Kör en åtgärd och visar felet som toast i stället för att krascha.
 export async function attempt(fn, okMsg) {
   try { const r = await fn(); if (okMsg) toast(okMsg); return r ?? true; }
-  catch (e) { if (!e?.silent) toast(e.message || String(e)); return false; }
+  catch (e) { if (!e?.silent) toast(e.message || String(e)); if (e?.report) reportError(e, 'när man gjorde något'); return false; }
 }

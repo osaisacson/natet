@@ -23,8 +23,13 @@ if (qp.get('token_hash') && qp.get('type') === 'recovery') {
 }
 
 const ok = ({ data, error }) => {
-  if (error) throw new Error(translate(error.message));
-  return data;
+  if (!error) return data;
+  const e = new Error(translate(error.message));
+  // Oväntade fel från databasen rapporteras automatiskt (errors.js). Inte våra egna meddelanden (raise exception,
+  // kod P0001), saknad behörighet, inloggning eller för många försök – de visas bara för användaren.
+  e.raw = error.message;
+  e.report = error.code !== 'P0001' && !/row-level security|Invalid login|already registered|not confirmed|JWT|rate limit|duplicate key/i.test(error.message || '');
+  throw e;
 };
 function translate(msg) {
   if (/Invalid login credentials/i.test(msg)) return 'Fel e-post eller lösenord.';
@@ -600,6 +605,8 @@ export const api = {
     if (on) ok(await sb.from(table).upsert({ message_id: messageId, user_id: needMe(), emoji }, { onConflict: 'message_id,user_id,emoji', ignoreDuplicates: true }));
     else ok(await sb.from(table).delete().eq('message_id', messageId).eq('user_id', needMe()).eq('emoji', emoji));
   },
+  // Automatisk felrapport till tråden Felrapporter under Feedback (se errors.js och migrering 062).
+  async reportError({ message, where, detail }) { if (meId) await sb.rpc('report_error', { p_message: message, p_where: where, p_detail: detail }); },
   async groupAdminChat(groupId) { return ok(await sb.rpc('group_admin_chat', { p_group: groupId })); },
   async createChat(title, userIds) { return ok(await sb.rpc('create_chat', { p_title: title || null, p_users: userIds })); },
   async groupChat(groupId) { return ok(await sb.rpc('group_chat', { p_group: groupId })); },
