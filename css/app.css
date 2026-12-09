@@ -1772,3 +1772,4 @@ div.fb-body { margin: 0 0 .6em; }
 .ed-chat { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; }
 .ed-banner .ed-ok { margin-left: auto; }
 .ed-clear { display: flex; align-items: center; gap: 8px; margin: 14px 0 4px; font-weight: 600; color: var(--muted); }
+.net-add { right: auto; left: 12px; }
