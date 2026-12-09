@@ -90,4 +90,8 @@ export default {
   'Var är evenemanget?': 'Where is the event?', 'Gruppens plats': 'The group’s location', 'Adress där det händer': 'Address where it happens', 'Plats': 'Location',
   'Låt folk anmäla sig': 'Let people sign up', 'Knapparna Intresserad och Kommer visas, med antal.': 'The Interested and Going buttons are shown, with counts.',
   'Sparar…': 'Saving…', 'Spara ändringar': 'Save changes', 'Bild eller text': 'Image or text', '{n} st': '{} pcs',
+  'Startläge': 'Starting point', 'Där reglaget överst i flödet står när du öppnar appen.': 'Where the slider at the top of the feed starts when you open the app.',
+  'Ange din plats ovan för att kunna starta närmare än hela världen.': 'Enter your location above to be able to start closer than the whole world.',
+  'Hur nära: från hela världen till din stadsdel': 'How close: from the whole world to your district', 'Välj en annan plats': 'Choose another place',
+  'Ditt flöde': 'Your feed', 'Zooma ut till': 'Zoom out to',
 };

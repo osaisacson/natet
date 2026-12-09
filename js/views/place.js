@@ -171,7 +171,7 @@ const SEARCH_WORD = { country: 'land', region: 'region', city: 'stad', district:
 
 // Rullgardinen för en nivå: först det som ligger i nivån ovanför (t.ex. städerna i Västra Götaland),
 // sedan resten i bokstavsordning, hopfällt per region/stad. Skriver man söks allt.
-function PlaceDropdown({ level, place, groups, extras, countries = [], onClose }) {
+export function PlaceDropdown({ level, place, groups, extras, countries = [], onClose, onPick = setPlace }) {
   const [q, setQ] = useState('');
   const [openGroups, setOpenGroups] = useState({});
   const parentKey = PARENT[level];
@@ -212,7 +212,7 @@ function PlaceDropdown({ level, place, groups, extras, countries = [], onClose }
     for (const k of keep) base[k] = (o.fromList ? o[k] : k in o && o[k] ? o[k] : place[k]) ?? null;
     if (level === 'district') Object.assign(base, { postcode: o.postcode || null, district: names[pcKey(o.postcode)] || o.district || null, postcodes: o.postcodes || [] });
     else base[level] = o[level];
-    setPlace({ ...base, ...extra });
+    onPick({ ...base, ...extra });
     onClose();
   }
   const zoomHere = LEVELS.indexOf(level) < LEVELS.indexOf(place.level);
@@ -230,7 +230,7 @@ function PlaceDropdown({ level, place, groups, extras, countries = [], onClose }
       <input class="dd-search" type="search" autofocus value=${q} onInput=${(e) => setQ(e.target.value)}
         inputmode=${level === 'district' && /^\d/.test(q) ? 'numeric' : undefined} placeholder=${`Skriv ${SEARCH_WORD[level]}…`} aria-label=${`Sök ${LEVEL_TITLE[level]}`} />
       <div class="dd-list">
-        ${zoomHere && !needle && html`<button class="dd-item dd-zoom" onClick=${() => { setPlace({ ...place, level }); onClose(); }}>Visa hela ${crumbName(place, level)}</button>`}
+        ${zoomHere && !needle && html`<button class="dd-item dd-zoom" onClick=${() => { onPick({ ...place, level }); onClose(); }}>Visa hela ${crumbName(place, level)}</button>`}
         ${hits ? html`
           ${hits.map((o) => item(o, parentKey && groupOf(o)))}
           ${!hits.length && html`<p class="dd-empty">Inget sådant finns i appen än.</p>`}

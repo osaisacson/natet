@@ -88,4 +88,5 @@ export default {
   'Prenumerera på evenemangen i din kalender.': 'Subscribe to the events in your calendar.',
   'Inlägg och appen på engelska: välj språk under Mer information.': 'The app in English: choose the language under More information.',
   'Appen finns nu på engelska: välj språk under Mer information (?) eller på inloggningssidan.': 'The app is now available in English: choose the language under More information (?) or on the login page.',
+  'Dra i platsnålen överst i flödet för att zooma från hela världen ner till din stadsdel – tryck på platsens namn för att välja en annan plats. Startläge, Visa och Sortera finns nu under Profil och inställningar.': 'Drag the location pin at the top of the feed to zoom from the whole world down to your district – tap the place name to choose another place. Starting point, Show and Sort are now under Profile and settings.',
 };

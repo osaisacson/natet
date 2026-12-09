@@ -9,6 +9,7 @@ import { Terms } from './help.js';
 import { ForumResults } from './forum.js';
 import { AddEditorConfirm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome, PlaceSwitcher } from './place.js';
+import { FeedSettings } from './feed.js';
 import { EventsList, CalendarSetting } from './calendar.js';
 import { inPlace, postPlace, postVisibleAt, postType, placeLabel, zoomOut, canZoomOut, plainText } from '../util.js';
 
@@ -385,6 +386,8 @@ export function EditProfile({ section }) {
       <small class="muted">Ingen kan se var du bor. Platsen bestämmer var appen startar, och stadsdelen kan synas som ett val i platslistan – aldrig kopplad till dig.</small>
       <button class="btn primary block">Spara</button>
     </form>
+    <h2 class="settings-title" id="flode">Ditt flöde</h2>
+    <div class="pad-x settings-block"><${FeedSettings} /></div>
     <h2 class="settings-title" id="kalender-rubrik">Kalender</h2>
     <div class="pad-x settings-block"><${CalendarSetting} /></div>
     <h2 class="settings-title">Notiser</h2>

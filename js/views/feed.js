@@ -6,14 +6,14 @@ import { needAccount } from '../visitor.js';
 import { ForumHome } from './forum.js';
 import { useAudience, AudienceFields } from '../audience.js';
 import { useMyPledges, raiseState, Icon, Avatar, Count, Header, PostCard, Comments, Loading, ErrorBox, Sheet, GroupPicker, GroupsPicker, AddressPicker, CropModal, MentionField } from '../ui.js';
-import { PAYOUT_BANK_LIMIT, POST_TYPES, DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, regionName, eventColumns, zoomOut, fmtKr, visibleInFeed, canZoomOut, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, regionName as regName, LEVELS } from '../util.js';
+import { PAYOUT_BANK_LIMIT, POST_TYPES, DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, regionName, eventColumns, zoomOut, fmtKr, visibleInFeed, canZoomOut, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, regionName as regName, LEVELS, hasLevel, withRegion, getOnlyCountry } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
 
 const PLUS = html`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 
 export { PlaceSwitcher } from './place.js';
-import { PlaceSwitcher, HomePlaceFields, checkHome, emptyHome } from './place.js';
+import { PlaceSwitcher, PlaceDropdown, usePlaceExtras, HomePlaceFields, checkHome, emptyHome } from './place.js';
 import { EventsList } from './calendar.js';
 
 // Flödet hämtas 30 inlägg i taget; nästa omgång hämtas när man närmar sig slutet (eller när den valda
@@ -143,41 +143,63 @@ function PledgeSummary() {
   </div>`;
 }
 
-// "Justera din algoritm": vad hemskärmen utgår från och hur det sorteras. Öppet och ändringsbart med flit.
+// Ditt flöde (under Profil och inställningar): var flödet startar, vilka man ser och hur det sorteras.
+// Algoritmen är öppen och ändringsbar med flit. Sparas i webbläsaren.
 const SCOPE_LABEL = { world: 'Hela världen', country: 'Mitt land', region: 'Min region', city: 'Min stad', district: 'Min stadsdel' };
-function AlgoSheet({ algo, home, onChange, onClose }) {
+const VIEW_KEY = 'flodets-plats';   // var reglaget står just nu (under besöket)
+export function FeedSettings() {
   const st = useStore();
-  const levels = ['world', ...LEVELS.slice(1).filter((l) => home && ({ country: home.country, region: home.region, city: home.city, district: home.postcode || home.district })[l])];
-  const name = (l) => (l === 'world' ? '' : l === 'country' ? home.country : l === 'region' ? regName(home.region) : l === 'city' ? home.city : home.district || home.postcode);
+  const [algo, setA] = useState(() => loadAlgo('world'));
+  const set = (a) => { saveAlgo(a); setA(a); try { sessionStorage.removeItem(VIEW_KEY); } catch { /* ok */ } };
+  const home = st.me.home;
+  const levels = ['world', ...LEVELS.slice(1).filter((l) => home && hasLevel(home, l))];
   const nFollow = st.follows.list.length;
-  return html`<div class="modal-bg sheet-bg" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="sheet algo-sheet" role="dialog" aria-label="Justera din algoritm">
-      <div class="sheet-grip" aria-hidden="true"></div>
-      <h3 class="sheet-title">Justera din algoritm</h3>
-      <p class="algo-why">Algoritmer styr vad vi ser. Vi vill appropriera dem till vårt gemensamma syfte - därför är vår öppen och går att ändra.
-        Hur vill du att den ska fungera? <a href=${'#/o/feedback/' + ALGO_THREAD} onClick=${onClose}>Bidra i tråden ”Gör en algoritm” ›</a></p>
-      <div class="algo-sec">
-        <div class="label">Utgångsläge</div>
-        <div class="algo-opts" role="radiogroup" aria-label="Utgångsläge">${levels.map((l) => html`<label class=${'algo-opt' + (algo.scope === l ? ' on' : '')} key=${l}>
-          <input type="radio" name="algo-scope" checked=${algo.scope === l} onChange=${() => onChange({ ...algo, scope: l })} />
-          <span><b>${SCOPE_LABEL[l]}</b>${name(l) ? html` <span class="muted">${name(l)}</span>` : ''}</span></label>`)}</div>
-        ${!st.me.visitor && html`<p class="muted small">${home?.country ? html`Utgår från din plats${home.city ? ` (${[home.district, home.city].filter(Boolean).join(', ')})` : ''}. <a href="#/redigera-profil?del=plats" onClick=${onClose}>Byt plats</a>`
-          : html`Ange din plats för att kunna välja något närmare än hela världen. <a href="#/redigera-profil?del=plats" onClick=${onClose}>Ange plats</a>`}</p>`}
-      </div>
-      <div class="algo-sec">
-        <div class="label">Visa</div>
-        <div class="stance-switch" role="radiogroup" aria-label="Visa">${[['all', 'Alla'], ['following', 'Bara de jag följer']].map(([k, label]) => html`<button type="button" role="radio" key=${k}
-          aria-checked=${(algo.show || 'all') === k} class=${(algo.show || 'all') === k ? 'on' : ''} onClick=${() => { if (k === 'following' && needAccount('följa')) return; onChange({ ...algo, show: k }); }}>${label}</button>`)}</div>
-        ${!st.me.visitor && html`<p class="muted small">${nFollow ? `Du följer ${nFollow} ${nFollow === 1 ? 'person eller grupp' : 'personer och grupper'}, och dina egna grupper räknas med.` : 'Du följer ingen än – tryck Följ på en profil eller grupp. Dina egna grupper räknas med.'}
-          <a href=${'#/profil/' + st.me.id + '?folj=1'} onClick=${onClose}>Vilka du följer ›</a></p>`}
-      </div>
-      <div class="algo-sec">
-        <div class="label">Sortera</div>
-        <div class="stance-switch" role="radiogroup" aria-label="Sortera">${[['new', 'Senaste'], ['comments', 'Mest kommenterade']].map(([k, label]) => html`<button type="button" role="radio" key=${k}
-          aria-checked=${algo.sort === k} class=${algo.sort === k ? 'on' : ''} onClick=${() => onChange({ ...algo, sort: k })}>${label}</button>`)}</div>
-      </div>
-      <button class="sheet-item muted" onClick=${onClose}>Klar</button>
-    </div></div>`;
+  return html`<div class="feed-settings">
+    <p class="algo-why muted small">Algoritmer styr vad vi ser. Vi vill appropriera dem till vårt gemensamma syfte - därför är vår öppen och går att ändra.
+      Hur vill du att den ska fungera? <a href=${'#/o/feedback/' + ALGO_THREAD}>Bidra i tråden ”Gör en algoritm” ›</a></p>
+    <div class="algo-sec">
+      <div class="label">Startläge</div>
+      <div class="algo-opts" role="radiogroup" aria-label="Startläge">${levels.map((l) => html`<label class=${'algo-opt' + (algo.scope === l ? ' on' : '')} key=${l}>
+        <input type="radio" name="algo-scope" checked=${algo.scope === l} onChange=${() => set({ ...algo, scope: l })} />
+        <span><b>${SCOPE_LABEL[l]}</b>${l !== 'world' ? html` <span class="muted">${placeLabel({ ...home, level: l })}</span>` : ''}</span></label>`)}</div>
+      <p class="muted small">Där reglaget överst i flödet står när du öppnar appen.
+        ${!home?.country && html` Ange din plats ovan för att kunna starta närmare än hela världen.`}</p>
+    </div>
+    <div class="algo-sec">
+      <div class="label">Visa</div>
+      <div class="stance-switch" role="radiogroup" aria-label="Visa">${[['all', 'Alla'], ['following', 'Bara de jag följer']].map(([k, label]) => html`<button type="button" role="radio" key=${k}
+        aria-checked=${(algo.show || 'all') === k} class=${(algo.show || 'all') === k ? 'on' : ''} onClick=${() => set({ ...algo, show: k })}>${label}</button>`)}</div>
+      <p class="muted small">${nFollow ? `Du följer ${nFollow} ${nFollow === 1 ? 'person eller grupp' : 'personer och grupper'}, och dina egna grupper räknas med.` : 'Du följer ingen än – tryck Följ på en profil eller grupp. Dina egna grupper räknas med.'}
+        <a href=${'#/profil/' + st.me.id + '?folj=1'}>Vilka du följer ›</a></p>
+    </div>
+    <div class="algo-sec">
+      <div class="label">Sortera</div>
+      <div class="stance-switch" role="radiogroup" aria-label="Sortera">${[['new', 'Senaste'], ['comments', 'Mest kommenterade']].map(([k, label]) => html`<button type="button" role="radio" key=${k}
+        aria-checked=${algo.sort === k} class=${algo.sort === k ? 'on' : ''} onClick=${() => set({ ...algo, sort: k })}>${label}</button>`)}</div>
+    </div>
+  </div>`;
+}
+
+// Platsreglaget överst i flödet: hela världen längst till vänster, ens stadsdel längst till höger.
+// Handtaget är en platsnål med en person. Under står var man är; trycker man där väljer man en annan plats (som i Sök).
+const homeChain = (h) => (h?.country ? { country: h.country, region: h.region || null, city: h.city || null, postcode: h.postcode || null, district: h.district || null } : {});
+function startView(scope, home) {
+  try { const v = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); if (v?.level) return v; } catch { /* ok */ }
+  return { ...homeChain(home), level: algoPlace(scope, home).level };
+}
+const zoomSteps = (v) => LEVELS.filter((l) => hasLevel(v, l));
+function ZoomSlider({ view, onChange, onPick }) {
+  const steps = zoomSteps(view);
+  const i = Math.max(0, steps.indexOf(view.level));
+  const n = steps.length - 1;
+  return html`<div class="zoomer">
+    ${n > 0 ? html`<div class="zoom-track">
+      ${steps.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '')} key=${l} style=${`left: calc(11px + (100% - 22px) * ${k / n})`}></span>`)}
+      <input type="range" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel" aria-valuetext=${placeLabel(view)}
+        onInput=${(e) => onChange({ ...view, level: steps[Number(e.target.value)] })} />
+    </div>` : html`<div class="zoom-track zoom-none"></div>`}
+    <button type="button" class="zoom-name" onClick=${onPick} title="Välj en annan plats"><span>${placeLabel(view)}</span><span class="zoom-caret" aria-hidden="true">▾</span></button>
+  </div>`;
 }
 
 export function Home({ tab: startTab }) {
@@ -203,10 +225,10 @@ export function Home({ tab: startTab }) {
     const bar = document.querySelector('.filterbar'), on = bar?.querySelector('[aria-selected="true"]');
     if (bar && on) bar.scrollTo({ left: Math.max(0, on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2), behavior: 'smooth' });
   }, [tab]);
-  // Hemskärmens algoritm (inte platsväljaren – den finns under Sök): utgångsläge och sortering.
-  const [algo, setAlgoState] = useState(() => loadAlgo(s.me.visitor ? 'country' : 'world'));
-  const [tuning, setTuning] = useState(false);
-  const setAlgo = (a) => { saveAlgo(a); setAlgoState(a); };
+  // Algoritmen (under Profil och inställningar): startläge, vilka man ser och sortering. Platsen väljs med reglaget.
+  const [algo] = useState(() => loadAlgo('world'));
+  const [picking, setPicking] = useState(false);
+  const extras = usePlaceExtras();
   // Stadsdelens namn slås upp från postnumret (t.ex. 414 62 → Stigberget).
   const [distName, setDistName] = useState(null);
   useEffect(() => {
@@ -217,7 +239,12 @@ export function Home({ tab: startTab }) {
     return () => { alive = false; };
   }, [s.me.home?.postcode]);
   const home = s.me.home ? { ...s.me.home, district: s.me.home.district || distName } : null;
-  const place = algoPlace(algo.scope, home);
+  const [view, setViewState] = useState(() => startView(algo.scope, home));
+  const setView = (v) => { setViewState(v); try { sessionStorage.setItem(VIEW_KEY, JSON.stringify(v)); } catch { /* ok */ } };
+  // Stadsdelens namn när det har slagits upp.
+  useEffect(() => { if (distName && !view.district && view.postcode && view.postcode === home?.postcode) setView({ ...view, district: distName }); }, [distName]);
+  const place = view.level === 'world' ? { level: 'world' } : withRegion(view);
+  const out = zoomOut(view);
   const choose = (t) => { setTab(t); try { sessionStorage.setItem('tab', t); } catch {} };
   // Behövs / Finns (/ Tips) per flik – kommer ihåg valet under besöket.
   const [stances, setStances] = useState(() => { try { return { ...STANCE_DEFAULT, ...JSON.parse(sessionStorage.getItem('stances') || '{}') }; } catch { return { ...STANCE_DEFAULT }; } });
@@ -251,16 +278,18 @@ export function Home({ tab: startTab }) {
 
   return html`<div class="page">
     <header class="topbar brand">
-      <button class="algo-btn" onClick=${() => setTuning(true)} aria-label="Justera din algoritm" title="Justera din algoritm">
-        <${Icon} name="adjustments" /></button>
-      <a class="iconbtn map-btn" href="#/karta" aria-label="Visa grupperna på kartan" title="Karta"><${Icon} name="map" /></a>
-      <a class="iconbtn map-btn net-btn" href="#/natverk" aria-label="Visa hur grupper och aktörer hänger ihop" title="Nätverk"><${Icon} name="network" /></a>
+      <div class="topbar-side">
+        <a class="iconbtn map-btn" href="#/karta" aria-label="Visa grupperna på kartan" title="Karta"><${Icon} name="mapPin" /></a>
+        <a class="iconbtn map-btn net-btn" href="#/natverk" aria-label="Visa hur grupper och aktörer hänger ihop" title="Nätverk"><${Icon} name="network" /></a>
+      </div>
+      <${ZoomSlider} view=${view} onChange=${setView} onPick=${() => setPicking(true)} />
       <div class="topbar-side right">
         <a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${s.badges.notifications + s.badges.todos} /></a>
         <a class="iconbtn" href="#/meddelanden" aria-label="Meddelanden"><${Icon} name="chat" /><${Count} n=${s.badges.messages} /></a>
       </div>
     </header>
-    ${tuning && html`<${AlgoSheet} algo=${algo} home=${home} onChange=${setAlgo} onClose=${() => setTuning(false)} />`}
+    ${picking && html`<${PlaceDropdown} level=${view.level === 'world' ? 'country' : view.level} place=${view} groups=${groups.data || []} extras=${extras}
+      countries=${s.countries} onPick=${setView} onClose=${() => setPicking(false)} />`}
     ${api.mode === 'demo' && html`<div class="demo-banner">Demoläge – allt sparas bara i den här webbläsaren.
       <button class="link" onClick=${async () => { if (confirm('Återställ demodatan? Allt du skapat försvinner.')) { await api.resetDemo(); location.hash = '#/'; location.reload(); } }}>Återställ</button></div>`}
 
@@ -282,7 +311,7 @@ export function Home({ tab: startTab }) {
         ${STANCES[tab] ? html`<div class="stance-switch" role="radiogroup" aria-label="Visa">
           ${Object.entries(STANCES[tab]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stances[tab] === k}
             class=${stances[tab] === k ? 'on' : ''} onClick=${() => setStance(tab, k)}>${label}</button>`)}
-        </div>` : html`<p class="tab-short">${TAB_SHORT[tab]?.(html`<button type="button" class="link place-link" onClick=${() => setTuning(true)}>${where}</button>${algo.show === 'following' ? ' från de du följer' : ''}`)}</p>`}
+        </div>` : html`<p class="tab-short">${TAB_SHORT[tab]?.(html`<button type="button" class="link place-link" onClick=${() => setPicking(true)}>${where}</button>${algo.show === 'following' ? ' från de du följer' : ''}`)}</p>`}
         <a class="post-here" href=${postHref} aria-label=${postLabel} title=${postLabel}>+</a>
       </div>
       ${tab === 'finansiering' && stances.finansiering === 'behovs' && html`<${PledgeSummary} />`}
@@ -295,11 +324,11 @@ export function Home({ tab: startTab }) {
 
     ${tab === 'forum' ? html`<${ForumHome} place=${place} sort=${algo.sort} />`
       : tab === 'evenemang' ? html`<${EventsList} place=${place} empty=${html`<p class="empty">Inga kommande evenemang i ${where}.
-          ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setTuning(true)}>Justera din algoritm för att se mer</button>`}</p>`} />`
+          ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`} />`
       : posts.loading && !posts.data ? html`<${FeedSkeleton} />` : posts.error ? html`<${ErrorBox} error=${posts.error} />`
       : shown.length === 0 && !posts.done ? html`<${FeedSkeleton} n=${1} />`
       : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: { behovs: 'Ingen som behöver pengar', finns: 'Inga pengar att söka', tips: 'Inga tips' }[stances.finansiering], lokal: stances.lokal === 'behovs' ? 'Inget efterlyst' : 'Inga resurser', marknad: stances.marknad === 'kopes' ? 'Inget efterfrågat' : 'Inget till salu' }[tab]} i ${where}${(fn || cost) ? ' som matchar' : ' än'}.
-          ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setTuning(true)}>Justera din algoritm för att se mer</button>`}</p>`
+          ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
       : html`<div class="feed">${shown.map((p, i) => html`<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
     ${tab !== 'evenemang' && tab !== 'forum' && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
   </div>`;
