@@ -3,6 +3,7 @@
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess – och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-10T00:20', 'Platser känns igen oavsett språk: Poltava och Полтавська область är samma region. Samtalet med gruppens admins öppnas igen utan fel.', '1.115'],
   ['2026-12-10T00:05', 'Commons har bara det som finns att låna – valet Behövs/Finns är borttaget.', '1.114'],
   ['2026-12-09T23:55', 'Samtalet med gruppens admins följer med när någon blir eller slutar vara admin. Ändringar i gruppen – namn, beskrivning, bild, plats, projekt – syns i panelen med vem som gjorde dem. Det som väntar på er är markerat Att göra.', '1.113'],
   ['2026-12-09T23:40', 'Admintrådarna heter Redaktionens panel och gruppens panel. Välj vad du vill göra i den färgade knappen och tryck OK. Samtal med Redaktionen ligger överst.', '1.112'],

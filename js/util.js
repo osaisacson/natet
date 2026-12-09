@@ -32,7 +32,36 @@ export function stanceBadge(p) {
 export const LEVELS = ['world', 'country', 'region', 'city', 'district'];
 const LEVEL_KEY = { country: 'country', region: 'region', city: 'city', district: 'postcode' };
 export const pcKey = (p) => String(p || '').replace(/\D/g, '');
-export const fmtPostcode = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length === 5 ? `${d.slice(0, 3)} ${d.slice(3)}` : String(p || '').trim(); };
+// Svenska postnummer skrivs "752 36"; andra länders som de är (ett ukrainskt 38021 är inte "380 21").
+export const fmtPostcode = (p, country = null) => {
+  const d = String(p || '').replace(/\D/g, '');
+  return d.length === 5 && (!country || countryKey(country) === 'SE') ? `${d.slice(0, 3)} ${d.slice(3)}` : String(p || '').trim();
+};
+
+// Samma plats oavsett språk och skrivsätt: "Полтавська область", "Poltava oblast" och "Poltava" ger samma nyckel.
+// Kyrilliska translittereras, allmänna ord (län, region, oblast, область, kommun …) tas bort och ändelser jämnas ut,
+// så att namn från olika kartkällor (svenska, engelska, lokala) räknas som samma plats. Svenska platser jämförs nästan
+// exakt (bara län, region och kommun bort), så att t.ex. Lund och Lunda inte blandas ihop.
+const CYR = { а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ie', ж: 'zh', з: 'z', и: 'y', і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm',
+  н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ь: '', ю: 'iu', я: 'ia', ы: 'y', э: 'e', ё: 'e', ъ: '' };
+const GENERIC_PLACE = new Set(['lan', 'region', 'regionen', 'kommun', 'oblast', 'oblasti', 'obl', 'raion', 'rayon', 'rajon', 'county', 'province', 'provinsen',
+  'voivodeship', 'wojewodztwo', 'krai', 'kraj', 'municipality', 'district', 'landkreis', 'kreis', 'hromada', 'misto', 'city', 'of', 'the']);
+const stemWord = (w) => {
+  // Olika translitterering (kh/ch, zh/zj, sh/sj, y/j/i …) jämnas ut, sedan ändelserna (bara på längre ord).
+  w = w.replace(/kh|ch/g, 'h').replace(/z[hj]/g, 'z').replace(/s[hj]/g, 's').replace(/ts/g, 'c').replace(/[yj]/g, 'i').replace(/w/g, 'v').replace(/(.)\1+/g, '$1');
+  if (w.length < 5) return w;
+  const cut = w.replace(/(s?k(a|ii|i|aia|e|o)|sk)$/, '');   // adjektivändelser: Полтавська → poltav
+  return cut !== w ? cut : w.replace(/i?[aeiou]$/, '').replace(/s$/, '');   // annars sista vokalen: Poltava → poltav
+};
+export function placeKey(name, country = null) {
+  const s = [...String(name || '').toLowerCase()].map((ch) => CYR[ch] ?? ch).join('').normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  const words = s.split(/[^a-z0-9]+/).filter((w) => w && !GENERIC_PLACE.has(w));
+  if (!words.length) return s.trim();
+  if (countryKey(country) !== 'SE') return words.map(stemWord).join(' ');
+  // Svenska: "Västra Götalands län" = "Västra Götalandsregionen", "Lunds kommun" = "Lund".
+  const last = words.pop().replace(/regionen$|region$/, '');
+  return [...words, last.length > 4 ? last.replace(/s$/, '') : last].filter(Boolean).join(' ');
+}
 // Har platsen ett värde på den här nivån? (Hela världen har alltid det.)
 export const hasLevel = (place, level) => level === 'world' || !!(place && (place[LEVEL_KEY[level]] || (level === 'district' && place.district)));
 // "Västra Götalands län" → "Västra Götaland": ordet län behövs inte och tar plats.
@@ -60,7 +89,7 @@ export function countryName(name) {
 }
 export function placeLabel(place) {
   if (!place || place.level === 'world') return 'Hela världen';
-  if (place.level === 'district') return place.district || (place.postcode ? fmtPostcode(place.postcode) : 'Stadsdel');
+  if (place.level === 'district') return place.district || (place.postcode ? fmtPostcode(place.postcode, place.country) : 'Stadsdel');
   if (place.level === 'region') return regionName(place.region) || 'Hela världen';
   if (place.level === 'country') return place.country ? countryName(place.country) : 'Hela världen';
   return place[place.level] || 'Hela världen';
@@ -89,7 +118,7 @@ export function inPlace(group, place) {
   if (!place || place.level === 'world') return true;
   if (onlyCountry && place.level === 'country') return true;
   if (!group) return false;  // inlägg utan grupp visas bara för hela världen
-  const same = (k) => (k === 'country' ? countryKey(group.country) === countryKey(place.country) : (group[k] || '').toLowerCase() === (place[k] || '').toLowerCase());
+  const same = (k) => (k === 'country' ? countryKey(group.country) === countryKey(place.country) : !!group[k] && placeKey(group[k], group.country) === placeKey(place[k], place.country));
   if (place.level === 'country') return same('country');
   if (place.level === 'region') return same('country') && same('region');
   if (place.level === 'city') return same('country') && same('city');
@@ -100,10 +129,11 @@ export function inPlace(group, place) {
 // Var ett inlägg hör hemma: i gruppens plats (även evenemang – adressen visas men styr inte var det syns).
 // Inlägg utan grupp har en egen plats som angavs när det skrevs (äldre evenemang utan grupp: adressens plats).
 const cityRegion = new Map();
+const cityKey = (country, city) => `${countryKey(country)}|${placeKey(city, country)}`;
 // Var inlägget syns: där det hör hemma (avsändarens plats) och uppåt. Hur långt ut man ser väljer den som läser (algoritmen, sök).
 export const postVisibleAt = (p, place) => inPlace(postPlace(p), place);
 export function learnCityRegions(rows = []) {
-  for (const r of rows) if (r?.city && r?.region) cityRegion.set(`${(r.country || '').toLowerCase()}|${r.city.toLowerCase()}`, r.region);
+  for (const r of rows) if (r?.city && r?.region) cityRegion.set(cityKey(r.country, r.city), r.region);
 }
 export function postPlace(p) {
   if (!p) return null;
@@ -112,14 +142,14 @@ export function postPlace(p) {
   const country = p.country || p.event_country, city = p.city || p.event_city;
   if (!country && !city) return null;
   return { country, city, postcode: p.postcode || p.event_postcode,
-    region: p.region || p.event_region || cityRegion.get(`${(country || '').toLowerCase()}|${(city || '').toLowerCase()}`) || null };
+    region: p.region || p.event_region || cityRegion.get(cityKey(country, city)) || null };
 }
 // Ett steg utåt (stadsdel → stad → region → land → hela världen). Nivåer som saknas hoppas över.
 // De inre fälten sparas, så att man kan zooma in igen till samma ställe.
 // En plats med stad men utan region får regionen från andra platser i samma stad (Göteborg → Västra Götaland).
 export function withRegion(place) {
   if (!place?.city || place.region) return place;
-  const region = cityRegion.get(`${(place.country || '').toLowerCase()}|${place.city.toLowerCase()}`);
+  const region = cityRegion.get(cityKey(place.country, place.city));
   return region ? { ...place, region } : place;
 }
 export function zoomOut(place) {

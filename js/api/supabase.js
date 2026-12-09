@@ -579,7 +579,7 @@ export const api = {
   // ---- Samtal med flera / med en hel grupp ----
   async listChats() { return ok(await sb.rpc('my_chats')); },
   async getChat(id) {
-    const chat = ok(await sb.from('chats').select('*, group:groups(id,name,avatar_url), chat_members(user_id, muted, user:profiles!chat_members_user_id_fkey(' + PROFILE + '))').eq('id', id).maybeSingle());
+    const chat = ok(await sb.from('chats').select('*, group:groups!chats_group_id_fkey(id,name,avatar_url), chat_members(user_id, muted, user:profiles!chat_members_user_id_fkey(' + PROFILE + '))').eq('id', id).maybeSingle());
     if (!chat) throw new Error('Samtalet finns inte, eller så är du inte med i det.');
     const msgs = await withFiles(ok(await sb.from('chat_messages').select(`*, from:profiles!chat_messages_from_id_fkey(${PROFILE}), reactions:chat_reactions(user_id, emoji), files:message_files(*)`).eq('chat_id', id).order('created_at').limit(500)));
     const lastAt = msgs.at(-1)?.created_at;

@@ -4,9 +4,11 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, setPlace, onRefresh } from '../store.js';
 
-import { getOnlyCountry, withRegion, learnCityRegions, LEVELS, SE_REGIONS, placeLabel, regionName, regionKey, regionSortKey, zoomOut, zoomIn, placeFromHome, pcKey, fmtPostcode, lookupPostcode, findDistrict, countryNames, countryKey, countryName } from '../util.js';
+import { getOnlyCountry, withRegion, learnCityRegions, LEVELS, SE_REGIONS, placeLabel, regionName, regionKey, regionSortKey, zoomOut, zoomIn, placeFromHome, pcKey, fmtPostcode, placeKey, lookupPostcode, findDistrict, countryNames, countryKey, countryName } from '../util.js';
 
 const lc = (x) => (x || '').toLowerCase();
+// Samma plats oavsett språk (Poltava = Полтавська область), se placeKey.
+const samePlace = (a, b, country) => !!a && !!b && placeKey(a, country) === placeKey(b, country);
 const LEVEL_TITLE = { country: 'land', region: 'region', city: 'stad', district: 'stadsdel' };
 
 // Alla platser där det finns något, per nivå: grupper, evenemang med egen plats och ens egen plats
@@ -24,9 +26,9 @@ function placeOptions(groups, extras = []) {
     const g = !g0.country && (g0.region || g0.city) && getOnlyCountry() ? { ...g0, country: getOnlyCountry() } : g0;
     const c = countryKey(g.country);
     if (g.country) add('country', c, { country: g.country }, field);
-    if (g.region) add('region', `${c}|${lc(g.region)}`, { region: g.region, country: g.country }, field);
-    if (g.city) add('city', `${c}|${lc(g.city)}`, { city: g.city, region: g.region, country: g.country }, field);
-    if (pcKey(g.postcode)) add('district', `${c}|${pcKey(g.postcode)}`, { postcode: fmtPostcode(g.postcode), city: g.city, region: g.region, country: g.country, district: g.district || null }, field);
+    if (g.region) add('region', `${c}|${placeKey(g.region, g.country)}`, { region: g.region, country: g.country }, field);
+    if (g.city) add('city', `${c}|${placeKey(g.city, g.country)}`, { city: g.city, region: g.region, country: g.country }, field);
+    if (pcKey(g.postcode)) add('district', `${c}|${pcKey(g.postcode)}`, { postcode: fmtPostcode(g.postcode, g.country), city: g.city, region: g.region, country: g.country, district: g.district || null }, field);
   };
   for (const g of groups) addAll(g, 'n');
   for (const x of extras) addAll(x, x.kind === 'home' ? 'home' : 'ev');   // ev = annat innehåll än grupper
@@ -76,7 +78,7 @@ function useDistrictNames(list) {
 // alternativen på samma nivå (andra städer osv.) – skriv för att söka eller välj direkt.
 // › går ett steg inåt – från hela världen till ens egen plats (eller Majorna i Göteborg).
 const DEFAULT_PLACE = { level: 'district', country: 'Sverige', region: 'Västra Götalands län', city: 'Göteborg', district: 'Majorna', postcode: null, postcodes: [] };
-const crumbName = (place, l) => (l === 'region' ? regionName(place.region) : l === 'district' ? place.district || fmtPostcode(place.postcode) : l === 'country' ? countryName(place.country) : place[l]);
+const crumbName = (place, l) => (l === 'region' ? regionName(place.region) : l === 'district' ? place.district || fmtPostcode(place.postcode, place.country) : l === 'country' ? countryName(place.country) : place[l]);
 
 // Fältet är lika brett som namnet (Sverige, Göteborg), men aldrig bredare än att alla ikoner till höger syns.
 // Får namnet inte plats radbryts det (högst två rader) och texten krymper tills det får plats.
@@ -180,8 +182,8 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
     const have = new Set(opts.map((o) => countryKey(o.country)));
     opts = [...opts, ...countries.filter((c) => !have.has(countryKey(c))).map((c) => ({ level: 'country', country: c }))];
   }
-  const names = useDistrictNames(level === 'district' ? opts.filter((o) => lc(o.city) === lc(place.city)).concat(opts).slice(0, 30) : []);
-  const label = (o) => (level === 'district' ? names[pcKey(o.postcode)] || o.district || fmtPostcode(o.postcode) : level === 'region' ? regionName(o.region) : level === 'country' ? countryName(o.country) : o[level]);
+  const names = useDistrictNames(level === 'district' ? opts.filter((o) => samePlace(o.city, place.city, place.country)).concat(opts).slice(0, 30) : []);
+  const label = (o) => (level === 'district' ? names[pcKey(o.postcode)] || o.district || fmtPostcode(o.postcode, o.country) : level === 'region' ? regionName(o.region) : level === 'country' ? countryName(o.country) : o[level]);
   const groupOf = (o) => (parentKey === 'region' ? regionName(o.region) : o[parentKey]) || 'Övrigt';
   const sortName = (a, b) => regionSortKey(label(a)).localeCompare(regionSortKey(label(b)), 'sv');
   // Listan visar bara det som ligger inuti platsen man valt ovanför: regionerna i Sverige, städerna i
@@ -189,8 +191,8 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
   // man ut ett steg, eller skriver namnet (sökningen letar överallt, det närmaste först).
   const ancestors = LEVELS.slice(1, LEVELS.indexOf(level)).filter((k) => place[k]);
   const inside = (o) => ancestors.every((k) => (k === 'country' ? countryKey(o.country) === countryKey(place.country)
-    : k === 'region' ? !o.region || lc(regionName(o.region)) === lc(regionName(place.region))
-    : lc(o[k]) === lc(place[k])));
+    : k === 'region' ? !o.region || samePlace(regionName(o.region), regionName(place.region), place.country)
+    : samePlace(o[k], place[k], place.country)));
   const near = opts.filter(inside).sort(sortName);
   const nearSet = new Set(near);
   const needle = lc(q.trim());
@@ -198,7 +200,7 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
   const hits = needle ? opts.filter((o) => lc(label(o)).includes(needle) || (level === 'district' && digits.length >= 3 && pcKey(o.postcode).startsWith(digits)))
     .sort((a, b) => nearSet.has(b) - nearSet.has(a) || lc(label(b)).startsWith(needle) - lc(label(a)).startsWith(needle) || sortName(a, b)).slice(0, 40) : null;
   const exact = (hits || []).some((o) => lc(label(o)) === needle);
-  const isOn = (o) => (level === 'district' ? pcKey(o.postcode) === pcKey(place.postcode) || (o.district && lc(o.district) === lc(place.district)) : lc(o[level]) === lc(place[level]));
+  const isOn = (o) => (level === 'district' ? pcKey(o.postcode) === pcKey(place.postcode) || (o.district && lc(o.district) === lc(place.district)) : samePlace(o[level], place[level], place.country));
 
   useEffect(() => {
     const k = (e) => e.key === 'Escape' && onClose();
@@ -280,11 +282,11 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
   };
   const countries = opt(count('country', () => true), countryNames());
   const regions = v.country ? opt(count('region', (g) => countryKey(g.country) === countryKey(v.country)), countryKey(v.country) === 'SE' ? SE_REGIONS : []).map((o) => ({ ...o, name: regionName(o.name) })) : [];
-  const inRegion = count('city', (g) => countryKey(g.country) === countryKey(v.country) && lc(g.region) === lc(v.region));
+  const inRegion = count('city', (g) => countryKey(g.country) === countryKey(v.country) && samePlace(g.region, v.region, v.country));
   // Städer i den valda regionen först, sedan andra städer i landet (med sin region utskriven).
-  const regionOf = new Map(all.filter((g) => g.city && countryKey(g.country) === countryKey(v.country)).map((g) => [lc(g.city), g.region]));
+  const regionOf = new Map(all.filter((g) => g.city && countryKey(g.country) === countryKey(v.country)).map((g) => [placeKey(g.city, v.country), g.region]));
   const cities = v.country ? [...opt(inRegion), ...[...count('city', (g) => countryKey(g.country) === countryKey(v.country)).entries()]
-    .filter(([name]) => !inRegion.has(name)).map(([name]) => ({ name, sub: regionName(regionOf.get(lc(name))) }))] : [];
+    .filter(([name]) => !inRegion.has(name)).map(([name]) => ({ name, sub: regionName(regionOf.get(placeKey(name, v.country))) }))] : [];
 
   const DOWN = { country: ['region', 'city', 'postcode', 'district'], region: ['city', 'postcode', 'district'], city: ['postcode', 'district'] };
   // Skriver man om ett valt fält gäller valet inte längre – fälten under döljs tills man valt igen.
@@ -306,12 +308,12 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
   };
   async function postcode(text) {
     const d = text.replace(/\D/g, '').slice(0, 5);
-    set({ postcode: d ? (d.length === 5 ? fmtPostcode(d) : text) : null, district: null, ...(d.length < 5 && v.level === 'district' ? { level: 'city' } : {}) });
+    set({ postcode: d ? (d.length === 5 ? fmtPostcode(d, v.country) : text) : null, district: null, ...(d.length < 5 && v.level === 'district' ? { level: 'city' } : {}) });
     if (d.length !== 5) { setPcState(''); return; }
     setPcState('…');
     const hit = await lookupPostcode(d, v.city || '');
     setPcState(hit?.district ? hit.district : hit ? 'Postnumret finns' : 'Hittar inte postnumret – stämmer det?');
-    if (hit?.district) onChange({ ...v, postcode: fmtPostcode(d), district: hit.district });
+    if (hit?.district) onChange({ ...v, postcode: fmtPostcode(d, v.country), district: hit.district });
   }
   const levels = [['country', 'Land'], ['region', 'Region'], ['city', 'Stad'], ['district', 'Stadsdel']];
   const can = (l) => (l === 'district' ? !!(v.postcode && v.postcode.replace(/\D/g, '').length === 5) : !!v[l]);
