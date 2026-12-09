@@ -94,4 +94,5 @@ export default {
   'Ange din plats ovan för att kunna starta närmare än hela världen.': 'Enter your location above to be able to start closer than the whole world.',
   'Hur nära: från hela världen till din stadsdel': 'How close: from the whole world to your district', 'Välj en annan plats': 'Choose another place',
   'Ditt flöde': 'Your feed', 'Zooma ut till': 'Zoom out to',
+  'Dra hela vägen till höger för att välja {}': 'Drag all the way to the right to choose a {}', '{} – välj en annan plats': '{} – choose another place',
 };

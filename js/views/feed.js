@@ -188,17 +188,29 @@ function startView(scope, home) {
   return { ...homeChain(home), level: algoPlace(scope, home).level };
 }
 const zoomSteps = (v) => LEVELS.filter((l) => hasLevel(v, l));
+// Nivån innanför den innersta man har (t.ex. stadsdel när man valt Göteborg men ingen stadsdel där). Den visas som en
+// tom ring längst till höger på reglaget, efter en streckad bit: drar eller trycker man dit väljer man i listan.
+const nextLevel = (steps) => LEVELS[LEVELS.indexOf(steps[steps.length - 1]) + 1] || null;
+const LEVEL_WORD = { country: 'land', region: 'region', city: 'stad', district: 'stadsdel' };
 function ZoomSlider({ view, onChange, onPick }) {
   const steps = zoomSteps(view);
+  const more = nextLevel(steps);
+  const all = more ? [...steps, more] : steps;
   const i = Math.max(0, steps.indexOf(view.level));
-  const n = steps.length - 1;
+  const n = all.length - 1;
+  const at = (k) => `calc(11px + (100% - 22px) * ${n ? k / n : 0})`;
+  const last = steps.length - 1;
   return html`<div class="zoomer">
-    ${n > 0 ? html`<div class="zoom-track">
-      ${steps.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '')} key=${l} style=${`left: calc(11px + (100% - 22px) * ${k / n})`}></span>`)}
-      <input type="range" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel" aria-valuetext=${placeLabel(view)}
-        onInput=${(e) => onChange({ ...view, level: steps[Number(e.target.value)] })} />
-    </div>` : html`<div class="zoom-track zoom-none"></div>`}
-    <button type="button" class="zoom-name" onClick=${onPick} title="Välj en annan plats"><span>${placeLabel(view)}</span><span class="zoom-caret" aria-hidden="true">▾</span></button>
+    <div class="zoom-track">
+      <span class="zoom-line" style=${`left: 11px; right: calc(100% - ${at(last)})`}></span>
+      ${more && html`<span class="zoom-line more" style=${`left: ${at(last)}; right: 11px`}></span>`}
+      ${all.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '') + (k > last ? ' open' : '')} key=${l} style=${`left: ${at(k)}`}></span>`)}
+      <input type="range" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel"
+        aria-valuetext=${placeLabel(view)} title=${more ? `Dra hela vägen till höger för att välja ${LEVEL_WORD[more]}` : ''}
+        onInput=${(e) => { const k = Number(e.target.value); if (k > last) { e.target.value = String(i); onPick(more); } else onChange({ ...view, level: steps[k] }); }} />
+    </div>
+    <button type="button" class="zoom-name" onClick=${() => onPick(view.level === 'world' ? 'country' : view.level)} aria-label=${`${placeLabel(view)} – välj en annan plats`}>
+      <span>${placeLabel(view)}</span><svg class="zoom-caret" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>`;
 }
 
@@ -227,7 +239,7 @@ export function Home({ tab: startTab }) {
   }, [tab]);
   // Algoritmen (under Profil och inställningar): startläge, vilka man ser och sortering. Platsen väljs med reglaget.
   const [algo] = useState(() => loadAlgo('world'));
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState(null);   // nivån vars lista är öppen
   const extras = usePlaceExtras();
   // Stadsdelens namn slås upp från postnumret (t.ex. 414 62 → Stigberget).
   const [distName, setDistName] = useState(null);
@@ -243,6 +255,13 @@ export function Home({ tab: startTab }) {
   const setView = (v) => { setViewState(v); try { sessionStorage.setItem(VIEW_KEY, JSON.stringify(v)); } catch { /* ok */ } };
   // Stadsdelens namn när det har slagits upp.
   useEffect(() => { if (distName && !view.district && view.postcode && view.postcode === home?.postcode) setView({ ...view, district: distName }); }, [distName]);
+  // En stadsdel som bara har postnummer får sitt namn (t.ex. 414 63 → Majorna), som i Sök.
+  useEffect(() => {
+    if (view.level !== 'district' || view.district || !view.postcode) return;
+    let alive = true;
+    lookupPostcode(view.postcode, view.city || '').then((r) => { if (alive && r?.district) setView({ ...view, district: r.district }); }, () => {});
+    return () => { alive = false; };
+  }, [view.level, view.postcode, view.district]);
   const place = view.level === 'world' ? { level: 'world' } : withRegion(view);
   const out = zoomOut(view);
   const choose = (t) => { setTab(t); try { sessionStorage.setItem('tab', t); } catch {} };
@@ -279,17 +298,17 @@ export function Home({ tab: startTab }) {
   return html`<div class="page">
     <header class="topbar brand">
       <div class="topbar-side">
-        <a class="iconbtn map-btn" href="#/karta" aria-label="Visa grupperna på kartan" title="Karta"><${Icon} name="mapPin" /></a>
+        <a class="iconbtn map-btn" href="#/karta" aria-label="Visa grupperna på kartan" title="Karta"><${Icon} name="mapMarker" /></a>
         <a class="iconbtn map-btn net-btn" href="#/natverk" aria-label="Visa hur grupper och aktörer hänger ihop" title="Nätverk"><${Icon} name="network" /></a>
       </div>
-      <${ZoomSlider} view=${view} onChange=${setView} onPick=${() => setPicking(true)} />
+      <${ZoomSlider} view=${view} onChange=${setView} onPick=${setPicking} />
       <div class="topbar-side right">
         <a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${s.badges.notifications + s.badges.todos} /></a>
         <a class="iconbtn" href="#/meddelanden" aria-label="Meddelanden"><${Icon} name="chat" /><${Count} n=${s.badges.messages} /></a>
       </div>
     </header>
-    ${picking && html`<${PlaceDropdown} level=${view.level === 'world' ? 'country' : view.level} place=${view} groups=${groups.data || []} extras=${extras}
-      countries=${s.countries} onPick=${setView} onClose=${() => setPicking(false)} />`}
+    ${picking && html`<${PlaceDropdown} level=${picking} place=${view} groups=${groups.data || []} extras=${extras}
+      countries=${s.countries} onPick=${setView} onClose=${() => setPicking(null)} />`}
     ${api.mode === 'demo' && html`<div class="demo-banner">Demoläge – allt sparas bara i den här webbläsaren.
       <button class="link" onClick=${async () => { if (confirm('Återställ demodatan? Allt du skapat försvinner.')) { await api.resetDemo(); location.hash = '#/'; location.reload(); } }}>Återställ</button></div>`}
 
@@ -311,7 +330,7 @@ export function Home({ tab: startTab }) {
         ${STANCES[tab] ? html`<div class="stance-switch" role="radiogroup" aria-label="Visa">
           ${Object.entries(STANCES[tab]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stances[tab] === k}
             class=${stances[tab] === k ? 'on' : ''} onClick=${() => setStance(tab, k)}>${label}</button>`)}
-        </div>` : html`<p class="tab-short">${TAB_SHORT[tab]?.(html`<button type="button" class="link place-link" onClick=${() => setPicking(true)}>${where}</button>${algo.show === 'following' ? ' från de du följer' : ''}`)}</p>`}
+        </div>` : html`<p class="tab-short">${TAB_SHORT[tab]?.(html`<button type="button" class="link place-link" onClick=${() => setPicking(view.level === 'world' ? 'country' : view.level)}>${where}</button>${algo.show === 'following' ? ' från de du följer' : ''}`)}</p>`}
         <a class="post-here" href=${postHref} aria-label=${postLabel} title=${postLabel}>+</a>
       </div>
       ${tab === 'finansiering' && stances.finansiering === 'behovs' && html`<${PledgeSummary} />`}

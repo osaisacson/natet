@@ -41,6 +41,7 @@ const ICONS = {
   calendar: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
   // Bibliotek: ikonen "library" från Lucide (lucide.dev, ISC-licens) – samma stil som de andra ikonerna.
   memory: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
+  mapMarker: '<path d="M12 14.5s-4.6-3.9-4.6-7.7a4.6 4.6 0 0 1 9.2 0c0 3.8-4.6 7.7-4.6 7.7z"/><circle cx="12" cy="6.8" r="1.6"/><path d="M7.2 13.4 3 15v6l5.5-2 7 2.5L21 19.5v-6l-4.2 1.5"/><path d="M8.5 19v-3M15.5 21.5v-3.5"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
   bellOff: '<path d="M6 8a6 6 0 0 1 9.3-5M18 8c0 7 3 9 3 9H9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0M3 3l18 18M6 8c0 7-3 9-3 9h3"/>',
   bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
