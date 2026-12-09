@@ -271,7 +271,7 @@ export const api = {
       highlights: highlights.sort((a, b) => a.created_at.localeCompare(b.created_at)),
       // Vänner gruppen valt; verified = bekräftad från båda hållen. requests = grupper som valt den här men inte bekräftats.
       friends: friends.sort((a, b) => a.created_at.localeCompare(b.created_at)).map((f) => f.friend && { ...f.friend, verified: back.has(f.friend.id) }).filter(Boolean),
-      friendRequests: fans.map((f) => f.group).filter((x) => x && !mine.has(x.id)),
+      friendRequests: fans.map((f) => f.group && { ...f.group, requested_at: f.created_at }).filter((x) => x && !mine.has(x.id)),
     };
   },
   async createGroup({ name, description, homepage, country, region, city, address, postcode, lat, lng, selfType = null, adminTerms = false, avatarFile }) {
@@ -320,7 +320,7 @@ export const api = {
       sb.from('group_admin_notes').select(`*, author:profiles!group_admin_notes_author_id_fkey(${PROFILE})`).eq('group_id', groupId).order('created_at').then(ok),
     ]);
     // Vem eller vilken grupp raderna gäller (target_id kan vara en person eller en grupp).
-    const ids = [...new Set([...log, ...notes].map((x) => x.target_id).filter(Boolean))];
+    const ids = [...new Set(log.map((x) => x.target_id).filter(Boolean))];
     const targets = {};
     if (ids.length) {
       const [ps, gs] = await Promise.all([sb.from('profiles').select(PROFILE).in('id', ids).then(ok), sb.from('groups').select('id, name, avatar_url, verified_at, actor').in('id', ids).then(ok)]);
@@ -329,9 +329,9 @@ export const api = {
     }
     return { log, notes, targets };
   },
-  async addGroupAdminNote(groupId, body, parentId = null, targetId = null) {
+  async addGroupAdminNote(groupId, body, parentId = null, aboutId = null) {
     if (!body?.trim()) throw new Error('Skriv något först.');
-    ok(await sb.from('group_admin_notes').insert({ group_id: groupId, parent_id: parentId, body: body.trim(), author_id: needMe(), ...(targetId ? { target_id: targetId } : {}) }));
+    ok(await sb.from('group_admin_notes').insert({ group_id: groupId, parent_id: parentId, body: body.trim(), author_id: needMe(), ...(aboutId ? { about_id: aboutId } : {}) }));
   },
   async updateGroupAdminNote(id, body) {
     if (!body?.trim()) throw new Error('Skriv något först.');

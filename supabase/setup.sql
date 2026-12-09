@@ -3156,7 +3156,7 @@ create table if not exists public.group_admin_notes (
   created_at timestamptz not null default now(),
   edited_at timestamptz
 );
-alter table public.group_admin_notes add column if not exists target_id uuid;   -- skrivet under en person eller grupp i tråden
+alter table public.group_admin_notes add column if not exists about_id uuid;   -- svar på en händelse i tråden (raden i group_admin_log, eller personen/gruppen som vill vara med)
 create index if not exists group_admin_notes_group on public.group_admin_notes (group_id, created_at);
 alter table public.group_admin_notes enable row level security;
 drop policy if exists "admins läser" on public.group_admin_notes;
@@ -3173,7 +3173,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'UPDATE' then
     if new.body is distinct from old.body then new.edited_at := now(); end if;
-    new.group_id := old.group_id; new.parent_id := old.parent_id; new.author_id := old.author_id; new.target_id := old.target_id;
+    new.group_id := old.group_id; new.parent_id := old.parent_id; new.author_id := old.author_id; new.about_id := old.about_id;
     return new;
   end if;
   insert into notifications (user_id, kind, actor_id, group_id, link, body)

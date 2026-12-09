@@ -2,7 +2,7 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
-  ['2026-12-11T09:00', 'Allt gruppens admins gör finns i admintråden: varje person och grupp har en egen liten tråd med det som hänt och det ni skrivit, och knapparna för vad man kan göra. Nya som vill vara med och vänförfrågningar står överst.'],
+  ['2026-12-11T09:00', 'Gruppens admintråd är en löpande tråd, som en kanal i Slack: Nätet säger till när någon vill vara med eller bli vän, med knapparna direkt i raden, och allt admins gör blir en rad som går att svara på och ändra tillbaka.'],
   ['2026-12-10T23:00', 'Frågorna om notiser och kalender är omgjorda: texten överst och knapparna under, så att inget trycks ihop på telefonen. Frågan om kalendern ligger nu överst i fliken Kalender i stället för på profilen.'],
   ['2026-12-10T22:00', 'Samtalen i forumet heter n/ i stället för o/ – n som i Nätet. Gamla länkar med o/ fungerar fortfarande.'],
   ['2026-12-10T21:00', 'Nya inlägg kommer av sig själva, som på Instagram: är du högst upp i flödet läggs de in direkt, har du scrollat ner visas en bubbla Nya inlägg som tar dig upp. Du behöver inte längre dra ner för att uppdatera.'],

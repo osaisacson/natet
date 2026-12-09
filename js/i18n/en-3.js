@@ -223,4 +223,10 @@ export default {
   'lade till {}': 'added {}',
   'tog bort {} ur gruppen': 'removed {} from the group',
   '{} gick ur gruppen': '{} left the group',
+  '{} vill vara med i gruppen.': '{} wants to join the group.',
+  '{} vill att ni blir vänner.': '{} wants you to be friends.',
+  '{} ville vara med.': '{} wanted to join.',
+  'Svara': 'Reply',
+  'ville att ni blev vänner.': 'wanted you to be friends.',
+  'ville vara med.': 'wanted to join.',
 };

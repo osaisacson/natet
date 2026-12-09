@@ -343,7 +343,7 @@ export const api = {
     const highlights = db.highlights.filter((h) => h.group_id === id).sort((a, b) => a.created_at.localeCompare(b.created_at));
     const gf = db.groupFriends || [];
     const friends = gf.filter((f) => f.group_id === id).map((f) => groupOf(f.friend_id) && { ...groupOf(f.friend_id), verified: gf.some((x) => x.group_id === f.friend_id && x.friend_id === id) }).filter(Boolean);
-    const friendRequests = gf.filter((f) => f.friend_id === id && !gf.some((x) => x.group_id === id && x.friend_id === f.group_id)).map((f) => groupOf(f.group_id)).filter(Boolean);
+    const friendRequests = gf.filter((f) => f.friend_id === id && !gf.some((x) => x.group_id === id && x.friend_id === f.group_id)).map((f) => groupOf(f.group_id) && { ...groupOf(f.group_id), requested_at: f.created_at || null }).filter(Boolean);
     return clone({ friends_enabled: true, ...g, members, highlights, friends, friendRequests });
   },
   async createGroup({ name, description, homepage, country, region, city, address, postcode, lat, lng, selfType = null, adminTerms = false, avatarFile }) {
@@ -383,10 +383,10 @@ export const api = {
     const log = (db.groupAdminLog || []).filter((l) => l.group_id === groupId).map((l) => ({ ...l, actor: profileOf(l.actor_id) }));
     const notes = (db.groupAdminNotes || []).filter((n) => n.group_id === groupId).map((n) => ({ ...n, author: profileOf(n.author_id) }));
     const targets = {};
-    for (const id of new Set([...log, ...notes].map((x) => x.target_id).filter(Boolean))) { const g = groupOf(id); targets[id] = g ? { type: 'group', ...g } : { type: 'person', ...profileOf(id) }; }
+    for (const id of new Set(log.map((x) => x.target_id).filter(Boolean))) { const g = groupOf(id); targets[id] = g ? { type: 'group', ...g } : { type: 'person', ...profileOf(id) }; }
     return clone({ log, notes, targets });
   },
-  async addGroupAdminNote(groupId, body, parentId = null, targetId = null) { db.groupAdminNotes ??= []; db.groupAdminNotes.push({ id: uuid(), group_id: groupId, parent_id: parentId, target_id: targetId, body: body.trim(), author_id: needMe(), created_at: now() }); persist(); },
+  async addGroupAdminNote(groupId, body, parentId = null, aboutId = null) { db.groupAdminNotes ??= []; db.groupAdminNotes.push({ id: uuid(), group_id: groupId, parent_id: parentId, about_id: aboutId, body: body.trim(), author_id: needMe(), created_at: now() }); persist(); },
   async updateGroupAdminNote(id, body) { const n = (db.groupAdminNotes || []).find((x) => x.id === id); if (n) { n.body = body.trim(); n.edited_at = now(); persist(); } },
   async deleteGroupAdminNote(id) { db.groupAdminNotes = (db.groupAdminNotes || []).filter((x) => x.id !== id && x.parent_id !== id); persist(); },
   async deleteGroup(id) {

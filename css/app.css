@@ -1856,24 +1856,9 @@ body:has(.feed-top.tucked) .fresh-pill { top: 14px; }
 .ed-action-pill:active { background: var(--line); }
 .ed-action-pill .ed-action { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; padding: 0; opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; border: 0; }
 .ed-composer-row .btn.small { height: 30px; }
-/* Gruppens admintråd: en liten tråd per person eller grupp – namn, läge och knappar överst, det som hänt under. */
-.adm-thread { padding-bottom: 24px; }
-.adm-subject { margin: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); overflow: hidden; }
-.adm-subject.pending { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-soft) inset; }
-.adm-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px 14px; }
-.adm-head .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.adm-head .row-main .strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.adm-head small { font-size: 12px; }
-.adm-wants { color: var(--accent); font-weight: 600; }
-.adm-acts { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+/* Admintråden som en löpande tråd: Nätet (bot) med en liten N, knapparna direkt i raden. */
+.bot-av { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--text); color: var(--bg); font-size: 12px; font-weight: 800; letter-spacing: -.02em; }
+.adm-acts { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; }
 .adm-acts .ed-action-pill { margin-right: 0; }
-.adm-items { padding: 2px 14px 0; border-top: 1px solid var(--line); }
-.adm-items .fb-c:first-child { margin-top: 10px; }
-.adm-reply { padding: 8px 14px 12px; }
-.adm-reply .fb-reply-closed { margin: 0; }
-.adm-free { padding: 0 16px; }
-.adm-head { flex-wrap: wrap; row-gap: 8px; }
-.adm-acts { order: 3; width: 100%; padding-left: 46px; }
-.adm-acts:empty { display: none; }
 .adm-acts .btn.small { height: 28px; padding: 0 12px; font-size: 13px; }
-.adm-reply .fb-reply-closed { font-size: 14px; padding: 8px 12px; }
+.adm-row .fb-c-text .strong { font-weight: 600; color: var(--text); }
