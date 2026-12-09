@@ -143,7 +143,8 @@ function EditorThreadPage({ th, board, reload }) {
   const notes = board.notes.filter((x) => x.target_id === th.id && x.target_kind === nk);
   const kids = {};
   for (const c of notes) (kids[c.parent_id || 'root'] ||= []).push(c);
-  const timeline = [...events, ...(kids.root || []).map((c) => ({ type: 'note', at: c.created_at, c }))].sort((a, c) => a.at.localeCompare(c.at));
+  // Det senaste överst – fältet att skriva i ligger ovanför, och man skrollar ner i historiken.
+  const timeline = [...events, ...(kids.root || []).map((c) => ({ type: 'note', at: c.created_at, c }))].sort((a, c) => c.at.localeCompare(a.at));
   const ops = {
     reply: (b, parentId) => api.addEditorNote(nk, th.id, b, parentId),
     update: (nid, b) => api.updateEditorNote(nid, b),
@@ -152,6 +153,19 @@ function EditorThreadPage({ th, board, reload }) {
   };
   const d = th.data;
   const reversible = (l) => !l.reverted_at && l.action === 'report_done';
+  // Det Redaktionen kan göra i tråden – i menyn bredvid fältet att skriva i.
+  const own = (t) => (d.self_type === t ? ' (deras val)' : '');
+  const actions = th.tab === 'grupper' ? (d.deleted ? [] : [
+    ...(th.todo ? [['Verifiera som grupp' + own('group'), () => attempt(() => api.reviewGroup(d.id, 'group'), `${d.name} är verifierad`)],
+      ['Verifiera som aktör' + own('actor'), () => attempt(() => api.reviewGroup(d.id, 'actor'), `${d.name} är verifierad som aktör`)],
+      ['Inte nu', () => attempt(() => api.reviewGroup(d.id, 'skip'), 'Markerad som Inte nu')]]
+      : Object.entries({ group: 'Gör till grupp', actor: 'Gör till aktör', none: 'Ta bort verifieringen' }).filter(([v]) => v !== categoryOf(d))
+        .map(([v, label]) => [label, () => attempt(() => api.reviewGroup(d.id, v), `${d.name}: ${CATEGORY[v].toLowerCase()}`)])),
+    ['Ta bort gruppen…', () => editorDelete('group', d.id, `gruppen ${d.name} och alla dess inlägg`), 'danger'],
+  ]) : th.tab === 'anmalningar' ? [d.done_at ? ['Öppna igen', () => attempt(() => api.setReportDone(d.id, false), 'Öppnad igen')]
+      : ['Bocka av som hanterad', () => attempt(() => api.setReportDone(d.id, true), 'Avbockad')]]
+    : d.status === 'pending' ? [['Godkänn', () => attempt(() => api.decideAdminRequest(d.id, true), `${d.user?.name} får bekräfta och blir sedan admin`)],
+      ['Avslå', () => attempt(() => api.decideAdminRequest(d.id, false), 'Avslaget')]] : [];
   return html`<div class="page feedback forum">
     <${Header} title=${{ grupper: 'Grupp', anmalningar: 'Anmälan', admin: 'Vill bli admin' }[th.tab]} back
       right=${th.tab === 'grupper' && !d.deleted && html`<button type="button" class="iconbtn" onClick=${() => chatWithAdmins(d, `Redaktionen · ${d.name}`)} aria-label=${`Skriv till ${d.name}s admins`} title=${`Skriv till ${d.name}s admins`}><${Icon} name="chat" /></button>`} />
@@ -161,29 +175,51 @@ function EditorThreadPage({ th, board, reload }) {
         ? html`<h2>${d.name}</h2><p class="muted">Gruppen är borttagen.${d.library_theme ? html` Inläggen ligger i Biblioteket under <a href=${'#/minne/' + encodeURIComponent(d.library_theme)}>${d.library_theme}</a>.` : ''}</p>`
         : html`<a class="ed-group" href=${'#/grupp/' + d.id}><span class=${'group-ring small' + (d.verified_at ? ' verified' : '') + (d.actor ? ' actor' : '')}><${Avatar} src=${d.avatar_url} name=${d.name} size=${44} /></span>
             <span><strong class="ed-title">${d.name}</strong><small class="muted">${[d.city, 'skapad ' + timeAgo(d.created_at)].filter(Boolean).join(' · ')}</small></span></a>
-          ${th.todo ? html`<div class="btnrow">
-              <button class=${'btn small' + (d.self_type !== 'actor' ? ' primary' : '')} onClick=${() => act(() => api.reviewGroup(d.id, 'group'), `${d.name} är verifierad`)}>Verifiera som grupp${d.self_type === 'group' ? html` <small>(deras val)</small>` : ''}</button>
-              <button class=${'btn small actor-btn' + (d.self_type === 'actor' ? ' primary' : '')} onClick=${() => act(() => api.reviewGroup(d.id, 'actor'), `${d.name} är verifierad som aktör`)}>Som aktör${d.self_type === 'actor' ? html` <small>(deras val)</small>` : ''}</button>
-              <button class="btn small" onClick=${() => act(() => api.reviewGroup(d.id, 'skip'), 'Markerad som Inte nu')}>Inte nu</button></div>`
-            : html`<div class="seg ed-cat" role="radiogroup" aria-label="Kategori">${Object.entries(CATEGORY).map(([v, label]) => html`<button role="radio" key=${v}
-                aria-checked=${categoryOf(d) === v} class=${categoryOf(d) === v ? 'on' : ''} onClick=${() => categoryOf(d) !== v && act(() => api.reviewGroup(d.id, v), `${d.name}: ${label.toLowerCase()}`)}>${label}</button>`)}</div>`}
-          <button class="link-quiet danger-link" onClick=${async () => { if (await editorDelete('group', d.id, `gruppen ${d.name} och alla dess inlägg`)) reload(); }}>Ta bort gruppen</button>
           ${d.description && html`<p class="fb-body ed-desc">${plainText(d.description).slice(0, 400)}</p>`}`)}
       ${th.tab === 'anmalningar' && html`<h2><span class="kind-tag">${KIND[d.kind]}</span> <a href=${targetHref(d)}>${d.target_name || 'Öppna'}</a></h2>
         <p class="fb-body">”${d.reason}”</p><small class="muted">Anmält av ${d.reporter?.name || 'okänd'}</small>
-        <label class="ed-check"><input type="checkbox" checked=${!!d.done_at} onChange=${(e) => act(() => api.setReportDone(d.id, e.target.checked), e.target.checked ? 'Avbockad' : 'Öppnad igen')} />
-          <span>${d.done_at ? `Avbockad av ${d.doer?.name || '?'}` : 'Bocka av när det är hanterat (ta bort innehållet via ··· om det bryter mot villkoren)'}</span></label>`}
+        ${d.done_at && html`<p class="muted small">Avbockad av ${d.doer?.name || '?'}</p>`}`}
       ${th.tab === 'admin' && html`<h2><a href=${'#/profil/' + d.user_id}>${d.user?.name || 'Någon'}</a> vill bli admin för <a href=${'#/grupp/' + d.group_id}>${d.group?.name || 'gruppen'}</a></h2>
-        <p class="fb-body">”${d.message}”</p>
-        ${d.status === 'pending' && html`<div class="btnrow"><button class="btn primary small" onClick=${() => act(() => api.decideAdminRequest(d.id, true), `${d.user?.name} får bekräfta och blir sedan admin`)}>Godkänn</button>
-          <button class="btn small" onClick=${() => act(() => api.decideAdminRequest(d.id, false), 'Avslaget')}>Avslå</button></div>`}`}
+        <p class="fb-body">”${d.message}”</p>`}
     </article>
+    <${EditorComposer} actions=${actions} onComment=${(body) => api.addEditorNote(nk, th.id, body)} reload=${reload} />
     <div class="fb-comments ed-timeline">
-      ${!timeline.length && html`<p class="muted small fb-none">Inget har hänt här än. Skriv gärna varför ni beslutar som ni gör.</p>`}
       ${timeline.map((x) => x.type === 'event'
         ? html`<${LogEntry} key=${x.l.id} l=${x.l} chip=${logChip(x.l)} onUndo=${reversible(x.l) ? () => confirm('Ångra?') && act(() => api.revertLog(x.l.id), 'Ångrat') : null} />`
         : html`<${Comment} key=${x.c.id} c=${x.c} kids=${kids} me=${s.me.id} editor=${false} reload=${reload} ops=${ops} />`)}
-      <${Reply} placeholder="Kommentera – varför?" onSend=${async (body) => { const ok = await attempt(() => api.addEditorNote(nk, th.id, body)); if (ok) reload(); return ok; }} />
+    </div>
+  </div>`;
+}
+
+// Fältet överst i Redaktionens tråd: skriv en kommentar, eller välj vad ni gör i menyn bredvid.
+// Har man skrivit något när man väljer sparas texten som skäl, direkt efter valet.
+function EditorComposer({ actions, onComment, reload }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    if (await attempt(() => onComment(text.trim()))) { setText(''); reload(); }
+    setBusy(false);
+  }
+  async function pick(i) {
+    const a = actions[i];
+    if (!a || busy) return;
+    setBusy(true);
+    const ok = await a[1]();
+    if (ok && text.trim() && await attempt(() => onComment(text.trim()))) setText('');
+    setBusy(false);
+    if (ok) { reload(); refreshBadges(); }
+  }
+  return html`<div class="ed-composer">
+    <textarea rows="2" value=${text} onInput=${(e) => setText(e.target.value)} placeholder="Skriv en kommentar…" aria-label="Skriv en kommentar"
+      onKeyDown=${(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(); }}></textarea>
+    <div class="ed-composer-row">
+      ${actions.length > 0 && html`<select class="ed-action" disabled=${busy} value="" onChange=${(e) => { const i = e.target.value; e.target.value = ''; if (i !== '') pick(Number(i)); }} aria-label="Gör något">
+        <option value="">Gör något…</option>
+        ${actions.map(([label, , kind], i) => html`<option key=${i} value=${i} class=${kind || ''}>${label}</option>`)}
+      </select>`}
+      <button type="button" class="btn small primary" disabled=${!text.trim() || busy} onClick=${send}>Skicka</button>
     </div>
   </div>`;
 }

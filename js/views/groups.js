@@ -233,7 +233,7 @@ function AdminTimeline({ groupId }) {
   if (!b.data) return b.error ? html`<${ErrorBox} error=${b.error} />` : null;
   const kids = {};
   for (const c of b.data.notes) (kids[c.parent_id || 'root'] ||= []).push(c);
-  const timeline = [...b.data.log.map((l) => ({ type: 'event', at: l.created_at, l })), ...(kids.root || []).map((c) => ({ type: 'note', at: c.created_at, c }))].sort((x, y) => x.at.localeCompare(y.at));
+  const timeline = [...b.data.log.map((l) => ({ type: 'event', at: l.created_at, l })), ...(kids.root || []).map((c) => ({ type: 'note', at: c.created_at, c }))].sort((x, y) => y.at.localeCompare(x.at));   // senaste överst
   const ops = {
     reply: (body, parentId) => api.addGroupAdminNote(groupId, body, parentId),
     update: (nid, body) => api.updateGroupAdminNote(nid, body),
@@ -241,11 +241,11 @@ function AdminTimeline({ groupId }) {
     canRemove: (c) => c.author?.id === s.me.id,
   };
   return html`<div class="fb-comments ed-timeline admin-timeline">
+      <${Reply} placeholder="Skriv till de andra admins…" onSend=${async (body) => { const ok = await attempt(() => api.addGroupAdminNote(groupId, body)); if (ok) b.reload(); return ok; }} />
       ${!timeline.length && html`<p class="muted small fb-none">Bara gruppens admins ser tråden.</p>`}
       ${timeline.map((x) => x.type === 'event'
         ? html`<${LogEntry} key=${x.l.id} l=${x.l} />`
         : html`<${Comment} key=${x.c.id} c=${x.c} kids=${kids} me=${s.me.id} editor=${false} reload=${b.reload} ops=${ops} />`)}
-      <${Reply} placeholder="Skriv till de andra admins…" onSend=${async (body) => { const ok = await attempt(() => api.addGroupAdminNote(groupId, body)); if (ok) b.reload(); return ok; }} />
     </div>`;
 }
 

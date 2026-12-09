@@ -1796,3 +1796,9 @@ div.fb-body { margin: 0 0 .6em; }
 .ed-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #e0882a; }
 .algo-why a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .ed-desc { margin-top: 14px; }
+/* Redaktionens tråd: fältet att skriva i överst, med menyn Gör något… bredvid Skicka. */
+.ed-composer { margin: 0 16px 8px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.ed-composer textarea { width: 100%; border: 0; resize: vertical; font: inherit; font-size: 15px; background: none; color: var(--text); outline: none; min-height: 44px; }
+.ed-composer-row { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 6px; }
+.ed-action { margin-right: auto; font: inherit; font-size: 14px; font-weight: 600; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-soft); color: var(--text); max-width: 70%; }
+.ed-timeline { padding-top: 4px; }
