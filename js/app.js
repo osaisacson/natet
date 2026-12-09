@@ -4,7 +4,7 @@ import { html, render, useState, useEffect, Component } from './lib.js';
 import { api } from './api/index.js';
 import { useStore, refreshMe, refreshBadges, refreshAll, toast, go } from './store.js';
 import { Icon, Avatar, Count } from './ui.js';
-import { Home, PostView, Compose, NewPost, tabForType, feedScroll } from './views/feed.js';
+import { Home, PostView, Compose, NewPost, tabForType, feedScroll, AlgoPage } from './views/feed.js';
 import { GroupView, GroupAdminPage, NewGroup, Welcome } from './views/groups.js';
 import { AuthView, Search, Profile, EditProfile, NewPassword, AppSettings } from './views/people.js';
 import { Notifications, FinancePage, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView } from './views/inbox.js';
@@ -46,6 +46,7 @@ function route({ parts: [a, b, c], query }, visitor) {
     case 'profil': return html`<${Profile} id=${b} showFollows=${query.get('folj') === '1'} />`;
     case 'redigera-profil': return html`<${EditProfile} section=${query.get('del')} />`;
     case 'installningar': return html`<${AppSettings} section=${query.get('del')} />`;
+    case 'algoritm': return html`<${AlgoPage} />`;
     case 'grupp': return ['installningar', 'verifiera', 'admin', 'admins-medlemmar'].includes(c) ? html`<${GroupAdminPage} id=${b} tab=${c === 'admins-medlemmar' ? 'medlemmar' : c} key=${b} />` : html`<${GroupView} id=${b} />`;
     case 'ny-grupp': return html`<${NewGroup} next=${query.get('next')} />`;
     case 'valkommen': return html`<${Welcome} />`;
@@ -88,7 +89,7 @@ function BottomNav({ r }) {
   const item = (href, label, on, icon, n, cls = '', onClick = null) => html`<a href=${href} aria-label=${label} title=${label} class=${(on ? 'on ' : '') + cls} onClick=${onClick}>${icon}<${Count} n=${n} /><span class="nav-label">${label}</span></a>`;
   // Mobilen: Hem, Sök, + (lägg upp), Bibliotek, Profil. Notiser, meddelanden och ··· (språk, Om) finns överst i flödet.
   return html`<nav class="bottomnav">
-    <a class="nav-logo desk" href="#/" aria-hidden="true" tabindex="-1" onClick=${goHome}><img src="icon.svg" alt="" width="32" height="32" /><span class="nav-label">Omställningsplatser</span></a>
+    <a class="nav-logo desk" href="#/" aria-hidden="true" tabindex="-1" onClick=${goHome}><img src="icon.svg" alt="" width="32" height="32" /><span class="nav-label">Nätet</span></a>
     ${item('#/', 'Hem', !a, html`<${Icon} name="home" size=${26} />`, 0, '', goHome)}
     ${item('#/sok', 'Sök', a === 'sok', html`<${Icon} name="search" size=${26} />`)}
     ${item('#/ny', 'Lägg upp', a === 'ny', html`<span class="nav-new-btn"><${Icon} name="add" size=${26} /></span>`, 0, 'nav-new', newHere)}

@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
   let sent = 0, failed = 0;
   for (const m of batch || []) {
     try {
-      await mail.sendMail({ from: `Omställningsplatser <${user}>`, to: m.to_email, subject: m.subject, text: m.body });
+      await mail.sendMail({ from: `Nätet <${user}>`, to: m.to_email, subject: m.subject, text: m.body });
       await sb.from('email_outbox').update({ sent_at: new Date().toISOString(), error: null }).eq('id', m.id);
       sent++;
     } catch (e) {

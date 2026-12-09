@@ -972,6 +972,20 @@ export function FollowButton({ userId = null, groupId = null }) {
   return html`<button type="button" class="pbtn" disabled=${busy} onClick=${() => set(true)}>Följ</button>`;
 }
 // Gå med i en grupp – eller Medlem ▾ med Gå ur gruppen.
+// Ett samtal med en grupps admins – vem som helst kan starta det (och Redaktionen från sin tråd om gruppen).
+// Finns samtalet redan öppnas det igen, i stället för att starta ett nytt.
+export async function chatWithAdmins(g, title = `${g.name} · admins`) {
+  if (needAccount('skriva till gruppens admins')) return;
+  const grp = await attempt(() => api.getGroup(g.id));
+  if (!grp) return;
+  const admins = grp.members.filter((m) => m.role === 'admin' && m.user?.id !== state.me.id).map((m) => m.user.id);
+  if (!admins.length) return toast('Gruppen har inga andra admins än du.');
+  const have = (await api.listChats().catch(() => [])).find((c) => c.title === title);
+  if (have) return go('/samtal/' + have.id);
+  const id = await attempt(() => api.createChat(title, admins));
+  if (id) go('/samtal/' + id);
+}
+
 export function MemberButton({ group, onChange }) {
   const s = useStore();
   const member = s.memberOf.has(group.id);
@@ -1145,9 +1159,11 @@ export function AppMenu() {
         <span>Språk</span><small translate="no">${LANGS.find(([k]) => k === lang)?.[1]} ${langs ? '▾' : '›'}</small></button>
       ${langs && html`<div class="app-menu-langs" translate="no">${LANGS.map(([k, label]) => html`<button type="button" key=${k} role="menuitemradio" aria-checked=${k === lang}
         class=${'app-menu-item sub' + (k === lang ? ' on' : '')} onClick=${() => k !== lang ? setLang(k) : setOpen(false)}>${label}${k === lang ? ' ✓' : ''}</button>`)}</div>`}
+      ${item('#/algoritm', 'Algoritm')}
       ${item('#/installningar', 'Inställningar')}
       ${item('#/om', 'Om')}
       ${item('#/o/feedback', 'Ge feedback')}
+      ${state.me && !state.me.visitor && html`<button type="button" class="app-menu-item app-menu-out" role="menuitem" onClick=${async () => { setOpen(false); await api.signOut(); await refreshMe(); go('/'); }}>Logga ut</button>`}
     </div>`}
   </span>`;
 }

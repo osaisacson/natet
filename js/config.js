@@ -1,5 +1,5 @@
 // Appens namn – byt fritt.
-export const APP_NAME = 'Omställningsplatser';
+export const APP_NAME = 'Nätet';
 export const CONTACT_EMAIL = 'omstallningsplatser@gmail.com';
 
 // Fyll i från Supabase → Project Settings → API ("Project URL" och "anon public"-nyckeln).

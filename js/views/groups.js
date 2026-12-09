@@ -2,9 +2,9 @@
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, toast } from '../store.js';
-import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker } from '../ui.js';
+import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins } from '../ui.js';
 import { prettyUrl, countryNames, plainText, timeAgo } from '../util.js';
-import { Comment, Reply } from './help.js';
+import { Comment, Reply, LogEntry } from './help.js';
 import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
 import { MapPanel } from './map.js';
@@ -107,6 +107,7 @@ export function GroupView({ id }) {
       <${FollowButton} groupId=${id} />
       <${MemberButton} group=${grp} onChange=${(what) => { g.reload(); if (what === 'join' && !hasAdmin && !grp.locked) setAsking(true); }} />
       ${grp.members.some((m) => m.user.id === s.me.id && (m.verified || m.role === 'admin')) && html`<button type="button" class="pbtn" onClick=${async () => { const cid = await attempt(() => api.groupChat(id)); if (cid) go('/samtal/' + cid); }}>Meddelande</button>`}
+      ${!admin && hasAdmin && !grp.members.some((m) => m.user.id === s.me.id && m.verified) && html`<button type="button" class="pbtn" onClick=${() => chatWithAdmins(grp)}>Skriv till admins</button>`}
       ${member && html`<a class="pbtn square" href=${'#/ny?grupp=' + id} aria-label="Nytt inlägg" title="Nytt inlägg">+</a>`}
     </div>
 
@@ -184,6 +185,10 @@ function GroupAdmin({ id, part = 'trad' }) {
           m.role === 'admin' ? ['Ta bort som admin', () => act(m.user.id, () => api.setMemberRole(id, m.user.id, 'member'), `${m.user.name} är inte längre admin`)]
             : ['Gör till admin', () => act(m.user.id, () => api.setMemberRole(id, m.user.id, 'admin'), `${m.user.name} är nu admin`)],
           !me && ['Ta bort ur gruppen', () => confirm(`Ta bort ${m.user.name} ur gruppen?`) && act(m.user.id, () => api.removeMember(id, m.user.id), 'Borttagen ur gruppen'), 'danger'],
+          // Ens egen rad: gå ur gruppen (Redaktionen: lämna Redaktionen). Är man sista admin blir den som varit med längst admin.
+          me && (grp.locked
+            ? ['Lämna Redaktionen', async () => { if (confirm('Lämna Redaktionen? Någon i Redaktionen kan lägga till dig igen.') && await attempt(() => api.setEditor(s.me.id, false), 'Du har lämnat Redaktionen')) { await refreshMe(); go('/'); } }, 'danger']
+            : ['Gå ur gruppen', async () => { if (confirm(`Gå ur ${grp.name}? Är du enda admin blir den som varit med längst admin.`) && await attempt(() => api.leaveGroup(id), `Du har gått ur ${grp.name}`)) { await refreshMe(); go('/grupp/' + id); } }, 'danger']),
         ]} />
       </span></div>`;
   };
@@ -195,7 +200,6 @@ function GroupAdmin({ id, part = 'trad' }) {
         <a href=${'#/grupp/' + f.id}><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span></a>
         <span class="row-main"><a class="strong" href=${'#/grupp/' + f.id}>${f.name}</a></span>
         <button class="btn small primary" onClick=${() => act(f.id, () => api.setFriend(id, f.id, true), `Ni är vänner med ${f.name}`)}>Bekräfta</button></div>`)}</div>`}
-    ${!toVerify.length && !(grp.friendRequests || []).length && html`<p class="ed-clear pad-x"><span class="ed-ok" aria-hidden="true">✓</span> Inget att göra</p>`}
     <${AdminTimeline} groupId=${id} key=${grp.members.map((m) => m.user.id + m.role + m.verified).join() + (grp.friendRequests || []).length} />
   </div>`;
   return html`<div>
@@ -239,8 +243,7 @@ function AdminTimeline({ groupId }) {
   return html`<div class="fb-comments ed-timeline admin-timeline">
       ${!timeline.length && html`<p class="muted small fb-none">Bara gruppens admins ser tråden.</p>`}
       ${timeline.map((x) => x.type === 'event'
-        ? html`<div class="ed-event" key=${x.l.id}><${Avatar} src=${x.l.actor?.avatar_url} name=${x.l.actor?.name || '?'} size=${22} />
-            <span><b>${x.l.actor?.name || 'Någon'}</b> ${x.l.summary} <small class="muted">· ${timeAgo(x.l.created_at)}</small></span></div>`
+        ? html`<${LogEntry} key=${x.l.id} l=${x.l} />`
         : html`<${Comment} key=${x.c.id} c=${x.c} kids=${kids} me=${s.me.id} editor=${false} reload=${b.reload} ops=${ops} />`)}
       <${Reply} placeholder="Skriv till de andra admins…" onSend=${async (body) => { const ok = await attempt(() => api.addGroupAdminNote(groupId, body)); if (ok) b.reload(); return ok; }} />
     </div>`;

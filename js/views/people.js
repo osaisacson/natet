@@ -4,7 +4,7 @@ import { api } from '../api/index.js';
 import { APP_NAME, AUTH_PROVIDERS, VAPID_PUBLIC_KEY } from '../config.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state, refreshFollows } from '../store.js';
 import { setVisitor, needAccount } from '../visitor.js';
-import { Icon, Count, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch } from '../ui.js';
+import { Icon, Count, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, Logo } from '../ui.js';
 import { Terms } from './help.js';
 import { ForumResults } from './forum.js';
 import { AddEditorConfirm } from './roles.js';
@@ -69,7 +69,7 @@ export function AuthView() {
   return html`<div class="auth">
     <${LangSwitch} className="auth-lang" />
     <img class="auth-logo" src="icon.svg" alt="" width="72" height="72" />
-    <h1 class="logo big">Omställningsplatser<small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
+    <h1 class="logo big login-logo"><${Logo} height=${30} /><small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
     ${!reset && html`<button type="button" class="btn block browse" onClick=${browse}>Bara titta lite<small>Utan konto – du kan skapa ett när du vill</small></button>
       <p class="auth-or muted"><span>eller</span></p>`}
     <form class="form card" onSubmit=${submit}>
@@ -247,24 +247,18 @@ export function Profile({ id, showFollows = false }) {
   </div>`;
 }
 
-// Appens inställningar (kugghjulet uppe till höger i flödet): språk, flödet, kalender, notiser och utloggning.
-// Det som gäller själva profilen (bild, namn, plats, grupper) finns under kugghjulet på ens profil.
+// Appens inställningar (kugghjulet uppe till höger i flödet): kalender och notiser. Språk, Algoritm och Logga ut
+// har egna rader i kugghjulsmenyn; det som gäller profilen finns under kugghjulet på ens profil.
 export function AppSettings({ section }) {
   const s = useStore();
   useEffect(() => { if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300); }, [section]);
-  async function logout() { await api.signOut(); await refreshMe(); go('/'); }
   return html`<div class="page">
     <${Header} title="Inställningar" back />
-    ${!s.me.visitor && html`<h2 class="settings-title" id="flode">Ditt flöde</h2>
-    <div class="pad-x settings-block"><${FeedSettings} /></div>
+    ${s.me.visitor ? html`<p class="empty">Skapa ett konto för att ändra inställningarna.</p>` : html`
     <h2 class="settings-title" id="kalender">Kalender</h2>
     <div class="pad-x settings-block"><${CalendarSetting} /></div>
     <h2 class="settings-title">Notiser</h2>
-    <div class="pad-x settings-block"><${PushSetting} settings /></div>
-    ${s.me.is_editor && html`<h2 class="settings-title">Redaktionen</h2>
-      <div class="pad-x settings-block"><div class="setting-row"><span>Du är med i Redaktionen och kan hantera anmälningar och ta bort innehåll.</span>
-        <button class="btn small" onClick=${async () => { if (confirm('Lämna Redaktionen? Någon i Redaktionen kan lägga till dig igen.') && await attempt(() => api.setEditor(s.me.id, false), 'Du har lämnat Redaktionen')) await refreshMe(); }}>Lämna</button></div></div>`}
-    <div class="pad-x settings-block logout-block"><button class="btn block" onClick=${logout}>Logga ut</button></div>`}
+    <div class="pad-x settings-block"><${PushSetting} settings /></div>`}
   </div>`;
 }
 
@@ -284,7 +278,7 @@ export function NewPassword() {
   }
   return html`<div class="auth">
     <img class="auth-logo" src="icon.svg" alt="" width="72" height="72" />
-    <h1 class="logo big">Omställningsplatser<small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
+    <h1 class="logo big login-logo"><${Logo} height=${30} /><small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
     <form class="form card" onSubmit=${submit}>
       <p><strong>Välj ett nytt lösenord</strong></p>
       <label>Nytt lösenord<input required type="password" minlength="6" autocomplete="new-password" value=${pw} onInput=${(e) => setPw(e.target.value)} autofocus /></label>
@@ -358,10 +352,10 @@ function blockedSteps(ua = navigator.userAgent) {
   const system = mac ? html`Får du ändå inga notiser: öppna ${B('Systeminställningar → Notiser')}, välj din webbläsare och slå på ${B('Tillåt notiser')}.`
     : win ? html`Får du ändå inga notiser: öppna ${B('Inställningar → System → Meddelanden')} och slå på dem för din webbläsare.` : null;
   if (/iphone|ipad/i.test(ua) || (mac && navigator.maxTouchPoints > 1)) return [
-    html`Öppna appen ${B('Inställningar')} på telefonen (den grå med kugghjulet).`, html`Tryck på ${B('Notiser')} och leta upp ${B('Omställningsplatser')} i listan.`,
+    html`Öppna appen ${B('Inställningar')} på telefonen (den grå med kugghjulet).`, html`Tryck på ${B('Notiser')} och leta upp ${B('Nätet')} i listan.`,
     html`Slå på ${B('Tillåt notiser')} (och gärna ${B('Symboler')} för siffran på ikonen).`, 'Gå tillbaka hit och tryck på knappen nedan.'];
   if (/android/i.test(ua)) return [
-    html`Håll fingret på appikonen ${B('Omställningsplatser')} och tryck på ${B('ⓘ')} (Appinformation) – eller öppna sidan i Chrome och tryck på ${B('⋮')} → ${B('ⓘ')}.`,
+    html`Håll fingret på appikonen ${B('Nätet')} och tryck på ${B('ⓘ')} (Appinformation) – eller öppna sidan i Chrome och tryck på ${B('⋮')} → ${B('ⓘ')}.`,
     html`Välj ${B('Aviseringar')} eller ${B('Behörigheter → Aviseringar')}.`, html`Slå på ${B('Tillåt')}.`, 'Gå tillbaka hit och tryck på knappen nedan.'];
   if (/Safari/i.test(ua) && !/Chrome|Chromium|Edg|Firefox/i.test(ua)) return [
     html`Välj ${B('Safari → Inställningar…')} i menyraden högst upp på skärmen och klicka på fliken ${B('Webbplatser')}.`,
@@ -387,12 +381,6 @@ export function EditProfile({ section }) {
       await refreshMe(); go('/profil/' + s.me.id);
     }
   }
-  async function leave(g) {
-    const msg = g.role === 'admin'
-      ? `Lämna ${g.name}? Är du gruppens enda admin blir den som varit med längst admin.`
-      : `Lämna ${g.name}?`;
-    if (confirm(msg) && await attempt(() => api.leaveGroup(g.id), `Du har lämnat ${g.name}`)) await refreshMe();
-  }
   return html`<div class="page">
     <${Header} title="Redigera profil" back />
     <form class="form pad" onSubmit=${save}>
@@ -404,10 +392,5 @@ export function EditProfile({ section }) {
       <small class="muted">Ingen kan se var du bor. Platsen bestämmer var appen startar, och stadsdelen kan synas som ett val i platslistan – aldrig kopplad till dig.</small>
       <button class="btn primary block">Spara</button>
     </form>
-    ${s.myGroups.length > 0 && html`<h2 class="settings-title">Dina grupper</h2>
-    <div class="list">${s.myGroups.map((g) => html`<div class="row" key=${g.id}>
-      <a href=${'#/grupp/' + g.id}><${Avatar} src=${g.avatar_url} name=${g.name} size=${40} /></a>
-      <a class="row-main" href=${'#/grupp/' + g.id}><strong>${g.name}</strong><small class="muted">${g.role === 'admin' ? 'Admin' : 'Medlem'}</small></a>
-      ${g.locked ? html`<small class="muted">Via Redaktionen</small>` : html`<button class="btn small" onClick=${() => leave(g)}>Lämna</button>`}</div>`)}</div>`}
   </div>`;
 }

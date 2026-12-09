@@ -3,10 +3,10 @@ import { lang } from '../i18n.js';
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, goBack, attempt, refreshBadges, toast, state } from '../store.js';
-import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote, MentionField, editorDelete } from '../ui.js';
+import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote, MentionField, editorDelete, chatWithAdmins } from '../ui.js';
 import { FileCard, FILE_MAX } from '../editor.js';
 import { fmtKr, timeAgo, plainText } from '../util.js';
-import { Comment, Reply } from './help.js';
+import { Comment, Reply, LogEntry } from './help.js';
 
 const KIND = { post: 'Inlägg', group: 'Grupp', user: 'Användare', feedback: 'Feedback' };
 const targetHref = (r) => ({ post: '#/post/', group: '#/grupp/', user: '#/profil/', feedback: '#/feedback/' }[r.kind] + r.target_id);
@@ -37,7 +37,7 @@ function EditorBanner() {
   return html`<div class="ed-banners"><a class="ed-banner" href="#/redaktion">
     <span class="ed-ico"><${Icon} name="verified" size=${20} /></span>
     <span class="ed-main"><strong>Redaktionens gemensamma</strong></span>
-    ${n > 0 ? html`<span class="ed-n">${n}</span>` : html`<span class="ed-ok" title="Inget att göra" aria-label="Inget att göra">✓</span>`}<span class="ed-chev" aria-hidden="true">›</span></a></div>`;
+    ${n > 0 && html`<span class="ed-n">${n}</span>`}<span class="ed-chev" aria-hidden="true">›</span></a></div>`;
 }
 
 // Märket på en rad i historiken: vad som blev resultatet.
@@ -121,27 +121,16 @@ export function EditorList({ kind, id }) {
         ${l.reverted_at && html`<small class="notice">Ångrat av ${l.reverter?.name || '?'} ${timeAgo(l.reverted_at)}</small>`}
       </article>`)}</div>` : html`<p class="empty">Inget här än.</p>`)
       : !threads[tab].length ? html`<p class="empty">Inga trådar här än.</p>`
-      : html`<div class="list ed-rows">${threads[tab].map((th) => html`<a class=${'row ed-row' + (th.todo ? ' todo' : '')} key=${th.id} href=${`#/redaktion/${tab}/${th.id}`}>
+      : html`<div class="list ed-rows">${threads[tab].map((th) => {
+          // Bara det som kräver något: en prick och en kort text (t.ex. "Att verifiera · 1 ny kommentar"). Annars ingenting.
+          const need = th.todo ? { grupper: 'Att verifiera', anmalningar: 'Att hantera', admin: 'Väntar på svar' }[tab] : null;
+          const note = [need, th.fresh > 0 && plural(th.fresh, 'ny kommentar', 'nya kommentarer')].filter(Boolean).join(' · ');
+          return html`<a class=${'row ed-row' + (note ? ' attn' : '')} key=${th.id} href=${`#/redaktion/${tab}/${th.id}`}>
           ${th.avatar ? html`<span class=${'group-ring small' + (th.data.verified_at ? ' verified' : '') + (th.data.actor ? ' actor' : '')}><${Avatar} src=${th.avatar.avatar_url} name=${th.title} size=${36} /></span>` : ''}
-          <span class="row-main"><strong>${th.title}</strong>${th.sub && html`<small class="muted ed-sub">${th.sub}</small>`}</span>
-          ${th.fresh > 0 && html`<span class="ed-fresh" title=${plural(th.fresh, 'ny kommentar', 'nya kommentarer')}><${Icon} name="chat" size=${15} /> ${th.fresh}</span>`}
-          ${th.todo ? html`<span class="ed-todo-tag">Att göra</span>` : html`<span class="ed-ok" title="Inget att göra" aria-label="Inget att göra">✓</span>`}
-        </a>`)}</div>`}
+          <span class="row-main"><strong>${th.title}</strong>${note ? html`<small class="ed-note">${note}</small>` : th.sub && html`<small class="muted ed-sub">${th.sub}</small>`}</span>
+          ${note && html`<span class="ed-dot" aria-hidden="true"></span>`}
+        </a>`; })}</div>`}
   </div>`;
-}
-
-// Ett samtal med gruppens admins (Redaktionen som skriver är också med).
-async function chatWithAdmins(g) {
-  const grp = await attempt(() => api.getGroup(g.id));
-  if (!grp) return;
-  const admins = grp.members.filter((m) => m.role === 'admin' && m.user?.id !== state.me.id).map((m) => m.user.id);
-  if (!admins.length) return toast('Gruppen har inga andra admins än du.');
-  // Finns samtalet redan öppnas det igen, i stället för att starta ett nytt.
-  const title = `Redaktionen · ${g.name}`;
-  const have = (await api.listChats().catch(() => [])).find((c) => c.title === title);
-  if (have) return go('/samtal/' + have.id);
-  const id = await attempt(() => api.createChat(title, admins));
-  if (id) go('/samtal/' + id);
 }
 
 // En tråd: vad det gäller och vad man kan göra, sedan det som hänt och Redaktionens kommentarer i tidsordning.
@@ -164,22 +153,22 @@ function EditorThreadPage({ th, board, reload }) {
   const d = th.data;
   const reversible = (l) => !l.reverted_at && l.action === 'report_done';
   return html`<div class="page feedback forum">
-    <${Header} title=${{ grupper: 'Grupp', anmalningar: 'Anmälan', admin: 'Vill bli admin' }[th.tab]} back />
+    <${Header} title=${{ grupper: 'Grupp', anmalningar: 'Anmälan', admin: 'Vill bli admin' }[th.tab]} back
+      right=${th.tab === 'grupper' && !d.deleted && html`<button type="button" class="iconbtn" onClick=${() => chatWithAdmins(d, `Redaktionen · ${d.name}`)} aria-label=${`Skriv till ${d.name}s admins`} title=${`Skriv till ${d.name}s admins`}><${Icon} name="chat" /></button>`} />
     <article class="fb-post">
       <span class="fb-meta"><span class=${'fb-status ed-chip ' + th.chip[0]}>${th.chip[1]}</span> · ${timeAgo(th.created)}</span>
       ${th.tab === 'grupper' && (d.deleted
         ? html`<h2>${d.name}</h2><p class="muted">Gruppen är borttagen.${d.library_theme ? html` Inläggen ligger i Biblioteket under <a href=${'#/minne/' + encodeURIComponent(d.library_theme)}>${d.library_theme}</a>.` : ''}</p>`
         : html`<a class="ed-group" href=${'#/grupp/' + d.id}><span class=${'group-ring small' + (d.verified_at ? ' verified' : '') + (d.actor ? ' actor' : '')}><${Avatar} src=${d.avatar_url} name=${d.name} size=${44} /></span>
             <span><strong class="ed-title">${d.name}</strong><small class="muted">${[d.city, 'skapad ' + timeAgo(d.created_at)].filter(Boolean).join(' · ')}</small></span></a>
-          ${d.description && html`<p class="fb-body">${plainText(d.description).slice(0, 400)}</p>`}
           ${th.todo ? html`<div class="btnrow">
               <button class=${'btn small' + (d.self_type !== 'actor' ? ' primary' : '')} onClick=${() => act(() => api.reviewGroup(d.id, 'group'), `${d.name} är verifierad`)}>Verifiera som grupp${d.self_type === 'group' ? html` <small>(deras val)</small>` : ''}</button>
               <button class=${'btn small actor-btn' + (d.self_type === 'actor' ? ' primary' : '')} onClick=${() => act(() => api.reviewGroup(d.id, 'actor'), `${d.name} är verifierad som aktör`)}>Som aktör${d.self_type === 'actor' ? html` <small>(deras val)</small>` : ''}</button>
               <button class="btn small" onClick=${() => act(() => api.reviewGroup(d.id, 'skip'), 'Markerad som Inte nu')}>Inte nu</button></div>`
             : html`<div class="seg ed-cat" role="radiogroup" aria-label="Kategori">${Object.entries(CATEGORY).map(([v, label]) => html`<button role="radio" key=${v}
                 aria-checked=${categoryOf(d) === v} class=${categoryOf(d) === v ? 'on' : ''} onClick=${() => categoryOf(d) !== v && act(() => api.reviewGroup(d.id, v), `${d.name}: ${label.toLowerCase()}`)}>${label}</button>`)}</div>`}
-          <button class="btn small ed-chat" onClick=${() => chatWithAdmins(d)}><${Icon} name="chat" size=${16} /> Skriv till admins</button>
-          <button class="link-quiet danger-link" onClick=${async () => { if (await editorDelete('group', d.id, `gruppen ${d.name} och alla dess inlägg`)) reload(); }}>Ta bort gruppen</button>`)}
+          <button class="link-quiet danger-link" onClick=${async () => { if (await editorDelete('group', d.id, `gruppen ${d.name} och alla dess inlägg`)) reload(); }}>Ta bort gruppen</button>
+          ${d.description && html`<p class="fb-body ed-desc">${plainText(d.description).slice(0, 400)}</p>`}`)}
       ${th.tab === 'anmalningar' && html`<h2><span class="kind-tag">${KIND[d.kind]}</span> <a href=${targetHref(d)}>${d.target_name || 'Öppna'}</a></h2>
         <p class="fb-body">”${d.reason}”</p><small class="muted">Anmält av ${d.reporter?.name || 'okänd'}</small>
         <label class="ed-check"><input type="checkbox" checked=${!!d.done_at} onChange=${(e) => act(() => api.setReportDone(d.id, e.target.checked), e.target.checked ? 'Avbockad' : 'Öppnad igen')} />
@@ -192,12 +181,7 @@ function EditorThreadPage({ th, board, reload }) {
     <div class="fb-comments ed-timeline">
       ${!timeline.length && html`<p class="muted small fb-none">Inget har hänt här än. Skriv gärna varför ni beslutar som ni gör.</p>`}
       ${timeline.map((x) => x.type === 'event'
-        ? html`<div class=${'ed-event' + (x.l.reverted_at ? ' reverted' : '')} key=${x.l.id}>
-            <${Avatar} src=${x.l.actor?.avatar_url} name=${x.l.actor?.name || 'Redaktionen'} size=${22} />
-            <span><b>${x.l.actor?.name || 'Redaktionen'}</b> ${x.l.summary} <small class="muted">· ${timeAgo(x.l.created_at)}</small>
-              ${logChip(x.l) && html` <span class=${'fb-status ed-chip ' + logChip(x.l)[0]}>${logChip(x.l)[1]}</span>`}
-              ${x.l.reverted_at && html`<small class="notice">Ångrat av ${x.l.reverter?.name || '?'}</small>`}
-              ${reversible(x.l) && html` <button class="link-quiet" onClick=${() => confirm('Ångra?') && act(() => api.revertLog(x.l.id), 'Ångrat')}>Ångra</button>`}</span></div>`
+        ? html`<${LogEntry} key=${x.l.id} l=${x.l} chip=${logChip(x.l)} onUndo=${reversible(x.l) ? () => confirm('Ångra?') && act(() => api.revertLog(x.l.id), 'Ångrat') : null} />`
         : html`<${Comment} key=${x.c.id} c=${x.c} kids=${kids} me=${s.me.id} editor=${false} reload=${reload} ops=${ops} />`)}
       <${Reply} placeholder="Kommentera – varför?" onSend=${async (body) => { const ok = await attempt(() => api.addEditorNote(nk, th.id, body)); if (ok) reload(); return ok; }} />
     </div>

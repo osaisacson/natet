@@ -29,7 +29,7 @@ export function About() {
 
 // Villkoren – visas på hjälpsidan och kan fällas ut när man skapar konto.
 export const Terms = () => html`<div class="prose">
-  <p>Omställningsplatser är en ideell, öppen plattform som drivs av Redaktionen. Den är gratis och har ingen reklam.</p>
+  <p>Nätet är en ideell, öppen plattform som drivs av Redaktionen. Den är gratis och har ingen reklam.</p>
   <ul>
     <li><b>Du måste vara minst 13 år</b> för att skapa ett konto.</li>
     <li><b>Du ansvarar för det du lägger upp.</b> Lägg bara upp sådant du har rätt att dela, och fråga innan du lägger upp bilder där andra syns.</li>
@@ -76,7 +76,7 @@ export function Help() {
       <span><strong>Tyck till om appen</strong><small>Förslag, problem och idéer om appen.</small></span>
       <span class="fb-go">›</span>
     </a>
-    <${Section} title="Om Omställningsplatser" open><${About} /><//>
+    <${Section} title="Om Nätet" open><${About} /><//>
     <${Section} title="Redaktionen"><${Editors} /><//>
     <${Section} title="Finansiering av plattformen">
       <p>Plattformen föreslås drivas med frivilliga medlemskap och donationer via Open Collective, där alla inkomster och utgifter syns öppet.</p>
@@ -97,7 +97,7 @@ export function Help() {
     <${Section} title="Radera ditt konto"><${DeleteAccount} /><//>
     <${Section} title="Kontakt">
       <p>Frågor? Mejla <a href=${'mailto:' + CONTACT_EMAIL}>${CONTACT_EMAIL}</a>.</p>
-      <p class="small muted">Omställningsplatser är öppen källkod: <a href="https://github.com/osaisacson/omstallningsplatser" target="_blank" rel="noopener noreferrer">github.com/osaisacson/omstallningsplatser</a></p>
+      <p class="small muted">Nätet är öppen källkod: <a href="https://github.com/osaisacson/omstallningsplatser" target="_blank" rel="noopener noreferrer">github.com/osaisacson/omstallningsplatser</a></p>
     <//>
   </div>`;
 }
@@ -142,6 +142,22 @@ export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Läg
 }
 
 // En kommentar med svar i trådar. Används i forumet och för Redaktionens diskussioner (då med egna "ops").
+// Något som hänt (t.ex. "verifierade gruppen") – ser ut som en kommentar i tråden, så att allt står på ett ställe.
+export function LogEntry({ l, chip = null, onUndo = null }) {
+  const who = l.actor || { id: '', name: 'Redaktionen' };
+  const text = l.summary.replace(/^./, (m) => m.toUpperCase());
+  return html`<div class=${'fb-c log-entry' + (l.reverted_at ? ' reverted' : '')}>
+    <div class="fb-c-head">
+      <a href=${'#/profil/' + who.id}><${Avatar} src=${who.avatar_url} name=${who.name} size=${24} /></a>
+      <a href=${'#/profil/' + who.id}><strong>${who.name}</strong></a> <span class="muted">· ${timeAgo(l.created_at)}</span>
+    </div>
+    <div class="fb-c-body"><span class="fb-thread-line" aria-hidden="true"></span><div class="fb-c-main">
+      <div class="fb-c-text">${text}${chip && html` <span class=${'fb-status ed-chip ' + chip[0]}>${chip[1]}</span>`}</div>
+      ${(l.reverted_at || onUndo) && html`<div class="fb-c-actions">${l.reverted_at ? html`<span class="muted small">Ångrat av ${l.reverter?.name || '?'}</span>` : html`<button onClick=${onUndo}>Ångra</button>`}</div>`}
+    </div></div>
+  </div>`;
+}
+
 export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null }) {
   const [replying, setReplying] = useState(false);
   const [collapsed, setCollapsed] = useState(false);

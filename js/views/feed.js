@@ -137,10 +137,14 @@ function PledgeSummary() {
   </div>`;
 }
 
-// Ditt flöde (under Profil och inställningar): var flödet startar, vilka man ser och hur det sorteras.
+// Algoritmen (egen rad i kugghjulsmenyn): var flödet startar, vilka man ser och hur det sorteras.
 // Algoritmen är öppen och ändringsbar med flit. Sparas i webbläsaren.
 const SCOPE_LABEL = { world: 'Hela världen', country: 'Mitt land', region: 'Min region', city: 'Min stad', district: 'Min stadsdel' };
 const VIEW_KEY = 'flodets-plats';   // var reglaget står just nu (under besöket)
+export function AlgoPage() {
+  return html`<div class="page"><${Header} title="Algoritm" back /><div class="pad"><${FeedSettings} /></div></div>`;
+}
+
 export function FeedSettings() {
   const st = useStore();
   const [algo, setA] = useState(() => loadAlgo('world'));
@@ -149,15 +153,15 @@ export function FeedSettings() {
   const levels = ['world', ...LEVELS.slice(1).filter((l) => home && hasLevel(home, l))];
   const nFollow = st.follows.list.length;
   return html`<div class="feed-settings">
-    <p class="algo-why muted small">Algoritmer styr vad vi ser. Vi vill appropriera dem till vårt gemensamma syfte - därför är vår öppen och går att ändra.
-      Hur vill du att den ska fungera? <a href=${'#/o/feedback/' + ALGO_THREAD}>Bidra i tråden ”Gör en algoritm” ›</a></p>
+    <p class="algo-why">Algoritmen är öppen och transparent. Du bestämmer själv hur du vill att din ska funka.
+      För att prata om vilka val vi vill ha här (eller t.ex. om algoritmer ska bort helt), prata i <a href=${'#/o/feedback/' + ALGO_THREAD}>tråden</a>.</p>
     <div class="algo-sec">
       <div class="label">Startläge</div>
       <div class="algo-opts" role="radiogroup" aria-label="Startläge">${levels.map((l) => html`<label class=${'algo-opt' + (algo.scope === l ? ' on' : '')} key=${l}>
         <input type="radio" name="algo-scope" checked=${algo.scope === l} onChange=${() => set({ ...algo, scope: l })} />
         <span><b>${SCOPE_LABEL[l]}</b>${l !== 'world' ? html` <span class="muted">${placeLabel({ ...home, level: l })}</span>` : ''}</span></label>`)}</div>
       <p class="muted small">Där reglaget överst i flödet står när du öppnar appen.
-        ${!home?.country && html` Ange din plats ovan för att kunna starta närmare än hela världen.`}</p>
+        ${!home?.country && html` <a href="#/redigera-profil">Ange din plats</a> för att kunna starta närmare än hela världen.`}</p>
     </div>
     <div class="algo-sec">
       <div class="label">Visa</div>

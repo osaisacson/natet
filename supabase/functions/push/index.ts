@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
 
   const { type, id } = await req.json();
   if (type === 'rensa-filer') return new Response(String(await removeExpiredFiles()));
-  let to: string | null = null, title = 'Omställningsplatser', body = '', url = './';
+  let to: string | null = null, title = 'Nätet', body = '', url = './';
   let many: string[] = [];   // samtal med flera / hela gruppen: alla utom avsändaren och de som stängt av notiser
   if (type === 'messages') {
     const { data: m } = await sb.from('messages').select('from_id, to_id, body, sender:profiles!messages_from_id_fkey(name)').eq('id', id).single();

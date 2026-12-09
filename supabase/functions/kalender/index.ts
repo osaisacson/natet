@@ -14,8 +14,8 @@ const open = (p: any) => !p.visible_to || p.visible_to.length === 0;
 const title = (c: string) => (c || '').split(/\n|(?<=[.!?])\s/)[0].slice(0, 80) || 'Evenemang';
 
 function ics(posts: any[], feed = false) {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Omställningsplatser//SV', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
-  if (feed) lines.push('X-WR-CALNAME:Omställningsplatser', 'X-WR-TIMEZONE:Europe/Stockholm', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nätet//SV', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  if (feed) lines.push('X-WR-CALNAME:Nätet', 'X-WR-TIMEZONE:Europe/Stockholm', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H');
   for (const p of posts) {
     if (!p.event_start) continue;
     const end = p.event_end || new Date(new Date(p.event_start).getTime() + 2 * 3600e3).toISOString();
