@@ -9,7 +9,7 @@
 import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 import { useStore, useAsync, attempt, refreshMe } from './store.js';
-import { Avatar, GroupPicker, GroupsPicker, Icon } from './ui.js';
+import { Avatar, GroupPicker, GroupsPicker } from './ui.js';
 import { HomePlaceFields, checkHome, emptyHome } from './views/place.js';
 
 export function useAudience({ initialGroup = null, editing = false, noun = 'posten' } = {}) {

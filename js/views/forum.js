@@ -4,7 +4,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
 import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, OnlyFor } from '../ui.js';
-import { timeAgo, plainText, forumSlug, postVisibleAt, placeLabel } from '../util.js';
+import { timeAgo, plainText, forumSlug, postVisibleAt } from '../util.js';
 import { useAudience, AudienceFields } from '../audience.js';
 import { Votes, Reply, Comment } from './help.js';
 import { needAccount } from '../visitor.js';

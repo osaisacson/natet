@@ -10,7 +10,7 @@ import { api } from './api/index.js';
 import { state, toast } from './store.js';
 import { Avatar, Icon, Loading } from './ui.js';
 import { t } from './i18n.js';
-import { BLOCK_LINE, parseInline, plainLabel, plainText, postType, timeAgo } from './util.js';
+import { BLOCK_LINE, parseInline, plainLabel, plainText, postType } from './util.js';
 
 let libPromise = null;
 const loadLib = () => (libPromise ||= import('./vendor/editor-lib.js'));

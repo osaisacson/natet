@@ -3,8 +3,8 @@
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, setPlace, onRefresh } from '../store.js';
-import { Sheet } from '../ui.js';
-import { getOnlyCountry, withRegion, learnCityRegions, LEVELS, SE_REGIONS, placeLabel, regionName, regionKey, regionSortKey, zoomOut, zoomIn, hasLevel, placeFromHome, pcKey, fmtPostcode, lookupPostcode, findDistrict, countryNames, countryKey, countryName } from '../util.js';
+
+import { getOnlyCountry, withRegion, learnCityRegions, LEVELS, SE_REGIONS, placeLabel, regionName, regionKey, regionSortKey, zoomOut, zoomIn, placeFromHome, pcKey, fmtPostcode, lookupPostcode, findDistrict, countryNames, countryKey, countryName } from '../util.js';
 
 const lc = (x) => (x || '').toLowerCase();
 const LEVEL_TITLE = { country: 'land', region: 'region', city: 'stad', district: 'stadsdel' };

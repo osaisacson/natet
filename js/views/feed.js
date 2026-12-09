@@ -1,21 +1,21 @@
 // Flödet, enskilt inlägg och skapa/redigera inlägg.
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
-import { useStore, useAsync, go, attempt, refreshBadges, refreshMe, onRefresh } from '../store.js';
-import { needAccount } from '../visitor.js';
+import { useStore, useAsync, go, attempt, refreshBadges, onRefresh } from '../store.js';
+
 import { ForumHome } from './forum.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields } from '../audience.js';
-import { useMyPledges, raiseState, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, Sheet, GroupPicker, GroupsPicker, AddressPicker, CropModal, MentionField, Logo } from '../ui.js';
-import { PAYOUT_BANK_LIMIT, POST_TYPES, DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, regionName, eventColumns, zoomOut, fmtKr, visibleInFeed, canZoomOut, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, regionName as regName, LEVELS, hasLevel, withRegion, getOnlyCountry } from '../util.js';
+import { useMyPledges, raiseState, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, Logo } from '../ui.js';
+import { PAYOUT_BANK_LIMIT, DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
 
 const PLUS = html`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 
 export { PlaceSwitcher } from './place.js';
-import { PlaceSwitcher, PlaceDropdown, usePlaceExtras, HomePlaceFields, checkHome, emptyHome } from './place.js';
+import { PlaceSwitcher, PlaceDropdown, usePlaceExtras } from './place.js';
 import { EventsList } from './calendar.js';
 
 // Flödet hämtas 30 inlägg i taget; nästa omgång hämtas när man närmar sig slutet (eller när den valda

@@ -30,7 +30,6 @@ export function stanceBadge(p) {
 // Plats: flödet kan visas för en stadsdel, en stad, en region, ett land eller hela världen.
 // En stadsdel anges med postnummer (hela, fem siffror i Sverige).
 export const LEVELS = ['world', 'country', 'region', 'city', 'district'];
-export const PLACE_LEVELS = { district: 'stadsdel', city: 'stad', region: 'region', country: 'land', world: '' };
 const LEVEL_KEY = { country: 'country', region: 'region', city: 'city', district: 'postcode' };
 export const pcKey = (p) => String(p || '').replace(/\D/g, '');
 export const fmtPostcode = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length === 5 ? `${d.slice(0, 3)} ${d.slice(3)}` : String(p || '').trim(); };
@@ -259,7 +258,6 @@ export const PAYOUT_BANK_LIMIT = 5000; // över detta belopp betalas till bankko
 
 export const fmtKr = (n) => new Intl.NumberFormat('sv-SE').format(Math.round(Number(n) || 0)) + ' kr';
 export const fmtDate = (iso) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
-export const fmtDateTime = (iso) => new Date(iso).toLocaleString(locale, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 // Hänvisningar (@Namn) sparas i texten som @[Namn](id) och visas som @Namn med länk.
 // id är en person (bara id), en grupp (g:id), ett inlägg (p:id) eller en forumtråd (t:id).
@@ -477,24 +475,6 @@ export const fmtEventTime = (p) => {
   return `${day.charAt(0).toUpperCase() + day.slice(1)} ${{ en: 'at', uk: 'о' }[lang] || 'kl'} ${t(s)}${e ? '–' + t(e) : ''}`;
 };
 
-// Kalenderfil (.ics) för ett evenemang. Samma UID varje gång och SEQUENCE från senaste ändringen,
-// så att en ny nedladdning uppdaterar händelsen i kalendern i stället för att skapa en dubblett.
-export function eventIcs(p, url) {
-  const z = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const esc = (t) => String(t || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, (m) => '\\' + m);
-  const end = p.event_end || new Date(new Date(p.event_start).getTime() + 2 * 3600e3).toISOString();
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nätet//SV', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-    `UID:${p.id}@kooperativsystemet`, `SEQUENCE:${Math.floor(new Date(p.updated_at || p.created_at).getTime() / 1000) % 2147483647}`,
-    `DTSTAMP:${z(new Date())}`, `DTSTART:${z(p.event_start)}`, `DTEND:${z(end)}`, `SUMMARY:${esc(eventTitle(p))}`,
-    `LOCATION:${esc([p.event_address, p.event_city].filter(Boolean).join(', '))}`, `DESCRIPTION:${esc(plainText(p.caption) + '\n\n' + url)}`, `URL:${url}`,
-    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-}
-export function googleCalendarUrl(p, url) {
-  const z = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const end = p.event_end || new Date(new Date(p.event_start).getTime() + 2 * 3600e3).toISOString();
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(eventTitle(p))}&dates=${z(p.event_start)}/${z(end)}&details=${encodeURIComponent(p.caption + '\n\n' + url)}&location=${encodeURIComponent([p.event_address, p.event_city].filter(Boolean).join(', '))}`;
-}
-
 // Har man lagt till kalenderprenumerationen (på den här enheten)?
 export const calendarSubscribed = () => { try { return !!localStorage.getItem('kalender-prenumererar'); } catch { return false; } };
 
@@ -509,20 +489,6 @@ export const MEMORY_THEMES = [
   { name: 'Rättvisa & organisering', about: 'Föreningar, beslut, inkludering och påverkan' },
   { name: 'Relationer & gemenskap', about: 'Grannskap, möten och att ta hand om varandra' },
 ];
-
-// Vilken kategori ett inlägg hör till i Biblioteket: den flest valt när de sparade det; vid lika den som valdes först.
-export function majorityTheme(votes = []) {
-  const by = new Map();
-  for (const v of votes) {
-    if (!v.theme) continue;
-    const x = by.get(v.theme) || { n: 0, first: v.created_at || '' };
-    x.n++; if ((v.created_at || '') < x.first) x.first = v.created_at;
-    by.set(v.theme, x);
-  }
-  let best = null;
-  for (const [t, x] of by) if (!best || x.n > best.n || (x.n === best.n && x.first < best.first)) best = { t, ...x };
-  return best?.t || null;
-}
 
 // Kategorierna ett inlägg ligger i: Redaktionens val om det finns, annars alla som valts när någon sparat det
 // (de som valts av flest först).

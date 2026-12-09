@@ -2,7 +2,7 @@
 // Kartan kommer från OpenStreetMap via biblioteket Leaflet (laddas först när kartan öppnas).
 import { html, useEffect, useRef } from '../lib.js';
 import { Avatar } from '../ui.js';
-import { needAccount } from '../visitor.js';
+
 import { inPlace, placeLabel, placeBounds } from '../util.js';
 
 let leaflet;

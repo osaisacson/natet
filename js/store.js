@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 import { placeFromHome, setOnlyCountry } from './util.js';
-import { visitorChosen, visitorMe, VISITOR_HOME } from './visitor.js';
+import { visitorChosen, visitorMe } from './visitor.js';
 
 const listeners = new Set();
 // Vald plats för flödet (stad, region, land eller hela världen). Sparas i webbläsaren.

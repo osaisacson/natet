@@ -3,7 +3,7 @@ import { EDITOR_POWERS } from './roles.js';
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
-import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, LangSwitch } from '../ui.js';
+import { Icon, Avatar, Header, Loading, linkify, MentionField, LangSwitch } from '../ui.js';
 import { timeAgo } from '../util.js';
 import { needAccount } from '../visitor.js';
 import { CONTACT_EMAIL } from '../config.js';

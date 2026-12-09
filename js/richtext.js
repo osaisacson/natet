@@ -2,9 +2,9 @@
 // och block (inlagda poster, omröstningar och filer). Samma format som editorn sparar (se js/editor.js).
 import { html, useState, useEffect } from './lib.js';
 import { api } from './api/index.js';
-import { state, toast } from './store.js';
+import { toast } from './store.js';
 import { Avatar, Icon } from './ui.js';
-import { BLOCK_LINE, MENTION_RE, mentionHref, parseInline, plainText, postType, stanceBadge } from './util.js';
+import { BLOCK_LINE, mentionHref, parseInline, plainText, postType, stanceBadge } from './util.js';
 import { parseBlock, useRefs, FileCard } from './editor.js';
 import { needAccount } from './visitor.js';
 import { t, lang } from './i18n.js';

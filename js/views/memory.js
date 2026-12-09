@@ -6,7 +6,7 @@ import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, goBack, attempt } from '../store.js';
 import { Icon, PostCard, Loading, ErrorBox, Sheet, Modal } from '../ui.js';
-import { inPlace, postPlace, postVisibleAt, placeLabel, zoomOut, MEMORY_THEMES, canZoomOut } from '../util.js';
+import { postVisibleAt, placeLabel, zoomOut, MEMORY_THEMES, canZoomOut } from '../util.js';
 import { PlaceSwitcher } from './place.js';
 
 const NONE = 'Utan kategori';

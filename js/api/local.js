@@ -1,7 +1,7 @@
 // Demoläge: samma funktioner som supabase.js men allt sparas i webbläsarens localStorage.
 // Reglerna här speglar reglerna i supabase/setup.sql.
-import { materializeSeed } from '../seed.js';
-import { MENTION_RE, postThemes, MEMORY_THEMES, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, eventColumns, sortCategories, resizeImage, blobToDataURL, forumSlug } from '../util.js';
+
+import { MENTION_RE, postThemes, MEMORY_THEMES, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, blobToDataURL, forumSlug } from '../util.js';
 
 const KEY = 'omstallningsplatser-demo-v7';
 // Demodata sparad under appens gamla namn flyttas över.

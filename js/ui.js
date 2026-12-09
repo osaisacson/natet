@@ -1,9 +1,9 @@
 // Delade komponenter: ikoner, avatarer, inläggskort, kommentarer m.m.
 import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
-import { SUPABASE_URL } from './config.js';
+
 import { state, go, goBack, toast, refreshBadges, refreshMe, attempt, useAsync, useStore, refreshFollows } from './store.js';
-import { fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, eventTitle, calendarSubscribed, mentionHref, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
+import { fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
 import { Editor } from './editor.js';
 import { linkify, RichText } from './richtext.js';
 import { needAccount } from './visitor.js';

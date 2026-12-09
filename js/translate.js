@@ -21,7 +21,6 @@ export function guessLang(text) {
   return sv > en ? 'sv' : en > sv ? 'en' : null;
 }
 
-export const isForeign = (text) => { const g = guessLang(text); return !!g && g !== lang; };
 
 const translators = new Map();
 const within = (ms, p) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);

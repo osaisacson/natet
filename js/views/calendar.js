@@ -3,7 +3,7 @@ import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { useAsync, toast } from '../store.js';
 import { Avatar, Loading, ErrorBox } from '../ui.js';
-import { inPlace, postPlace, postVisibleAt, eventTitle, calendarSubscribed } from '../util.js';
+import { postVisibleAt, eventTitle, calendarSubscribed } from '../util.js';
 
 // Prenumerera: telefonens (eller datorns) kalender hämtar en egen hemlig länk regelbundet, så evenemang man är
 // intresserad av, kommer på eller själv lagt upp läggs till – och ändras eller försvinner – av sig själva.
