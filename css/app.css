@@ -1779,3 +1779,7 @@ div.fb-body { margin: 0 0 .6em; }
 .feed-logo .brand-logo { display: block; color: var(--text); }
 .feed-logo .brand-logo path { fill: currentColor; }
 .topbar.brand.feed-top .zoomer { padding-top: 22px; }
+/* Översta raden i flödet glider undan när man skrollar ner (som på Instagram). */
+.topbar.brand.feed-top { transition: transform .25s ease; will-change: transform; }
+.topbar.brand.feed-top.tucked { transform: translateY(-100%); }
+@media (prefers-reduced-motion: reduce) { .topbar.brand.feed-top { transition: none; } }

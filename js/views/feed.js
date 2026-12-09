@@ -234,6 +234,24 @@ export function Home({ tab: startTab }) {
   // Algoritmen (under Profil och inställningar): startläge, vilka man ser och sortering. Platsen väljs med reglaget.
   const [algo] = useState(() => loadAlgo('world'));
   const [picking, setPicking] = useState(null);   // nivån vars lista är öppen
+  // Som på Instagram: översta raden glider undan när man skrollar ner och kommer tillbaka när man skrollar upp.
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = scrollY, ticking = false;
+    const on = () => {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(() => {
+        const y = scrollY, d = y - last;
+        if (y < 90) setTucked(false);
+        else if (d > 6) setTucked(true);
+        else if (d < -6) setTucked(false);
+        if (Math.abs(d) > 6 || y < 90) last = y;
+        ticking = false;
+      });
+    };
+    addEventListener('scroll', on, { passive: true });
+    return () => removeEventListener('scroll', on);
+  }, []);
   const extras = usePlaceExtras();
   // Stadsdelens namn slås upp från postnumret (t.ex. 414 62 → Stigberget).
   const [distName, setDistName] = useState(null);
@@ -284,7 +302,7 @@ export function Home({ tab: startTab }) {
   const where = placeLabel(place);
 
   return html`<div class="page">
-    <header class="topbar brand feed-top">
+    <header class=${'topbar brand feed-top' + (tucked && !picking ? ' tucked' : '')}>
       <a class="feed-logo" href="#/om" aria-label="Om Nätet"><${Logo} height=${9} /></a>
       <${ZoomSlider} view=${view} onChange=${setView} onPick=${setPicking} />
       <div class="topbar-side right">
