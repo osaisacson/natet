@@ -243,4 +243,6 @@ export default {
   'Sök i tråden': 'Search the thread',
   'Sök i admintråden': 'Search the admin thread',
   'Inget i tråden matchar ”{}”.': 'Nothing in the thread matches “{}”.',
+  'Samtal med gruppens admins': 'Conversation with the group’s admins',
+  'Admins · {}': 'Admins · {}',
 };

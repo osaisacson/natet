@@ -204,7 +204,9 @@ export function GroupAdminPage({ id }) {
   const g = useAsync(() => api.getGroup(id), [id]);
   const grp = g.data;
   const head = html`<${Header} title=${'Admin' + (grp ? ' · ' + grp.name : '')} back
-    right=${grp && html`<a class="iconbtn" href=${'#/grupp/' + id} aria-label=${`Till ${grp.name}`} title=${`Till ${grp.name}`}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${26} /></a>`} />`;
+    right=${grp && html`<span class="group-tools">
+      <button type="button" class="iconbtn" aria-label="Samtal med gruppens admins" title="Samtal med gruppens admins" onClick=${() => chatWithAdmins(grp, `Admins · ${grp.name}`)}><${Icon} name="chat" /></button>
+      <a class="iconbtn" href=${'#/grupp/' + id} aria-label=${`Till ${grp.name}`} title=${`Till ${grp.name}`}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${26} /></a></span>`} />`;
   if (g.loading && !grp) return html`<div class="page">${head}<${Loading} /></div>`;
   if (g.error) return html`<div class="page">${head}<${ErrorBox} error=${g.error} /></div>`;
   const redaktionen = s.me.is_editor && !grp.members.some((m) => m.role === 'admin');
