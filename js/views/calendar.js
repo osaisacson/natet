@@ -7,7 +7,7 @@ import { postVisibleAt, eventTitle, calendarSubscribed } from '../util.js';
 
 // Prenumerera: telefonens (eller datorns) kalender hämtar en egen hemlig länk regelbundet, så evenemang man är
 // intresserad av, kommer på eller själv lagt upp läggs till – och ändras eller försvinner – av sig själva.
-// Visas som inställning i Profil och inställningar och som en fråga på profilen som går att avböja.
+// Visas som inställning under Inställningar och som en fråga överst i fliken Kalender som går att avböja.
 const SUBSCRIBED = 'kalender-prenumererar';
 const DISMISSED = 'kalender-fraga-avbojd';
 const flag = (k) => { try { return !!localStorage.getItem(k); } catch { return false; } };
@@ -26,22 +26,22 @@ export function CalendarSetting({ prompt = false }) {
   const google = url && `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
   async function copy() { try { await navigator.clipboard.writeText(url); toast('Länken är kopierad'); } catch { window.prompt('Kopiera länken:', url); } mark(); }
   const intro = html`<span><b>Vill du se evenemang i din egen kalender?</b> Det du trycker <b>Intresserad</b> eller <b>Kommer</b> på (och dina egna evenemang) hamnar automatiskt i din vanliga kalender – och uppdateras om tid eller plats ändras.</span>`;
-  if (prompt && !open) return html`<div class="nudge badge-setting">
-    ${intro}
-    <span class="btnrow"><button class="btn small primary" onClick=${() => setOpen(true)}>Lägg till</button>
-      <button class="btn small" onClick=${() => { setFlag(DISMISSED); setHidden(true); }}>Inte nu</button></span>
+  if (prompt && !open) return html`<div class="prompt-card">
+    <p>${intro}</p>
+    <div class="prompt-actions"><button class="btn small primary" onClick=${() => setOpen(true)}>Lägg till</button>
+      <button class="btn small" onClick=${() => { setFlag(DISMISSED); setHidden(true); }}>Inte nu</button></div>
   </div>`;
-  return html`<div class=${prompt ? 'nudge badge-setting' : 'setting-row cal-setting'} id=${prompt ? undefined : 'kalender'}>
-    ${prompt ? html`<span><b>Välj din kalender</b></span>` : done
+  return html`<div class=${prompt ? 'prompt-card' : 'setting-row cal-setting'} id=${prompt ? undefined : 'kalender'}>
+    ${prompt ? html`<p><b>Välj din kalender</b></p>` : done
       ? html`<span><b>Du prenumererar på dina evenemang.</b> Det du trycker Intresserad eller Kommer på dyker upp i din kalender. Behöver du lägga till den igen, t.ex. på en ny telefon, välj nedan.</span>`
       : intro}
-    ${!url ? html`<${Loading} />` : html`<div class="btnrow cal-btns">
+    ${!url ? html`<${Loading} />` : html`<div class=${'btnrow cal-btns' + (prompt ? ' prompt-actions' : '')}>
       <a class="btn small primary" href=${webcal} onClick=${mark}>iPhone, Mac eller Outlook</a>
       <a class="btn small" href=${google} target="_blank" rel="noopener" onClick=${mark}>Google Kalender</a>
       <button class="btn small" onClick=${copy}>Kopiera länk</button>
     </div>
     <small class="muted">Kalendern hämtar nytt ungefär en gång i timmen (Google Kalender kan ta upp till ett dygn). Dela inte länken – den visar dina evenemang.</small>`}
-    ${prompt && html`<button class="link small muted" onClick=${() => { setFlag(DISMISSED); setHidden(true); }}>Inte nu</button>`}
+    ${prompt && html`<button class="link small muted prompt-later" onClick=${() => { setFlag(DISMISSED); setHidden(true); }}>Inte nu</button>`}
   </div>`;
 }
 
@@ -68,7 +68,9 @@ export function EventsList({ place, empty, match = () => true, subscribe = true 
   const time = (iso) => new Date(iso).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
 
   return html`<div class="events">
-    ${subscribe && !calendarSubscribed() && html`<a class="cal-sub link" href="#/installningar?del=kalender">Få dina evenemang i din kalender ›</a>`}
+    ${subscribe && !calendarSubscribed() && (api.mode === 'supabase' && !flag(DISMISSED)
+      ? html`<${CalendarSetting} prompt />`
+      : html`<a class="cal-sub link" href="#/installningar?del=kalender">Få dina evenemang i din kalender ›</a>`)}
     ${events.loading && !events.data ? html`<${Loading} />` : events.error ? html`<${ErrorBox} error=${events.error} />`
       : !days.length ? empty
       : days.map((d) => html`<section class="cal-day" key=${d.key}>

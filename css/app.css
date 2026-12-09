@@ -1840,3 +1840,11 @@ body:has(.feed-top.tucked) .fresh-pill { top: 14px; }
 .fresh-pill { transition: top .25s ease; }
 /* Forumets + utan text: en fyrkant lika hög som sökfältet. */
 .forum-new-btn { justify-content: center; padding: 0; width: 41px; height: 41px; }
+/* Frågorna om notiser och kalender: text överst, knapparna under – lika på smal telefon som bred skärm. */
+.prompt-card { display: block; margin: 12px 16px; padding: 14px 16px; border-radius: 14px; background: var(--accent-soft); font-size: 14px; line-height: 1.45; }
+.prompt-card p { margin: 0; }
+.prompt-card > span { display: block; }
+.prompt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.prompt-card small.muted { display: block; margin-top: 10px; font-size: 12px; }
+.prompt-later { display: block; margin-top: 8px; padding: 0; color: var(--muted); }
+.events > .prompt-card { margin-top: 4px; }

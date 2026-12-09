@@ -238,7 +238,6 @@ export function Profile({ id, showFollows = false }) {
     </div>`}
     ${follows && html`<${FollowsSheet} onClose=${() => setFollows(false)} />`}
     ${isMe && html`<${PushSetting} />`}
-    ${isMe && html`<${CalendarSetting} prompt />`}
     ${isMe && user.groups.length === 0 && html`<p class="muted small pad-x">Du är inte med i någon grupp än – tryck på <b>+</b> för att gå med i en eller skapa en ny.</p>`}
     <div class="grid-sep"></div>
     ${posts.data ? html`<${TypedPostGrid} posts=${posts.data} />` : html`<${Loading} />`}
@@ -307,10 +306,10 @@ function PushSetting({ settings = false }) {
   if (!supported) {
     if (settings && !(ios && !standalone)) return html`<div class="setting-row"><span class="muted">${api.mode === 'demo' ? 'Notiser fungerar inte i demoläget.' : 'Notiser fungerar inte i den här webbläsaren.'}</span></div>`;
     if (!(ios && !standalone) || (!settings && dismissed)) return null;
-    return html`<div class=${settings ? 'setting-row' : 'nudge badge-setting'}><span>På iPhone fungerar notiser bara i appen sparad på hemskärmen – i Safari frågar telefonen aldrig.
+    return html`<div class=${settings ? 'setting-row' : 'prompt-card'}><span>På iPhone fungerar notiser bara i appen sparad på hemskärmen – i Safari frågar telefonen aldrig.
       ${settings && html`<ol class="howto"><li>Tryck på <b>Dela ⬆︎</b> och välj <b>Lägg till på hemskärmen</b>.</li><li>Öppna appen från ikonen på hemskärmen.</li>
         <li>Gå hit igen (kugghjulet uppe till höger i flödet → Inställningar) och tryck <b>Slå på</b> – då frågar telefonen om lov.</li></ol>`}</span>
-      ${!settings && html`<button class="btn small" onClick=${dismiss}>Inte nu</button>`}</div>`;
+      ${!settings && html`<div class="prompt-actions"><button class="btn small" onClick=${dismiss}>Inte nu</button></div>`}</div>`;
   }
   async function on() {
     try {
@@ -330,9 +329,9 @@ function PushSetting({ settings = false }) {
   if (state === 'laddar') return null;
   if (!settings) {
     if (state !== 'av' || dismissed) return null;
-    return html`<div class="nudge badge-setting">
-      <span>Vill du få notiser om nya meddelanden och ansökningar, och en siffra på appikonen?</span>
-      <span class="btnrow"><button class="btn small primary" onClick=${on}>Slå på</button><button class="btn small" onClick=${dismiss}>Inte nu</button></span>
+    return html`<div class="prompt-card">
+      <p>Vill du få notiser om nya meddelanden och ansökningar, och en siffra på appikonen?</p>
+      <div class="prompt-actions"><button class="btn small primary" onClick=${on}>Slå på</button><button class="btn small" onClick=${dismiss}>Inte nu</button></div>
     </div>`;
   }
   return html`<div class="setting-row">
