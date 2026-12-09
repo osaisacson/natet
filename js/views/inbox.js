@@ -128,7 +128,7 @@ export function EditorList({ id }) {
 
   return html`<div class="page feedback forum">
     ${head}
-    <${PanelTop} chatLabel="Samtal med Redaktionen" onChat=${() => chatWithEditors()} q=${q} setQ=${setQ} searchLabel="Sök i Redaktionens tråd" />
+    <${PanelTop} chats=${[['Samtal med Redaktionen', () => chatWithEditors()]]} q=${q} setQ=${setQ} searchLabel="Sök i Redaktionens tråd" />
     <div class="fb-comments ed-timeline admin-timeline">
       ${rows.map((r) => r.l
         ? html`<${LogEntry} key=${r.id} l=${r.l} chip=${logChip(r.l)} />`
@@ -520,14 +520,14 @@ export function ChatView({ chatId }) {
       <div class="topbar-side"><button class="iconbtn" aria-label="Tillbaka" onClick=${() => goBack('/meddelanden')}><${Icon} name="back" /></button></div>
       <${chat?.group ? 'a' : 'span'} class="chat-title" href=${chat?.group ? '#/grupp/' + chat.group.id : undefined}>
         ${chat?.group ? html`<${Avatar} src=${chat.group.avatar_url} name=${chat.group.name} size=${30} />` : chat && html`<${Avatar} name=${title} size=${30} />`}
-        <span class="chat-title-text"><strong>${title}</strong>${chat && html`<small class="muted">${chat.group ? 'Hela gruppen' : `${chat.members.length} deltagare`}</small>`}</span><//>
+        <span class="chat-title-text"><strong>${title}</strong>${chat && html`<small class="muted">${chat.group ? 'Verifierade medlemmar' : `${chat.members.length} deltagare`}</small>`}</span><//>
       <div class="topbar-side right">${chat && html`<button class=${'iconbtn' + (isMuted ? ' muted-on' : '')} onClick=${toggleMute}
         aria-pressed=${isMuted} aria-label=${isMuted ? 'Slå på notiser för samtalet' : 'Stäng av notiser för samtalet'} title=${isMuted ? 'Notiser avstängda – tryck för att slå på' : 'Tryck för att stänga av notiser'}>
         <${Icon} name=${isMuted ? 'bellOff' : 'bell'} /></button>`}</div>
     </header>
     <div class="bubbles">
       ${t.loading && !t.data ? html`<${Loading} />` : t.error ? html`<${ErrorBox} error=${t.error} />`
-        : msgs.length === 0 ? html`<div class="chat-start"><strong>${title}</strong><small class="muted">${chat.group ? 'Alla i gruppen ser det som skrivs här.' : 'Skriv det första meddelandet.'}</small></div>` : null}
+        : msgs.length === 0 ? html`<div class="chat-start"><strong>${title}</strong><small class="muted">${chat.group ? 'Gruppens verifierade medlemmar och admins ser det som skrivs här.' : 'Skriv det första meddelandet.'}</small></div>` : null}
       ${msgs.map((m, i) => {
         const mine = m.from_id === s.me.id;
         const prev = msgs[i - 1], next = msgs[i + 1];
@@ -536,7 +536,7 @@ export function ChatView({ chatId }) {
         const lastInRun = !next || next.from_id !== m.from_id || new Date(next.created_at) - new Date(m.created_at) > 5 * 60e3;
         return html`<${'div'} key=${m.id}>
           ${newDay && html`<div class="day">${dayLabel(m.created_at)}</div>`}
-          ${!mine && firstInRun && html`<div class="bubble-name">${m.from?.name || 'Borttagen användare'}</div>`}
+          ${!mine && firstInRun && html`<div class="bubble-name">${m.from?.name || 'Borttagen användare'}${chat.admin_ids?.includes(m.from_id) && html`<span class="admin-tag">admin</span>`}</div>`}
           <${Bubble} kind="chat" m=${m} mine=${mine} tail=${lastInRun} />
           ${lastInRun && html`<div class=${'stamp' + (mine ? ' mine' : '')}>${clock(m.created_at)}</div>`}
         <//>`;

@@ -847,6 +847,8 @@ main[data-ptr="back"], main[data-ptr="busy"] { transition: transform .32s cubic-
 .chat-kind { font-weight: 400; font-size: 11.5px; color: var(--muted); }
 .muted-ico { color: var(--muted); display: inline-grid; }
 .bubble-name { font-size: 11.5px; color: var(--muted); margin: 8px 0 2px 10px; }
+/* Diskret märke vid admins namn i gruppens samtal. */
+.bubble-name .admin-tag { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--bg-soft); color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .02em; line-height: 16px; display: inline-block; vertical-align: 1px; }
 .chat-title-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1.15; }
 .chat-title-text small { font-size: 11.5px; }
 .iconbtn.muted-on { color: var(--muted); }
@@ -1526,8 +1528,8 @@ fieldset.self-type .check:has(input:checked) { border-color: var(--accent); back
 @keyframes zoom-hint-fade { 0%, 55%, 100% { opacity: .4; } 75% { opacity: .85; } }
 @media (prefers-reduced-motion: reduce) { .zoom-hint { -webkit-animation: zoom-hint-fade 4.5s ease-in-out infinite; animation: zoom-hint-fade 4.5s ease-in-out infinite; } }
 /* Nålen lika hög som ikonerna uppe till höger och i linje med dem (topp mot topp, botten mot botten). */
-.zoom-track input[type=range]::-webkit-slider-thumb { background-size: 20px 24px; }
-.zoom-track input[type=range]::-moz-range-thumb { background-size: 20px 24px; }
+.zoom-track input[type=range]::-webkit-slider-thumb { background-size: 22px 26.5px; background-position: center calc(100% + 1px); }
+.zoom-track input[type=range]::-moz-range-thumb { background-size: 22px 26.5px; background-position: center calc(100% + 1px); }
 .topbar.brand.feed-top .zoomer { padding-top: 23px; }
 /* Nya inlägg (som på Instagram): en bubbla högst upp när nya inlägg kommit medan man scrollat ner. */
 .fresh-pill { position: fixed; z-index: 30; top: 100px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px;

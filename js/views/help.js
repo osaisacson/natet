@@ -216,11 +216,12 @@ function ActionPicker({ actions, busy }) {
 }
 
 // Överst i panelerna: en rad till samtalet (med gruppens admins eller Redaktionen) och ett sökfält för tråden.
-export function PanelTop({ chatLabel, onChat, q, setQ, searchLabel }) {
-  return html`<div class="ed-banners adm-chat"><button type="button" class="ed-banner" onClick=${onChat}>
+// Överst i panelerna: genvägar till samtalen (gruppens admins, verifierade medlemmar …) och sökningen i tråden.
+export function PanelTop({ chats = [], q, setQ, searchLabel }) {
+  return html`<div class="ed-banners adm-chat">${chats.map(([label, onChat]) => html`<button type="button" class="ed-banner" key=${label} onClick=${onChat}>
       <span class="ed-ico"><${Icon} name="chat" size=${20} /></span>
-      <span class="ed-main"><strong>${chatLabel}</strong></span>
-      <span class="ed-chev" aria-hidden="true">›</span></button></div>
+      <span class="ed-main"><strong>${label}</strong></span>
+      <span class="ed-chev" aria-hidden="true">›</span></button>`)}</div>
     <div class="forum-top adm-search"><label class="forum-search">
       <${Icon} name="search" size=${18} />
       <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök i tråden" aria-label=${searchLabel} />

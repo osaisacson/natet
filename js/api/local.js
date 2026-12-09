@@ -942,7 +942,8 @@ export const api = {
     if (!c || !inChat(c, me)) throw new Error('Samtalet finns inte, eller så är du inte med i det.');
     chatRow(id, me).last_read_at = now(); persist();
     const members = c.group_id ? db.members.filter((m) => m.group_id === c.group_id).map((m) => profileOf(m.user_id)) : db.chatMembers.filter((m) => m.chat_id === id).map((m) => profileOf(m.user_id));
-    return clone({ ...c, group: c.group_id ? groupOf(c.group_id) : null, members, muted: !!chatRow(id, me).muted,
+    const admin_ids = c.group_id ? db.members.filter((m) => m.group_id === c.group_id && m.role === 'admin').map((m) => m.user_id) : [];
+    return clone({ ...c, admin_ids, group: c.group_id ? groupOf(c.group_id) : null, members, muted: !!chatRow(id, me).muted,
       messages: db.chatMessages.filter((m) => m.chat_id === id).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((m) => ({ ...m, from: profileOf(m.from_id), reactions: db.chatReactions.filter((r) => r.message_id === m.id).map(({ user_id, emoji }) => ({ user_id, emoji })) })) });
   },
   async sendChatMessage(id, body, files = []) {

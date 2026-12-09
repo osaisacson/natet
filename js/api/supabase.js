@@ -585,7 +585,9 @@ export const api = {
     const lastAt = msgs.at(-1)?.created_at;
     if (lastAt && lastAt !== readUpTo.get(id)) { readUpTo.set(id, lastAt); sb.rpc('mark_chat_read', { p_chat: id }).then(() => {}, () => {}); }
     const { chat_members: cm = [], ...c } = chat;
-    return { ...c, members: cm.map((m) => m.user).filter(Boolean), muted: !!cm.find((m) => m.user_id === meId)?.muted, messages: msgs };
+    // Gruppens samtal: vilka som är admins (de får ett diskret admin-märke vid namnet).
+    const admins = c.group_id ? ok(await sb.from('group_members').select('user_id').eq('group_id', c.group_id).eq('role', 'admin')).map((m) => m.user_id) : [];
+    return { ...c, admin_ids: admins, members: cm.map((m) => m.user).filter(Boolean), muted: !!cm.find((m) => m.user_id === meId)?.muted, messages: msgs };
   },
   async sendChatMessage(id, body, files = []) {
     if (!body?.trim() && !files.length) throw new Error('Skriv något först.');

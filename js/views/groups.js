@@ -310,9 +310,12 @@ function AdminThread({ id, grp, onChange }) {
     };
   }
 
-  // Överst: samtalet med alla gruppens admins (finns det redan ett används det), sedan sök.
-  return html`<${PanelTop} chatLabel="Samtal med gruppens admins" q=${q} setQ=${setQ} searchLabel="Sök i admintråden"
-      onChat=${async () => { const cid = await attempt(() => api.groupAdminChat(id)); if (cid) go('/samtal/' + cid); }} />
+  // Överst: samtalet med gruppens admins (finns det redan ett används det) och gruppens samtal med alla verifierade
+  // medlemmar (vem som är med följer verifieringen automatiskt), sedan sök.
+  const open = (fn) => async () => { const cid = await attempt(fn); if (cid) go('/samtal/' + cid); };
+  return html`<${PanelTop} q=${q} setQ=${setQ} searchLabel="Sök i admintråden" chats=${[
+      ['Samtal med gruppens admins', open(() => api.groupAdminChat(id))],
+      ['Samtal med verifierade medlemmar', open(() => api.groupChat(id))]]} />
     <div class="fb-comments ed-timeline admin-timeline">
       ${rows.map((r) => r.x
         ? (() => { const st = stateOf(r.x); return html`<${BotThread} key=${r.key} at=${r.x.at} name=${r.x.t.name} href=${st.href} text=${st.text} todo=${st.todo}
