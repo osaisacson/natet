@@ -210,15 +210,11 @@ export function Profile({ id, showFollows = false }) {
   if (u.loading && !u.data) return html`<div class="page"><${Header} title="" back=${canBack} /><${Loading} /></div>`;
   if (u.error) return html`<div class="page"><${Header} title="" back /><${ErrorBox} error=${u.error} /></div>`;
   const user = u.data;
-  async function logout() { await api.signOut(); await refreshMe(); go('/'); }
   const editorAct = async (fn, msg) => { if (await attempt(fn, msg)) { await refreshMe(); u.reload(); } };
   return html`<div class="page">
-    <${Header} title=${user.name} back=${canBack} right=${isMe && html`<span class="profile-tools">
-      <a class="iconbtn" href="#/sok" aria-label="Sök" title="Sök"><${Icon} name="search" /></a>
-      <a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${s.badges.notifications} /></a>
-      <a class="iconbtn" href="#/meddelanden" aria-label="Meddelanden" title="Meddelanden"><${Icon} name="chat" /><${Count} n=${s.badges.messages} /></a></span>`} />
+    <${Header} title=${user.name} back=${canBack} right=${isMe && html`<a class="iconbtn" href="#/redigera-profil" aria-label="Redigera profil" title="Redigera profil"><${Icon} name="gear" /></a>`} />
     <div class="profile-head">
-      <span class="profile-more"><${MoreMenu} items=${isMe ? [['Profil och inställningar', () => go('/redigera-profil')], [`Följer (${s.follows.list.length})`, () => setFollows(true)], ['Logga ut', logout]] : [
+      <span class="profile-more"><${MoreMenu} items=${isMe ? [] : [
         !s.me.is_editor && ['Anmäl användaren', () => setReporting(true)],
         s.me.is_editor && (user.is_editor
           ? ['Ta bort ur Redaktionen', () => confirm(`Ta bort ${user.name} ur Redaktionen?`) && editorAct(() => api.setEditor(id, false), `${user.name} är inte längre med i Redaktionen`)]
@@ -230,6 +226,7 @@ export function Profile({ id, showFollows = false }) {
       <div class="stats">
         <div><b>${posts.data?.length ?? '–'}</b><span>inlägg</span></div>
         <div><b>${user.groups.length}</b><span>grupper</span></div>
+        ${isMe && html`<button type="button" class="stat-btn" onClick=${() => setFollows(true)}><b>${s.follows.list.length}</b><span>följer</span></button>`}
       </div>
     </div>
     <div class="profile-info"><strong>${user.name}</strong>${user.bio && html`<${ClampText} text=${user.bio} lines=${2} className="bio" more="läs mer" tagTab="folk" />`}
@@ -247,6 +244,29 @@ export function Profile({ id, showFollows = false }) {
     ${posts.data ? html`<${TypedPostGrid} posts=${posts.data} />` : html`<${Loading} />`}
     ${inviting && html`<${AddEditorConfirm} user=${user} onClose=${() => setInviting(false)} onDone=${() => { setInviting(false); u.reload(); }} />`}
     ${reporting && html`<${ReportForm} kind="user" id=${id} name=${user.name} onClose=${() => setReporting(false)} />`}
+  </div>`;
+}
+
+// Appens inställningar (kugghjulet uppe till höger i flödet): språk, flödet, kalender, notiser och utloggning.
+// Det som gäller själva profilen (bild, namn, plats, grupper) finns under kugghjulet på ens profil.
+export function AppSettings({ section }) {
+  const s = useStore();
+  useEffect(() => { if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300); }, [section]);
+  async function logout() { await api.signOut(); await refreshMe(); go('/'); }
+  return html`<div class="page">
+    <${Header} title="Inställningar" back />
+    <h2 class="settings-title">Språk</h2>
+    <div class="pad-x settings-block"><${LangSwitch} /></div>
+    ${!s.me.visitor && html`<h2 class="settings-title" id="flode">Ditt flöde</h2>
+    <div class="pad-x settings-block"><${FeedSettings} /></div>
+    <h2 class="settings-title" id="kalender">Kalender</h2>
+    <div class="pad-x settings-block"><${CalendarSetting} /></div>
+    <h2 class="settings-title">Notiser</h2>
+    <div class="pad-x settings-block"><${PushSetting} settings /></div>
+    ${s.me.is_editor && html`<h2 class="settings-title">Redaktionen</h2>
+      <div class="pad-x settings-block"><div class="setting-row"><span>Du är med i Redaktionen och kan hantera anmälningar och ta bort innehåll.</span>
+        <button class="btn small" onClick=${async () => { if (confirm('Lämna Redaktionen? Någon i Redaktionen kan lägga till dig igen.') && await attempt(() => api.setEditor(s.me.id, false), 'Du har lämnat Redaktionen')) await refreshMe(); }}>Lämna</button></div></div>`}
+    <div class="pad-x settings-block logout-block"><button class="btn block" onClick=${logout}>Logga ut</button></div>`}
   </div>`;
 }
 
@@ -297,7 +317,7 @@ function PushSetting({ settings = false }) {
     if (!(ios && !standalone) || (!settings && dismissed)) return null;
     return html`<div class=${settings ? 'setting-row' : 'nudge badge-setting'}><span>På iPhone fungerar notiser bara i appen sparad på hemskärmen – i Safari frågar telefonen aldrig.
       ${settings && html`<ol class="howto"><li>Tryck på <b>Dela ⬆︎</b> och välj <b>Lägg till på hemskärmen</b>.</li><li>Öppna appen från ikonen på hemskärmen.</li>
-        <li>Gå hit igen (··· uppe till höger på din profil → Profil och inställningar) och tryck <b>Slå på</b> – då frågar telefonen om lov.</li></ol>`}</span>
+        <li>Gå hit igen (kugghjulet uppe till höger i flödet → Inställningar) och tryck <b>Slå på</b> – då frågar telefonen om lov.</li></ol>`}</span>
       ${!settings && html`<button class="btn small" onClick=${dismiss}>Inte nu</button>`}</div>`;
   }
   async function on() {
@@ -376,7 +396,7 @@ export function EditProfile({ section }) {
     if (confirm(msg) && await attempt(() => api.leaveGroup(g.id), `Du har lämnat ${g.name}`)) await refreshMe();
   }
   return html`<div class="page">
-    <${Header} title="Profil och inställningar" back />
+    <${Header} title="Redigera profil" back />
     <form class="form pad" onSubmit=${save}>
       <${ImagePicker} current=${s.me.avatar_url} name=${s.me.name} onFile=${setFile} label="Byt profilbild" />
       <label>Namn<input required value=${name} onInput=${(e) => setName(e.target.value)} /></label>
@@ -386,15 +406,6 @@ export function EditProfile({ section }) {
       <small class="muted">Ingen kan se var du bor. Platsen bestämmer var appen startar, och stadsdelen kan synas som ett val i platslistan – aldrig kopplad till dig.</small>
       <button class="btn primary block">Spara</button>
     </form>
-    <h2 class="settings-title" id="flode">Ditt flöde</h2>
-    <div class="pad-x settings-block"><${FeedSettings} /></div>
-    <h2 class="settings-title" id="kalender-rubrik">Kalender</h2>
-    <div class="pad-x settings-block"><${CalendarSetting} /></div>
-    <h2 class="settings-title">Notiser</h2>
-    <div class="pad-x settings-block"><${PushSetting} settings /></div>
-    ${s.me.is_editor && html`<h2 class="settings-title">Redaktionen</h2>
-      <div class="pad-x settings-block"><div class="setting-row"><span>Du är med i Redaktionen och kan hantera anmälningar och ta bort innehåll.</span>
-        <button class="btn small" onClick=${async () => { if (confirm('Lämna Redaktionen? Någon i Redaktionen kan lägga till dig igen.') && await attempt(() => api.setEditor(s.me.id, false), 'Du har lämnat Redaktionen')) await refreshMe(); }}>Lämna</button></div></div>`}
     ${s.myGroups.length > 0 && html`<h2 class="settings-title">Dina grupper</h2>
     <div class="list">${s.myGroups.map((g) => html`<div class="row" key=${g.id}>
       <a href=${'#/grupp/' + g.id}><${Avatar} src=${g.avatar_url} name=${g.name} size=${40} /></a>

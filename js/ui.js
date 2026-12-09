@@ -483,7 +483,7 @@ export function EventBox({ post: p }) {
       else setMine('interested');
     }
     if (calendarSubscribed()) toast('Det hamnar i din kalender inom en timme');
-    else go('/redigera-profil?del=kalender');
+    else go('/installningar?del=kalender');
   }
   const where = [p.event_address, p.event_address?.includes(p.event_city || '§') ? null : p.event_city].filter(Boolean).join(', ');
   return html`<div class=${'event' + (past ? ' past' : '')}>
@@ -1118,15 +1118,25 @@ export function CropModal({ file, src, shape = 'circle', title = 'Placera bilden
 // Alla textfält i appen: samma redigerare överallt (fet, kursiv, radbrytningar, @, # och /). Se js/editor.js.
 export const MentionField = (props) => html`<${Editor} ...${props} />`;
 
-// ··· uppe till höger i flödet: språk, Om appen och feedback.
+// ··· uppe till höger i flödet: en liten meny som fälls ut därifrån – Inställningar, Om och Feedback.
 export function AppMenu() {
   const [open, setOpen] = useState(false);
-  return html`<button type="button" class="iconbtn" aria-label="Mer" title="Mer" aria-expanded=${open} onClick=${() => setOpen(true)}><${Icon} name="dots" /></button>
-    ${open && html`<${Sheet} onClose=${() => setOpen(false)}>
-      <div class="sheet-item app-lang"><span>Språk</span><${LangSwitch} /></div>
-      <a class="sheet-item" href="#/om" onClick=${() => setOpen(false)}>Om Omställningsplatser</a>
-      <a class="sheet-item" href="#/o/feedback" onClick=${() => setOpen(false)}>Ge feedback på appen</a>
-    <//>`}`;
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => { if (!e.target.closest?.('.app-menu')) setOpen(false); };
+    const esc = (e) => e.key === 'Escape' && setOpen(false);
+    addEventListener('pointerdown', close); addEventListener('keydown', esc);
+    return () => { removeEventListener('pointerdown', close); removeEventListener('keydown', esc); };
+  }, [open]);
+  const item = (href, label) => html`<a class="app-menu-item" role="menuitem" href=${href} onClick=${() => setOpen(false)}>${label}</a>`;
+  return html`<span class="app-menu">
+    <button type="button" class="iconbtn" aria-label="Meny" title="Meny" aria-haspopup="menu" aria-expanded=${open} onClick=${() => setOpen((x) => !x)}><${Icon} name="gear" /></button>
+    ${open && html`<div class="app-menu-pop" role="menu">
+      ${item('#/installningar', 'Inställningar')}
+      ${item('#/om', 'Om')}
+      ${item('#/o/feedback', 'Ge feedback')}
+    </div>`}
+  </span>`;
 }
 
 // Byt språk (svenska/engelska/ukrainska). Namnen på språken översätts inte.

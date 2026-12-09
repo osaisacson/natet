@@ -23,7 +23,7 @@ function loadD3() {
 
 // Fliken Nätverk i flödet: kopplingarna där minst den ena gruppen finns på platsen reglaget står på.
 // Grupper utanför platsen (som en grupp här hänger ihop med) visas tonade. + Ny koppling överst (och + i menyn).
-export function NetworkPanel({ place = { level: 'world' } }) {
+export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
   const data = useAsync(() => Promise.all([api.listGroups(), api.listFriendships()]), []);
   const [adding, setAdding] = useState(false);
   useEffect(() => {
@@ -43,8 +43,9 @@ export function NetworkPanel({ place = { level: 'world' } }) {
       if (!alive || !box.current) return;
       const [groups, edges] = data.data;
       const byId = new Map(groups.map((g) => [g.id, g]));
+      // På en grupps sida: gruppens egna kopplingar. Annars: där minst den ena finns på platsen.
       const valid = edges.filter((e) => byId.has(e.group_id) && byId.has(e.friend_id)
-        && (inPlace(byId.get(e.group_id), place) || inPlace(byId.get(e.friend_id), place)));
+        && (focus ? e.group_id === focus || e.friend_id === focus : inPlace(byId.get(e.group_id), place) || inPlace(byId.get(e.friend_id), place)));
       const key = (a, b) => (a < b ? a + b : b + a);
       const pairs = new Map();
       for (const e of valid) {
@@ -61,7 +62,8 @@ export function NetworkPanel({ place = { level: 'world' } }) {
       if (!nodes.length) return;
 
       const el = box.current;
-      const W = el.clientWidth, H = el.clientHeight;
+      // Rutan kan ha varit dold (inga kopplingar på förra platsen) – mät då efter föräldern.
+      const W = el.clientWidth || el.parentElement?.clientWidth || 360, H = el.clientHeight || Math.max(340, Math.round(innerHeight * (focus ? 0.5 : 0.62)));
       const svg = d3.select(el).append('svg').attr('width', '100%').attr('height', '100%').attr('viewBox', [-W / 2, -H / 2, W, H]);
       const defs = svg.append('defs');
       defs.append('marker').attr('id', 'net-arrow').attr('viewBox', '0 -4 8 8').attr('refX', 8).attr('markerWidth', 7).attr('markerHeight', 7).attr('orient', 'auto')
@@ -77,7 +79,7 @@ export function NetworkPanel({ place = { level: 'world' } }) {
         .attr('class', (d) => 'net-link' + (d.mutual ? ' mutual' : ''))
         .attr('marker-end', (d) => (d.mutual ? null : 'url(#net-arrow)'));
       const node = world.append('g').selectAll('g').data(nodes).join('g').attr('class', 'net-node').style('cursor', 'pointer');
-      node.classed('outside', (d) => !inPlace(d.g, place));
+      node.classed('outside', (d) => !focus && !inPlace(d.g, place)).classed('focus', (d) => d.id === focus);
       node.append('circle').attr('r', (d) => d.r + 2.5).attr('class', (d) => 'net-ring' + (d.g.actor || d.g.self_type === 'actor' ? ' actor' : d.g.verified_at ? ' verified' : ''));
       node.append('circle').attr('r', (d) => d.r).attr('class', 'net-bg');
       node.filter((d) => d.g.avatar_url).append('image').attr('href', (d) => d.g.avatar_url)
@@ -113,19 +115,15 @@ export function NetworkPanel({ place = { level: 'world' } }) {
         });
     }, (e) => setFailed(e));
     return () => { alive = false; sim?.stop(); if (box.current) box.current.innerHTML = ''; };
-  }, [data.data, key]);
+  }, [data.data, key, focus]);
 
   const where = placeLabel(place);
-  return html`<div class="network-tab">
-    <div class="tab-actions">
-      <span class="muted small">${info ? `${info.links} ${info.links === 1 ? 'koppling' : 'kopplingar'} i ${where}` : ''}</span>
-      <button type="button" class="forum-new-btn" onClick=${() => !needAccount('lägga till en koppling') && setAdding(true)}><span aria-hidden="true">+</span> Ny koppling</button>
-    </div>
+  return html`<div class=${'network-tab' + (focus ? ' focus' : '')}>
+    ${!focus && html`<button type="button" class="net-add" aria-label="Ny koppling" title="Ny koppling" onClick=${() => !needAccount('lägga till en koppling') && setAdding(true)}>+</button>`}
     ${adding && data.data && html`<${NewConnection} groups=${data.data[0]} edges=${data.data[1]} onClose=${() => setAdding(false)} onDone=${() => { setAdding(false); data.reload(); }} />`}
     ${data.loading && !data.data ? html`<${Loading} />` : data.error || failed ? html`<${ErrorBox} error=${data.error || failed} />`
-      : html`${info && !info.nodes && html`<p class="empty">Inga kopplingar i ${where} än. Tryck på <b>Ny koppling</b> för att lägga till en.</p>`}
-        <div class=${'net-box' + (info && !info.nodes ? ' none' : '')} ref=${box}></div>
-        ${info?.nodes > 0 && html`<p class="net-legend muted small"><span><i class="net-key mutual"></i>Vänner åt båda håll</span><span><i class="net-key"></i>Den ena har valt den andra</span><span>Tryck på en grupp för att öppna den</span></p>`}`}
+      : html`${info && !info.nodes && html`<p class="empty">Inga kopplingar i ${where} än.</p>`}
+        <div class=${'net-box' + (info && !info.nodes ? ' none' : '')} ref=${box}></div>`}
   </div>`;
 }
 

@@ -3,7 +3,7 @@
 import { html, useEffect, useRef } from '../lib.js';
 import { Avatar } from '../ui.js';
 import { needAccount } from '../visitor.js';
-import { inPlace, placeLabel } from '../util.js';
+import { inPlace, placeLabel, placeBounds } from '../util.js';
 
 let leaflet;
 function loadLeaflet() {
@@ -27,7 +27,7 @@ const where = (g) => (g.address ? (g.city && !g.address.toLowerCase().includes(g
 const esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Fliken Karta i flödet: grupperna på den plats reglaget överst står på. + Ny grupp eller aktör överst.
-export function MapPanel({ place = { level: 'world' }, groups = [] }) {
+export function MapPanel({ place = { level: 'world' }, groups = [], fit = null, compact = false }) {
   const box = useRef();
   const map = useRef();
   const layer = useRef();
@@ -55,9 +55,11 @@ export function MapPanel({ place = { level: 'world' }, groups = [] }) {
         L.marker([g.lat, g.lng], { icon, title: g.name }).addTo(layer.current)
           .bindPopup(`<a class="map-pop" href="#/grupp/${g.id}"><strong>${esc(g.name)}</strong><br><small>${esc(where(g))}</small></a>`);
       }
-      // Zooma till vald plats
-      if (placed.length > 1) map.current.fitBounds(L.latLngBounds(placed.map((g) => [g.lat, g.lng])), { padding: [40, 40], maxZoom: ZOOM[place.level] + 2 });
+      // Zooma till vald plats – finns inga grupper där (än) zoomas det ändå dit, kartan är bara tom.
+      if (fit) map.current.fitBounds(L.latLngBounds(fit), { padding: [30, 30] });
+      else if (placed.length > 1) map.current.fitBounds(L.latLngBounds(placed.map((g) => [g.lat, g.lng])), { padding: [40, 40], maxZoom: ZOOM[place.level] + 2 });
       else if (placed.length === 1) map.current.setView([placed[0].lat, placed[0].lng], ZOOM[place.level] + (place.level === 'city' ? 1 : 0));
+      else if (place.level !== 'world') placeBounds(place).then((b) => { if (!cancelled && b && map.current) map.current.fitBounds(b); else if (!cancelled) map.current?.setView([20, 10], 2); });
       else map.current.setView([20, 10], 2);
       setTimeout(() => map.current?.invalidateSize(), 50);
     }, () => {});
@@ -67,11 +69,11 @@ export function MapPanel({ place = { level: 'world' }, groups = [] }) {
   useEffect(() => () => { map.current?.remove(); map.current = null; }, []);
 
   const missing = here.length - placed.length;
-  return html`<div class="map-tab">
-    <div class="tab-actions">
+  return html`<div class=${'map-tab' + (compact ? ' compact' : '')}>
+    ${!compact && html`<div class="tab-actions">
       <span class="muted small">${here.length} ${here.length === 1 ? 'grupp' : 'grupper'} i ${placeLabel(place)}${missing > 0 ? html` (${missing} saknar plats på kartan)` : ''}</span>
       <a class="forum-new-btn" href="#/ny-grupp" onClick=${(e) => { if (needAccount('skapa en grupp')) e.preventDefault(); }}><span aria-hidden="true">+</span> Ny grupp eller aktör</a>
-    </div>
+    </div>`}
     <div class="map-split"><div class="map-box" ref=${box}></div>
     <div class="map-list">
       <div class="list">${here.map((g) => html`<a class="row" href=${'#/grupp/' + g.id} key=${g.id}>

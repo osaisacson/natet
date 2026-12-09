@@ -7,6 +7,8 @@ import { prettyUrl, countryNames, plainText, timeAgo } from '../util.js';
 import { Comment, Reply } from './help.js';
 import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
+import { MapPanel } from './map.js';
+import { NetworkPanel } from './network.js';
 
 // Land, region och stad för en grupp. Förslag hämtas från andra grupper.
 // Var gruppen finns: adressen väljs ur en riktig adresslista, och staden (och regionen) tas därifrån.
@@ -44,7 +46,7 @@ export function GroupView({ id }) {
   const [tab, setTab] = useState(undefined);                  // flikarna längst ner (Medlemmar öppnas från siffran överst)
   const [addingFriend, setAddingFriend] = useState(false);
   const [friendInfo, setFriendInfo] = useState(false);
-  const all = useAsync(() => (addingFriend ? api.listGroups() : Promise.resolve(null)), [addingFriend]);
+  const all = useAsync(() => api.listGroups(), [id]);   // för Lägg till vän och kartan
   const mine = useAsync(() => api.myAdminRequests(), [id]);
   // Finns inte gruppen: kanske är den borttagen och inläggen flyttade till Biblioteket.
   const gone = useAsync(() => (g.error ? api.getDeletedGroup(id) : Promise.resolve(null)), [g.error]);
@@ -72,6 +74,10 @@ export function GroupView({ id }) {
     }
   }
 
+  // Karta: gruppen och de den hänger ihop med (de som har en plats). Nätverk: om gruppen har kopplingar.
+  const linked = new Set([id, ...grp.friends.map((f) => f.id), ...(grp.friendRequests || []).map((f) => f.id)]);
+  const mapGroups = (all.data || []).filter((x) => linked.has(x.id) && x.lat != null && x.lng != null);
+  const links = linked.size - 1;
   return html`<div class="page">
     <${Header} title=${grp.name} back right=${admin && html`<a class="iconbtn" href=${`#/grupp/${id}/admin`} aria-label="Admin" title="Admin"><${Icon} name="gear" /></a>`} />
     <div class="profile-head">
@@ -133,7 +139,9 @@ export function GroupView({ id }) {
 
     <div class="grid-sep"></div>
     <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab}
-      extra=${[['medlemmar', 'Medlemmar', grp.members.length, () => html`<div class="list members-list">
+      extra=${[...(mapGroups.length ? [['karta', 'Karta', mapGroups.length, () => html`<${MapPanel} groups=${mapGroups} compact />`]] : []),
+        ...(links > 0 ? [['natverk', 'Nätverk', links, () => html`<${NetworkPanel} focus=${id} />`]] : []),
+        ['medlemmar', 'Medlemmar', grp.members.length, () => html`<div class="list members-list">
         ${[...grp.members].sort((a, b) => (b.role === 'admin') - (a.role === 'admin')).map((m) => html`<a class="row" href=${'#/profil/' + m.user.id} key=${m.user.id}>
           <span class="member-av"><${Avatar} src=${m.user.avatar_url} name=${m.user.name} size=${40} />${m.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Verifierad medlem" /></span>`}</span>
           <span class="row-main"><strong>${m.user.name}</strong>${m.role === 'admin' && !grp.locked && html`<small class="muted">Admin</small>`}</span></a>`)}

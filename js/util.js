@@ -173,6 +173,23 @@ const nominatim = (path) => {
   nomQueue = job.catch(() => {}).then(() => new Promise((res) => setTimeout(res, 1100)));
   return job;
 };
+// En plats utbredning på kartan ([[syd, väst], [nord, öst]]) – så att kartan kan zooma dit även när inga grupper finns där.
+const boundsCache = new Map();
+export function placeBounds(place) {
+  if (!place || place.level === 'world') return Promise.resolve(null);
+  const c = place.country || '';
+  const q = place.level === 'district' ? (place.postcode ? `postalcode=${encodeURIComponent(String(place.postcode).replace(/\s/g, ''))}&country=${encodeURIComponent(c)}` : `q=${encodeURIComponent([place.district, place.city, c].filter(Boolean).join(', '))}`)
+    : place.level === 'city' ? `city=${encodeURIComponent(place.city || '')}&country=${encodeURIComponent(c)}`
+    : place.level === 'region' ? `state=${encodeURIComponent(place.region || '')}&country=${encodeURIComponent(c)}`
+    : `country=${encodeURIComponent(c)}`;
+  if (!boundsCache.has(q)) {
+    boundsCache.set(q, nominatim(`search?${q}&limit=1`).then((r) => {
+      const b = r?.[0]?.boundingbox;
+      return b ? [[Number(b[0]), Number(b[2])], [Number(b[1]), Number(b[3])]] : null;
+    }, () => { boundsCache.delete(q); return null; }));
+  }
+  return boundsCache.get(q);
+}
 const areaName = (a = {}) => a.suburb || a.quarter || a.neighbourhood || a.city_district || a.village || a.hamlet || a.town || null;
 const NO_DISTRICT = { district: null };   // postnumret finns inte alls
 export async function lookupPostcode(postcode, city = '') {

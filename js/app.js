@@ -6,7 +6,7 @@ import { useStore, refreshMe, refreshBadges, refreshAll, toast, go } from './sto
 import { Icon, Avatar, Count } from './ui.js';
 import { Home, PostView, Compose, NewPost, tabForType, feedScroll } from './views/feed.js';
 import { GroupView, GroupAdminPage, NewGroup, Welcome } from './views/groups.js';
-import { AuthView, Search, Profile, EditProfile, NewPassword } from './views/people.js';
+import { AuthView, Search, Profile, EditProfile, NewPassword, AppSettings } from './views/people.js';
 import { Notifications, FinancePage, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView } from './views/inbox.js';
 import { Help } from './views/help.js';
 import { ForumView, ThreadView, NewForum } from './views/forum.js';
@@ -45,6 +45,7 @@ function route({ parts: [a, b, c], query }, visitor) {
     case 'kalender': return html`<${Home} tab="evenemang" />`;   // gamla länkar
     case 'profil': return html`<${Profile} id=${b} showFollows=${query.get('folj') === '1'} />`;
     case 'redigera-profil': return html`<${EditProfile} section=${query.get('del')} />`;
+    case 'installningar': return html`<${AppSettings} section=${query.get('del')} />`;
     case 'grupp': return c === 'installningar' || c === 'verifiera' || c === 'admin' ? html`<${GroupAdminPage} id=${b} tab=${c} key=${b} />` : html`<${GroupView} id=${b} />`;
     case 'ny-grupp': return html`<${NewGroup} next=${query.get('next')} />`;
     case 'valkommen': return html`<${Welcome} />`;
