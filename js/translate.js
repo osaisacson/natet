@@ -1,7 +1,8 @@
-// "Översätt" under det användare skrivit, när texten verkar vara på ett annat språk än appens.
+// Det användare skrivit på ett annat språk än appens översätts automatiskt när det syns på skärmen, om webbläsaren
+// har en översättare för språket (på enheten). Annars en liten "Översätt" under texten.
 // Inget sparas och ingen server behövs: i Chrome översätter webbläsaren själv (på enheten, texten lämnar den inte),
 // annars blir knappen en länk till Google Översätt (texten skickas dit först när man trycker på den).
-import { lang } from './i18n.js';
+import { lang, hkey } from './i18n.js';
 
 const WORDS = {
   sv: /\b(och|att|det|som|för|inte|med|är|jag|vi|på|en|ett|har|kan|till|vill|hur|eller|också|här|alla|vår|oss)\b/gi,
@@ -23,6 +24,28 @@ export function guessLang(text) {
 
 
 const translators = new Map();
+const avail = new Map();   // från-språk → 'available' | 'downloadable' | … (frågas en gång per besök)
+
+// Kan texten översättas automatiskt, utan att man tryckt? Bara när webbläsarens översättare redan finns på
+// enheten för språkparet – att ladda ner en ny språkmodell kräver ett tryck (då visas knappen Översätt).
+export async function canAutoTranslate(from) {
+  const T = globalThis.Translator;
+  if (!T?.availability || !from || from === lang) return false;
+  if (!avail.has(from)) avail.set(from, await within(4000, T.availability({ sourceLanguage: from, targetLanguage: lang })).catch(() => null));
+  return avail.get(from) === 'available';
+}
+
+// Det som redan översatts sparas i webbläsaren (de senaste 300 texterna), så det är direkt nästa gång.
+const SAVED_KEY = 'oversatt';
+let saved = null;
+const savedMap = () => { if (!saved) { try { saved = new Map(JSON.parse(localStorage.getItem(SAVED_KEY) || '[]')); } catch { saved = new Map(); } } return saved; };
+const tKey = (text) => lang + ':' + hkey(text);
+export const savedTranslation = (text) => savedMap().get(tKey(text)) ?? null;
+export function saveTranslation(text, tr) {
+  const m = savedMap(); m.delete(tKey(text)); m.set(tKey(text), tr);
+  while (m.size > 300) m.delete(m.keys().next().value);
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify([...m])); } catch { /* fullt – ok */ }
+}
 const within = (ms, p) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
 // Översätt med webbläsarens inbyggda översättare. Ger null om den inte finns för det här språkparet
 // eller inte svarar i tid (då visas en länk till Google Översätt i stället).

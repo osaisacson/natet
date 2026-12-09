@@ -1,6 +1,6 @@
 // Visar text som skrivits i appen: radbrytningar, fet och kursiv, @omnämnanden, #taggar, länkar
 // och block (inlagda poster, omröstningar och filer). Samma format som editorn sparar (se js/editor.js).
-import { html, useState, useEffect } from './lib.js';
+import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 import { toast } from './store.js';
 import { Avatar, Icon } from './ui.js';
@@ -8,7 +8,7 @@ import { BLOCK_LINE, mentionHref, parseInline, plainText, postType, stanceBadge 
 import { parseBlock, useRefs, FileCard } from './editor.js';
 import { needAccount } from './visitor.js';
 import { t, lang } from './i18n.js';
-import { guessLang, translateHere, googleTranslateUrl } from './translate.js';
+import { guessLang, translateHere, googleTranslateUrl, canAutoTranslate, savedTranslation, saveTranslation } from './translate.js';
 // Allt i .rt är användarens egen text och översätts inte i sidan – appens egna ord här går därför genom t().
 
 const URL_RE = /(#\/post\/[0-9a-f-]{36}|https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"”*]|www\.[^\s<]+[^\s<.,;:!?)\]'"”*])/g;
@@ -62,17 +62,17 @@ function inline(line, key, tab) {
 }
 
 export function RichText({ text, className = '', tagTab = 'poster', noTranslate = false }) {
-  const [tr, setTr] = useState(null);       // översatt text (null = originalet)
+  // Skrivet på ett annat språk än appens? Då översätts det automatiskt när det syns (se translate.js),
+  // och sist står "Visa original". Går det inte automatiskt står där i stället en liten "Översätt".
+  const from = noTranslate || !text ? null : guessLang(plainText(text));
+  const foreign = !!from && from !== lang;
+  const [tr, setTr] = useState(() => (foreign ? savedTranslation(text) : null));   // översatt text (null = originalet)
   const [busy, setBusy] = useState(false);
   const [viaGoogle, setViaGoogle] = useState(false);   // webbläsaren kan inte översätta: länk till Google Översätt
-  useEffect(() => { setTr(null); setViaGoogle(false); }, [text]);
-  if (!text) return null;
-  // Skrivet på ett annat språk än appens? Då visas en liten "Översätt" sist.
-  const from = noTranslate ? null : guessLang(plainText(text));
-  const foreign = !!from && from !== lang;
-  async function translate(e) {
-    e.preventDefault(); e.stopPropagation();
-    if (tr) return setTr(null);
+  const [orig, setOrig] = useState(false);             // man har valt Visa original – översätt inte igen
+  const ref = useRef(null);
+  useEffect(() => { setTr(foreign ? savedTranslation(text) : null); setViaGoogle(false); setOrig(false); }, [text]);
+  async function run() {
     if (busy) return;
     setBusy(true);
     // Bara textraderna översätts – inlagda poster, omröstningar och filer ({{…}}) lämnas som de är.
@@ -81,10 +81,29 @@ export function RichText({ text, className = '', tagTab = 'poster', noTranslate 
     try {
       for (const l of String(text).split('\n')) { if (BLOCK_LINE.test(l)) { await flush(); out.push(l); } else chunk.push(l); }
       await flush();
-      setTr(out.join('\n'));
+      const r = out.join('\n'); saveTranslation(text, r); setTr(r);
     } catch { setViaGoogle(true); } finally { setBusy(false); }
   }
-  const lines = String(tr || text).split('\n');
+  // Automatiskt: först när texten är nära skärmen, och bara om översättaren redan finns på enheten.
+  useEffect(() => {
+    if (!foreign || tr || orig || !ref.current || !globalThis.IntersectionObserver) return;
+    const io = new IntersectionObserver(async ([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      if (await canAutoTranslate(from)) run();
+    }, { rootMargin: '300px' });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [text, foreign, orig]);
+  if (!text) return null;
+  function translate(e) {
+    e.preventDefault(); e.stopPropagation();
+    if (tr && !orig) return setOrig(true);
+    setOrig(false);
+    if (!tr) run();
+  }
+  const shown = tr && !orig;
+  const lines = String(shown ? tr : text).split('\n');
   const parts = [];
   let buf = [];
   const flush = () => { if (buf.length) parts.push({ t: 'text', lines: buf }); buf = []; };
@@ -97,7 +116,7 @@ export function RichText({ text, className = '', tagTab = 'poster', noTranslate 
     if (b) { flush(); parts.push({ t: 'block', b }); } else if (TAGS_ONLY.test(line) && buf.some((l) => l.trim())) { flush(); parts.push({ t: 'tags', line }); } else buf.push(line);
   }
   flush();
-  return html`<span class=${'rt ' + className}>${parts.map((p, i) => {
+  return html`<span class=${'rt ' + className} ref=${ref}>${parts.map((p, i) => {
     if (p.t === 'block') return html`<${Block} key=${'b' + i} b=${p.b} />`;
     if (p.t === 'tags') return html`<span class="rt-tags" key=${'t' + i}>${inline(p.line.trim(), 't' + i, tagTab)}</span>`;
     // Tomma rader närmast ett block tas bort (blocket har redan luft runt sig).
@@ -108,7 +127,7 @@ export function RichText({ text, className = '', tagTab = 'poster', noTranslate 
     return ls.map((l, j) => html`${j > 0 ? '\n' : ''}${inline(l, i + ':' + j, tagTab)}`);
   })}${foreign && (viaGoogle
     ? html`<a class="rt-translate" href=${googleTranslateUrl(plainText(text))} target="_blank" rel="noopener noreferrer" onClick=${(e) => e.stopPropagation()}>${t('Översätt med Google')} ↗</a>`
-    : html`<button type="button" class="rt-translate" onClick=${translate}>${tr ? t('Visa original') : busy ? t('Översätter…') : t('Översätt')}</button>`)}</span>`;
+    : html`<button type="button" class="rt-translate" onClick=${translate}>${shown ? t('Översatt · Visa original') : busy ? t('Översätter…') : t('Översätt')}</button>`)}</span>`;
 }
 // Samma som förut (linkify) – nu med all formatering.
 export const linkify = (text) => (text ? html`<${RichText} text=${text} />` : text);
