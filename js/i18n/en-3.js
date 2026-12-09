@@ -194,4 +194,12 @@ export default {
   'Nya inlägg': 'New posts',
   'Visa nya inlägg': 'Show new posts',
   'Saknas ett samtal? Tryck på + och starta ett – t.ex. n/solceller eller n/odling.': 'Missing a conversation? Tap + and start one – e.g. n/solar or n/growing.',
+  'Verifieringen är borttagen': 'Verification removed',
+  'Verifierad igen': 'Verified again',
+  'Inte längre vänner': 'No longer friends',
+  'Vänner igen': 'Friends again',
+  'verifierade {}': 'verified {}',
+  'tog bort verifieringen av {}': 'removed the verification of {}',
+  'la till {} som vän': 'added {} as a friend',
+  'tog bort {} som vän': 'removed {} as a friend',
 };

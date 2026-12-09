@@ -233,6 +233,13 @@ function addCategories(cats) {
   for (const c of cats) if (!db.categories.some((x) => x.name.toLowerCase() === c.toLowerCase())) db.categories.push({ name: c, created_at: now() });
 }
 
+// Det som hänt i gruppens admintråd (som databasens group_admin_log): vem, vad och vem/vilken grupp det gällde.
+function adminLog(groupId, kind, targetId, summary) {
+  if (!db.session) return;
+  db.groupAdminLog ??= [];
+  db.groupAdminLog.push({ id: uuid(), group_id: groupId, actor_id: db.session, kind, target_id: targetId, summary, created_at: now() });
+}
+
 export const api = {
   mode: 'demo',
 
@@ -364,7 +371,7 @@ export const api = {
     if (avatarFile) g.avatar_url = await storeImage(avatarFile, 400);
     persist();
   },
-  async setFriend(groupId, friendId, on) { db.groupFriends ??= []; db.groupFriends = db.groupFriends.filter((f) => !(f.group_id === groupId && f.friend_id === friendId)); if (on) db.groupFriends.push({ group_id: groupId, friend_id: friendId, created_at: now() }); persist(); },
+  async setFriend(groupId, friendId, on) { db.groupFriends ??= []; if (on !== (db.groupFriends || []).some((f) => f.group_id === groupId && f.friend_id === friendId)) adminLog(groupId, on ? 'friend' : 'unfriend', friendId, (on ? 'la till ' : 'tog bort ') + (groupOf(friendId)?.name || 'en grupp') + ' som vän'); db.groupFriends = db.groupFriends.filter((f) => !(f.group_id === groupId && f.friend_id === friendId)); if (on) db.groupFriends.push({ group_id: groupId, friend_id: friendId, created_at: now() }); persist(); },
   async listFriendships() { return clone(db.groupFriends || []); },
   async adminGroupsTodo() {
     const me = db.session; if (!me) return [];
@@ -372,7 +379,7 @@ export const api = {
       .map((g) => ({ ...g, toVerify: db.members.filter((m) => m.group_id === g.id && !m.verified && m.role !== 'admin').length,
         friendRequests: (db.groupFriends || []).filter((f) => f.friend_id === g.id && !(db.groupFriends || []).some((x) => x.group_id === g.id && x.friend_id === f.group_id)).length }));
   },
-  async groupAdminBoard(groupId) { return clone({ log: [], notes: (db.groupAdminNotes || []).filter((n) => n.group_id === groupId).map((n) => ({ ...n, author: profileOf(n.author_id) })) }); },
+  async groupAdminBoard(groupId) { return clone({ log: (db.groupAdminLog || []).filter((l) => l.group_id === groupId).map((l) => ({ ...l, actor: profileOf(l.actor_id) })), notes: (db.groupAdminNotes || []).filter((n) => n.group_id === groupId).map((n) => ({ ...n, author: profileOf(n.author_id) })) }); },
   async addGroupAdminNote(groupId, body, parentId = null) { db.groupAdminNotes ??= []; db.groupAdminNotes.push({ id: uuid(), group_id: groupId, parent_id: parentId, body: body.trim(), author_id: needMe(), created_at: now() }); persist(); },
   async updateGroupAdminNote(id, body) { const n = (db.groupAdminNotes || []).find((x) => x.id === id); if (n) { n.body = body.trim(); n.edited_at = now(); persist(); } },
   async deleteGroupAdminNote(id) { db.groupAdminNotes = (db.groupAdminNotes || []).filter((x) => x.id !== id && x.parent_id !== id); persist(); },
@@ -886,6 +893,7 @@ export const api = {
     const me = db.editors.includes(db.session) ? needMe() : needAdmin(groupId);   // gruppens admins och Redaktionen
     const m = membership(groupId, userId);
     if (!m) throw new Error('Personen är inte med i gruppen.');
+    if (m.verified !== on) adminLog(groupId, on ? 'verify' : 'unverify', userId, (on ? 'verifierade ' : 'tog bort verifieringen av ') + (profileOf(userId)?.name || 'någon'));
     m.verified = on;
     if (on && userId !== me) notify(userId, 'admin', 'verifierade dig som medlem i ' + groupOf(groupId).name, { actor_id: me, group_id: groupId });
     persist();

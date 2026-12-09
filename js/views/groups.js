@@ -224,7 +224,7 @@ export function GroupAdminPage({ id }) {
       <span class="row-main"><a class="strong" href=${'#/grupp/' + f.id}>${f.name}</a></span>
       <button class="btn small primary" disabled=${busy === f.id} onClick=${() => act(f.id, () => api.setFriend(id, f.id, true), `Ni är vänner med ${f.name}`)}>Bekräfta</button></div>`)}</div>`}
     </div>`}
-    <${AdminTimeline} groupId=${id} key=${grp.members.map((m) => m.user.id + m.role + m.verified).join() + reqs.length} />
+    <${AdminTimeline} groupId=${id} grp=${grp} onChange=${g.reload} key=${grp.members.map((m) => m.user.id + m.role + m.verified).join() + reqs.length} />
   </div>`;
 }
 
@@ -234,10 +234,27 @@ export function GroupSettingsPage({ id }) {
 }
 
 // Det som hänt och det admins skrivit, i tidsordning (samma upplägg som Redaktionens trådar).
-function AdminTimeline({ groupId }) {
+// Verifieringar och vänner går att ångra direkt i tråden: bara det senaste om samma person eller grupp,
+// och bara om det fortfarande gäller (ingen har ändrat sedan). Ångrandet blir en egen rad, som i sin tur kan ångras.
+const UNDO = {
+  verify: { still: (g, t) => g.members.some((m) => m.user.id === t && m.verified), undo: (id, t) => api.setMemberVerified(id, t, false), msg: 'Verifieringen är borttagen' },
+  unverify: { still: (g, t) => g.members.some((m) => m.user.id === t && !m.verified), undo: (id, t) => api.setMemberVerified(id, t, true), msg: 'Verifierad igen' },
+  friend: { still: (g, t) => (g.friends || []).some((f) => f.id === t), undo: (id, t) => api.setFriend(id, t, false), msg: 'Inte längre vänner' },
+  unfriend: { still: (g, t) => !(g.friends || []).some((f) => f.id === t), undo: (id, t) => api.setFriend(id, t, true), msg: 'Vänner igen' },
+};
+const UNDO_GROUP = { verify: 'v', unverify: 'v', friend: 'f', unfriend: 'f' };
+
+function AdminTimeline({ groupId, grp, onChange }) {
   const s = useStore();
   const b = useAsync(() => api.groupAdminBoard(groupId), [groupId]);
   if (!b.data) return b.error ? html`<${ErrorBox} error=${b.error} />` : null;
+  const latest = new Map();   // senaste raden per person/grupp och sort (verifiering eller vänskap)
+  for (const l of b.data.log) if (UNDO[l.kind] && l.target_id) latest.set(UNDO_GROUP[l.kind] + l.target_id, l.id);
+  const undoFor = (l) => {
+    const u = UNDO[l.kind];
+    if (!u || !grp || latest.get(UNDO_GROUP[l.kind] + l.target_id) !== l.id || !u.still(grp, l.target_id)) return null;
+    return async () => { if (await attempt(() => u.undo(groupId, l.target_id), u.msg)) { await refreshMe(); refreshBadges(); onChange?.(); } };
+  };
   const kids = {};
   for (const c of b.data.notes) (kids[c.parent_id || 'root'] ||= []).push(c);
   const timeline = [...b.data.log.map((l) => ({ type: 'event', at: l.created_at, l })), ...(kids.root || []).map((c) => ({ type: 'note', at: c.created_at, c }))].sort((x, y) => y.at.localeCompare(x.at));   // senaste överst
@@ -251,7 +268,7 @@ function AdminTimeline({ groupId }) {
     <div class="fb-comments ed-timeline admin-timeline">
       ${!timeline.length && html`<p class="muted small fb-none">Bara gruppens admins ser tråden.</p>`}
       ${timeline.map((x) => x.type === 'event'
-        ? html`<${LogEntry} key=${x.l.id} l=${x.l} />`
+        ? html`<${LogEntry} key=${x.l.id} l=${x.l} onUndo=${undoFor(x.l)} />`
         : html`<${Comment} key=${x.c.id} c=${x.c} kids=${kids} me=${s.me.id} editor=${false} reload=${b.reload} ops=${ops} />`)}
     </div>`;
 }
