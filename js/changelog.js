@@ -3,6 +3,7 @@
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess – och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-10T01:30', 'Märket på Commons visar vad det kostar: priset, Mot gentjänst eller Gratis. Marknaden har Bortskänkes. Pilen vid platsreglaget syns nu på iPhone.', '1.120'],
   ['2026-12-10T01:15', 'Marknaden har också sökruta och filter: säljes eller köpes, och ett prisreglage. I Commons kommer Vad före Kostnad.', '1.119'],
   ['2026-12-10T01:00', 'Commons har en sökruta och en filterknapp där du väljer kostnad och vad det är.', '1.118'],
   ['2026-12-10T00:50', 'Grupper du är admin eller verifierad medlem i följer du automatiskt, så Följ-knappen syns inte där. Lägg upp är en bred knapp överst och öppnar ett inlägg i flödet.', '1.117'],

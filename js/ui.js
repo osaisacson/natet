@@ -770,16 +770,16 @@ function RaiseBox({ post: p, full = false, onChange }) {
 
 // Marknad: pris, mängd och en knapp för att höra av sig till säljaren (eller köparen).
 function MarketInfo({ post: p }) {
-  const buying = stanceOf(p) === 'kopes';
+  const buying = stanceOf(p) === 'kopes', giving = stanceOf(p) === 'skankes';
   const soldOut = !buying && p.quantity != null && Number(p.quantity) === 0;
   const parts = [
-    p.amount != null && (buying ? `Kan betala ${fmtPrice(p.amount, p.unit)}` : fmtPrice(p.amount, p.unit)),
+    p.amount != null && !giving && (buying ? `Kan betala ${fmtPrice(p.amount, p.unit)}` : fmtPrice(p.amount, p.unit)),
     p.quantity != null && !soldOut && (buying ? `Vill ha ${fmtQty(p.quantity, p.unit)}` : `${fmtQty(p.quantity, p.unit)} kvar`),
   ].filter(Boolean);
   const mine = p.author_id === state.me?.id;
   return html`<div class=${'market-info' + (soldOut ? ' sold-out' : '')}>
-    <span>${soldOut ? html`<b>Slutsålt</b>` : parts.length ? parts.map((x, i) => html`${i > 0 && ' · '}${i === 0 ? html`<b>${x}</b>` : x}`) : html`<span class="muted">${buying ? 'Köpes' : 'Säljes'}</span>`}</span>
-    ${!mine && !soldOut && html`<a class="btn small" href=${'#/meddelanden/' + p.author_id}>${buying ? 'Jag har' : 'Köp'}</a>`}
+    <span>${soldOut ? html`<b>${giving ? 'Bortskänkt' : 'Slutsålt'}</b>` : parts.length ? parts.map((x, i) => html`${i > 0 && ' · '}${i === 0 ? html`<b>${x}</b>` : x}`) : html`<span class="muted">${buying ? 'Köpes' : giving ? 'Bortskänkes' : 'Säljes'}</span>`}</span>
+    ${!mine && !soldOut && html`<a class="btn small" href=${'#/meddelanden/' + p.author_id}>${buying ? 'Jag har' : giving ? 'Jag vill ha' : 'Köp'}</a>`}
   </div>`;
 }
 

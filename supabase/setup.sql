@@ -3486,3 +3486,9 @@ where not exists (select 1 from group_admin_log l where l.group_id = a.group_id 
 
 select (select count(*) from group_admin_log where summary = 'bekräftade vänskapen') as bekraftelser,
        (select count(*) from group_admin_log where summary like 'skickade en vänförfrågan%') as forfragningar;
+
+-- ========== 061-bortskankes.sql ==========
+-- 061: Marknaden har också "Bortskänkes" (gratis, att hämta).
+alter table public.posts drop constraint if exists posts_stance_check;
+alter table public.posts add constraint posts_stance_check check (stance is null or stance in ('behovs', 'finns', 'tips', 'saljes', 'kopes', 'skankes'));
+select 'ok' as bortskankes;

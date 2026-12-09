@@ -119,4 +119,5 @@ export default {
   'Grupper du är admin eller verifierad medlem i följer du automatiskt, så Följ-knappen syns inte där. Lägg upp är en bred knapp överst och öppnar ett inlägg i flödet.': 'You automatically follow groups you admin or are a verified member of, so there’s no Follow button there. Post is a wide button at the top and opens a feed post.',
   'Commons har en sökruta och en filterknapp där du väljer kostnad och vad det är.': 'Commons has a search field and a filter button for choosing cost and what it is.',
   'Marknaden har också sökruta och filter: säljes eller köpes, och ett prisreglage. I Commons kommer Vad före Kostnad.': 'The market also has search and filters: for sale or wanted, and a price slider. In Commons, What comes before Cost.',
+  'Märket på Commons visar vad det kostar: priset, Mot gentjänst eller Gratis. Marknaden har Bortskänkes. Pilen vid platsreglaget syns nu på iPhone.': 'The Commons badge shows the cost: the price, In exchange or Free. The market has Giving away. The arrow by the place slider now shows on iPhone.',
 };

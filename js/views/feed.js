@@ -253,7 +253,7 @@ function ZoomSlider({ view, onChange, onPick }) {
     <div class="zoom-track">
       <span class="zoom-line" style=${`left: ${at(last)}; right: 11px`}></span>
       ${more && html`<span class="zoom-line more" style=${`left: 11px; right: calc(100% - ${at(last)})`}></span>`}
-      ${i === 0 && n > 0 && html`<svg class="zoom-hint" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M6.5 2 3.5 5 6.5 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+      ${i === 0 && n > 0 && html`<span class="zoom-hint" aria-hidden="true"><svg viewBox="0 0 10 10" width="12" height="12"><path d="M6.5 2 3.5 5 6.5 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`}
       ${all.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '') + (k > last ? ' open' : '')} key=${l} style=${`left: ${at(k)}`}></span>`)}
       <input type="range" dir="rtl" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel"
         aria-valuetext=${placeLabel(view)} title=${more ? `Dra hela vägen till vänster för att välja ${LEVEL_WORD[more]}` : ''}
@@ -415,7 +415,7 @@ export function Home({ tab: startTab }) {
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`} />`
       : posts.loading && !posts.data ? html`<${FeedSkeleton} />` : posts.error ? html`<${ErrorBox} error=${posts.error} />`
       : shown.length === 0 && !posts.done ? html`<${FeedSkeleton} n=${1} />`
-      : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om pengar', lokal: 'Inga resurser', marknad: stances.marknad === 'kopes' ? 'Inget efterfrågat' : stances.marknad === 'saljes' ? 'Inget till salu' : 'Inget på marknaden' }[tab]} i ${where}${(fn || cost || q.trim() || (tab === 'marknad' && (priceOn || stances.marknad !== 'alla'))) ? ' som matchar' : ' än'}.
+      : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om pengar', lokal: 'Inga resurser', marknad: { kopes: 'Inget efterfrågat', saljes: 'Inget till salu', skankes: 'Inget som skänks bort' }[stances.marknad] || 'Inget på marknaden' }[tab]} i ${where}${(fn || cost || q.trim() || (tab === 'marknad' && (priceOn || stances.marknad !== 'alla'))) ? ' som matchar' : ' än'}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
       : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
     ${!['evenemang', 'forum', 'karta', 'natverk'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
@@ -620,9 +620,9 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           class=${type === k ? 'on' : ''} onClick=${() => setType(k)}>${label}</button>`)}
       </div>`}
 
-      ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Säljes eller köpes' }[type]}>
+      ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Säljes, köpes eller bortskänkes' }[type]}>
         ${Object.entries(STANCES[type]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stance === k}
-          class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, marknad: { saljes: 'Säljes', kopes: 'Köpes' } }[type][k]}</button>`)}
+          class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, marknad: { saljes: 'Säljes', kopes: 'Köpes', skankes: 'Bortskänkes' } }[type][k]}</button>`)}
       </div>`}
 
       <div class="mode-switch" role="radiogroup" aria-label="Bild eller text">
@@ -656,7 +656,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
 
       <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
         placeholder=${((type === 'finansiering' ? { behovs: 'Vad behöver ni pengar till, och varför?', finns: 'Vad kan pengarna sökas för, vem kan söka och hur?', tips: 'Vilken fond, vilket bidrag eller stöd? Klistra in en länk.' }[stance]
-          : type === 'marknad' ? (stance === 'kopes' ? 'Vad vill du köpa? T.ex. "Köper 10 kg äpplen till must."' : 'Vad säljer du, och hur får man tag på det? T.ex. "Ekologiska ägg från gården, hämtas i Sanna."')
+          : type === 'marknad' ? (stance === 'skankes' ? 'Vad skänker du bort, och hur får man tag på det? T.ex. "Två kartonger barnkläder, hämtas i Hägersten."' : stance === 'kopes' ? 'Vad vill du köpa? T.ex. "Köper 10 kg äpplen till must."' : 'Vad säljer du, och hur får man tag på det? T.ex. "Ekologiska ägg från gården, hämtas i Sanna."')
           : type === 'lokal' ? 'Var finns det, när går det att låna och hur bokar man?'
           : type === 'evenemang' ? 'Vad händer? Vem är välkommen?' : null) || 'Skriv något…') + ' @någon · # tagga · / fler val'} />
 
@@ -682,16 +682,16 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       </section>`}
 
       ${type === 'marknad' && html`<section class="field fin-form simple market-form">
-        <div class="inline3">
-          <label>${stance === 'kopes' ? 'Kan betala' : 'Pris'} <small class="muted">(kr, valfritt)</small>
-            <input inputmode="decimal" value=${amount} onInput=${(e) => setAmount(e.target.value)} placeholder="t.ex. 40" /></label>
+        <div class=${stance === 'skankes' ? 'inline2' : 'inline3'}>
+          ${stance !== 'skankes' && html`<label>${stance === 'kopes' ? 'Kan betala' : 'Pris'} <small class="muted">(kr, valfritt)</small>
+            <input inputmode="decimal" value=${amount} onInput=${(e) => setAmount(e.target.value)} placeholder="t.ex. 40" /></label>`}
           <label>Per <small class="muted">(enhet)</small>
             <input list="enheter" value=${unit} onInput=${(e) => setUnit(e.target.value)} placeholder="kg, st, liter…" maxlength="20" /></label>
           <label>${stance === 'kopes' ? 'Hur mycket?' : 'Finns'} <small class="muted">(valfritt)</small>
             <input inputmode="decimal" value=${quantity} onInput=${(e) => setQuantity(e.target.value)} placeholder="t.ex. 25" /></label>
         </div>
         <datalist id="enheter">${UNITS.map((u) => html`<option value=${u} />`)}</datalist>
-        <small class="muted">${stance === 'kopes' ? 'Den som har något hör av sig i kommentarerna eller med ett meddelande.' : 'Köpare hör av sig med ett meddelande. Ändra mängden när något sålts – eller sätt 0 när allt är slut.'}</small>
+        <small class="muted">${stance === 'skankes' ? 'Den som vill ha det hör av sig med ett meddelande. Sätt mängden till 0 när allt är borta.' : stance === 'kopes' ? 'Den som har något hör av sig i kommentarerna eller med ett meddelande.' : 'Köpare hör av sig med ett meddelande. Ändra mängden när något sålts – eller sätt 0 när allt är slut.'}</small>
       </section>`}
 
       ${type === 'lokal' && html`<section class="field">

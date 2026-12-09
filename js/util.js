@@ -10,7 +10,7 @@ export const SPACE_COSTS = { gratis: 'Gratis', gentjanst: 'Mot gentjänst', kost
 // Commons (lokal) har bara det som finns att låna – äldre "behövs"-inlägg visas inte där.
 export const STANCES = {
   finansiering: { behovs: 'Behövs', finns: 'Finns', tips: 'Tips' },
-  marknad: { saljes: 'Säljes', kopes: 'Köpes' },
+  marknad: { saljes: 'Säljes', kopes: 'Köpes', skankes: 'Bortskänkes' },
 };
 // Förvalt läge per typ.
 export const STANCE_DEFAULT = { finansiering: 'finns', lokal: 'finns', marknad: 'saljes' };
@@ -22,8 +22,14 @@ export const fmtPrice = (n, unit) => `${new Intl.NumberFormat('sv-SE').format(Nu
 export function stanceBadge(p) {
   const k = postType(p), st = stanceOf(p);
   if (k === 'finansiering') return { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips om pengar' }[st];
-  if (k === 'lokal') return st === 'behovs' ? 'Behövs' : 'Finns att låna';
-  if (k === 'marknad') return st === 'kopes' ? 'Köpes' : 'Säljes';
+  // Commons: det det kostar – priset om det står ett belopp ("100 kr per kväll"), annars Gratis, Mot gentjänst eller Kostar.
+  if (k === 'lokal') {
+    if (st === 'behovs') return 'Behövs';
+    const price = String(p.space_price || '').trim();
+    if (p.space_cost === 'kostar' && /\d/.test(price)) return /^\d[\d\s.,]*$/.test(price) ? `${price} kr` : price.length > 24 ? 'Kostar' : price;
+    return SPACE_COSTS[p.space_cost] || 'Gratis';
+  }
+  if (k === 'marknad') return STANCES.marknad[st] || 'Säljes';
   return null;
 }
 
@@ -392,12 +398,12 @@ export function normalizePostInput(input) {
   // Finansiering och resurser: behövs / finns (/ tips). Belopp och sista dag är valfria – resten i kommentarerna.
   const stance = STANCES[kind]?.[input.stance] ? input.stance : STANCE_DEFAULT[kind] || null;
   const amountNum = Number(String(input.amount ?? '').replace(/[\s kr]/g, '').replace(',', '.'));
-  const amount = (kind === 'finansiering' || kind === 'marknad') && input.amount !== '' && input.amount != null && amountNum >= 0 ? amountNum : null;
+  const amount = (kind === 'finansiering' || (kind === 'marknad' && input.stance !== 'skankes')) && input.amount !== '' && input.amount != null && amountNum >= 0 ? amountNum : null;
   // Marknad: enhet (kg, st, liter …) och hur mycket som finns (eller önskas).
   const qtyNum = Number(String(input.quantity ?? '').replace(',', '.').replace(/\s/g, ''));
   const quantity = kind === 'marknad' && input.quantity !== '' && input.quantity != null && qtyNum >= 0 ? qtyNum : null;
   const unit = kind === 'marknad' ? String(input.unit || '').trim().slice(0, 20) || null : null;
-  if (kind === 'marknad' && input.amount !== '' && input.amount != null && !(amountNum >= 0)) throw new Error('Priset ska vara en siffra (kr).');
+  if (kind === 'marknad' && input.stance !== 'skankes' && input.amount !== '' && input.amount != null && !(amountNum >= 0)) throw new Error('Priset ska vara en siffra (kr).');
   if (kind === 'marknad' && input.quantity !== '' && input.quantity != null && !(qtyNum >= 0)) throw new Error('Mängden ska vara en siffra.');
   const deadline = kind === 'finansiering' || kind === 'lokal' ? (input.deadline || null) : null;
   // Pengar behövs = en insamling: mål, sista dag och vart pengarna ska swishas måste finnas.
