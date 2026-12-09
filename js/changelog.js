@@ -2,6 +2,7 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-12-09T16:00', '+ i mitten av menyn lägger upp något: svep i raden överst för att välja Flöde, Forum, Kalender … – fliken du var på är förvald. Sök finns som ett förstoringsglas uppe till vänster i flödet.'],
   ['2026-12-09T14:00', 'Dra i platsnålen överst i flödet för att zooma från hela världen ner till din stadsdel – tryck på platsens namn för att välja en annan plats. Startläge, Visa och Sortera finns nu under Profil och inställningar.'],
   ['2026-12-09T10:00', 'Appen finns nu på engelska: välj språk under Mer information (?) eller på inloggningssidan.'],
   ['2026-12-08T16:35', 'Inga fler rutor om att spara appen på hemskärmen. Bara titta lite ligger nu överst på inloggningssidan.'],

@@ -91,7 +91,7 @@ function Sender({ t, size = 24, link = true }) {
 }
 
 // ---------- Starta ett samtal ----------
-export function NewForum({ name }) {
+export function NewForum({ name, embedded = false }) {
   const [slug, setSlug] = useState(forumSlug(name || ''));
   const [desc, setDesc] = useState('');
   const [busy, setBusy] = useState(false);
@@ -107,8 +107,8 @@ export function NewForum({ name }) {
     setBusy(false);
     if (s) go('/o/' + s);
   }
-  return html`<div class="page">
-    <${Header} title="Starta ett samtal" back />
+  return html`<div class=${embedded ? '' : 'page'}>
+    ${!embedded && html`<${Header} title="Starta ett samtal" back />`}
     <form class="form forum-new" onSubmit=${submit}>
       <label>Namn
         <span class="slug-field"><span class="muted">o/</span><input required autofocus value=${slug} maxlength="40" onInput=${(e) => setSlug(forumSlug(e.target.value) + (/[\s-]$/.test(e.target.value) ? '-' : ''))} placeholder="t.ex. solceller" /></span></label>

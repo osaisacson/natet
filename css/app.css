@@ -1693,3 +1693,11 @@ div.fb-body { margin: 0 0 .6em; }
 .topbar.brand .map-btn { margin-right: 0; }
 .feed-settings .algo-why { margin: 0 0 12px; }
 .feed-settings .algo-sec { margin-bottom: 16px; }
+
+/* Lägg upp: raden med flikar går att svepa – den i mitten är vald. */
+.type-line { display: flex; gap: 4px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 6px calc(50% - 48px) 10px; border-bottom: 1px solid var(--line);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+.type-line::-webkit-scrollbar { display: none; }
+.type-line button { flex: none; scroll-snap-align: center; padding: 7px 14px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--muted); transition: color .15s, background .15s; }
+.type-line button.on { color: var(--accent); background: var(--accent-soft); }
+.new-post .compose, .new-post .forum-new { padding-top: 14px; }

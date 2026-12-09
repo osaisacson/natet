@@ -2,9 +2,9 @@
 import './i18n.js';   // först: på engelska laddas ordlistan innan något visas
 import { html, render, useState, useEffect, Component } from './lib.js';
 import { api } from './api/index.js';
-import { useStore, refreshMe, refreshBadges, refreshAll, toast } from './store.js';
+import { useStore, refreshMe, refreshBadges, refreshAll, toast, go } from './store.js';
 import { Icon, Avatar, Count } from './ui.js';
-import { Home, PostView, Compose, feedScroll } from './views/feed.js';
+import { Home, PostView, Compose, NewPost, tabForType, feedScroll } from './views/feed.js';
 import { GroupView, GroupSettings, GroupAdmin, NewGroup, Welcome } from './views/groups.js';
 import { NetworkView } from './views/network.js';
 import { AuthView, Search, Profile, EditProfile, NewPassword } from './views/people.js';
@@ -39,7 +39,7 @@ function route({ parts: [a, b, c], query }, visitor) {
     case 'sok': return html`<${Search} tab=${query.get('flik')} tags=${query.get('tagg')} />`;
     case 'bibliotek':
     case 'minne': return html`<${Memory} theme=${b ? decodeURIComponent(b) : null} />`;
-    case 'ny': return html`<${Compose} groupId=${query.get('grupp')} type=${query.get('typ')} stance=${query.get('stance')} />`;
+    case 'ny': return html`<${NewPost} tab=${query.get('flik') || tabForType(query.get('typ')) || 'flode'} stance=${query.get('stance')} groupId=${query.get('grupp')} key=${query.toString()} />`;
     case 'notiser': return b === 'finansiering' ? html`<${FinancePage} />` : html`<${Notifications} />`;
     case 'karta': return html`<${MapView} />`;
     case 'natverk': return html`<${NetworkView} />`;
@@ -58,6 +58,24 @@ function route({ parts: [a, b, c], query }, visitor) {
   }
 }
 
+// + i mitten: lägg upp något – förvalt den sortens inlägg som hör till sidan/fliken man är på.
+function newHere(e) {
+  e.preventDefault();
+  const { parts: [a, b] } = parse();
+  if (needAccount('lägga upp något')) return;
+  let tab = 'flode', group = null;
+  if (!a) { try { tab = sessionStorage.getItem('tab') || 'flode'; } catch { /* ok */ } }
+  else if (a === 'o' || a === 'feedback') tab = 'forum';
+  else if (a === 'kalender') tab = 'evenemang';
+  else if (a === 'grupp' && b) group = b;
+  let stance = null;
+  try { stance = JSON.parse(sessionStorage.getItem('stances') || '{}')[tab] || null; } catch { /* ok */ }
+  const q = new URLSearchParams({ flik: tab });
+  if (stance) q.set('stance', stance);
+  if (group) q.set('grupp', group);
+  go('/ny?' + q);
+}
+
 function BottomNav({ r }) {
   const s = useStore();
   const [a, b] = r.parts;
@@ -68,7 +86,7 @@ function BottomNav({ r }) {
     <a class="nav-logo desk" href="#/" aria-hidden="true" tabindex="-1" onClick=${goHome}><img src="icon.svg" alt="" width="32" height="32" /><span class="nav-label">Omställningsplatser</span></a>
     ${item('#/', 'Hem', !a, html`<${Icon} name="home" size=${26} />`, 0, '', goHome)}
     ${item('#/minne', 'Bibliotek', a === 'minne', html`<${Icon} name="memory" size=${26} />`)}
-    ${item('#/sok', 'Sök', a === 'sok', html`<span class="nav-new-btn"><${Icon} name="search" size=${26} /></span>`, 0, 'nav-new')}
+    ${item('#/ny', 'Lägg upp', a === 'ny', html`<span class="nav-new-btn"><${Icon} name="add" size=${26} /></span>`, 0, 'nav-new', newHere)}
     ${item('#/hjalp', 'Mer information', a === 'hjalp' || a === 'feedback', html`<${Icon} name="help" size=${26} />`)}
     ${s.me.visitor
       ? item('#/', 'Logga in', false, html`<span class="nav-avatar"><${Avatar} name="?" size=${26} /></span>`, 0, '', (e) => { e.preventDefault(); needAccount('ha en profil'); })

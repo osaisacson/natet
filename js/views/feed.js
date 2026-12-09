@@ -3,7 +3,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshBadges, refreshMe, onRefresh } from '../store.js';
 import { needAccount } from '../visitor.js';
-import { ForumHome } from './forum.js';
+import { ForumHome, NewForum } from './forum.js';
 import { useAudience, AudienceFields } from '../audience.js';
 import { useMyPledges, raiseState, Icon, Avatar, Count, Header, PostCard, Comments, Loading, ErrorBox, Sheet, GroupPicker, GroupsPicker, AddressPicker, CropModal, MentionField } from '../ui.js';
 import { PAYOUT_BANK_LIMIT, POST_TYPES, DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, regionName, eventColumns, zoomOut, fmtKr, visibleInFeed, canZoomOut, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, regionName as regName, LEVELS, hasLevel, withRegion, getOnlyCountry } from '../util.js';
@@ -117,15 +117,7 @@ function SinceLast({ here, posts, where }) {
   </div>`;
 }
 
-// Texten under flikarna (per Behövs / Finns / Tips).
-const TAB_INFO = {
-  finansiering: { behovs: (w) => `Grupper och personer i ${w} som behöver pengar – kan du hjälpa till?`, finns: (w) => `Pengar som går att söka i ${w}.`, tips: () => 'Tips om fonder, bidrag och stöd. Dela det du hittat!' },
-  lokal: { behovs: (w) => `Det här efterlyses i ${w} – har du något att låna ut?`, finns: (w) => `Lokaler, verktyg och annat att låna, använda mot en gentjänst eller hyra i ${w}.` },
-  marknad: { saljes: (w) => `Säljes i ${w} – mat, saker och tjänster. Hör av dig till säljaren.`, kopes: (w) => `Det här vill folk i ${w} köpa – har du något?` },
-};
-// Flikar utan switch: en kort rad till vänster om plusknappen. Platsen leder till algoritmen.
-const TAB_SHORT = { flode: (w) => html`Du ser bara inlägg i ${w}`, evenemang: (w) => html`Du ser bara evenemang i ${w}`, forum: (w) => html`Du ser bara samtal i ${w}` };
-const TABS = [['flode', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Resurser'], ['marknad', 'Marknad']];
+export const TABS = [['flode', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Resurser'], ['marknad', 'Marknad']];
 
 // Överst under Pengar behövs: hur mycket man själv har lovat, så att man inte lovar för mycket.
 function PledgeSummary() {
@@ -268,12 +260,6 @@ export function Home({ tab: startTab }) {
   // Behövs / Finns (/ Tips) per flik – kommer ihåg valet under besöket.
   const [stances, setStances] = useState(() => { try { return { ...STANCE_DEFAULT, ...JSON.parse(sessionStorage.getItem('stances') || '{}') }; } catch { return { ...STANCE_DEFAULT }; } });
   const setStance = (t, k) => setStances((x) => { const n = { ...x, [t]: k }; try { sessionStorage.setItem('stances', JSON.stringify(n)); } catch {} return n; });
-  const postHref = tab === 'flode' ? '#/ny?typ=vanlig' : tab === 'evenemang' ? '#/ny?typ=evenemang' : tab === 'forum' ? '#/o-nytt' : `#/ny?typ=${tab}&stance=${stances[tab]}`;
-  const postLabel = { flode: 'Nytt inlägg', evenemang: 'Nytt evenemang', forum: 'Starta ett samtal',
-    finansiering: { behovs: 'Berätta vad ni behöver pengar till', finns: 'Lägg upp pengar som går att söka', tips: 'Dela ett tips' }[stances.finansiering],
-    lokal: stances.lokal === 'behovs' ? 'Efterlys något' : 'Erbjud något att låna',
-    marknad: stances.marknad === 'kopes' ? 'Efterlys något att köpa' : 'Sälj något' }[tab];
-
   // Bara de man följer (personer, grupper, aktörer – och ens egna grupper), om man valt det i algoritmen.
   const followed = (p) => p.author_id === s.me.id || s.follows.users.has(p.author_id) || (p.group_id && (s.follows.groups.has(p.group_id) || s.memberOf.has(p.group_id)));
   const here = (posts.data || []).filter((p) => postVisibleAt(p, place) && (algo.show !== 'following' || followed(p)));
@@ -298,6 +284,7 @@ export function Home({ tab: startTab }) {
   return html`<div class="page">
     <header class="topbar brand">
       <div class="topbar-side">
+        <a class="iconbtn map-btn" href="#/sok" aria-label="Sök" title="Sök"><${Icon} name="search" /></a>
         <a class="iconbtn map-btn" href="#/karta" aria-label="Visa grupperna på kartan" title="Karta"><${Icon} name="mapMarker" /></a>
         <a class="iconbtn map-btn net-btn" href="#/natverk" aria-label="Visa hur grupper och aktörer hänger ihop" title="Nätverk"><${Icon} name="network" /></a>
       </div>
@@ -325,17 +312,13 @@ export function Home({ tab: startTab }) {
         ${label}</button>`)}
     </div>
     ${tab === 'flode' && posts.data && html`<${SinceLast} here=${here} posts=${posts} where=${where} />`}
-    <div class="tab-head">
-      <div class="tab-row">
-        ${STANCES[tab] ? html`<div class="stance-switch" role="radiogroup" aria-label="Visa">
-          ${Object.entries(STANCES[tab]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stances[tab] === k}
-            class=${stances[tab] === k ? 'on' : ''} onClick=${() => setStance(tab, k)}>${label}</button>`)}
-        </div>` : html`<p class="tab-short">${TAB_SHORT[tab]?.(html`<button type="button" class="link place-link" onClick=${() => setPicking(view.level === 'world' ? 'country' : view.level)}>${where}</button>${algo.show === 'following' ? ' från de du följer' : ''}`)}</p>`}
-        <a class="post-here" href=${postHref} aria-label=${postLabel} title=${postLabel}>+</a>
+    ${STANCES[tab] && html`<div class="tab-head">
+      <div class="stance-switch" role="radiogroup" aria-label="Visa">
+        ${Object.entries(STANCES[tab]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stances[tab] === k}
+          class=${stances[tab] === k ? 'on' : ''} onClick=${() => setStance(tab, k)}>${label}</button>`)}
       </div>
       ${tab === 'finansiering' && stances.finansiering === 'behovs' && html`<${PledgeSummary} />`}
-      ${TAB_INFO[tab]?.[STANCES[tab] ? stances[tab] : 'all'] && html`<p class="tab-info muted small">${TAB_INFO[tab][STANCES[tab] ? stances[tab] : 'all'](where)}</p>`}
-    </div>
+    </div>`}
     ${tab === 'lokal' && stances.lokal === 'finns' && html`<div class="space-filters">
       <${FilterCombo} value=${fn} onChange=${setFn} options=${functions} placeholder="Vad" />
       <${FilterCombo} value=${cost} onChange=${setCost} options=${Object.values(SPACE_COSTS)} placeholder="Kostnad" />
@@ -441,7 +424,7 @@ function ChipPicker({ options, selected, onChange, placeholder }) {
   </div>`;
 }
 
-export function Compose({ groupId: initialGroup, type: initialType, stance: initialStance, editId }) {
+export function Compose({ groupId: initialGroup, type: initialType, stance: initialStance, editId, embedded = false }) {
   const s = useStore();
   const editing = !!editId;
   const fixedType = editing || !!FORM_TYPES[initialType];   // från en flik: typen är redan vald
@@ -558,8 +541,8 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
 
   if (!loaded) return html`<div class="page"><${Header} title="Redigera" back />${err ? html`<p class="empty error">${err}</p>` : html`<${Loading} />`}</div>`;
 
-  return html`<div class="page">
-    <${Header} title=${editing ? 'Redigera inlägg' : fixedType ? TYPE_TITLE[type] : 'Nytt inlägg'} back />
+  return html`<div class=${embedded ? '' : 'page'}>
+    ${!embedded && html`<${Header} title=${editing ? 'Redigera inlägg' : fixedType ? TYPE_TITLE[type] : 'Nytt inlägg'} back />`}
     <form class="form pad compose" onSubmit=${submit}>
 
       ${!fixedType && html`<div class="type-pills" role="radiogroup" aria-label="Typ av inlägg">
@@ -684,5 +667,51 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       ${err && html`<p class="error">${err}</p>`}
       <div class="publish-bar"><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>
     </form>
+  </div>`;
+}
+
+// ---------- Lägg upp något (+ i mitten av menyn) ----------
+// Överst en rad med flikarna (Flöde, Forum, Kalender …) som går att svepa: den som hamnar i mitten väljs,
+// och formuläret under byter till den sortens inlägg. Förvalt: fliken man var på när man tryckte på +.
+const TAB_TYPE = { flode: 'vanlig', evenemang: 'evenemang', finansiering: 'finansiering', lokal: 'lokal', marknad: 'marknad' };
+const TYPE_TAB = { vanlig: 'flode', evenemang: 'evenemang', finansiering: 'finansiering', lokal: 'lokal', marknad: 'marknad' };
+export const tabForType = (t) => TYPE_TAB[t] || null;
+export function NewPost({ tab: startTab, stance, groupId }) {
+  const [tab, setTab] = useState(TABS.some(([k]) => k === startTab) ? startTab : 'flode');
+  const bar = useRef();
+  const auto = useRef(0);   // tid då vi själva scrollade raden (då ska scrollen inte byta flik)
+  const center = (smooth) => {
+    const el = bar.current, on = el?.querySelector('[aria-selected="true"]');
+    if (!el || !on) return;
+    auto.current = Date.now();
+    el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+  };
+  useEffect(() => { center(false); }, []);
+  useEffect(() => { center(true); }, [tab]);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    let timer;
+    const settle = () => {
+      if (Date.now() - auto.current < 500) return;
+      const mid = el.scrollLeft + el.clientWidth / 2;
+      let best = null, dist = Infinity;
+      for (const b of el.children) { const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid); if (d < dist) { dist = d; best = b; } }
+      const k = best?.dataset.tab;
+      if (k) setTab((t) => (t === k ? t : k));
+    };
+    const onScroll = () => { clearTimeout(timer); timer = setTimeout(settle, 140); };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => { el.removeEventListener('scroll', onScroll); clearTimeout(timer); };
+  }, []);
+  const choose = (k) => { setTab(k); try { sessionStorage.setItem('tab', k); } catch { /* ok */ } };
+  return html`<div class="page new-post">
+    <${Header} title="Lägg upp" back />
+    <div class="type-line" role="tablist" aria-label="Vad vill du lägga upp?" ref=${bar}>
+      ${TABS.map(([k, label]) => html`<button type="button" role="tab" key=${k} data-tab=${k} aria-selected=${tab === k} class=${tab === k ? 'on' : ''}
+        onClick=${() => choose(k)}>${label}</button>`)}
+    </div>
+    ${tab === 'forum' ? html`<${NewForum} key="forum" embedded />`
+      : html`<${Compose} key=${tab} embedded type=${TAB_TYPE[tab]} stance=${tab === startTab ? stance : undefined} groupId=${groupId} />`}
   </div>`;
 }
