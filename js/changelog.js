@@ -2,6 +2,7 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-12-10T11:00', 'Redaktionens gemensamma är enklare: en rad per grupp med Att göra eller ✓, och hur många nya kommentarer det finns. I gruppens tråd kan Redaktionen skriva till gruppens admins. Gruppens adminsida är en tråd: det som väntar överst, sedan allt som hänt och det admins skrivit.'],
   ['2026-12-10T10:00', 'Finansiering visar allt i en lista – märket på inlägget säger om pengar behövs, finns eller är ett tips. Resurser heter nu Commons. Språk väljs direkt under kugghjulet. I Nätverk: Lägg till koppling.'],
   ['2026-12-10T09:00', 'Platslistan visar bara det som ligger inom platsen ovanför – regionerna i landet du valt, städerna i regionen, stadsdelarna i staden. Skriv ett namn för att hitta något annat.'],
   ['2026-12-09T23:00', 'Grupper har flikarna Karta och Nätverk. Kugghjulet uppe till höger i flödet har Inställningar (språk, flöde, notiser, logga ut), Om och Ge feedback. Kugghjulet på din profil redigerar profilen. Tryck på ”följer” för att se vilka du följer.'],

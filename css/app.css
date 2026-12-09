@@ -1763,3 +1763,12 @@ div.fb-body { margin: 0 0 .6em; }
 .app-menu-langs { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); margin: 0 0 4px; padding-bottom: 4px; }
 .app-menu-item.sub { padding-left: 22px; font-size: 14px; }
 .app-menu-item.sub.on { font-weight: 600; }
+/* Redaktionens gemensamma: en kort rad per tråd – Att göra eller ✓, och nya kommentarer. */
+.ed-rows .ed-row { gap: 12px; }
+.ed-row .ed-sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-todo-tag { flex: none; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #f6e3c7; color: #8a4b00; }
+.ed-ok { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: #e2f0e6; color: #2f6b45; }
+.ed-fresh { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; color: var(--accent, #2f6b45); }
+.ed-chat { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; }
+.ed-banner .ed-ok { margin-left: auto; }
+.ed-clear { display: flex; align-items: center; gap: 8px; margin: 14px 0 4px; font-weight: 600; color: var(--muted); }

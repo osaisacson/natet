@@ -162,7 +162,7 @@ export function GroupView({ id }) {
 
 // Gruppens adminsida (nås från Notiser – en rad per grupp man är admin för): verifiera medlemmar, utse admins,
 // lägg till och ta bort medlemmar. Samma ställe för alla gruppens admins, som Redaktionens gemensamma lista.
-function GroupAdmin({ id }) {
+function GroupAdmin({ id, part = 'trad' }) {
   const s = useStore();
   const g = useAsync(() => api.getGroup(id), [id]);
   const [busy, setBusy] = useState(null);
@@ -187,40 +187,42 @@ function GroupAdmin({ id }) {
         ]} />
       </span></div>`;
   };
-  return html`<div>
-    <p class="hint pad-x">Gruppens admins delar på det här. Verifiera dem ni vet är med på riktigt – de får en bock och ser det som bara är för gruppen.</p>
-    ${toVerify.length > 0 && html`<div class="label pad-x">Att verifiera (${toVerify.length})</div><div class="list">${toVerify.map(row)}</div>`}
+  // Tråden: det som väntar på er överst, sedan allt som hänt och det ni skrivit till varandra – på ett ställe.
+  if (part === 'trad') return html`<div>
+    ${toVerify.length > 0 && html`<div class="label pad-x">Vill vara med (${toVerify.length})</div><div class="list">${toVerify.map(row)}</div>`}
     ${(grp.friendRequests || []).length > 0 && html`<div class="label pad-x">Vill vara vänner (${grp.friendRequests.length})</div>
-      <p class="hint pad-x small">De här har valt ${grp.name} som vän. Bekräfta så blir kopplingen verifierad från båda hållen.</p>
       <div class="list">${grp.friendRequests.map((f) => html`<div class="row" key=${f.id}>
         <a href=${'#/grupp/' + f.id}><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span></a>
         <span class="row-main"><a class="strong" href=${'#/grupp/' + f.id}>${f.name}</a></span>
         <button class="btn small primary" onClick=${() => act(f.id, () => api.setFriend(id, f.id, true), `Ni är vänner med ${f.name}`)}>Bekräfta</button></div>`)}</div>`}
-    <div class="label pad-x">Medlemmar och admins (${grp.members.length})</div>
+    ${!toVerify.length && !(grp.friendRequests || []).length && html`<p class="ed-clear pad-x"><span class="ed-ok" aria-hidden="true">✓</span> Inget att göra</p>`}
+    <${AdminTimeline} groupId=${id} key=${grp.members.map((m) => m.user.id + m.role + m.verified).join() + (grp.friendRequests || []).length} />
+  </div>`;
+  return html`<div>
     <${AddMember} groupId=${id} members=${grp.members} onAdded=${g.reload} />
     <div class="list">${grp.members.filter((m) => m.verified || m.role === 'admin').map(row)}</div>
-    <${AdminTimeline} groupId=${id} key=${grp.members.map((m) => m.user.id + m.role + m.verified).join()} />
-    <p class="pad-x small"><a href=${'#/grupp/' + id}>Till ${grp.name} ›</a></p>
   </div>`;
 }
 
-// En enda adminsida per grupp: Medlemmar (verifiera, vänförfrågningar, admins emellan) och Inställningar.
-// Nås via kugghjulet på gruppens sida och via raden "Admin · gruppen" under Notiser.
+// En enda adminsida per grupp, som en tråd: Tråd (det som väntar, historiken och det admins skriver till
+// varandra), Medlemmar och Inställningar. Nås via kugghjulet på gruppens sida och via notiserna.
 export function GroupAdminPage({ id, tab }) {
   const g = useAsync(() => api.getGroup(id), [id]);
-  const t = tab === 'installningar' ? 'installningar' : 'medlemmar';
+  const t = tab === 'installningar' ? 'installningar' : tab === 'medlemmar' ? 'medlemmar' : 'trad';
   const todo = g.data ? g.data.members.filter((m) => !m.verified && m.role !== 'admin').length + (g.data.friendRequests || []).length : 0;
+  const link = (k, href, label, extra = '') => html`<a role="tab" aria-selected=${t === k} class=${t === k ? 'on' : ''} href=${href}>${label}${extra}</a>`;
   return html`<div class="page">
     <${Header} title=${'Admin' + (g.data ? ' · ' + g.data.name : '')} back />
     <div class="filterbar fb-tabs" role="tablist">
-      <a role="tab" aria-selected=${t === 'medlemmar'} class=${t === 'medlemmar' ? 'on' : ''} href=${`#/grupp/${id}/admin`}>Medlemmar${todo > 0 ? html` <span class="tab-n todo">${todo}</span>` : ''}</a>
-      <a role="tab" aria-selected=${t === 'installningar'} class=${t === 'installningar' ? 'on' : ''} href=${`#/grupp/${id}/installningar`}>Inställningar</a>
+      ${link('trad', `#/grupp/${id}/admin`, 'Tråd', todo > 0 ? html` <span class="tab-n todo">${todo}</span>` : '')}
+      ${link('medlemmar', `#/grupp/${id}/admins-medlemmar`, 'Medlemmar', g.data ? html` <span class="tab-n">${g.data.members.filter((m) => m.verified || m.role === 'admin').length}</span>` : '')}
+      ${link('installningar', `#/grupp/${id}/installningar`, 'Inställningar')}
     </div>
-    ${t === 'installningar' ? html`<${GroupSettings} id=${id} key="s" />` : html`<${GroupAdmin} id=${id} key="a" />`}
+    ${t === 'installningar' ? html`<${GroupSettings} id=${id} key="s" />` : html`<${GroupAdmin} id=${id} part=${t} key=${t} />`}
   </div>`;
 }
 
-// Det som hänt och admins kommentarer, i tidsordning (samma upplägg som Redaktionens trådar).
+// Det som hänt och det admins skrivit, i tidsordning (samma upplägg som Redaktionens trådar).
 function AdminTimeline({ groupId }) {
   const s = useStore();
   const b = useAsync(() => api.groupAdminBoard(groupId), [groupId]);
@@ -234,14 +236,13 @@ function AdminTimeline({ groupId }) {
     remove: (nid) => api.deleteGroupAdminNote(nid),
     canRemove: (c) => c.author?.id === s.me.id,
   };
-  return html`<div class="label pad-x">Admins emellan</div>
-    <div class="fb-comments ed-timeline admin-timeline">
-      ${!timeline.length && html`<p class="muted small fb-none">Inget har hänt än. Skriv gärna här när ni bestämmer något – bara gruppens admins ser det.</p>`}
+  return html`<div class="fb-comments ed-timeline admin-timeline">
+      ${!timeline.length && html`<p class="muted small fb-none">Bara gruppens admins ser tråden.</p>`}
       ${timeline.map((x) => x.type === 'event'
         ? html`<div class="ed-event" key=${x.l.id}><${Avatar} src=${x.l.actor?.avatar_url} name=${x.l.actor?.name || '?'} size=${22} />
             <span><b>${x.l.actor?.name || 'Någon'}</b> ${x.l.summary} <small class="muted">· ${timeAgo(x.l.created_at)}</small></span></div>`
         : html`<${Comment} key=${x.c.id} c=${x.c} kids=${kids} me=${s.me.id} editor=${false} reload=${b.reload} ops=${ops} />`)}
-      <${Reply} placeholder="Skriv till de andra admins" onSend=${async (body) => { const ok = await attempt(() => api.addGroupAdminNote(groupId, body)); if (ok) b.reload(); return ok; }} />
+      <${Reply} placeholder="Skriv till de andra admins…" onSend=${async (body) => { const ok = await attempt(() => api.addGroupAdminNote(groupId, body)); if (ok) b.reload(); return ok; }} />
     </div>`;
 }
 

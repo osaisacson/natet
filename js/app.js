@@ -46,7 +46,7 @@ function route({ parts: [a, b, c], query }, visitor) {
     case 'profil': return html`<${Profile} id=${b} showFollows=${query.get('folj') === '1'} />`;
     case 'redigera-profil': return html`<${EditProfile} section=${query.get('del')} />`;
     case 'installningar': return html`<${AppSettings} section=${query.get('del')} />`;
-    case 'grupp': return c === 'installningar' || c === 'verifiera' || c === 'admin' ? html`<${GroupAdminPage} id=${b} tab=${c} key=${b} />` : html`<${GroupView} id=${b} />`;
+    case 'grupp': return ['installningar', 'verifiera', 'admin', 'admins-medlemmar'].includes(c) ? html`<${GroupAdminPage} id=${b} tab=${c === 'admins-medlemmar' ? 'medlemmar' : c} key=${b} />` : html`<${GroupView} id=${b} />`;
     case 'ny-grupp': return html`<${NewGroup} next=${query.get('next')} />`;
     case 'valkommen': return html`<${Welcome} />`;
     case 'post': return c === 'redigera' ? html`<${Compose} editId=${b} />` : html`<${PostView} id=${b} />`;
@@ -243,7 +243,7 @@ function App() {
   if (!ready) return html`<${Splash} />`;
   return html`<div class="app">
     ${s.recovering ? html`<${NewPassword} />` : s.me ? html`<${PullIndicator} ...${pull} />
-      <main key=${r.path + '?' + r.query + '#' + epoch} style=${pull.y ? `transform: translateY(${pull.y}px)` : ''} data-ptr=${pull.state} class=${WIDE.includes(r.parts[0]) && !['installningar', 'verifiera', 'admin'].includes(r.parts[2]) ? 'wide' : ''} data-page=${r.parts[0] || 'hem'}><${Safe}>${route(r, s.me.visitor)}<//></main><${BottomNav} r=${r} />` : html`<${AuthView} />`}
+      <main key=${r.path + '?' + r.query + '#' + epoch} style=${pull.y ? `transform: translateY(${pull.y}px)` : ''} data-ptr=${pull.state} class=${WIDE.includes(r.parts[0]) && !['installningar', 'verifiera', 'admin', 'admins-medlemmar'].includes(r.parts[2]) ? 'wide' : ''} data-page=${r.parts[0] || 'hem'}><${Safe}>${route(r, s.me.visitor)}<//></main><${BottomNav} r=${r} />` : html`<${AuthView} />`}
     ${s.me && !s.me.visitor && html`<${RolePrompts} />`}
     ${s.toast && html`<div class="toast" role="status">${s.toast}</div>`}
   </div>`;
