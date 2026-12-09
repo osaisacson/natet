@@ -5,11 +5,9 @@ import { api } from './api/index.js';
 import { useStore, refreshMe, refreshBadges, refreshAll, toast, go } from './store.js';
 import { Icon, Avatar, Count } from './ui.js';
 import { Home, PostView, Compose, NewPost, tabForType, feedScroll } from './views/feed.js';
-import { GroupView, GroupSettings, GroupAdmin, NewGroup, Welcome } from './views/groups.js';
-import { NetworkView } from './views/network.js';
+import { GroupView, GroupAdminPage, NewGroup, Welcome } from './views/groups.js';
 import { AuthView, Search, Profile, EditProfile, NewPassword } from './views/people.js';
 import { Notifications, FinancePage, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView } from './views/inbox.js';
-import { MapView } from './views/map.js';
 import { Help } from './views/help.js';
 import { ForumView, ThreadView, NewForum } from './views/forum.js';
 import { RolePrompts } from './views/roles.js';
@@ -32,6 +30,7 @@ function route({ parts: [a, b, c], query }, visitor) {
   if (visitor && ACCOUNT_PAGES.test(a || '')) { setTimeout(() => needAccount({ ny: 'lägga upp något', 'o-nytt': 'starta ett samtal', 'ny-grupp': 'skapa en grupp', meddelanden: 'skicka meddelanden', samtal: 'skicka meddelanden', notiser: 'få notiser' }[a] || 'göra det'), 0); return html`<${Home} />`; }
   switch (a) {
     case undefined: return html`<${Home} />`;
+    case 'om':
     case 'hjalp': return html`<${Help} />`;
     case 'feedback': return b ? html`<${ThreadView} id=${b} key=${b} />` : html`<${ForumView} slug="feedback" />`;   // gamla länkar
     case 'o': return c ? html`<${ThreadView} id=${c} key=${c} />` : html`<${ForumView} slug=${decodeURIComponent(b || 'feedback')} startNew=${query.get('ny')} key=${b} />`;
@@ -41,12 +40,12 @@ function route({ parts: [a, b, c], query }, visitor) {
     case 'minne': return html`<${Memory} theme=${b ? decodeURIComponent(b) : null} />`;
     case 'ny': return html`<${NewPost} tab=${query.get('flik') || tabForType(query.get('typ')) || 'flode'} stance=${query.get('stance')} groupId=${query.get('grupp')} key=${query.toString()} />`;
     case 'notiser': return b === 'finansiering' ? html`<${FinancePage} />` : html`<${Notifications} />`;
-    case 'karta': return html`<${MapView} />`;
-    case 'natverk': return html`<${NetworkView} />`;
+    case 'karta': return html`<${Home} tab="karta" key="karta" />`;
+    case 'natverk': return html`<${Home} tab="natverk" key="natverk" />`;
     case 'kalender': return html`<${Home} tab="evenemang" />`;   // gamla länkar
     case 'profil': return html`<${Profile} id=${b} showFollows=${query.get('folj') === '1'} />`;
     case 'redigera-profil': return html`<${EditProfile} section=${query.get('del')} />`;
-    case 'grupp': return c === 'installningar' ? html`<${GroupSettings} id=${b} />` : c === 'verifiera' || c === 'admin' ? html`<${GroupAdmin} id=${b} />` : html`<${GroupView} id=${b} />`;
+    case 'grupp': return c === 'installningar' || c === 'verifiera' || c === 'admin' ? html`<${GroupAdminPage} id=${b} tab=${c} key=${b} />` : html`<${GroupView} id=${b} />`;
     case 'ny-grupp': return html`<${NewGroup} next=${query.get('next')} />`;
     case 'valkommen': return html`<${Welcome} />`;
     case 'post': return c === 'redigera' ? html`<${Compose} editId=${b} />` : html`<${PostView} id=${b} />`;
@@ -68,6 +67,9 @@ function newHere(e) {
   if (a === 'o') return go(`/o/${b || 'feedback'}?ny=${Date.now()}`);
   if (!a) { try { tab = sessionStorage.getItem('tab') || 'flode'; } catch { /* ok */ } }
   if (tab === 'forum' || a === 'o-nytt') return go('/o-nytt');
+  // Karta och Nätverk: + är en ny grupp eller aktör, respektive en ny koppling.
+  if (tab === 'karta') return go('/ny-grupp');
+  if (tab === 'natverk') return dispatchEvent(new Event('ny-koppling'));
   if (a === 'kalender') tab = 'evenemang';
   else if (a === 'grupp' && b) group = b;
   let stance = null;
@@ -83,13 +85,13 @@ function BottomNav({ r }) {
   const [a, b] = r.parts;
   // På mobilen en meny längst ner; på surfplatta och dator en meny till vänster med text (se app.css).
   const item = (href, label, on, icon, n, cls = '', onClick = null) => html`<a href=${href} aria-label=${label} title=${label} class=${(on ? 'on ' : '') + cls} onClick=${onClick}>${icon}<${Count} n=${n} /><span class="nav-label">${label}</span></a>`;
-  // Mobilen: Hem, Bibliotek, Sök (i mitten), ?, Profil. Nytt läggs upp med + i respektive flik. Karta, notiser och meddelanden finns överst i flödet.
+  // Mobilen: Hem, Sök, + (lägg upp), Bibliotek, Profil. Notiser, meddelanden och ··· (språk, Om) finns överst i flödet.
   return html`<nav class="bottomnav">
     <a class="nav-logo desk" href="#/" aria-hidden="true" tabindex="-1" onClick=${goHome}><img src="icon.svg" alt="" width="32" height="32" /><span class="nav-label">Omställningsplatser</span></a>
     ${item('#/', 'Hem', !a, html`<${Icon} name="home" size=${26} />`, 0, '', goHome)}
-    ${item('#/minne', 'Bibliotek', a === 'minne', html`<${Icon} name="memory" size=${26} />`)}
+    ${item('#/sok', 'Sök', a === 'sok', html`<${Icon} name="search" size=${26} />`)}
     ${item('#/ny', 'Lägg upp', a === 'ny', html`<span class="nav-new-btn"><${Icon} name="add" size=${26} /></span>`, 0, 'nav-new', newHere)}
-    ${item('#/hjalp', 'Mer information', a === 'hjalp' || a === 'feedback', html`<${Icon} name="help" size=${26} />`)}
+    ${item('#/minne', 'Bibliotek', a === 'minne' || a === 'bibliotek', html`<${Icon} name="memory" size=${26} />`)}
     ${s.me.visitor
       ? item('#/', 'Logga in', false, html`<span class="nav-avatar"><${Avatar} name="?" size=${26} /></span>`, 0, '', (e) => { e.preventDefault(); needAccount('ha en profil'); })
       : item('#/profil/' + s.me.id, 'Profil', a === 'profil' && b === s.me.id, html`<span class="nav-avatar"><${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${26} /></span>`)}
@@ -187,7 +189,7 @@ class Safe extends Component {
 }
 
 // Sidor som använder hela bredden på större skärmar (flöden och rutnät). Övriga sidor (formulär, text, trådar)
-// får en läsbar spalt i mitten. Menyn har samma ordning som på mobilen: Hem, Bibliotek, Sök, Mer information, Profil.
+// får en läsbar spalt i mitten. Menyn har samma ordning som på mobilen: Hem, Sök, Lägg upp, Bibliotek, Profil.
 const WIDE = [undefined, 'karta', 'natverk', 'grupp', 'profil', 'minne', 'bibliotek', 'sok', 'post'];
 const AWAY_MS = 30 * 60 * 1000;   // 30 minuter
 // Hemknappen leder alltid till flödet (fliken Flöde, överst) – även om man redan är på startsidan i en annan flik.

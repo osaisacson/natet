@@ -2,6 +2,7 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-12-09T21:00', 'Karta och Nätverk är nu flikar i flödet och följer platsreglaget – lägg till en grupp på kartan och en koppling i nätverket. Menyn längst ner: Hem, Sök, +, Bibliotek, Profil. Språk och Om finns under ··· uppe till höger. Gruppens admin är en enda sida med Medlemmar och Inställningar.'],
   ['2026-12-09T19:00', 'Appen finns nu på ukrainska: välj Svenska, English eller Українська under Mer information eller på inloggningssidan. Är ett inlägg eller en kommentar skrivet på ett annat språk än ditt visas Översätt under texten. Länder visas på ditt språk.'],
   ['2026-12-09T17:00', 'Forumet har ett eget +: Nytt samtal ligger till höger om sökfältet, och + i menyn inne i ett samtal öppnar Ny tråd där. Raden med inläggstyper visar inte längre Forum.'],
   ['2026-12-09T16:00', '+ i mitten av menyn lägger upp något: svep i raden överst för att välja Flöde, Forum, Kalender … – fliken du var på är förvald. Sök finns som ett förstoringsglas uppe till vänster i flödet.'],

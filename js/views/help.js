@@ -69,7 +69,7 @@ function DeleteAccount() {
 
 export function Help() {
   return html`<div class="page help">
-    <${Header} title="Mer information" />
+    <${Header} title="Om" back />
     <div class="help-lang"><span>Språk</span><${LangSwitch} /></div>
     <a class="feedback-banner" href="#/o/feedback">
       <span class="fb-icon"><${Icon} name="chat" size=${26} /></span>

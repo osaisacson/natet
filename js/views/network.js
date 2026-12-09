@@ -4,8 +4,10 @@
 // Biblioteket d3 laddas först när sidan öppnas.
 import { html, useEffect, useRef, useState } from '../lib.js';
 import { api } from '../api/index.js';
-import { useAsync, go, goBack } from '../store.js';
-import { Icon, Loading, ErrorBox } from '../ui.js';
+import { useStore, useAsync, go, attempt } from '../store.js';
+import { Loading, ErrorBox, Sheet, GroupPicker, Avatar } from '../ui.js';
+import { inPlace, placeLabel } from '../util.js';
+import { needAccount } from '../visitor.js';
 
 let d3p;
 function loadD3() {
@@ -19,8 +21,17 @@ function loadD3() {
   }));
 }
 
-export function NetworkView() {
+// Fliken Nätverk i flödet: kopplingarna där minst den ena gruppen finns på platsen reglaget står på.
+// Grupper utanför platsen (som en grupp här hänger ihop med) visas tonade. + Ny koppling överst (och + i menyn).
+export function NetworkPanel({ place = { level: 'world' } }) {
   const data = useAsync(() => Promise.all([api.listGroups(), api.listFriendships()]), []);
+  const [adding, setAdding] = useState(false);
+  useEffect(() => {
+    const open = () => !needAccount('lägga till en koppling') && setAdding(true);
+    addEventListener('ny-koppling', open);
+    return () => removeEventListener('ny-koppling', open);
+  }, []);
+  const key = placeLabel(place) + place.level;
   const box = useRef();
   const [info, setInfo] = useState(null);
   const [failed, setFailed] = useState(null);
@@ -32,7 +43,8 @@ export function NetworkView() {
       if (!alive || !box.current) return;
       const [groups, edges] = data.data;
       const byId = new Map(groups.map((g) => [g.id, g]));
-      const valid = edges.filter((e) => byId.has(e.group_id) && byId.has(e.friend_id));
+      const valid = edges.filter((e) => byId.has(e.group_id) && byId.has(e.friend_id)
+        && (inPlace(byId.get(e.group_id), place) || inPlace(byId.get(e.friend_id), place)));
       const key = (a, b) => (a < b ? a + b : b + a);
       const pairs = new Map();
       for (const e of valid) {
@@ -65,6 +77,7 @@ export function NetworkView() {
         .attr('class', (d) => 'net-link' + (d.mutual ? ' mutual' : ''))
         .attr('marker-end', (d) => (d.mutual ? null : 'url(#net-arrow)'));
       const node = world.append('g').selectAll('g').data(nodes).join('g').attr('class', 'net-node').style('cursor', 'pointer');
+      node.classed('outside', (d) => !inPlace(d.g, place));
       node.append('circle').attr('r', (d) => d.r + 2.5).attr('class', (d) => 'net-ring' + (d.g.actor || d.g.self_type === 'actor' ? ' actor' : d.g.verified_at ? ' verified' : ''));
       node.append('circle').attr('r', (d) => d.r).attr('class', 'net-bg');
       node.filter((d) => d.g.avatar_url).append('image').attr('href', (d) => d.g.avatar_url)
@@ -100,17 +113,44 @@ export function NetworkView() {
         });
     }, (e) => setFailed(e));
     return () => { alive = false; sim?.stop(); if (box.current) box.current.innerHTML = ''; };
-  }, [data.data]);
+  }, [data.data, key]);
 
-  return html`<div class="page network-page">
-    <header class="topbar">
-      <div class="topbar-side"><button class="iconbtn" aria-label="Tillbaka" onClick=${() => goBack('/')}><${Icon} name="back" /></button></div>
-      <h1 class="topbar-title">Nätverk</h1>
-      <div class="topbar-side right"></div>
-    </header>
+  const where = placeLabel(place);
+  return html`<div class="network-tab">
+    <div class="tab-actions">
+      <span class="muted small">${info ? `${info.links} ${info.links === 1 ? 'koppling' : 'kopplingar'} i ${where}` : ''}</span>
+      <button type="button" class="forum-new-btn" onClick=${() => !needAccount('lägga till en koppling') && setAdding(true)}><span aria-hidden="true">+</span> Ny koppling</button>
+    </div>
+    ${adding && data.data && html`<${NewConnection} groups=${data.data[0]} edges=${data.data[1]} onClose=${() => setAdding(false)} onDone=${() => { setAdding(false); data.reload(); }} />`}
     ${data.loading && !data.data ? html`<${Loading} />` : data.error || failed ? html`<${ErrorBox} error=${data.error || failed} />`
-      : info && !info.nodes ? html`<p class="empty">Inga grupper har valt vänner än. En grupps admins lägger till vänner överst på gruppens sida.</p>`
-      : html`<div class="net-box" ref=${box}></div>
-        ${info && html`<p class="net-legend muted small"><span><i class="net-key mutual"></i>Vänner åt båda håll</span><span><i class="net-key"></i>Den ena har valt den andra</span><span>Tryck på en grupp för att öppna den</span></p>`}`}
+      : html`${info && !info.nodes && html`<p class="empty">Inga kopplingar i ${where} än. Tryck på <b>Ny koppling</b> för att lägga till en.</p>`}
+        <div class=${'net-box' + (info && !info.nodes ? ' none' : '')} ref=${box}></div>
+        ${info?.nodes > 0 && html`<p class="net-legend muted small"><span><i class="net-key mutual"></i>Vänner åt båda håll</span><span><i class="net-key"></i>Den ena har valt den andra</span><span>Tryck på en grupp för att öppna den</span></p>`}`}
   </div>`;
+}
+
+// Ny koppling: från en grupp man är admin för, till en annan grupp eller aktör. Den andra gruppens admins bekräftar.
+function NewConnection({ groups, edges, onClose, onDone }) {
+  const s = useStore();
+  const mine = groups.filter((g) => s.adminOf.has(g.id));
+  const [from, setFrom] = useState(mine[0]?.id || null);
+  const taken = new Set(edges.filter((e) => e.group_id === from).map((e) => e.friend_id));
+  const others = groups.filter((g) => g.id !== from && !taken.has(g.id));
+  async function add(to) {
+    const name = groups.find((g) => g.id === to)?.name || '';
+    if (await attempt(() => api.setFriend(from, to, true), `Kopplingen är tillagd – ${name} bekräftar den`)) onDone();
+  }
+  return html`<${Sheet} onClose=${onClose}>
+    <p class="sheet-title">Ny koppling</p>
+    ${!mine.length ? html`<p class="pad-x small">Kopplingar läggs till av en grupps admins – du är inte admin för någon grupp än.</p>
+        <a class="sheet-item" href="#/ny-grupp" onClick=${onClose}>+ Skapa en grupp</a>`
+      : html`<div class="pad-x conn-form">
+        <div class="label">Från</div>
+        ${mine.length === 1 ? html`<div class="conn-from"><${Avatar} src=${mine[0].avatar_url} name=${mine[0].name} size=${28} /><b>${mine[0].name}</b></div>`
+          : html`<select class="conn-select" value=${from} onChange=${(e) => setFrom(e.target.value)}>${mine.map((g) => html`<option key=${g.id} value=${g.id}>${g.name}</option>`)}</select>`}
+        <div class="label">Till</div>
+        <${GroupPicker} groups=${[]} others=${others} value=${null} memberHint=${false} placeholder="Skriv namnet på en grupp eller aktör…" onChange=${add} />
+        <p class="hint small">Kopplingen syns direkt. När den andra gruppens admins bekräftar blir linjen tjock – då hänger ni ihop åt båda hållen.</p>
+      </div>`}
+  <//>`;
 }

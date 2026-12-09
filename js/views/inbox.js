@@ -3,7 +3,7 @@ import { lang } from '../i18n.js';
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, goBack, attempt, refreshBadges, toast, state } from '../store.js';
-import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote, MentionField } from '../ui.js';
+import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote, MentionField, editorDelete } from '../ui.js';
 import { FileCard, FILE_MAX } from '../editor.js';
 import { fmtKr, timeAgo, plainText } from '../util.js';
 import { Comment, Reply } from './help.js';
@@ -149,7 +149,8 @@ function EditorThreadPage({ th, board, reload }) {
               <button class="btn small" onClick=${() => act(() => api.reviewGroup(d.id, 'skip'), 'Markerad som Inte nu')}>Inte nu</button></div>`
             : html`<div class="seg ed-cat" role="radiogroup" aria-label="Kategori">${Object.entries(CATEGORY).map(([v, label]) => html`<button role="radio" key=${v}
                 aria-checked=${categoryOf(d) === v} class=${categoryOf(d) === v ? 'on' : ''} onClick=${() => categoryOf(d) !== v && act(() => api.reviewGroup(d.id, v), `${d.name}: ${label.toLowerCase()}`)}>${label}</button>`)}</div>`}
-          <p class="muted small">Grupp = främst knuten till en plats (grön ring). Aktör = har ett större uppdrag (ljusblå ring).</p>`)}
+          <p class="muted small">Grupp = främst knuten till en plats (grön ring). Aktör = har ett större uppdrag (ljusblå ring).</p>
+          <button class="link-quiet danger-link" onClick=${async () => { if (await editorDelete('group', d.id, `gruppen ${d.name} och alla dess inlägg`)) reload(); }}>Ta bort gruppen</button>`)}
       ${th.tab === 'anmalningar' && html`<h2><span class="kind-tag">${KIND[d.kind]}</span> <a href=${targetHref(d)}>${d.target_name || 'Öppna'}</a></h2>
         <p class="fb-body">”${d.reason}”</p><small class="muted">Anmält av ${d.reporter?.name || 'okänd'}</small>
         <label class="ed-check"><input type="checkbox" checked=${!!d.done_at} onChange=${(e) => act(() => api.setReportDone(d.id, e.target.checked), e.target.checked ? 'Avbockad' : 'Öppnad igen')} />

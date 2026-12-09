@@ -235,7 +235,7 @@ export function AddressPicker({ value, onPick, placeholder = 'Börja skriva en a
 
 // Välj grupp genom att börja skriva namnet. Vald grupp visas som en rad med "Byt".
 // Välj grupp: ens egna grupper visas direkt; skriver man söks även andra grupper (others), märkta "inte med".
-export function GroupPicker({ groups, others = [], value, onChange, placeholder = 'Skriv gruppens namn…' }) {
+export function GroupPicker({ groups, others = [], value, onChange, placeholder = 'Skriv gruppens namn…', memberHint = true }) {
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(!value);
   const [focus, setFocus] = useState(false);
@@ -256,7 +256,7 @@ export function GroupPicker({ groups, others = [], value, onChange, placeholder 
     ${hits.length > 0 && html`<div class="ta-list" role="listbox">
       ${!n && html`<div class="ta-head">Dina grupper – skriv för att hitta andra</div>`}
       ${hits.map((g) => html`<button type="button" role="option" class="ta-item" key=${g.id} onPointerDown=${(e) => e.preventDefault()} onClick=${() => choose(g)}>
-      <${Avatar} src=${g.avatar_url} name=${g.name} size=${24} /><span>${g.name}</span>${!mine.has(g.id) && html`<small class="muted">inte med</small>`}</button>`)}</div>`}
+      <${Avatar} src=${g.avatar_url} name=${g.name} size=${24} /><span>${g.name}</span>${memberHint && !mine.has(g.id) && html`<small class="muted">inte med</small>`}</button>`)}</div>`}
     ${n && !hits.length && html`<small class="muted">Ingen grupp heter så.</small>`}
   </div>`;
 }
@@ -282,7 +282,7 @@ export function GroupsPicker({ groups, others = [], value, onChange }) {
         onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); if (hits[0]) add(hits[0]); } }} />
       ${hits.length > 0 && html`<div class="ta-list" role="listbox">${hits.map((g) => html`<button type="button" role="option" class="ta-item" key=${g.id}
         onPointerDown=${(e) => e.preventDefault()} onClick=${() => add(g)}>
-        <${Avatar} src=${g.avatar_url} name=${g.name} size=${24} /><span>${g.name}</span>${!mine.has(g.id) && html`<small class="muted">inte med</small>`}</button>`)}</div>`}
+        <${Avatar} src=${g.avatar_url} name=${g.name} size=${24} /><span>${g.name}</span>${memberHint && !mine.has(g.id) && html`<small class="muted">inte med</small>`}</button>`)}</div>`}
     </div>
   </div>`;
 }
@@ -1118,7 +1118,18 @@ export function CropModal({ file, src, shape = 'circle', title = 'Placera bilden
 // Alla textfält i appen: samma redigerare överallt (fet, kursiv, radbrytningar, @, # och /). Se js/editor.js.
 export const MentionField = (props) => html`<${Editor} ...${props} />`;
 
-// Byt språk (svenska/engelska). Namnen på språken översätts inte.
+// ··· uppe till höger i flödet: språk, Om appen och feedback.
+export function AppMenu() {
+  const [open, setOpen] = useState(false);
+  return html`<button type="button" class="iconbtn" aria-label="Mer" title="Mer" aria-expanded=${open} onClick=${() => setOpen(true)}><${Icon} name="dots" /></button>
+    ${open && html`<${Sheet} onClose=${() => setOpen(false)}>
+      <div class="sheet-item app-lang"><span>Språk</span><${LangSwitch} /></div>
+      <a class="sheet-item" href="#/om" onClick=${() => setOpen(false)}>Om Omställningsplatser</a>
+      <a class="sheet-item" href="#/o/feedback" onClick=${() => setOpen(false)}>Ge feedback på appen</a>
+    <//>`}`;
+}
+
+// Byt språk (svenska/engelska/ukrainska). Namnen på språken översätts inte.
 export function LangSwitch({ className = '' }) {
   return html`<label class=${'lang-switch ' + className} translate="no">
     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>

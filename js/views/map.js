@@ -1,11 +1,9 @@
-// Karta över grupperna. Zoomar automatiskt till vald stad, region, land eller hela världen.
+// Karta över grupperna (fliken Karta i flödet). Zoomar till den plats reglaget överst står på.
 // Kartan kommer från OpenStreetMap via biblioteket Leaflet (laddas först när kartan öppnas).
 import { html, useEffect, useRef } from '../lib.js';
-import { api } from '../api/index.js';
-import { useStore, useAsync, go, goBack } from '../store.js';
-import { Icon, Avatar, Loading } from '../ui.js';
+import { Avatar } from '../ui.js';
+import { needAccount } from '../visitor.js';
 import { inPlace, placeLabel } from '../util.js';
-import { PlaceSwitcher } from './place.js';
 
 let leaflet;
 function loadLeaflet() {
@@ -28,19 +26,15 @@ const ZOOM = { district: 13, city: 12, region: 8, country: 5, world: 2 };
 const where = (g) => (g.address ? (g.city && !g.address.toLowerCase().includes(g.city.toLowerCase()) ? `${g.address}, ${g.city}` : g.address) : g.city || '');
 const esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function MapView() {
-  const s = useStore();
-  const groups = useAsync(() => api.listGroups(), []);
+// Fliken Karta i flödet: grupperna på den plats reglaget överst står på. + Ny grupp eller aktör överst.
+export function MapPanel({ place = { level: 'world' }, groups = [] }) {
   const box = useRef();
   const map = useRef();
   const layer = useRef();
-  const place = s.place || { level: 'world' };
-  const all = groups.data || [];
-  const here = all.filter((g) => inPlace(g, place));
+  const here = groups.filter((g) => inPlace(g, place));
   const placed = here.filter((g) => g.lat != null && g.lng != null);
 
   useEffect(() => {
-    if (!groups.data) return;
     let cancelled = false;
     loadLeaflet().then((L) => {
       if (cancelled || !box.current) return;
@@ -68,19 +62,18 @@ export function MapView() {
       setTimeout(() => map.current?.invalidateSize(), 50);
     }, () => {});
     return () => { cancelled = true; };
-  }, [groups.data, place.level, placeLabel(place)]);
+  }, [groups.length, place.level, placeLabel(place)]);
 
   useEffect(() => () => { map.current?.remove(); map.current = null; }, []);
 
   const missing = here.length - placed.length;
-  return html`<div class="page map-page">
-    <header class="topbar brand">
-      <button class="iconbtn" aria-label="Tillbaka" onClick=${() => goBack('/')}><${Icon} name="back" /></button>
-      <${PlaceSwitcher} groups=${all} />
-    </header>
-    <div class="map-split"><div class="map-box" ref=${box}>${groups.loading && !groups.data && html`<${Loading} />`}</div>
+  return html`<div class="map-tab">
+    <div class="tab-actions">
+      <span class="muted small">${here.length} ${here.length === 1 ? 'grupp' : 'grupper'} i ${placeLabel(place)}${missing > 0 ? html` (${missing} saknar plats på kartan)` : ''}</span>
+      <a class="forum-new-btn" href="#/ny-grupp" onClick=${(e) => { if (needAccount('skapa en grupp')) e.preventDefault(); }}><span aria-hidden="true">+</span> Ny grupp eller aktör</a>
+    </div>
+    <div class="map-split"><div class="map-box" ref=${box}></div>
     <div class="map-list">
-      <div class="label pad-x">${here.length} ${here.length === 1 ? 'grupp' : 'grupper'} i ${placeLabel(place)}${missing > 0 ? html` <span class="muted small">(${missing} saknar plats på kartan)</span>` : ''}</div>
       <div class="list">${here.map((g) => html`<a class="row" href=${'#/grupp/' + g.id} key=${g.id}>
         <${Avatar} src=${g.avatar_url} name=${g.name} size=${40} />
         <span class="row-main"><strong>${g.name}</strong><small class="muted">${where(g)}</small></span></a>`)}</div>

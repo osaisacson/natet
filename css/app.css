@@ -1713,3 +1713,24 @@ div.fb-body { margin: 0 0 .6em; }
 /* Översätt: liten länk sist i texten när den är skriven på ett annat språk än appens. */
 .rt-translate { display: block; margin-top: 4px; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: normal; }
 .rt-translate:hover { color: var(--text); text-decoration: underline; }
+
+/* Flödets topp utan ikoner till vänster: reglaget får hela bredden fram till klockan och sitter lite lägre. */
+.topbar.brand.feed-top { height: 66px; padding-left: 16px; }
+.topbar.brand.feed-top .zoomer { max-width: none; margin: 0 10px 0 0; padding-top: 8px; }
+
+/* Karta och Nätverk som flikar: en rad överst med antal och knappen för att lägga till. */
+.tab-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; }
+.tab-actions .muted { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-actions .forum-new-btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 14px; }
+.map-tab .map-box { height: 52dvh; }
+@media (min-width: 900px) { .map-tab .map-split { height: 70dvh; } }
+.network-tab .net-box { height: 62dvh; min-height: 340px; touch-action: none; }
+.network-tab .net-box.none { display: none; }
+.net-node.outside { opacity: .45; }
+.conn-form { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; }
+.conn-form .label { padding: 6px 0 0; }
+.conn-from { display: flex; align-items: center; gap: 8px; }
+.conn-select { width: 100%; }
+.app-lang { display: flex; align-items: center; justify-content: space-between; }
+.danger-link { display: block; margin-top: 12px; color: var(--danger, #c0392b); }
+.app-lang .lang-switch select { font-size: 14px; }
