@@ -1773,3 +1773,9 @@ div.fb-body { margin: 0 0 .6em; }
 .ed-banner .ed-ok { margin-left: auto; }
 .ed-clear { display: flex; align-items: center; gap: 8px; margin: 14px 0 4px; font-weight: 600; color: var(--muted); }
 .net-add { right: auto; left: 12px; }
+/* Logotypen: liten, ovanför reglaget, i linje med resten av gränssnittets vänsterkant (16 px). */
+.topbar.brand.feed-top { height: 78px; position: sticky; }
+.feed-logo { position: absolute; left: 16px; top: 11px; line-height: 0; color: var(--text); }
+.feed-logo .brand-logo { display: block; color: var(--text); }
+.feed-logo .brand-logo path { fill: currentColor; }
+.topbar.brand.feed-top .zoomer { padding-top: 22px; }
