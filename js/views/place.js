@@ -4,7 +4,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, setPlace, onRefresh } from '../store.js';
 import { Sheet } from '../ui.js';
-import { getOnlyCountry, withRegion, learnCityRegions, LEVELS, SE_REGIONS, placeLabel, regionName, regionKey, regionSortKey, zoomOut, zoomIn, hasLevel, placeFromHome, pcKey, fmtPostcode, lookupPostcode, findDistrict, countryNames } from '../util.js';
+import { getOnlyCountry, withRegion, learnCityRegions, LEVELS, SE_REGIONS, placeLabel, regionName, regionKey, regionSortKey, zoomOut, zoomIn, hasLevel, placeFromHome, pcKey, fmtPostcode, lookupPostcode, findDistrict, countryNames, countryKey } from '../util.js';
 
 const lc = (x) => (x || '').toLowerCase();
 const LEVEL_TITLE = { country: 'land', region: 'region', city: 'stad', district: 'stadsdel' };
@@ -22,7 +22,7 @@ export function placeOptions(groups, extras = []) {
   const addAll = (g0, field) => {
     // Saknar en plats land men har region eller stad hör den till landet (finns bara ett).
     const g = !g0.country && (g0.region || g0.city) && getOnlyCountry() ? { ...g0, country: getOnlyCountry() } : g0;
-    const c = lc(g.country);
+    const c = countryKey(g.country);
     if (g.country) add('country', c, { country: g.country }, field);
     if (g.region) add('region', `${c}|${lc(g.region)}`, { region: g.region, country: g.country }, field);
     if (g.city) add('city', `${c}|${lc(g.city)}`, { city: g.city, region: g.region, country: g.country }, field);
@@ -178,18 +178,18 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
   // Bara det som faktiskt finns i appen: grupper, evenemang och ens egen plats (och länderna från databasen).
   let opts = placeOptions(groups, extras)[level];
   if (level === 'country') {
-    const have = new Set(opts.map((o) => lc(o.country)));
-    opts = [...opts, ...countries.filter((c) => !have.has(lc(c))).map((c) => ({ level: 'country', country: c }))];
+    const have = new Set(opts.map((o) => countryKey(o.country)));
+    opts = [...opts, ...countries.filter((c) => !have.has(countryKey(c))).map((c) => ({ level: 'country', country: c }))];
   }
   const names = useDistrictNames(level === 'district' ? opts.filter((o) => lc(o.city) === lc(place.city)).concat(opts).slice(0, 30) : []);
   const label = (o) => (level === 'district' ? names[pcKey(o.postcode)] || o.district || fmtPostcode(o.postcode) : level === 'region' ? regionName(o.region) : o[level]);
   const groupOf = (o) => (parentKey === 'region' ? regionName(o.region) : o[parentKey]) || 'Övrigt';
   const sortName = (a, b) => regionSortKey(label(a)).localeCompare(regionSortKey(label(b)), 'sv');
-  const near = parentKey && place[parentKey] ? opts.filter((o) => lc(o[parentKey]) === lc(place[parentKey])
-    && (level !== 'city' || lc(o.country) === lc(place.country))).sort(sortName) : [];
+  const near = parentKey && place[parentKey] ? opts.filter((o) => (parentKey === 'country' ? countryKey(o.country) === countryKey(place.country) : lc(o[parentKey]) === lc(place[parentKey]))
+    && (level !== 'city' || countryKey(o.country) === countryKey(place.country))).sort(sortName) : [];
   const nearSet = new Set(near);
   // "Resten": inom samma land (för stad och stadsdel), annars allt.
-  const rest = opts.filter((o) => !nearSet.has(o) && (level === 'country' || level === 'region' || !place.country || lc(o.country) === lc(place.country)));
+  const rest = opts.filter((o) => !nearSet.has(o) && (level === 'country' || level === 'region' || !place.country || countryKey(o.country) === countryKey(place.country)));
   const needle = lc(q.trim());
   const digits = q.replace(/\D/g, '');
   const hits = needle ? opts.filter((o) => lc(label(o)).includes(needle) || (level === 'district' && digits.length >= 3 && pcKey(o.postcode).startsWith(digits)))
@@ -223,7 +223,6 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
   for (const o of rest) (grouped[groupOf(o)] ||= []).push(o);
   const groupNames = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'sv'));
   const flat = level !== 'district';
-  const REST = { country: 'Andra länder', region: 'Andra länder', city: 'Resten av landet' };
   const count = (n) => `${n} ${n === 1 ? 'stadsdel' : 'stadsdelar'}`;
   return html`<div class="dd-bg" onClick=${(e) => e.target === e.currentTarget && onClose()}>
     <div class="dd" role="dialog" aria-label=${`Välj ${LEVEL_TITLE[level]}`}>
@@ -237,9 +236,9 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
 `
         : html`
           ${near.map((o) => item(o))}
-          ${flat ? html`${rest.length > 0 && near.length > 0 && html`<div class="dd-label dd-rest">${REST[level]}</div>`}
+          ${flat ? html`${rest.length > 0 && near.length > 0 && html`<div class="dd-rest"></div>`}
               ${rest.sort(sortName).map((o) => item(o, parentKey && groupOf(o)))}`
-            : html`${groupNames.length > 0 && html`<div class=${'dd-label' + (near.length ? ' dd-rest' : '')}>Andra städer</div>`}
+            : html`${groupNames.length > 0 && near.length > 0 && html`<div class="dd-rest"></div>`}
               ${groupNames.map((g) => html`<button class="dd-group" aria-expanded=${!!openGroups[g]} onClick=${() => setOpenGroups((x) => ({ ...x, [g]: !x[g] }))}>
                 <span>${g} <small>${count(grouped[g].length)}</small></span><span class="dd-chev">${openGroups[g] ? '▾' : '▸'}</span></button>
               ${openGroups[g] && grouped[g].sort(sortName).map((o) => item(o))}`)}`}`}
@@ -288,11 +287,11 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
       ...extra.filter((x) => !seen.has(lc(x))).map((name) => ({ name }))];
   };
   const countries = opt(count('country', () => true), countryNames());
-  const regions = v.country ? opt(count('region', (g) => lc(g.country) === lc(v.country)), lc(v.country) === 'sverige' ? SE_REGIONS : []).map((o) => ({ ...o, name: regionName(o.name) })) : [];
-  const inRegion = count('city', (g) => lc(g.country) === lc(v.country) && lc(g.region) === lc(v.region));
+  const regions = v.country ? opt(count('region', (g) => countryKey(g.country) === countryKey(v.country)), countryKey(v.country) === 'SE' ? SE_REGIONS : []).map((o) => ({ ...o, name: regionName(o.name) })) : [];
+  const inRegion = count('city', (g) => countryKey(g.country) === countryKey(v.country) && lc(g.region) === lc(v.region));
   // Städer i den valda regionen först, sedan andra städer i landet (med sin region utskriven).
-  const regionOf = new Map(all.filter((g) => g.city && lc(g.country) === lc(v.country)).map((g) => [lc(g.city), g.region]));
-  const cities = v.country ? [...opt(inRegion), ...[...count('city', (g) => lc(g.country) === lc(v.country)).entries()]
+  const regionOf = new Map(all.filter((g) => g.city && countryKey(g.country) === countryKey(v.country)).map((g) => [lc(g.city), g.region]));
+  const cities = v.country ? [...opt(inRegion), ...[...count('city', (g) => countryKey(g.country) === countryKey(v.country)).entries()]
     .filter(([name]) => !inRegion.has(name)).map(([name]) => ({ name, sub: regionName(regionOf.get(lc(name))) }))] : [];
 
   const DOWN = { country: ['region', 'city', 'postcode', 'district'], region: ['city', 'postcode', 'district'], city: ['postcode', 'district'] };
@@ -328,7 +327,7 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
     ${legend && html`<legend class="label">${legend}</legend>`}
     <${Combo} label="Land" value=${draft.country} options=${countries} placeholder="Börja skriva, t.ex. Sverige"
       committed=${!!v.country} onInput=${(t) => typing('country', t)} onCommit=${(n) => commit('country', n)} />
-    ${v.country && html`<${Combo} label="Region" value=${draft.region} options=${regions} placeholder=${lc(v.country) === 'sverige' ? 'Börja skriva, t.ex. Västra Götalandsregionen' : 'Börja skriva'}
+    ${v.country && html`<${Combo} label="Region" value=${draft.region} options=${regions} placeholder=${countryKey(v.country) === 'SE' ? 'Börja skriva, t.ex. Västra Götalandsregionen' : 'Börja skriva'}
       committed=${!!v.region} onInput=${(t) => typing('region', t)} onCommit=${(n) => commit('region', n)} />`}
     ${v.country && v.region && html`<${Combo} label="Stad" value=${draft.city} options=${cities} placeholder="Börja skriva, t.ex. Göteborg"
       committed=${!!v.city} onInput=${(t) => typing('city', t)} onCommit=${(n) => commit('city', n)} />`}

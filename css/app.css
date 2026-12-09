@@ -899,7 +899,7 @@ main[data-ptr="back"], main[data-ptr="busy"] { transition: transform .32s cubic-
 .since-app li { margin: 3px 0; }
 .admin-nudge small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); }
 .admin-nudge a { color: inherit; text-decoration: underline; }
-.dd-rest { margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
+.dd-rest { margin: 6px 16px; border-top: 1px solid var(--line); }
 
 /* Platsnamnet: alltid helt synligt – radbryts och krymper (se useFitText) */
 .placebar .place-name { display: block; white-space: normal; overflow: hidden; text-overflow: clip; text-align: center; line-height: 1.1; max-height: 2.25em; overflow-wrap: normal; word-break: normal; }

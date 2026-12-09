@@ -64,11 +64,25 @@ export function setOnlyCountry(c) { onlyCountry = c || null; }
 export const getOnlyCountry = () => onlyCountry;
 // Går det att zooma ut härifrån? (Inte från hela världen, och inte från landet om det bara finns ett.)
 export const canZoomOut = (place) => !!place && place.level !== 'world' && !(onlyCountry && place.level === 'country');
+// Samma land oavsett språk: "Україна", "Ukraina" och "Ukraine" blir alla UA. Okända namn jämförs som små bokstäver.
+let countryCodes = null;
+export function countryKey(name) {
+  const n = (name || '').trim().toLowerCase();
+  if (!n) return '';
+  if (!countryCodes) {
+    countryCodes = new Map();
+    const codes = 'AD AE AF AL AM AO AR AT AU AZ BA BD BE BF BG BH BI BJ BO BR BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CY CZ DE DJ DK DO DZ EC EE EG ER ES ET FI FJ FR GA GB GE GH GM GN GR GT GW GY HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KR KW KZ LA LB LK LR LS LT LU LV LY MA MD ME MG MK ML MM MN MR MT MU MW MX MY MZ NA NE NG NI NL NO NP NZ OM PA PE PG PH PK PL PS PT PY QA RO RS RU RW SA SD SE SG SI SK SL SN SO SR SS SV SY TD TG TH TJ TL TN TR TT TW TZ UA UG US UY UZ VE VN YE ZA ZM ZW'.split(' ');
+    for (const loc of ['sv', 'en', 'uk', 'ru', 'de', 'fr', 'es', 'it', 'pt', 'pl', 'nl', 'da', 'nb', 'fi', 'et', 'lv', 'lt', 'cs', 'sk', 'hu', 'ro', 'bg', 'el', 'tr', 'ar', 'fa', 'he', 'zh', 'ja', 'ko']) {
+      try { const dn = new Intl.DisplayNames([loc], { type: 'region' }); for (const c of codes) { const x = dn.of(c); if (x) countryCodes.set(x.toLowerCase(), c); } } catch { /* ok */ }
+    }
+  }
+  return countryCodes.get(n) || n;
+}
 export function inPlace(group, place) {
   if (!place || place.level === 'world') return true;
   if (onlyCountry && place.level === 'country') return true;
   if (!group) return false;  // inlägg utan grupp visas bara för hela världen
-  const same = (k) => (group[k] || '').toLowerCase() === (place[k] || '').toLowerCase();
+  const same = (k) => (k === 'country' ? countryKey(group.country) === countryKey(place.country) : (group[k] || '').toLowerCase() === (place[k] || '').toLowerCase());
   if (place.level === 'country') return same('country');
   if (place.level === 'region') return same('country') && same('region');
   if (place.level === 'city') return same('country') && same('city');
