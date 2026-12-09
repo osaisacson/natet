@@ -235,12 +235,13 @@ export function AddressPicker({ value, onPick, placeholder = 'Börja skriva en a
 
 // Välj grupp genom att börja skriva namnet. Vald grupp visas som en rad med "Byt".
 // Välj grupp: ens egna grupper visas direkt; skriver man söks även andra grupper (others), märkta "inte med".
-export function GroupPicker({ groups, others = [], value, onChange, placeholder = 'Skriv gruppens namn…', memberHint = true }) {
+export function GroupPicker({ groups, others = [], value, onChange, placeholder = 'Skriv gruppens namn…', memberHint = true, allowLocked = false }) {
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(!value);
   const [focus, setFocus] = useState(false);
   const mine = new Set(groups.map((g) => g.id));
-  const all = [...groups, ...others.filter((g) => !mine.has(g.id) && !g.locked)];
+  // Låsta grupper (t.ex. Redaktionen) går inte att posta i, men går att bli vän och koppla ihop sig med.
+  const all = [...groups, ...others.filter((g) => !mine.has(g.id) && (allowLocked || !g.locked))];
   const sel = all.find((g) => g.id === value);
   if (sel && !editing) return html`<div class="picked">
     <${Avatar} src=${sel.avatar_url} name=${sel.name} size=${28} /><strong>${sel.name}</strong>

@@ -124,7 +124,7 @@ export function GroupView({ id }) {
     </div>`}
     ${addingFriend && html`<${Sheet} onClose=${() => setAddingFriend(false)}>
       <p class="sheet-title">Lägg till en vän</p>
-      <div class="pad-x friend-pick"><${GroupPicker} groups=${[]} memberHint=${false} others=${(all.data || []).filter((x) => x.id !== id && !grp.friends.some((f) => f.id === x.id))} value=${null}
+      <div class="pad-x friend-pick"><${GroupPicker} groups=${[]} memberHint=${false} allowLocked others=${(all.data || []).filter((x) => x.id !== id && !grp.friends.some((f) => f.id === x.id))} value=${null}
         placeholder="Skriv namnet på en grupp eller aktör…" onChange=${async (fid) => { setAddingFriend(false); if (await attempt(() => api.setFriend(id, fid, true), 'Tillagd som vän')) g.reload(); }} /></div>
       <button class="sheet-item muted" onClick=${() => setAddingFriend(false)}>Avbryt</button>
     <//>`}

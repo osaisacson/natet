@@ -147,7 +147,7 @@ function NewConnection({ groups, edges, onClose, onDone }) {
         ${mine.length === 1 ? html`<div class="conn-from"><${Avatar} src=${mine[0].avatar_url} name=${mine[0].name} size=${28} /><b>${mine[0].name}</b></div>`
           : html`<select class="conn-select" value=${from} onChange=${(e) => setFrom(e.target.value)}>${mine.map((g) => html`<option key=${g.id} value=${g.id}>${g.name}</option>`)}</select>`}
         <div class="label">Till</div>
-        <${GroupPicker} groups=${[]} others=${others} value=${null} memberHint=${false} placeholder="Skriv namnet på en grupp eller aktör…" onChange=${add} />
+        <${GroupPicker} groups=${[]} others=${others} value=${null} memberHint=${false} allowLocked placeholder="Skriv namnet på en grupp eller aktör…" onChange=${add} />
         <p class="hint small">Kopplingen syns direkt. När den andra gruppens admins bekräftar blir linjen tjock – då hänger ni ihop åt båda hållen.</p>
       </div>`}
   <//>`;
