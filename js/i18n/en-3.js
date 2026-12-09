@@ -189,4 +189,5 @@ export default {
   'Verifierad': 'Verified',
   'Inte verifierad': 'Not verified',
   'Till {}': 'To {}',
+  'Dra hela vägen till vänster för att välja {}': 'Drag all the way to the left to choose a {}',
 };

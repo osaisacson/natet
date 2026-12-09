@@ -178,7 +178,7 @@ export function FeedSettings() {
   </div>`;
 }
 
-// Platsreglaget överst i flödet: hela världen längst till vänster, ens stadsdel längst till höger.
+// Platsreglaget överst i flödet: hela världen längst till höger, ens stadsdel längst till vänster (drar man åt vänster kommer man närmare).
 // Handtaget är en platsnål med en person. Under står var man är; trycker man där väljer man en annan plats (som i Sök).
 const homeChain = (h) => (h?.country ? { country: h.country, region: h.region || null, city: h.city || null, postcode: h.postcode || null, district: h.district || null } : {});
 function startView(scope, home) {
@@ -187,7 +187,7 @@ function startView(scope, home) {
 }
 const zoomSteps = (v) => LEVELS.filter((l) => hasLevel(v, l));
 // Nivån innanför den innersta man har (t.ex. stadsdel när man valt Göteborg men ingen stadsdel där). Den visas som en
-// tom ring längst till höger på reglaget, efter en streckad bit: drar eller trycker man dit väljer man i listan.
+// tom ring längst till vänster på reglaget, efter en streckad bit: drar eller trycker man dit väljer man i listan.
 const nextLevel = (steps) => LEVELS[LEVELS.indexOf(steps[steps.length - 1]) + 1] || null;
 const LEVEL_WORD = { country: 'land', region: 'region', city: 'stad', district: 'stadsdel' };
 function ZoomSlider({ view, onChange, onPick }) {
@@ -196,15 +196,15 @@ function ZoomSlider({ view, onChange, onPick }) {
   const all = more ? [...steps, more] : steps;
   const i = Math.max(0, steps.indexOf(view.level));
   const n = all.length - 1;
-  const at = (k) => `calc(11px + (100% - 22px) * ${n ? k / n : 0})`;
+  const at = (k) => `calc(11px + (100% - 22px) * ${n ? 1 - k / n : 1})`;   // speglat: k = 0 (hela världen) längst till höger
   const last = steps.length - 1;
   return html`<div class="zoomer">
     <div class="zoom-track">
-      <span class="zoom-line" style=${`left: 11px; right: calc(100% - ${at(last)})`}></span>
-      ${more && html`<span class="zoom-line more" style=${`left: ${at(last)}; right: 11px`}></span>`}
+      <span class="zoom-line" style=${`left: ${at(last)}; right: 11px`}></span>
+      ${more && html`<span class="zoom-line more" style=${`left: 11px; right: calc(100% - ${at(last)})`}></span>`}
       ${all.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '') + (k > last ? ' open' : '')} key=${l} style=${`left: ${at(k)}`}></span>`)}
-      <input type="range" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel"
-        aria-valuetext=${placeLabel(view)} title=${more ? `Dra hela vägen till höger för att välja ${LEVEL_WORD[more]}` : ''}
+      <input type="range" dir="rtl" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel"
+        aria-valuetext=${placeLabel(view)} title=${more ? `Dra hela vägen till vänster för att välja ${LEVEL_WORD[more]}` : ''}
         onInput=${(e) => { const k = Number(e.target.value); if (k > last) { e.target.value = String(i); onPick(more); } else onChange({ ...view, level: steps[k] }); }} />
     </div>
     <button type="button" class="zoom-name" onClick=${() => onPick(view.level === 'world' ? 'country' : view.level)} aria-label=${`${placeLabel(view)} – välj en annan plats`}>
