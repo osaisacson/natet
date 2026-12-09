@@ -115,6 +115,22 @@ export function Help() {
       <p>Anmälan går till Redaktionen. Den du anmäler får inte veta vem som anmälde. Är någon i fara eller är det ett brott – kontakta polisen.</p>
     <//>
     <${Section} title="Radera ditt konto"><${DeleteAccount} /><//>
+    <${Section} title="Öppen källkod och erkännanden">
+      <div class="prose privacy">
+        <p>Nätet bygger på andras öppna källkod. Tack! Upphovsrätten till delarna tillhör deras upphovspersoner, och licenstexterna följer med koden.</p>
+        <ul>
+          <li><a href="https://preactjs.com" target="_blank" rel="noopener noreferrer">Preact och htm</a> · MIT</li>
+          <li><a href="https://github.com/supabase/supabase-js" target="_blank" rel="noopener noreferrer">Supabase (supabase-js)</a> · MIT</li>
+          <li><a href="https://tiptap.dev" target="_blank" rel="noopener noreferrer">Tiptap och ProseMirror</a> · MIT</li>
+          <li><a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a> · BSD-2-Clause</li>
+          <li><a href="https://d3js.org" target="_blank" rel="noopener noreferrer">D3</a> · ISC</li>
+          <li><a href="https://tabler.io/icons" target="_blank" rel="noopener noreferrer">Tabler Icons</a> · MIT</li>
+          <li><a href="https://lucide.dev" target="_blank" rel="noopener noreferrer">Lucide</a> · ISC</li>
+        </ul>
+        <p>Kartdata © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap-bidragsgivare</a> (ODbL). Adressuppslag via Nominatim och Photon.</p>
+        <p>Nätet självt är öppen källkod under AGPL-3.0.</p>
+      </div>
+    <//>
     <${Section} title="Kontakt">
       <p>Frågor? Mejla <a href=${'mailto:' + CONTACT_EMAIL}>${CONTACT_EMAIL}</a>.</p>
       <p class="small muted">Nätet är öppen källkod: <a href="https://github.com/osaisacson/omstallningsplatser" target="_blank" rel="noopener noreferrer">github.com/osaisacson/omstallningsplatser</a></p>

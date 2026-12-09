@@ -3,6 +3,7 @@
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess – och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-10T00:57', 'Om har en ny del, Öppen källkod och erkännanden, med vilka öppna delar Nätet bygger på och deras licenser.', '1.125'],
   ['2026-12-10T00:52', 'I panelerna visar valet läget när inget väntar, t.ex. Verifierad medlem. OK syns först när du valt något annat.', '1.124'],
   ['2026-12-10T00:47', 'Om har en tydligare del om integritet och dataskydd. Går något fel i appen skickas det automatiskt till Felrapporter under Feedback, utan vem det hände.', '1.123'],
   ['2026-12-10T00:46', 'Gruppens panel har en genväg till samtalet med verifierade medlemmar. Där har admins ett diskret admin-märke. Nålen på platsreglaget är lika hög som ikonerna bredvid.', '1.122'],

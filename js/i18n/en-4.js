@@ -229,4 +229,10 @@ export default {
   'Godkänd': 'Approved',
   'Admin nu': 'Admin now',
   '– inläggen finns i Biblioteket.': '– the posts are in the Library.',
+  'Öppen källkod och erkännanden': 'Open source and credits',
+  'Nätet bygger på andras öppna källkod. Tack! Upphovsrätten till delarna tillhör deras upphovspersoner, och licenstexterna följer med koden.': 'Nätet is built on other people’s open source code. Thank you! Copyright in those parts belongs to their authors, and the licence texts are included with the code.',
+  'Kartdata ©': 'Map data ©',
+  'OpenStreetMap-bidragsgivare': 'OpenStreetMap contributors',
+  '(ODbL). Adressuppslag via Nominatim och Photon.': '(ODbL). Address lookups via Nominatim and Photon.',
+  'Nätet självt är öppen källkod under AGPL-3.0.': 'Nätet itself is open source under AGPL-3.0.',
 };
