@@ -1,4 +1,5 @@
 // Notiser (med Redaktionens listor och finansiering) och meddelanden (enkla, utan lästkvitton eller andra beroendeskapande finesser).
+import { lang } from '../i18n.js';
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, goBack, attempt, refreshBadges, toast, state } from '../store.js';
@@ -239,7 +240,7 @@ function groupNotifications(list) {
   }
   return out;
 }
-const names = (as) => as.length === 1 ? as[0].name : as.length === 2 ? `${as[0].name} och ${as[1].name}` : `${as[0].name} och ${as.length - 1} till`;
+const names = (as) => { const och = lang === 'en' ? 'and' : 'och', fler = lang === 'en' ? 'more' : 'till'; return as.length === 1 ? as[0].name : as.length === 2 ? `${as[0].name} ${och} ${as[1].name}` : `${as[0].name} ${och} ${as.length - 1} ${fler}`; };
 const PAGE = 30;
 
 export function Notifications() {

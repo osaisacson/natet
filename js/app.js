@@ -1,4 +1,5 @@
 // Startpunkt: enkel hash-router (#/sökväg) + bottenmenyn.
+import './i18n.js';   // först: på engelska laddas ordlistan innan något visas
 import { html, render, useState, useEffect, Component } from './lib.js';
 import { api } from './api/index.js';
 import { useStore, refreshMe, refreshBadges, refreshAll, toast } from './store.js';

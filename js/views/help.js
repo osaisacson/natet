@@ -3,7 +3,7 @@ import { EDITOR_POWERS } from './roles.js';
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
-import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField } from '../ui.js';
+import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, LangSwitch } from '../ui.js';
 import { timeAgo } from '../util.js';
 import { needAccount } from '../visitor.js';
 import { CONTACT_EMAIL } from '../config.js';
@@ -70,6 +70,7 @@ function DeleteAccount() {
 export function Help() {
   return html`<div class="page help">
     <${Header} title="Mer information" />
+    <div class="help-lang"><span>Språk</span><${LangSwitch} /></div>
     <a class="feedback-banner" href="#/o/feedback">
       <span class="fb-icon"><${Icon} name="chat" size=${26} /></span>
       <span><strong>Tyck till om appen</strong><small>Förslag, problem och idéer om appen.</small></span>

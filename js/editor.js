@@ -9,6 +9,7 @@ import { html, render, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 import { state, toast } from './store.js';
 import { Avatar, Icon, Loading } from './ui.js';
+import { t } from './i18n.js';
 import { BLOCK_LINE, parseInline, plainLabel, plainText, postType, timeAgo } from './util.js';
 
 let libPromise = null;
@@ -361,7 +362,7 @@ function makeExtensions(lib, { placeholder, commands, setBusy }) {
   });
   return [
     lib.Document, lib.Paragraph, lib.Text, lib.Bold, lib.Italic, lib.HardBreak, lib.History,
-    lib.Placeholder.configure({ placeholder }),
+    lib.Placeholder.configure({ placeholder: t(placeholder) }),
     lib.Mention.configure({
       HTMLAttributes: { class: 'mention' },
       renderText: ({ node }) => '@' + node.attrs.label,
@@ -407,7 +408,7 @@ export function Editor({ value, onChange, placeholder = '', as = 'textarea', row
         content: toDoc(value),
         autofocus: autofocus ? 'end' : false,
         editorProps: {
-          attributes: { class: 'ed-content', role: 'textbox', 'aria-multiline': 'true', 'aria-label': rest['aria-label'] || placeholder || 'Text' },
+          attributes: { class: 'ed-content', role: 'textbox', 'aria-multiline': 'true', 'aria-label': t(rest['aria-label'] || placeholder || 'Text') },
           handleKeyDown(view, e) {
             // Enter skickar (dator) när fältet har en sådan funktion; Shift+Enter blir en ny rad.
             if (e.key === 'Enter' && !e.shiftKey && fine && (cb.current.onKeyDown || single)) {

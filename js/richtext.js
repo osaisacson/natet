@@ -7,6 +7,8 @@ import { Avatar, Icon } from './ui.js';
 import { BLOCK_LINE, MENTION_RE, mentionHref, parseInline, plainText, postType, stanceBadge } from './util.js';
 import { parseBlock, useRefs, FileCard } from './editor.js';
 import { needAccount } from './visitor.js';
+import { t } from './i18n.js';
+// Allt i .rt är användarens egen text och översätts inte i sidan – appens egna ord här går därför genom t().
 
 const URL_RE = /(#\/post\/[0-9a-f-]{36}|https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"”*]|www\.[^\s<]+[^\s<.,;:!?)\]'"”*])/g;
 const TAG_SPLIT = /(^|[^\p{L}\p{N}_&/#\\])(#[\p{L}\p{N}_][\p{L}\p{N}_-]{0,39})/gu;
@@ -28,7 +30,7 @@ function tags(text, key, tab = 'poster') {
 function links(text, key, tab) {
   return text.split(URL_RE).flatMap((part, i) => {
     if (i % 2 === 0) return part ? tags(part, key + ':' + i, tab) : [];
-    if (part.startsWith('#/post/')) return html`<a class="msg-link" key=${key + i} href=${part}>Visa inlägget</a>`;
+    if (part.startsWith('#/post/')) return html`<a class="msg-link" key=${key + i} href=${part}>${t('Visa inlägget')}</a>`;
     const url = part.startsWith('www.') ? 'https://' + part : part;
     const shown = part.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
     return html`<a class="auto-link" key=${key + i} href=${url} title=${url} target="_blank" rel="noopener noreferrer" onClick=${stop}>${shown.length > 40 ? shown.slice(0, 38) + '…' : shown}</a>`;
@@ -42,8 +44,8 @@ function RefMention({ label, id }) {
   const list = useRefs([{ kind, id: id.slice(2) }]);
   const r = list?.[0]?.ref;
   if (!r) return html`<span class="mention ref-post pending">@…</span>`;
-  if (r.missing) return html`<span class="mention ref-hidden" title=${r.access === 'restricted' ? 'Bara för medlemmar i en grupp' : 'Finns inte längre'}>
-    <${Icon} name="eye" size=${14} />${r.access === 'restricted' ? 'Bara för en grupp' : 'Borttaget'}</span>`;
+  if (r.missing) return html`<span class="mention ref-hidden" title=${r.access === 'restricted' ? t('Bara för medlemmar i en grupp') : t('Finns inte längre')}>
+    <${Icon} name="eye" size=${14} />${r.access === 'restricted' ? t('Bara för en grupp') : t('Borttaget')}</span>`;
   return html`<a class="mention ref-post" href=${mentionHref(id)} onClick=${stop}>@${label}</a>`;
 }
 function inline(line, key, tab) {
@@ -98,13 +100,13 @@ function Block({ b }) {
 function Tile({ x, big = false }) {
   const r = x.ref;
   if (!r) return html`<span class="emb-tile skeleton"></span>`;
-  if (r.missing) return html`<span class="emb-tile emb-hidden"><${Icon} name="eye" size=${20} /><small>${r.access === 'restricted' ? 'Bara för en grupp' : 'Finns inte längre'}</small></span>`;
+  if (r.missing) return html`<span class="emb-tile emb-hidden"><${Icon} name="eye" size=${20} /><small>${r.access === 'restricted' ? t('Bara för en grupp') : t('Finns inte längre')}</small></span>`;
   if (x.kind === 'thread') return html`<a class="emb-tile emb-thread" href=${'#/o/' + (r.forum?.slug || 'feedback') + '/' + r.id} onClick=${stop}>
     <small class="muted">o/${r.forum?.slug || ''}</small><span class="emb-title">${r.title}</span></a>`;
   const img = r.slides?.[0] && r.slides[0].media_type !== 'video' ? r.slides[0].thumb_url || r.slides[0].image_url : null;
   const who = r.as_group && r.group ? r.group : r.author;
   const text = plainText(r.title || r.caption);
-  const badge = r.is_event ? 'Evenemang' : postType(r) !== 'vanlig' ? stanceBadge(r) : null;
+  const badge = r.is_event ? t('Evenemang') : postType(r) !== 'vanlig' ? t(stanceBadge(r)) : null;
   return html`<a class=${'emb-tile' + (img ? ' has-img' : ' emb-text') + (big ? ' big' : '')} href=${'#/post/' + r.id} onClick=${stop}>
     ${img ? html`<img src=${img} alt="" loading="lazy" decoding="async" />` : html`<span class="emb-title">${text.slice(0, 160)}</span>`}
     ${badge && html`<span class="emb-badge">${badge}</span>`}
@@ -166,6 +168,6 @@ function Poll({ id, options }) {
         ${voted && html`<span class="poll-bar" style=${`width:${pct}%`}></span>`}
         <span class="poll-label">${o}</span>${voted && html`<span class="poll-pct">${pct}%</span>`}</button>`;
     })}
-    <small class="poll-total muted">${total} ${total === 1 ? 'röst' : 'röster'}</small>
+    <small class="poll-total muted">${total} ${total === 1 ? t('röst') : t('röster')}</small>
   </span>`;
 }

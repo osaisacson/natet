@@ -7,6 +7,7 @@ import { fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtE
 import { Editor } from './editor.js';
 import { linkify, RichText } from './richtext.js';
 import { needAccount } from './visitor.js';
+import { locale, lang, LANGS, setLang } from './i18n.js';
 export { linkify, RichText };
 
 const ICONS = {
@@ -573,7 +574,7 @@ const Corner = ({ only, badge, children = null }) => html`${only && html`<${Only
 export const VerifiedBadge = ({ title = 'Verifierad medlem' }) => html`<span class="verified-badge" title=${title} aria-label=${title}><${Icon} name="verified" size=${14} /></span>`;
 export function PostHead({ post: p, children }) {
   const g = p.group, a = p.author;
-  const when = html`<span class="head-time" title=${new Date(p.created_at).toLocaleString('sv-SE')}> · ${timeAgo(p.created_at)}</span>`;
+  const when = html`<span class="head-time" title=${new Date(p.created_at).toLocaleString(locale)}> · ${timeAgo(p.created_at)}</span>`;
   if (p.as_group && g) return html`<div class="post-head">
     <a href=${'#/grupp/' + g.id}><${Avatar} src=${g.avatar_url} name=${g.name} size=${36} /></a>
     <div class="who"><span class="who-line"><a class="strong" href=${'#/grupp/' + g.id}>${g.name}</a>${when}</span><a class="by" href=${'#/profil/' + a.id}>via ${a.name}</a></div>
@@ -806,7 +807,7 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
       ${kind === 'marknad' && html`<${MarketInfo} post=${p} />`}
       ${kind === 'finansiering' && stanceOf(p) === 'behovs' && p.amount > 0 && html`<${RaiseBox} post=${p} full=${full} onChange=${onChange} />`}
       ${kind === 'finansiering' && !p.finance && !(stanceOf(p) === 'behovs' && p.amount > 0) && (p.amount != null || p.deadline) && html`<p class="money-info">
-        ${p.amount != null && html`<b>${fmtKr(p.amount)}</b>`}${p.amount != null && p.deadline && ' · '}${p.deadline && html`<span>Senast ${new Date(p.deadline).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' })}</span>`}</p>`}
+        ${p.amount != null && html`<b>${fmtKr(p.amount)}</b>`}${p.amount != null && p.deadline && ' · '}${p.deadline && html`<span>Senast ${new Date(p.deadline).toLocaleDateString(locale, { day: 'numeric', month: 'long' })}</span>`}</p>`}
       ${p.is_event && p.event_start && html`<${EventBox} post=${p} />`}
       ${p.finance && html`<${FinanceBox} post=${p} onApply=${() => setApplying(true)} />`}
       <div class="post-actions">
@@ -815,7 +816,7 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
         <button class="action" aria-label="Dela inlägget" onClick=${() => sharePost(p)}><${Icon} name="share" size=${22} /></button>
         <${MemoryButton} post=${p} onChange=${onChange} />
       </div>
-      ${!full && p.first_comment && html`<a class="first-comment" href=${'#/post/' + p.id}><strong>${p.first_comment.group?.name || p.first_comment.author.name}</strong> ${plainText(p.first_comment.body)}</a>`}
+      ${!full && p.first_comment && html`<a class="first-comment" href=${'#/post/' + p.id}><strong>${p.first_comment.group?.name || p.first_comment.author.name}</strong> <span translate="no">${plainText(p.first_comment.body)}</span></a>`}
       ${edited && html`<div class="time">Redigerad</div>`}
     </div>
     ${applying && html`<${ApplyForm} post=${p} onClose=${() => setApplying(false)}
@@ -1115,3 +1116,10 @@ export function CropModal({ file, src, shape = 'circle', title = 'Placera bilden
 
 // Alla textfält i appen: samma redigerare överallt (fet, kursiv, radbrytningar, @, # och /). Se js/editor.js.
 export const MentionField = (props) => html`<${Editor} ...${props} />`;
+
+// Byt språk (svenska/engelska). Namnen på språken översätts inte.
+export function LangSwitch({ className = '' }) {
+  return html`<div class=${'lang-switch ' + className} role="group" aria-label="Språk / Language" translate="no">
+    ${LANGS.map(([k, label]) => html`<button type="button" key=${k} class=${k === lang ? 'on' : ''} aria-pressed=${k === lang}
+      onClick=${() => k !== lang && setLang(k)}>${label}</button>`)}</div>`;
+}

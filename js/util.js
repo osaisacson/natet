@@ -1,3 +1,4 @@
+import { locale, lang } from './i18n.js';
 // Typ av inlägg.
 export const POST_TYPES = { vanlig: 'Vanlig post', finansiering: 'Tillgänglig finansiering', lokal: 'Resurs att låna eller hyra', marknad: 'Marknad' };
 export const postType = (p) => p.kind || (p.fin_total != null ? 'finansiering' : 'vanlig');
@@ -218,8 +219,8 @@ export const DEFAULT_CATEGORIES = ['Energi', 'Byggmetod', 'Off-grid', 'Vatten', 
 export const PAYOUT_BANK_LIMIT = 5000; // över detta belopp betalas till bankkonto i stället för Swish
 
 export const fmtKr = (n) => new Intl.NumberFormat('sv-SE').format(Math.round(Number(n) || 0)) + ' kr';
-export const fmtDate = (iso) => new Date(iso).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' });
-export const fmtDateTime = (iso) => new Date(iso).toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+export const fmtDate = (iso) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
+export const fmtDateTime = (iso) => new Date(iso).toLocaleString(locale, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 // Hänvisningar (@Namn) sparas i texten som @[Namn](id) och visas som @Namn med länk.
 // id är en person (bara id), en grupp (g:id), ett inlägg (p:id) eller en forumtråd (t:id).
@@ -279,7 +280,7 @@ export function timeAgo(iso) {
   if (s < 3600) return `${Math.floor(s / 60)} min`;
   if (s < 86400) return `${Math.floor(s / 3600)} tim`;
   if (s < 7 * 86400) return `${Math.floor(s / 86400)} d`;
-  return new Date(iso).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: s > 300 * 86400 ? 'numeric' : undefined });
+  return new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: s > 300 * 86400 ? 'numeric' : undefined });
 }
 
 export const sortCategories = (names) => [
@@ -432,9 +433,9 @@ export const eventColumns = (ev) => ev ? {
 export const eventTitle = (p) => p.title || plainText(p.caption || '').split(/\n|(?<=[.!?])\s/)[0].slice(0, 80) || 'Evenemang';
 export const fmtEventTime = (p) => {
   const s = new Date(p.event_start), e = p.event_end ? new Date(p.event_end) : null;
-  const day = s.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
-  const t = (d) => d.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
-  return `${day.charAt(0).toUpperCase() + day.slice(1)} kl ${t(s)}${e ? '–' + t(e) : ''}`;
+  const day = s.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+  const t = (d) => d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  return `${day.charAt(0).toUpperCase() + day.slice(1)} ${lang === 'en' ? 'at' : 'kl'} ${t(s)}${e ? '–' + t(e) : ''}`;
 };
 
 // Kalenderfil (.ics) för ett evenemang. Samma UID varje gång och SEQUENCE från senaste ändringen,

@@ -1526,7 +1526,7 @@ a.htag { font-weight: 500; }
 .gate .btn.block { margin: 0 16px 8px; width: calc(100% - 32px); }
 .gate-text { margin: 4px 20px 16px; font-size: 16px; font-weight: 600; text-align: center; }
 .auth .browse { margin-top: 24px; padding: 14px 16px; font-size: 17px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--text); color: var(--bg); border: none; border-radius: 14px; }
-.auth .browse small { font-size: 13px; font-weight: 400; opacity: .75; }
+.auth .browse small { font-size: 13px; font-weight: 400; opacity: .75; white-space: normal; text-align: center; }
 .auth-or { display: flex; align-items: center; gap: 10px; margin: 20px 0 0; font-size: 13px; }
 .auth-or::before, .auth-or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
 .auth-or + .card { margin-top: 12px; }
@@ -1656,3 +1656,11 @@ div.fb-body { margin: 0 0 .6em; }
 /* Plusset för nytt inlägg på grupper: samma gröna runda som + i flödet */
 .profile-buttons > .pbtn.square { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 22px; font-weight: 400; padding-bottom: 2px; align-self: center; }
 .profile-buttons > .pbtn.square:hover { background: var(--accent); filter: brightness(1.08); }
+
+/* Språk */
+.lang-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 2px; background: var(--bg); }
+.lang-switch button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.lang-switch button.on { background: var(--text); color: var(--bg); font-weight: 600; }
+.auth { position: relative; }
+.auth-lang { position: absolute; top: 12px; right: 16px; }
+.help-lang { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
