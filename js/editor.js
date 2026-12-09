@@ -25,7 +25,7 @@ export function parseBlock(kind, arg) {
   if (kind === 'fil') { const [url, name, size] = arg.split('|'); return { kind, url: (url || '').trim(), name: (name || 'Fil').trim(), size: Number(size) || 0 }; }
   return null;
 }
-export function blockText(b) {
+function blockText(b) {
   if (b.kind === 'poster') return b.items.length ? `{{poster:${b.items.map((x) => (x.kind === 'thread' ? 't:' : 'p:') + x.id).join(',')}}}` : '';
   if (b.kind === 'omrostning') { const o = b.options.map(cleanOpt).filter(Boolean); return o.length ? `{{omrostning:${b.id}|${o.join('|')}}}` : ''; }
   if (b.kind === 'fil') return `{{fil:${b.url}|${cleanOpt(b.name).replace(/\|/g, ' ')}|${b.size || 0}}}`;
@@ -185,7 +185,7 @@ function PostPicker({ initial = [], onDone }) {
         <button type="button" class="btn primary" disabled=${!chosen.length} onClick=${() => onDone(chosen)}>Lägg till${chosen.length ? ` (${chosen.length})` : ''}</button></div>
     </div></div>`;
 }
-export function pickPosts(initial = []) {
+function pickPosts(initial = []) {
   return new Promise((resolve) => {
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -211,7 +211,7 @@ function blockView(Comp) {
   };
 }
 const refCache = new Map();
-export function loadRefs(items) {
+function loadRefs(items) {
   const posts = items.filter((x) => x.kind === 'post' && !refCache.has('post' + x.id)).map((x) => x.id);
   const threads = items.filter((x) => x.kind === 'thread' && !refCache.has('thread' + x.id)).map((x) => x.id);
   const jobs = [];
@@ -266,7 +266,7 @@ function FileEdit({ attrs, remove }) {
   return html`<div class="ed-file"><${FileCard} url=${attrs.url} name=${attrs.name} size=${attrs.size} />
     <button type="button" class="ed-x" aria-label="Ta bort filen" onClick=${remove}>×</button></div>`;
 }
-export const fmtSize = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')} MB` : n >= 1e3 ? `${Math.round(n / 1e3)} kB` : n ? `${n} B` : '');
+const fmtSize = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')} MB` : n >= 1e3 ? `${Math.round(n / 1e3)} kB` : n ? `${n} B` : '');
 export function FileCard({ url, name, size, sub = null }) {
   return html`<a class="file-card" href=${url || undefined} target="_blank" rel="noopener" download=${name} onClick=${(e) => e.stopPropagation()}>
     <span class="file-ico"><${Icon} name="file" size=${22} /></span>

@@ -109,7 +109,7 @@ export function Sheet({ onClose, children }) {
 // Bildkarusell där varje bild har sin egen text.
 // En bild i ett inlägg: den suddiga förhandsbilden syns direkt, sedan tonar den riktiga bilden in.
 // Webbläsaren väljer själv liten (640 px) eller stor (1280 px) efter skärmen. De första bilderna i flödet hämtas först.
-export function PostImg({ s, priority = false }) {
+function PostImg({ s, priority = false }) {
   const [loaded, setLoaded] = useState(false);
   const ref = useRef();
   useEffect(() => { if (ref.current?.complete && ref.current.naturalWidth) setLoaded(true); }, [s.image_url]);
@@ -120,7 +120,7 @@ export function PostImg({ s, priority = false }) {
   </div>`;
 }
 
-export function Carousel({ slides, badge = null, only = null, leftBadge = null, priority = false }) {
+function Carousel({ slides, badge = null, only = null, leftBadge = null, priority = false }) {
   const [i, setI] = useState(0);
   const ref = useRef();
   if (!slides.length) return null;
@@ -148,7 +148,7 @@ export function Carousel({ slides, badge = null, only = null, leftBadge = null, 
 let playing = null;   // bara en video spelar åt gången
 let soundOn = (() => { try { return localStorage.getItem('video-sound') === 'on'; } catch { return false; } })();
 const soundListeners = new Set();
-export function AutoVideo({ src, active = true, label }) {
+function AutoVideo({ src, active = true, label }) {
   const ref = useRef();
   const [muted, setMuted] = useState(!soundOn);
   useEffect(() => { const l = (on) => setMuted(!on); soundListeners.add(l); return () => soundListeners.delete(l); }, []);
@@ -180,7 +180,7 @@ export function AutoVideo({ src, active = true, label }) {
   </div>`;
 }
 
-export function FinanceBox({ post, onApply }) {
+function FinanceBox({ post, onApply }) {
   const f = post.finance;
   const mine = post.author_id === state.me.id;
   const pct = (n) => `${Math.min(100, (n / f.total) * 100)}%`;
@@ -288,7 +288,7 @@ export function GroupsPicker({ groups, others = [], value, onChange }) {
   </div>`;
 }
 
-export function ApplyForm({ post, onClose, onDone }) {
+function ApplyForm({ post, onClose, onDone }) {
   const f = post.finance;
   const single = f.mode === 'single';
   const groups = state.myGroups;
@@ -402,7 +402,7 @@ function ThemesEditor({ post, onClose, onDone }) {
 }
 
 // ··· på inlägget
-export function PostMenu({ post, onChange }) {
+function PostMenu({ post, onChange }) {
   const [open, setOpen] = useState(false);
   const [req, setReq] = useState(null);
   const [reporting, setReporting] = useState(false);
@@ -462,7 +462,7 @@ export function MoreMenu({ items }) {
 }
 
 // Evenemang: när, var, anmälan och "lägg till i min kalender".
-export function EventBox({ post: p }) {
+function EventBox({ post: p }) {
   const [mine, setMine] = useState(p.rsvp_mine);
   const [counts, setCounts] = useState({ interested: p.rsvp_interested || 0, going: p.rsvp_going || 0 });
   const past = new Date(p.event_end || p.event_start) < new Date();
@@ -535,7 +535,7 @@ function MemoryButton({ post, onChange }) {
 }
 
 // Välj en eller flera kategorier när man sparar i Minne (eller skapa en ny).
-export function ThemePicker({ onPick, onClose, title = 'Lägg till i Biblioteket', hint = 'Vilken kategori passar inlägget i? Du är först – sedan ligger det där för alla.' }) {
+function ThemePicker({ onPick, onClose, title = 'Lägg till i Biblioteket', hint = 'Vilken kategori passar inlägget i? Du är först – sedan ligger det där för alla.' }) {
   const list = useAsync(() => api.listMemoryThemes(), []);
   const [sel, setSel] = useState([]);
   const [name, setName] = useState('');
@@ -574,7 +574,7 @@ const Corner = ({ only, badge, children = null }) => html`${only && html`<${Only
   ${(badge || children) && html`<div class=${'corner' + (only ? ' below-only' : '')}>${badge && html`<span class="img-badge">${badge}</span>`}${children}</div>`}`;
 // Verifierad medlem i inläggets grupp: en liten bock bredvid namnet (gruppens admins verifierar).
 export const VerifiedBadge = ({ title = 'Verifierad medlem' }) => html`<span class="verified-badge" title=${title} aria-label=${title}><${Icon} name="verified" size=${14} /></span>`;
-export function PostHead({ post: p, children }) {
+function PostHead({ post: p, children }) {
   const g = p.group, a = p.author;
   const when = html`<span class="head-time" title=${new Date(p.created_at).toLocaleString(locale)}> · ${timeAgo(p.created_at)}</span>`;
   if (p.as_group && g) return html`<div class="post-head">
@@ -591,7 +591,7 @@ export function PostHead({ post: p, children }) {
 
 // Hjärta: gilla eller ta tillbaka. Visas direkt, sparas i bakgrunden.
 // Vilka som gillat: en panel från botten (som på Instagram). Tryck på siffran bredvid hjärtat.
-export function LikersSheet({ kind, id, onClose }) {
+function LikersSheet({ kind, id, onClose }) {
   const list = useAsync(() => api.listLikers(kind, id), [kind, id]);
   return html`<div class="modal-bg sheet-bg" onClick=${(e) => e.target === e.currentTarget && onClose()}>
     <div class="sheet likers" role="dialog" aria-label="Gillat av">
@@ -605,7 +605,7 @@ export function LikersSheet({ kind, id, onClose }) {
     </div></div>`;
 }
 
-export function LikeButton({ liked, count, onToggle, size = 22, label = 'inlägget', likers = null }) {
+function LikeButton({ liked, count, onToggle, size = 22, label = 'inlägget', likers = null }) {
   const [st, setSt] = useState({ liked, count });
   const [showing, setShowing] = useState(false);
   useEffect(() => setSt({ liked, count }), [liked, count]);
@@ -622,7 +622,7 @@ export function LikeButton({ liked, count, onToggle, size = 22, label = 'inlägg
 }
 
 // Dela: telefonens egna delningsmeny när den finns, annars kopieras länken.
-export async function sharePost(p) {
+async function sharePost(p) {
   const url = `${location.origin}${location.pathname}#/post/${p.id}`;
   const title = plainText(p.caption || 'Inlägg').split('\n')[0].slice(0, 80);
   try {
@@ -655,7 +655,7 @@ export function ClampText({ text, lines = 4, full = false, className = 'caption'
 // Mina löften hämtas en gång och delas av alla kort; laddas om när man lovar, ändrar eller betalar.
 let pledgesPromise = null;
 const pledgeListeners = new Set();
-export function loadMyPledges(force = false) {
+function loadMyPledges(force = false) {
   if (!state.me) return Promise.resolve([]);
   if (force || !pledgesPromise) pledgesPromise = api.myPledges().catch((e) => { pledgesPromise = null; throw e; });
   return pledgesPromise;
@@ -677,7 +677,7 @@ export const swishNote = (caption) => { const t = plainText(caption || '').repla
 export const raiseState = (p) => p.pledge_state || (p.deadline && p.deadline < todayIso() ? (p.amount && p.pledged_total >= p.amount ? 'reached' : 'ended') : 'open');
 const QUICK_KR = [50, 100, 200, 500];
 
-export function RaiseBox({ post: p, full = false, onChange }) {
+function RaiseBox({ post: p, full = false, onChange }) {
   const me = state.me?.id;
   const mine = useMyPledges()?.find((x) => x.post_id === p.id);
   const [total, setTotal] = useState({ sum: Number(p.pledged_total) || 0, n: p.pledgers || 0 });
@@ -943,7 +943,7 @@ export function PostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.
 // Gå med i en grupp. Att lämna en grupp gör man under Redigera profil.
 // Följ en person, grupp eller aktör: det de lägger upp kan man välja att se i flödet (algoritmen).
 // Knapparna överst på profiler och grupper (som på Instagram): ljusgrå, lika breda. Följer/Medlem har en meny med ▾.
-export function DropButton({ label, items }) {
+function DropButton({ label, items }) {
   const [open, setOpen] = useState(false);
   const ref = useRef();
   useEffect(() => {
@@ -1028,7 +1028,7 @@ export function FollowsSheet({ onClose }) {
     </div></div>`;
 }
 
-export function JoinButton({ group, onChange }) {
+function JoinButton({ group, onChange }) {
   if (state.memberOf.has(group.id)) return html`<span class="member-label">Med ✓</span>`;
   if (group.locked) return html`<span class="member-label" title="Medlemmarna är Redaktionen">Låst</span>`;
   async function join(e) {

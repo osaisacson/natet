@@ -10,7 +10,7 @@ import { CONTACT_EMAIL } from '../config.js';
 
 const OPEN_COLLECTIVE = 'https://opencollective.com/post-growth-sverige';
 
-export function About() {
+function About() {
   return html`<div class="about">
     <blockquote><p>Growth has costs as well as benefits, but we usually don’t count the costs.</p><cite>Meadows (1999)</cite></blockquote>
     <blockquote><p>Earth is now well outside of the safe operating space for humanity.</p><cite>Richardson et al. (2023)</cite></blockquote>
@@ -199,7 +199,7 @@ export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null })
 // Det man kan göra i en admintråd: en färgad pill med det troligaste förvalt (tryck för att byta) och OK bredvid.
 // Färgen följer valet – ok (grönt), warn (gult), danger (rött), annars neutralt – så att man ser vad OK gör.
 // Själva menyn ligger osynlig ovanpå pillen (16 px, så att iPhone inte zoomar) och öppnar telefonens egen lista.
-export function ActionPicker({ actions, busy }) {
+function ActionPicker({ actions, busy }) {
   const sig = actions.map((a) => a[0]).join('|');
   const [sel, setSel] = useState(0);
   useEffect(() => setSel(0), [sig]);
@@ -214,6 +214,22 @@ export function ActionPicker({ actions, busy }) {
     <button type="button" class="btn small act-ok" disabled=${busy} onClick=${fn}>OK</button>
   </div>`;
 }
+
+// Överst i panelerna: en rad till samtalet (med gruppens admins eller Redaktionen) och ett sökfält för tråden.
+export function PanelTop({ chatLabel, onChat, q, setQ, searchLabel }) {
+  return html`<div class="ed-banners adm-chat"><button type="button" class="ed-banner" onClick=${onChat}>
+      <span class="ed-ico"><${Icon} name="chat" size=${20} /></span>
+      <span class="ed-main"><strong>${chatLabel}</strong></span>
+      <span class="ed-chev" aria-hidden="true">›</span></button></div>
+    <div class="forum-top adm-search"><label class="forum-search">
+      <${Icon} name="search" size=${18} />
+      <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök i tråden" aria-label=${searchLabel} />
+      ${q && html`<button type="button" class="link subtle" aria-label="Rensa" onClick=${() => setQ('')}>✕</button>`}
+    </label></div>`;
+}
+
+// Texten i en kommentar och alla svar under den – för sökningen i panelerna.
+export const threadText = (c, kids) => [c.body, ...(kids[c.id] || []).map((k) => threadText(k, kids))].join(' ');
 
 // En tråd i en löpande admintråd (gruppens admins, Redaktionen): Nätet startar den med namnet som meny och läget,
 // knapparna för det som väntar, och under det allt som hänt och det som skrivits, i tidsordning.

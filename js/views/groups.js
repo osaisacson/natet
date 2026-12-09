@@ -3,8 +3,8 @@ import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, toast } from '../store.js';
 import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, Count } from '../ui.js';
-import { prettyUrl, plainText, timeAgo, panelTitle } from '../util.js';
-import { Comment, LogEntry, BotThread } from './help.js';
+import { prettyUrl, plainText, panelTitle } from '../util.js';
+import { Comment, LogEntry, BotThread, PanelTop, threadText } from './help.js';
 import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
 import { MapPanel } from './map.js';
@@ -266,7 +266,7 @@ function AdminThread({ id, grp, onChange }) {
   }
   // Sök i tråden: namn, det som hänt och det som skrivits (också i svaren).
   const needle = q.trim().toLowerCase();
-  const textOf = (c) => [c.body, ...(kids[c.id] || []).map(textOf)].join(' ');
+  const textOf = (c) => threadText(c, kids);
   const hay = (r) => (r.x ? [r.x.t.name, ...r.x.items.map((it) => it.l ? it.l.summary : textOf(it.c))] : [r.l ? r.l.summary : textOf(r.c)]).join(' ').toLowerCase();
   // Det som väntar på er överst, sedan det som hänt senast.
   const rows = [...[...threads.values()].map((x) => ({ key: x.key, at: x.last, x, todo: stateOf(x).todo })), ...loose].sort((p, q) => (!!q.todo - !!p.todo) || q.at.localeCompare(p.at))
@@ -310,16 +310,9 @@ function AdminThread({ id, grp, onChange }) {
     };
   }
 
-  // Överst: samtalet med alla gruppens admins (skapas första gången man trycker), sedan sök.
-  return html`<div class="ed-banners adm-chat"><button type="button" class="ed-banner" onClick=${async () => { const cid = await attempt(() => api.groupAdminChat(id)); if (cid) go('/samtal/' + cid); }}>
-      <span class="ed-ico"><${Icon} name="chat" size=${20} /></span>
-      <span class="ed-main"><strong>Samtal med gruppens admins</strong></span>
-      <span class="ed-chev" aria-hidden="true">›</span></button></div>
-    <div class="forum-top adm-search"><label class="forum-search">
-      <${Icon} name="search" size=${18} />
-      <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök i tråden" aria-label="Sök i admintråden" />
-      ${q && html`<button type="button" class="link subtle" aria-label="Rensa" onClick=${() => setQ('')}>✕</button>`}
-    </label></div>
+  // Överst: samtalet med alla gruppens admins (finns det redan ett används det), sedan sök.
+  return html`<${PanelTop} chatLabel="Samtal med gruppens admins" q=${q} setQ=${setQ} searchLabel="Sök i admintråden"
+      onChat=${async () => { const cid = await attempt(() => api.groupAdminChat(id)); if (cid) go('/samtal/' + cid); }} />
     <div class="fb-comments ed-timeline admin-timeline">
       ${rows.map((r) => r.x
         ? (() => { const st = stateOf(r.x); return html`<${BotThread} key=${r.key} at=${r.x.at} name=${r.x.t.name} href=${st.href} text=${st.text} todo=${st.todo}

@@ -1,6 +1,6 @@
 import { locale, lang } from './i18n.js';
 // Typ av inlägg.
-export const POST_TYPES = { vanlig: 'Vanlig post', finansiering: 'Tillgänglig finansiering', lokal: 'Resurs att låna eller hyra', marknad: 'Marknad' };
+const POST_TYPES = { vanlig: 'Vanlig post', finansiering: 'Tillgänglig finansiering', lokal: 'Resurs att låna eller hyra', marknad: 'Marknad' };
 export const postType = (p) => p.kind || (p.fin_total != null ? 'finansiering' : 'vanlig');
 
 // Resurser (sparas som typen "lokal"): vad det är och vad det kostar. Lokaler, verktyg, maskiner, mark, fordon …
@@ -253,7 +253,7 @@ export function normalizeUrl(u) {
 }
 export const prettyUrl = (u) => u.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
 // Ämnen som föreslås för vanliga inlägg (fler kan skapas).
-export const DEFAULT_CATEGORIES = ['Energi', 'Byggmetod', 'Off-grid', 'Vatten', 'Avfall', 'Mat', 'Ekonomi'];
+const DEFAULT_CATEGORIES = ['Energi', 'Byggmetod', 'Off-grid', 'Vatten', 'Avfall', 'Mat', 'Ekonomi'];
 export const PAYOUT_BANK_LIMIT = 5000; // över detta belopp betalas till bankkonto i stället för Swish
 
 export const fmtKr = (n) => new Intl.NumberFormat('sv-SE').format(Math.round(Number(n) || 0)) + ' kr';
@@ -264,14 +264,14 @@ export const fmtDate = (iso) => new Date(iso).toLocaleDateString(locale, { day: 
 export const MENTION_RE = /@\[([^\]\n]{1,80})\]\(((?:[gpt]:)?[0-9a-f-]{36})\)/g;
 export const mentionHref = (id) => (id.startsWith('g:') ? '#/grupp/' + id.slice(2) : id.startsWith('p:') ? '#/post/' + id.slice(2) : id.startsWith('t:') ? '#/feedback/' + id.slice(2) : '#/profil/' + id);
 // Block på en egen rad i texten: inlägg ({{poster:p:id,t:id}}), en omröstning ({{omrostning:id|Ja|Nej}}) och en fil ({{fil:url|namn|storlek}}).
-export const BLOCK_RE = /\{\{(poster|omrostning|fil):([^}\n]*)\}\}/g;
+const BLOCK_RE = /\{\{(poster|omrostning|fil):([^}\n]*)\}\}/g;
 export const BLOCK_LINE = /^\{\{(poster|omrostning|fil):([^}\n]*)\}\}$/;
 // Text utan formatering: @Namn i stället för @[Namn](id), inga block, inga stjärnor för fet/kursiv.
 export const plainText = (t) => String(t ?? '').replace(BLOCK_RE, '').replace(MENTION_RE, '@$1')
   .replace(/\\\*/g, '\u0001').replace(/\*/g, '').replace(/\u0001/g, '*').replace(/\n{3,}/g, '\n\n').trim();
 // Taggar skrivs direkt i texten: #odling. Inte i webbadresser (…/#ankare) eller mitt i ord.
-export const TAG_RE = /(^|[^\p{L}\p{N}_&/#\\])#([\p{L}\p{N}_][\p{L}\p{N}_-]{0,39})/gu;
-export function extractTags(text) {
+const TAG_RE = /(^|[^\p{L}\p{N}_&/#\\])#([\p{L}\p{N}_][\p{L}\p{N}_-]{0,39})/gu;
+function extractTags(text) {
   const t = plainText(String(text ?? '').replace(MENTION_RE, ' ')).replace(/https?:\/\/\S+|www\.\S+/g, ' ');
   const out = [];
   for (const m of t.matchAll(TAG_RE)) { const tag = m[2].replace(/-+$/, ''); if (tag && !out.some((x) => x.toLowerCase() === tag.toLowerCase())) out.push(tag); }

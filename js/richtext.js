@@ -157,7 +157,7 @@ function Tile({ x, big = false }) {
     ${img && big && text && html`<span class="emb-cap">${text.slice(0, 120)}</span>`}
   </a>`;
 }
-export function PostsEmbed({ items }) {
+function PostsEmbed({ items }) {
   const list = useRefs(items) || items;
   const n = list.length;
   if (!n) return null;

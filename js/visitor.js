@@ -26,7 +26,7 @@ export const ACCOUNT_PAGES = /^(ny|n-nytt|o-nytt|ny-grupp|meddelanden|samtal|not
 let host = null;
 function close() { if (host) { render(null, host); host.remove(); host = null; document.body.classList.remove('locked'); } }
 // Till inloggningen: sidan man var på sparas, så att man kommer tillbaka dit.
-export function toAuth(mode) {
+function toAuth(mode) {
   try { sessionStorage.setItem('tillbaka', location.hash || '#/'); } catch { /* ok */ }
   close();
   setVisitor(false);

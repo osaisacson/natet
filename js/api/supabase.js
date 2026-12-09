@@ -47,7 +47,6 @@ async function uploadVideo(file) {
 }
 // Märker vilka författare som är verifierade medlemmar i inläggets grupp.
 // Verifierad = verifierad medlem i inläggets grupp, eller med i Redaktionen (som alltid är verifierad).
-let editorIds = null;
 const readUpTo = new Map();   // samtal → senaste meddelandet vi markerat som läst
 async function markVerified(posts) {
   if (!posts.length) return posts;

@@ -14,7 +14,7 @@ export const EDITOR_POWERS = [
   'Sätta status på feedback (planerad, klar).',
   'Se Redaktionens historik och ångra det som går att ångra.',
 ];
-export const ADMIN_POWERS = [
+const ADMIN_POWERS = [
   'Ändra gruppens namn, beskrivning, bild och plats.',
   'Lägga till och ta bort medlemmar, och göra andra medlemmar till admins.',
   'Publicera inlägg som gruppen och ta bort inlägg i gruppen.',

@@ -8,11 +8,10 @@ import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields } from '../audience.js';
 import { useMyPledges, raiseState, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, Logo } from '../ui.js';
-import { PAYOUT_BANK_LIMIT, DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
+import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
 
-const PLUS = html`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 
 export { PlaceSwitcher } from './place.js';
 import { PlaceSwitcher, PlaceDropdown, usePlaceExtras } from './place.js';
@@ -161,7 +160,7 @@ function SinceLast({ here, posts, where }) {
   </div>`;
 }
 
-export const TABS = [['flode', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['marknad', 'Marknad'], ['karta', 'Karta'], ['natverk', 'Nätverk']];
+const TABS = [['flode', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['marknad', 'Marknad'], ['karta', 'Karta'], ['natverk', 'Nätverk']];
 
 // Överst under Pengar behövs: hur mycket man själv har lovat, så att man inte lovar för mycket.
 function PledgeSummary() {
@@ -187,7 +186,7 @@ export function AlgoPage() {
   return html`<div class="page"><${Header} title="Algoritm" back /><div class="pad"><${FeedSettings} /></div></div>`;
 }
 
-export function FeedSettings() {
+function FeedSettings() {
   const st = useStore();
   const [algo, setA] = useState(() => loadAlgo('world'));
   const set = (a) => { saveAlgo(a); setA(a); try { sessionStorage.removeItem(VIEW_KEY); } catch { /* ok */ } };
@@ -439,22 +438,6 @@ const FORM_TYPES = { vanlig: 'Vanlig post', evenemang: 'Evenemang', finansiering
 const TYPE_SHORT = { vanlig: 'Inlägg', evenemang: 'Evenemang', finansiering: 'Finansiering', lokal: 'Resurs', marknad: 'Marknad' };
 const UNITS = ['st', 'kg', 'g', 'liter', 'låda', 'påse', 'knippe', 'burk', 'timme', 'dag', 'm²', 'meter'];
 const TYPE_TITLE = { vanlig: 'Nytt inlägg', evenemang: 'Nytt evenemang', finansiering: 'Finansiering', lokal: 'Resurs', marknad: 'Marknad' };
-
-function FinanceSteps() {
-  return html`<div class="steps">
-    <strong>Så fungerar finansieringen</strong>
-    <p class="steps-owner"><b>Du som lägger upp inlägget ansvarar för pengarna.</b> Det är du som får notiserna om nya ansökningar, du som beviljar eller avslår och du som betalar ut. Inläggets grupp syns som avsändare, men ansvaret ligger hos dig personligen.</p>
-    <ol>
-      <li>Du anger hur mycket pengar som finns, om de går till <em>en mottagare</em> eller kan sökas i <em>delbelopp</em> av flera, och hur länge inlägget ska ligga uppe.</li>
-      <li>Den som vill söka trycker på <b>Ansök</b> på inlägget och skriver en motivering. Motiveringen blir en kommentar som alla kan läsa, märkt <span class="badge applied">Ansökt</span>.</li>
-      <li>Den sökande anger också belopp och swishnummer – eller bankkonto om beloppet är över ${fmtKr(PAYOUT_BANK_LIMIT)}. Betalningsuppgifterna syns bara för dig och den sökande.</li>
-      <li>Varje ny ansökan hamnar i <em>din</em> checklista (✓ uppe till höger). Du trycker <b>Bevilja</b> eller <b>Avslå</b> direkt under kommentaren.</li>
-      <li>Beviljade ansökningar ligger kvar i din checklista som en utbetalning, t.ex. ”Swisha Maja Ek 2 500 kr till 070-…”.</li>
-      <li>Du betalar själv via Swish eller bank och bockar sedan av raden. Ansökan märks <span class="badge paid">Utbetald</span> och mätaren på inlägget visar hur mycket som finns kvar.</li>
-    </ol>
-    <small class="muted">Appen hanterar inga pengar – den håller bara ordning på ansökningar och utbetalningar. Du kan stänga finansieringen när som helst via ··· på inlägget.</small>
-  </div>`;
-}
 
 // Chips att välja bland. Plus-chippen först öppnar ett litet fält: börja skriva för att välja ett befintligt eller lägga till ett nytt.
 function ChipPicker({ options, selected, onChange, placeholder }) {

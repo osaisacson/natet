@@ -6,7 +6,7 @@ import { useStore, useAsync, go, goBack, attempt, refreshBadges, toast, state } 
 import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote, MentionField, editorDelete, chatWithAdmins, chatWithEditors } from '../ui.js';
 import { FileCard, FILE_MAX } from '../editor.js';
 import { fmtKr, timeAgo, plainText, panelTitle } from '../util.js';
-import { LogEntry, BotThread } from './help.js';
+import { LogEntry, BotThread, PanelTop, threadText } from './help.js';
 
 const KIND = { post: 'Inlägg', group: 'Grupp', user: 'Användare', feedback: 'Feedback' };
 const targetHref = (r) => ({ post: '#/post/', group: '#/grupp/', user: '#/profil/', feedback: '#/feedback/' }[r.kind] + r.target_id);
@@ -119,7 +119,7 @@ export function EditorList({ id }) {
   }
   // Det som väntar överst, sedan det som hänt senast. Det som inte gäller någon tråd (t.ex. borttagna inlägg) är egna rader.
   const loose = d.log.filter((l) => !ids.has(l.target_id)).map((l) => ({ id: l.id, last: l.created_at, l }));
-  const textOf = (c) => [c.body, ...(kids[c.id] || []).map(textOf)].join(' ');
+  const textOf = (c) => threadText(c, kids);
   const needle = q.trim().toLowerCase();
   const hay = (r) => (r.l ? r.l.summary : [r.name, r.text, ...r.items.map((x) => (x.l ? x.l.summary : textOf(x.c)))].join(' ')).toLowerCase();
   const rows = [...threads, ...loose].filter((r) => !needle || hay(r).includes(needle))
@@ -128,15 +128,7 @@ export function EditorList({ id }) {
 
   return html`<div class="page feedback forum">
     ${head}
-    <div class="ed-banners adm-chat"><button type="button" class="ed-banner" onClick=${() => chatWithEditors()}>
-      <span class="ed-ico"><${Icon} name="chat" size=${20} /></span>
-      <span class="ed-main"><strong>Samtal med Redaktionen</strong></span>
-      <span class="ed-chev" aria-hidden="true">›</span></button></div>
-    <div class="forum-top adm-search"><label class="forum-search">
-      <${Icon} name="search" size=${18} />
-      <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök i tråden" aria-label="Sök i Redaktionens tråd" />
-      ${q && html`<button type="button" class="link subtle" aria-label="Rensa" onClick=${() => setQ('')}>✕</button>`}
-    </label></div>
+    <${PanelTop} chatLabel="Samtal med Redaktionen" onChat=${() => chatWithEditors()} q=${q} setQ=${setQ} searchLabel="Sök i Redaktionens tråd" />
     <div class="fb-comments ed-timeline admin-timeline">
       ${rows.map((r) => r.l
         ? html`<${LogEntry} key=${r.id} l=${r.l} chip=${logChip(r.l)} />`

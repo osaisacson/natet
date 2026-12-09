@@ -11,7 +11,7 @@ const LEVEL_TITLE = { country: 'land', region: 'region', city: 'stad', district:
 
 // Alla platser där det finns något, per nivå: grupper, evenemang med egen plats och ens egen plats
 // (som syns i listan även om inget finns där än). Samma regler som inPlace().
-export function placeOptions(groups, extras = []) {
+function placeOptions(groups, extras = []) {
   const maps = { country: new Map(), region: new Map(), city: new Map(), district: new Map() };
   const add = (level, key, o, field) => {
     const m = maps[level]; const x = m.get(key) || { ...o, level, n: 0, ev: 0, home: false };
@@ -240,7 +240,7 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
 }
 
 // Fält som föreslår det som redan finns medan man skriver, men där man också kan skriva något nytt.
-export function Combo({ label, value, options, onInput, onCommit, placeholder, autoFocus, committed }) {
+function Combo({ label, value, options, onInput, onCommit, placeholder, autoFocus, committed }) {
   const [open, setOpen] = useState(false);
   const picked = useRef(false);
   const needle = lc((value || '').trim());
