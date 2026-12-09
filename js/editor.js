@@ -149,7 +149,7 @@ function popup(kind) {
 }
 
 // ---------- Välj inlägg (/Lägg till poster) ----------
-const KIND_LABEL = (p) => (p.is_event ? 'Kalender' : { vanlig: 'Flöde', finansiering: 'Finansiering', lokal: 'Resurser', marknad: 'Marknad' }[postType(p)] || 'Inlägg');
+const KIND_LABEL = (p) => (p.is_event ? 'Kalender' : { vanlig: 'Flöde', finansiering: 'Finansiering', lokal: 'Commons', marknad: 'Marknad' }[postType(p)] || 'Inlägg');
 function PostPicker({ initial = [], onDone }) {
   const [q, setQ] = useState('');
   const [dq, setDq] = useState('');

@@ -1751,3 +1751,15 @@ div.fb-body { margin: 0 0 .6em; }
 .topbar.brand.feed-top .topbar-side.right { gap: 6px; }
 /* Platsens namn under reglaget: till vänster, inte mitt i. */
 .topbar.brand.feed-top .zoom-name { align-self: flex-start; margin-left: 0; }
+/* Nätverket: "+ Lägg till koppling" – streckad ring med texten bredvid, uppe till höger. */
+.net-add { width: auto; height: auto; border: 0; border-radius: 0; background: none; display: inline-flex; align-items: center; gap: 8px;
+  font-size: 14px; font-weight: 600; color: var(--muted); padding: 0; }
+.net-add-plus { width: 36px; height: 36px; border-radius: 50%; border: 1.5px dashed currentColor; display: grid; place-items: center; font-size: 20px; font-weight: 400; background: var(--bg); }
+/* Lite mer luft mellan raden med grupper och översta raden med reglaget och ikonerna. */
+.feed-top ~ .stories { padding-top: 12px; }
+.app-menu-item { border: 0; background: none; text-align: left; font: inherit; font-size: 15px; cursor: pointer; }
+.app-menu-lang { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.app-menu-lang small { color: var(--muted); font-size: 13px; }
+.app-menu-langs { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); margin: 0 0 4px; padding-bottom: 4px; }
+.app-menu-item.sub { padding-left: 22px; font-size: 14px; }
+.app-menu-item.sub.on { font-weight: 600; }

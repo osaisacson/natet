@@ -911,7 +911,7 @@ function CommentNode({ c, post, children, depth, onChange }) {
 }
 
 // Inlägg på en profil eller grupp, uppdelade som flikarna i flödet. Bara flikar med inlägg visas.
-const TYPE_TABS = [['flode', 'Flöde'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Resurser'], ['marknad', 'Marknad']];
+const TYPE_TABS = [['flode', 'Flöde'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['marknad', 'Marknad']];
 const typeTab = (p) => (p.is_event ? 'evenemang' : postType(p) === 'vanlig' ? 'flode' : postType(p));
 // extra: egna flikar längst till höger, t.ex. [['medlemmar', 'Medlemmar', 12, () => html`…`]]. tab/onTab: styr vald flik utifrån.
 export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.', extra = [], tab: outerTab, onTab }) {
@@ -1128,10 +1128,16 @@ export function AppMenu() {
     addEventListener('pointerdown', close); addEventListener('keydown', esc);
     return () => { removeEventListener('pointerdown', close); removeEventListener('keydown', esc); };
   }, [open]);
+  const [langs, setLangs] = useState(false);   // Språk fälls ut i menyn
+  useEffect(() => { if (!open) setLangs(false); }, [open]);
   const item = (href, label) => html`<a class="app-menu-item" role="menuitem" href=${href} onClick=${() => setOpen(false)}>${label}</a>`;
   return html`<span class="app-menu">
     <button type="button" class="iconbtn" aria-label="Meny" title="Meny" aria-haspopup="menu" aria-expanded=${open} onClick=${() => setOpen((x) => !x)}><${Icon} name="gear" /></button>
     ${open && html`<div class="app-menu-pop" role="menu">
+      <button type="button" class="app-menu-item app-menu-lang" role="menuitem" aria-expanded=${langs} onClick=${() => setLangs((x) => !x)}>
+        <span>Språk</span><small translate="no">${LANGS.find(([k]) => k === lang)?.[1]} ${langs ? '▾' : '›'}</small></button>
+      ${langs && html`<div class="app-menu-langs" translate="no">${LANGS.map(([k, label]) => html`<button type="button" key=${k} role="menuitemradio" aria-checked=${k === lang}
+        class=${'app-menu-item sub' + (k === lang ? ' on' : '')} onClick=${() => k !== lang ? setLang(k) : setOpen(false)}>${label}${k === lang ? ' ✓' : ''}</button>`)}</div>`}
       ${item('#/installningar', 'Inställningar')}
       ${item('#/om', 'Om')}
       ${item('#/o/feedback', 'Ge feedback')}

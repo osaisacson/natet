@@ -119,7 +119,7 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
 
   const where = placeLabel(place);
   return html`<div class=${'network-tab' + (focus ? ' focus' : '')}>
-    ${!focus && html`<button type="button" class="net-add" aria-label="Ny koppling" title="Ny koppling" onClick=${() => !needAccount('lägga till en koppling') && setAdding(true)}>+</button>`}
+    ${!focus && html`<button type="button" class="net-add" onClick=${() => !needAccount('lägga till en koppling') && setAdding(true)}><span class="net-add-plus" aria-hidden="true">+</span>Lägg till koppling</button>`}
     ${adding && data.data && html`<${NewConnection} groups=${data.data[0]} edges=${data.data[1]} onClose=${() => setAdding(false)} onDone=${() => { setAdding(false); data.reload(); }} />`}
     ${data.loading && !data.data ? html`<${Loading} />` : data.error || failed ? html`<${ErrorBox} error=${data.error || failed} />`
       : html`${info && !info.nodes && html`<p class="empty">Inga kopplingar i ${where} än.</p>`}

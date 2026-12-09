@@ -133,4 +133,7 @@ export default {
   'än.': 'yet.',
   'Gå hit igen (kugghjulet uppe till höger i flödet → Inställningar) och tryck': 'Come back here (the cog at the top right of the feed → Settings) and tap',
   'Inget här i appen än.': 'Nothing here in the app yet.',
+  'Lägg till koppling': 'Add connection',
+  'Commons': 'Commons',
+  'Inget om pengar': 'Nothing about money',
 };

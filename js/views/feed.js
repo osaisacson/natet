@@ -119,7 +119,7 @@ function SinceLast({ here, posts, where }) {
   </div>`;
 }
 
-export const TABS = [['flode', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Resurser'], ['marknad', 'Marknad'], ['karta', 'Karta'], ['natverk', 'Nätverk']];
+export const TABS = [['flode', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['marknad', 'Marknad'], ['karta', 'Karta'], ['natverk', 'Nätverk']];
 
 // Överst under Pengar behövs: hur mycket man själv har lovat, så att man inte lovar för mycket.
 function PledgeSummary() {
@@ -267,7 +267,7 @@ export function Home({ tab: startTab }) {
   const here = (posts.data || []).filter((p) => postVisibleAt(p, place) && (algo.show !== 'following' || followed(p)));
   // Flödet är vanliga inlägg; finansiering, resurser och evenemang har egna flikar.
   const plain = here.filter((p) => postType(p) === 'vanlig' && !p.is_event);
-  const finance = here.filter((p) => postType(p) === 'finansiering' && stanceOf(p) === stances.finansiering);
+  const finance = here.filter((p) => postType(p) === 'finansiering');   // alla – märket på inlägget säger Pengar behövs/finns/tips
   const spaces = here.filter((p) => postType(p) === 'lokal' && stanceOf(p) === stances.lokal);
   const market = here.filter((p) => postType(p) === 'marknad' && stanceOf(p) === stances.marknad);
   const functions = [...new Set(spaces.flatMap((p) => p.space_functions || []))].sort((a, b) => a.localeCompare(b, 'sv'));
@@ -310,13 +310,13 @@ export function Home({ tab: startTab }) {
         ${label}</button>`)}
     </div>
     ${tab === 'flode' && posts.data && html`<${SinceLast} here=${here} posts=${posts} where=${where} />`}
-    ${STANCES[tab] && html`<div class="tab-head">
+    ${STANCES[tab] && tab !== 'finansiering' && html`<div class="tab-head">
       <div class="stance-switch" role="radiogroup" aria-label="Visa">
         ${Object.entries(STANCES[tab]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stances[tab] === k}
           class=${stances[tab] === k ? 'on' : ''} onClick=${() => setStance(tab, k)}>${label}</button>`)}
       </div>
-      ${tab === 'finansiering' && stances.finansiering === 'behovs' && html`<${PledgeSummary} />`}
     </div>`}
+    ${tab === 'finansiering' && html`<div class="tab-head"><${PledgeSummary} /></div>`}
     ${tab === 'lokal' && stances.lokal === 'finns' && html`<div class="space-filters">
       <${FilterCombo} value=${fn} onChange=${setFn} options=${functions} placeholder="Vad" />
       <${FilterCombo} value=${cost} onChange=${setCost} options=${Object.values(SPACE_COSTS)} placeholder="Kostnad" />
@@ -329,7 +329,7 @@ export function Home({ tab: startTab }) {
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`} />`
       : posts.loading && !posts.data ? html`<${FeedSkeleton} />` : posts.error ? html`<${ErrorBox} error=${posts.error} />`
       : shown.length === 0 && !posts.done ? html`<${FeedSkeleton} n=${1} />`
-      : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: { behovs: 'Ingen som behöver pengar', finns: 'Inga pengar att söka', tips: 'Inga tips' }[stances.finansiering], lokal: stances.lokal === 'behovs' ? 'Inget efterlyst' : 'Inga resurser', marknad: stances.marknad === 'kopes' ? 'Inget efterfrågat' : 'Inget till salu' }[tab]} i ${where}${(fn || cost) ? ' som matchar' : ' än'}.
+      : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om pengar', lokal: stances.lokal === 'behovs' ? 'Inget efterlyst' : 'Inga resurser', marknad: stances.marknad === 'kopes' ? 'Inget efterfrågat' : 'Inget till salu' }[tab]} i ${where}${(fn || cost) ? ' som matchar' : ' än'}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
       : html`<div class="feed">${shown.map((p, i) => html`<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
     ${!['evenemang', 'forum', 'karta', 'natverk'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}

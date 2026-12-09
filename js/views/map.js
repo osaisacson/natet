@@ -70,10 +70,6 @@ export function MapPanel({ place = { level: 'world' }, groups = [], fit = null, 
 
   const missing = here.length - placed.length;
   return html`<div class=${'map-tab' + (compact ? ' compact' : '')}>
-    ${!compact && html`<div class="tab-actions">
-      <span class="muted small">${here.length} ${here.length === 1 ? 'grupp' : 'grupper'} i ${placeLabel(place)}${missing > 0 ? html` (${missing} saknar plats på kartan)` : ''}</span>
-      <a class="forum-new-btn" href="#/ny-grupp" onClick=${(e) => { if (needAccount('skapa en grupp')) e.preventDefault(); }}><span aria-hidden="true">+</span> Ny grupp eller aktör</a>
-    </div>`}
     <div class="map-split"><div class="map-box" ref=${box}></div>
     <div class="map-list">
       <div class="list">${here.map((g) => html`<a class="row" href=${'#/grupp/' + g.id} key=${g.id}>

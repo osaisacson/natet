@@ -101,7 +101,7 @@ export function AuthView() {
 // Det man skriver begränsar alla flikar samtidigt; siffran på varje flik visar hur många träffar den har.
 // Samma ordning som flikarna i flödet: Flöde, Forum, Kalender, Finansiering, Resurser, Marknad – plus grupper, folk och minnet.
 const SEARCH_TABS = [['grupper', 'Grupper'], ['folk', 'Folk'], ['poster', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'],
-  ['finansiering', 'Finansiering'], ['lokaler', 'Resurser'], ['marknad', 'Marknad'], ['minne', 'Bibliotek']];
+  ['finansiering', 'Finansiering'], ['lokaler', 'Commons'], ['marknad', 'Marknad'], ['minne', 'Bibliotek']];
 const OLD_TABS = { inlagg: 'poster', personer: 'folk' };
 
 export function Search({ tab: initialTab, tags: initialTags }) {
@@ -255,8 +255,6 @@ export function AppSettings({ section }) {
   async function logout() { await api.signOut(); await refreshMe(); go('/'); }
   return html`<div class="page">
     <${Header} title="Inställningar" back />
-    <h2 class="settings-title">Språk</h2>
-    <div class="pad-x settings-block"><${LangSwitch} /></div>
     ${!s.me.visitor && html`<h2 class="settings-title" id="flode">Ditt flöde</h2>
     <div class="pad-x settings-block"><${FeedSettings} /></div>
     <h2 class="settings-title" id="kalender">Kalender</h2>
