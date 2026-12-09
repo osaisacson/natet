@@ -27,14 +27,14 @@ function parse() {
 
 function route({ parts: [a, b, c], query }, visitor) {
   // Besökare: sidor som kräver ett konto visar frågan om att skapa ett, och flödet bakom.
-  if (visitor && ACCOUNT_PAGES.test(a || '')) { setTimeout(() => needAccount({ ny: 'lägga upp något', 'o-nytt': 'starta ett samtal', 'ny-grupp': 'skapa en grupp', meddelanden: 'skicka meddelanden', samtal: 'skicka meddelanden', notiser: 'få notiser' }[a] || 'göra det'), 0); return html`<${Home} />`; }
+  if (visitor && ACCOUNT_PAGES.test(a || '')) { setTimeout(() => needAccount({ ny: 'lägga upp något', 'n-nytt': 'starta ett samtal', 'ny-grupp': 'skapa en grupp', meddelanden: 'skicka meddelanden', samtal: 'skicka meddelanden', notiser: 'få notiser' }[a] || 'göra det'), 0); return html`<${Home} />`; }
   switch (a) {
     case undefined: return html`<${Home} />`;
     case 'om':
     case 'hjalp': return html`<${Help} />`;
     case 'feedback': return b ? html`<${ThreadView} id=${b} key=${b} />` : html`<${ForumView} slug="feedback" />`;   // gamla länkar
-    case 'o': return c ? html`<${ThreadView} id=${c} key=${c} />` : html`<${ForumView} slug=${decodeURIComponent(b || 'feedback')} startNew=${query.get('ny')} key=${b} />`;
-    case 'o-nytt': return html`<${NewForum} name=${query.get('namn')} />`;
+    case 'n': case 'o': return c ? html`<${ThreadView} id=${c} key=${c} />` : html`<${ForumView} slug=${decodeURIComponent(b || 'feedback')} startNew=${query.get('ny')} key=${b} />`;
+    case 'n-nytt': case 'o-nytt': return html`<${NewForum} name=${query.get('namn')} />`;
     case 'sok': return html`<${Search} tab=${query.get('flik')} tags=${query.get('tagg')} />`;
     case 'bibliotek':
     case 'minne': return html`<${Memory} theme=${b ? decodeURIComponent(b) : null} />`;
@@ -66,9 +66,9 @@ function newHere(e) {
   if (needAccount('lägga upp något')) return;
   let tab = 'flode', group = null;
   // Forumet är ett eget fall: i ett samtal blir + en ny tråd där, på forumfliken ett nytt samtal.
-  if (a === 'o') return go(`/o/${b || 'feedback'}?ny=${Date.now()}`);
+  if (a === 'n' || a === 'o') return go(`/n/${b || 'feedback'}?ny=${Date.now()}`);
   if (!a) { try { tab = sessionStorage.getItem('tab') || 'flode'; } catch { /* ok */ } }
-  if (tab === 'forum' || a === 'o-nytt') return go('/o-nytt');
+  if (tab === 'forum' || a === 'n-nytt' || a === 'o-nytt') return go('/n-nytt');
   // Karta och Nätverk: + är en ny grupp eller aktör, respektive en ny koppling.
   if (tab === 'karta') return go('/ny-grupp');
   if (tab === 'natverk') return dispatchEvent(new Event('ny-koppling'));
@@ -227,7 +227,7 @@ function App() {
     const onVisible = () => {
       if (document.hidden) { hiddenAt = Date.now(); return; }
       refreshBadges();
-      const writing = /^#\/(ny|o-nytt|ny-grupp|redigera-profil)|\/redigera$|\/installningar$/.test(location.hash);
+      const writing = /^#\/(ny|n-nytt|ny-grupp|redigera-profil)|\/redigera$|\/installningar$/.test(location.hash);
       if (hiddenAt && Date.now() - hiddenAt > AWAY_MS && !writing) {
         try { sessionStorage.setItem('tab', 'flode'); } catch {}
         feedScroll.y = 0;

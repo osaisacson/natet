@@ -164,7 +164,7 @@ function PostPicker({ initial = [], onDone }) {
     ]).then(([ps, ts]) => alive && setList([
       ...ps.map((p) => ({ kind: 'post', id: p.id, at: p.created_at, title: plainText(p.title || p.caption) || 'Utan text', sub: `${KIND_LABEL(p)} · ${p.group?.name || p.author?.name || ''}`,
         thumb: p.slides?.[0] && p.slides[0].media_type !== 'video' ? p.slides[0].thumb_url || p.slides[0].image_url : null })),
-      ...ts.map((t) => ({ kind: 'thread', id: t.id, at: t.last_activity_at || t.created_at, title: t.title, sub: `Forum · o/${t.forum?.slug || ''}`, thumb: null })),
+      ...ts.map((t) => ({ kind: 'thread', id: t.id, at: t.last_activity_at || t.created_at, title: t.title, sub: `Forum · n/${t.forum?.slug || ''}`, thumb: null })),
     ].sort((a, b) => (b.at || '').localeCompare(a.at || ''))));
     return () => { alive = false; };
   }, [dq]);

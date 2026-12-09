@@ -1,5 +1,5 @@
-// Forum: ett litet Reddit. Samtal heter o/namn och har trådar med röster och kommentarer.
-// o/feedback (förslag och problem med appen) är fäst överst. Inlägg läggs in i texten med /Lägg till poster eller @.
+// Forum: ett litet Reddit. Samtal heter n/namn och har trådar med röster och kommentarer.
+// n/feedback (förslag och problem med appen) är fäst överst. Inlägg läggs in i texten med /Lägg till poster eller @.
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
@@ -16,11 +16,11 @@ const StatusChip = ({ status }) => status ? html`<span class=${'fb-status ' + st
 const byVotes = (a, b) => b.score - a.score || b.created_at.localeCompare(a.created_at);
 const byActivity = (a, b) => (b.last_activity_at || b.created_at).localeCompare(a.last_activity_at || a.created_at);
 // Ett samtal utan grupp och plats gäller överallt; annars samma regel som för inlägg (platsväljaren överst).
-// Fästa samtal (o/feedback) syns alltid.
+// Fästa samtal (n/feedback) syns alltid.
 const forumHere = (f, place) => f.pinned || (!f.group && !f.country && !f.city) || postVisibleAt(f, place || { level: 'world' });
-const threadHref = (t) => `#/o/${t.forum?.slug || 'feedback'}/${t.id}`;
+const threadHref = (t) => `#/n/${t.forum?.slug || 'feedback'}/${t.id}`;
 
-// ---------- Fliken Forum i flödet: sök överst, o/feedback fäst, sedan alla samtal efter senaste aktivitet ----------
+// ---------- Fliken Forum i flödet: sök överst, n/feedback fäst, sedan alla samtal efter senaste aktivitet ----------
 export function ForumHome({ place = null, sort = 'new' }) {
   const s = useStore();
   const list = useAsync(() => api.listForums(), []);
@@ -43,16 +43,16 @@ export function ForumHome({ place = null, sort = 'new' }) {
         <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök samtal och trådar" aria-label="Sök i forumet" />
         ${q && html`<button type="button" class="link subtle" aria-label="Rensa" onClick=${() => setQ('')}>✕</button>`}
       </label>
-      <a class="forum-new-btn" href="#/o-nytt" aria-label="Nytt samtal" title="Nytt samtal" onClick=${(e) => { if (needAccount('starta ett samtal')) e.preventDefault(); }}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></a>
+      <a class="forum-new-btn" href="#/n-nytt" aria-label="Nytt samtal" title="Nytt samtal" onClick=${(e) => { if (needAccount('starta ett samtal')) e.preventDefault(); }}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></a>
     </div>
     ${q.trim() ? (!hits ? html`<${Loading} />` : html`
       ${hits.forums.length > 0 && html`<div class="label pad-x">Samtal</div><div class="forum-list">${hits.forums.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>`}
       ${hits.threads.length > 0 && html`<div class="label pad-x">Trådar</div><div class="forum-list">${hits.threads.map((t) => html`<${ThreadRow} key=${t.id} t=${t} showForum />`)}</div>`}
       ${!hits.forums.length && !hits.threads.length && html`<p class="empty">Inget samtal eller tråd matchar ”${q.trim()}”.
-        <br /><a href=${'#/o-nytt?namn=' + encodeURIComponent(forumSlug(q))}>Starta o/${forumSlug(q) || 'ett-samtal'} ›</a></p>`}`)
+        <br /><a href=${'#/n-nytt?namn=' + encodeURIComponent(forumSlug(q))}>Starta n/${forumSlug(q) || 'ett-samtal'} ›</a></p>`}`)
     : list.loading && !list.data ? html`<${Loading} />` : list.error ? html`<${ErrorBox} error=${list.error} />`
     : html`<div class="forum-list">${all.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>
-      ${all.length < 3 && html`<p class="muted small pad-x">Saknas ett samtal? Tryck på <b>+</b> och starta ett – t.ex. o/solceller eller o/odling.</p>`}`}
+      ${all.length < 3 && html`<p class="muted small pad-x">Saknas ett samtal? Tryck på <b>+</b> och starta ett – t.ex. n/solceller eller n/odling.</p>`}`}
   </div>`;
 }
 
@@ -63,9 +63,9 @@ export function ForumResults({ data }) {
 }
 
 function ForumRow({ f }) {
-  return html`<a class=${'forum-row' + (f.pinned ? ' pinned' : '')} href=${'#/o/' + f.slug}>
+  return html`<a class=${'forum-row' + (f.pinned ? ' pinned' : '')} href=${'#/n/' + f.slug}>
     <span class="forum-main">
-      <strong>o/${f.slug}${f.pinned && html` <span class="pin-tag">Fäst</span>`}</strong>
+      <strong>n/${f.slug}${f.pinned && html` <span class="pin-tag">Fäst</span>`}</strong>
       ${f.description && html`<span class="forum-desc">${plainText(f.description)}</span>`}
       <small class="muted">${f.group ? html`om <b>${f.group.name}</b> · ` : ''}${f.city ? f.city + ' · ' : ''}${f.thread_count != null ? plural(f.thread_count, 'tråd', 'trådar') + ' · ' : ''}aktiv ${timeAgo(f.last_activity_at || f.created_at)}
         ${f.visible_to?.length ? html` <${OnlyFor} short />` : ''}</small>
@@ -76,7 +76,7 @@ function ForumRow({ f }) {
 
 function ThreadRow({ t, showForum = false, onChange }) {
   return html`<a class="fb-card" href=${threadHref(t)}>
-    <span class="fb-meta">${showForum && html`<b>o/${t.forum?.slug}</b> · `}<${Sender} t=${t} size=${20} link=${false} /> · ${timeAgo(t.last_activity_at || t.created_at)} <${StatusChip} status=${t.status} />
+    <span class="fb-meta">${showForum && html`<b>n/${t.forum?.slug}</b> · `}<${Sender} t=${t} size=${20} link=${false} /> · ${timeAgo(t.last_activity_at || t.created_at)} <${StatusChip} status=${t.status} />
       ${t.visible_to?.length ? html`<${OnlyFor} short />` : ''}</span>
     <strong class="fb-title">${t.title}</strong>
     ${t.body && html`<span class="fb-excerpt">${plainText(t.body)}</span>`}
@@ -105,21 +105,21 @@ export function NewForum({ name, embedded = false }) {
     const bad = a.validate();
     if (bad) return setErr(bad);
     setBusy(true);
-    const s = await attempt(() => api.createForum({ slug, description: desc, audience: a.payload() }), `o/${forumSlug(slug)} är startat`);
+    const s = await attempt(() => api.createForum({ slug, description: desc, audience: a.payload() }), `n/${forumSlug(slug)} är startat`);
     setBusy(false);
-    if (s) go('/o/' + s);
+    if (s) go('/n/' + s);
   }
   return html`<div class=${embedded ? '' : 'page'}>
     ${!embedded && html`<${Header} title="Starta ett samtal" back />`}
     <form class="form forum-new" onSubmit=${submit}>
       <label>Namn
-        <span class="slug-field"><span class="muted">o/</span><input required autofocus value=${slug} maxlength="40" onInput=${(e) => setSlug(forumSlug(e.target.value) + (/[\s-]$/.test(e.target.value) ? '-' : ''))} placeholder="t.ex. solceller" /></span></label>
+        <span class="slug-field"><span class="muted">n/</span><input required autofocus value=${slug} maxlength="40" onInput=${(e) => setSlug(forumSlug(e.target.value) + (/[\s-]$/.test(e.target.value) ? '-' : ''))} placeholder="t.ex. solceller" /></span></label>
       <label>Vad handlar det om? <small class="muted">(valfritt)</small>
         <${MentionField} rows="3" maxlength="500" value=${desc} onChange=${setDesc} placeholder="En mening om vad som hör hemma här." /></label>
       <div class="settings-block-c"><${AudienceFields} a=${a} allowAsGroup=${false} /></div>
       ${err && html`<p class="error">${err}</p>`}
       <p class="muted small">Den som ser samtalet kan skriva trådar, rösta och kommentera. Namnet går inte att ändra efteråt.</p>
-      <button class="btn primary" disabled=${busy || forumSlug(slug).length < 2}>${busy ? 'Startar…' : 'Starta o/' + (forumSlug(slug) || '…')}</button>
+      <button class="btn primary" disabled=${busy || forumSlug(slug).length < 2}>${busy ? 'Startar…' : 'Starta n/' + (forumSlug(slug) || '…')}</button>
     </form>
   </div>`;
 }
@@ -150,7 +150,7 @@ export function ForumView({ slug, startNew }) {
     if (await attempt(() => api.updateForum(f.id, { description: desc, audience: f.pinned ? null : a.payload() }), 'Sparat')) { setEditing(false); forum.reload(); }
   }
   return html`<div class="page feedback forum">
-    <${Header} title=${'o/' + forumSlug(slug)} back />
+    <${Header} title=${'n/' + forumSlug(slug)} back />
     ${forum.loading && !f ? html`<${Loading} />` : forum.error ? html`<${ErrorBox} error=${forum.error} />` : html`
       ${editing ? html`<form class="fb-compose" onSubmit=${saveDesc}>
           <${MentionField} rows="3" maxlength="500" value=${desc} onChange=${setDesc} aria-label="Beskrivning" />
@@ -196,9 +196,9 @@ function NewThread({ forum, onDone, startNew }) {
     if (id) { setTitle(''); setBody(''); setOpen(false); onDone(); }
   }
   if (!open) return html`<button class="fb-compose-closed" onClick=${() => !needAccount('skriva i forumet') && setOpen(true)}>
-    <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${32} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Starta en ny tråd i o/${forum.slug}…`}</span></button>`;
+    <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${32} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Starta en ny tråd i n/${forum.slug}…`}</span></button>`;
   return html`<form class="fb-compose" onSubmit=${submit} ref=${box}>
-    <div class="fb-compose-title">${isFeedback ? 'Nytt förslag eller problem' : html`Ny tråd i <b>o/${forum.slug}</b>`}</div>
+    <div class="fb-compose-title">${isFeedback ? 'Nytt förslag eller problem' : html`Ny tråd i <b>n/${forum.slug}</b>`}</div>
     <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder=${isFeedback ? 'Rubrik – en sak per inlägg' : 'Rubrik'} aria-label="Rubrik" />
     <${MentionField} rows="4" value=${body} onChange=${setBody} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
       placeholder=${(isFeedback ? 'Vad vill du kunna göra, eller vad hände?' : 'Text (valfritt)') + ' @någon · # tagga · / fler val'} />
@@ -231,17 +231,17 @@ export function ThreadView({ id }) {
   for (const c of x?.comments || []) (kids[c.parent_id || 'root'] ||= []).push(c);
   async function del() {
     if (!confirm(mine ? 'Ta bort din tråd?' : 'Ta bort tråden som Redaktionen? Det syns i historiken.')) return;
-    if (await attempt(() => api.deleteFeedback(id), 'Borttaget')) go('/o/' + (x.forum?.slug || 'feedback'));
+    if (await attempt(() => api.deleteFeedback(id), 'Borttaget')) go('/n/' + (x.forum?.slug || 'feedback'));
   }
   async function setStatus(st) {
     if ((x.status || null) === st) return;
     if (await attempt(() => api.setFeedbackStatus(id, st), st ? `Flyttat till ${{ klar: 'Klara', planerad: 'Planerade', stangd: 'Stängda' }[st]}` : 'Flyttat till Förslag')) f.reload();
   }
   return html`<div class="page feedback forum">
-    <${Header} title=${x?.forum ? 'o/' + x.forum.slug : 'Forum'} back />
+    <${Header} title=${x?.forum ? 'n/' + x.forum.slug : 'Forum'} back />
     ${f.loading && !x ? html`<${Loading} />` : f.error ? html`<${ErrorBox} error=${f.error} />` : html`
       <article class="fb-post">
-        <span class="fb-meta"><a href=${'#/o/' + x.forum?.slug}><b>o/${x.forum?.slug}</b></a> · <${Sender} t=${x} />
+        <span class="fb-meta"><a href=${'#/n/' + x.forum?.slug}><b>n/${x.forum?.slug}</b></a> · <${Sender} t=${x} />
           · ${timeAgo(x.created_at)} <${StatusChip} status=${x.status} />${x.visible_to?.length ? html` <${OnlyFor} names=${x.group && x.visible_to.includes(x.group.id) ? [x.group.name] : []} />` : ''}</span>
         ${editing ? html`<form class="fb-compose" onSubmit=${saveEdit}>
             <input required autofocus maxlength="140" value=${draft.title} onInput=${(e) => setDraft({ ...draft, title: e.target.value })} aria-label="Rubrik" />

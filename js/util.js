@@ -140,7 +140,7 @@ export function zoomIn(place) {
 // Hemplatsen som användaren angav (land, region, stad, postnummer och vilken nivå appen startar på).
 // Hemskärmens algoritm: vilken nivå man utgår från (hela världen, eller ens land, region, stad eller stadsdel) och sortering.
 // Sparas i webbläsaren. Förvalt: allt från hela världen, senaste först.
-export const ALGO_THREAD = '72b399a5-60cf-46dc-97a4-dbc3d731cec2';   // forumtråden "Gör en algoritm" (av Erik Berg) i o/feedback
+export const ALGO_THREAD = '72b399a5-60cf-46dc-97a4-dbc3d731cec2';   // forumtråden "Gör en algoritm" (av Erik Berg) i n/feedback
 // show: 'all' eller 'following' (bara de man följer och ens egna grupper).
 export function loadAlgo(scope = 'world') {
   try { return { scope, sort: 'new', show: 'all', ...JSON.parse(localStorage.getItem('algoritm') || '{}') }; } catch { return { scope, sort: 'new', show: 'all' }; }
@@ -426,7 +426,7 @@ export async function resizeImage(file, max = 1280, quality = 0.82) {
 }
 
 // En liten suddig förhandsbild (16 px bred, några hundra byte) som visas direkt medan den riktiga bilden laddas.
-// Forum: samtalens namn skrivs o/namn – små bokstäver, siffror och bindestreck.
+// Forum: samtalens namn skrivs n/namn – små bokstäver, siffror och bindestreck.
 export function forumSlug(s) {
   return String(s || '').toLowerCase().trim().replace(/^o\//, '').replace(/[\s_]+/g, '-').replace(/[^a-z0-9åäö-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 }

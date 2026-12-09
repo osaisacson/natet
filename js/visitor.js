@@ -21,7 +21,7 @@ export function needAccount(what = 'göra det') {
 globalThis.visitorMode = () => !!state.me?.visitor;
 globalThis.visitorGate = (what) => openGate(what);
 // Sidor som kräver ett konto.
-export const ACCOUNT_PAGES = /^(ny|o-nytt|ny-grupp|meddelanden|samtal|notiser|redigera-profil|redaktion|valkommen)$/;
+export const ACCOUNT_PAGES = /^(ny|n-nytt|o-nytt|ny-grupp|meddelanden|samtal|notiser|redigera-profil|redaktion|valkommen)$/;
 
 let host = null;
 function close() { if (host) { render(null, host); host.remove(); host = null; document.body.classList.remove('locked'); } }

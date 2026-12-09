@@ -2,6 +2,7 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
+  ['2026-12-10T22:00', 'Samtalen i forumet heter n/ i stället för o/ – n som i Nätet. Gamla länkar med o/ fungerar fortfarande.'],
   ['2026-12-10T21:00', 'Nya inlägg kommer av sig själva, som på Instagram: är du högst upp i flödet läggs de in direkt, har du scrollat ner visas en bubbla Nya inlägg som tar dig upp. Du behöver inte längre dra ner för att uppdatera.'],
   ['2026-12-10T20:00', 'Inlägg och kommentarer på ett annat språk än ditt översätts automatiskt när de syns, direkt i webbläsaren (texten skickas ingenstans). Det som översatts sparas, och Visa original visar texten som den skrevs.'],
   ['2026-12-10T19:00', 'Nålen på platsreglaget är lika hög som ikonerna uppe till höger och står i linje med dem. Står reglaget på hela världen visar en liten pil att man kan dra åt vänster.'],
@@ -40,7 +41,7 @@ export const CHANGES = [
   ['2026-12-01T09:05', 'Länka till andra poster – inlägg av alla slag och forumtrådar – när du skriver inlägg, trådar och kommentarer.'],
   ['2026-12-01T08:24', 'Skriv @ för att hänvisa till en person, grupp eller ett inlägg – i inlägg, kommentarer, forumet, meddelanden och beskrivningar.'],
   ['2026-12-01T08:24', 'Pengar behövs visar hur lång tid insamlingen har kvar.'],
-  ['2026-12-01T08:09', 'Samtal i forumet (o/namn) kan höra till en grupp och en plats – och vara bara för gruppen. Det som bara är för en grupp ser gruppens verifierade medlemmar.'],
+  ['2026-12-01T08:09', 'Samtal i forumet (n/namn) kan höra till en grupp och en plats – och vara bara för gruppen. Det som bara är för en grupp ser gruppens verifierade medlemmar.'],
   ['2026-11-30T17:35', 'Profiler och grupper delar upp inläggen i flikar: Flöde, Kalender, Finansiering, Resurser och Marknad.'],
   ['2026-11-30T17:19', 'Biblioteket: den som sparar ett inlägg först väljer kategori – de som sparar sedan hamnar där direkt. Redaktionen kan flytta inlägget.'],
   ['2026-11-30T17:07', 'Minne heter nu Biblioteket. Spara ett inlägg dit med biblioteksknappen och välj kategori. Nya kategorier: Kolla Kolla! och Inspo!'],
@@ -52,8 +53,8 @@ export const CHANGES = [
   ['2026-11-30T16:40', 'Du kan ändra och ta bort dina egna kommentarer och forumtrådar.'],
   ['2026-11-30T16:40', 'Checklistan är borta – det du behöver göra finns nu överst bland notiserna. Fler saker ger notiser, och liknande slås ihop.'],
   ['2026-11-30T16:40', 'Kommer du tillbaka efter en stund börjar appen om från flödet.'],
-  ['2026-11-26T16:05', 'Ny flik: Forum. Starta samtal (o/namn), skriv trådar, rösta och kommentera – och visa inlägg från appen i trådarna.'],
-  ['2026-11-26T16:05', 'Feedbacken finns nu i forumet som o/feedback, fäst överst.'],
+  ['2026-11-26T16:05', 'Ny flik: Forum. Starta samtal (n/namn), skriv trådar, rösta och kommentera – och visa inlägg från appen i trådarna.'],
+  ['2026-11-26T16:05', 'Feedbacken finns nu i forumet som n/feedback, fäst överst.'],
   ['2026-11-26T16:05', 'Bilder laddar snabbare: en suddig förhandsbild syns direkt och bilder du sett sparas i telefonen.'],
   ['2026-11-26T15:30', 'Pengar behövs är nu en insamling: stötta med valfritt belopp, se hur nära målet den är – och swisha först när den genomförs.'],
   ['2026-11-26T13:41', 'Nya inlägg är fristående som förval – välj en grupp om inlägget hör till en.'],

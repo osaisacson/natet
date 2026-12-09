@@ -275,7 +275,7 @@ export function Notifications() {
     href=${x.link ? x.link : x.post_id ? '#/post/' + x.post_id : x.group_id ? '#/grupp/' + x.group_id : '#/'}>
     ${x.actors.length ? html`<span class=${'notif-avatars' + (x.actors.length > 1 ? ' multi' : '')}>${x.actors.slice(0, 2).map((a) => html`<${Avatar} key=${a.id} src=${a.avatar_url} name=${a.name} size=${x.actors.length > 1 ? 30 : 40} />`)}</span>`
       : html`<span class="avatar sys">★</span>`}
-    <span class="row-main"><span>${x.actors.length > 0 && html`<strong>${names(x.actors)}</strong> `}${plainText(x.body)}</span>
+    <span class="row-main"><span>${x.actors.length > 0 && html`<strong>${names(x.actors)}</strong> `}${plainText(x.body).replace(/(^|\s)o\/(?=[\w-])/g, '$1n/')}</span>
       <small class="muted">${timeAgo(x.created_at)}</small></span></a>`;
   return html`<div class="page">
     <${Header} title="Notiser" back />

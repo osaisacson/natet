@@ -33,7 +33,7 @@ db.feedback ??= [
 ];
 db.feedbackVotes ??= db.feedback.flatMap((f, i) => db.profiles.slice(0, 4 - i * 2).map((p) => ({ feedback_id: f.id, user_id: p.id, value: 1 })));
 db.feedbackComments ??= [];
-// Forum: samtal (o/namn). Feedbacken är o/feedback, fäst överst.
+// Forum: samtal (n/namn). Feedbacken är n/feedback, fäst överst.
 db.forums ??= [
   { id: uuid0(), slug: 'feedback', description: 'Förslag och problem med appen. Rösta upp det du också vill ha – Redaktionen flyttar det som ska göras till Planerade och sedan Klara.', pinned: true, created_by: null, created_at: new Date(Date.now() - 30 * 864e5).toISOString() },
   { id: uuid0(), slug: 'solceller', description: 'Allt om solceller: leverantörer, bidrag, gemensamma inköp.', pinned: false, created_by: db.profiles[2]?.id || null, created_at: new Date(Date.now() - 5 * 864e5).toISOString() },
@@ -1060,13 +1060,13 @@ export const api = {
   async listForums() { return [...db.forums].filter((f) => canSee({ visible_to: f.visible_to, author_id: f.created_by })).sort((a, b) => (b.pinned - a.pinned) || byActivity(a, b)).map(shapeForum); },
   async getForum(slug) {
     const f = db.forums.find((x) => x.slug === forumSlug(slug));
-    if (!f || !canSee({ visible_to: f.visible_to, author_id: f.created_by })) throw new Error(`Samtalet o/${forumSlug(slug)} finns inte.`);
+    if (!f || !canSee({ visible_to: f.visible_to, author_id: f.created_by })) throw new Error(`Samtalet n/${forumSlug(slug)} finns inte.`);
     return shapeForum(f);
   },
   async createForum({ slug, description, audience = null }) {
     const me = needMe(); const s = forumSlug(slug);
     if (s.length < 2) throw new Error('Namnet behöver minst två tecken (bokstäver, siffror eller bindestreck).');
-    if (db.forums.some((x) => x.slug === s)) throw new Error(`o/${s} finns redan – gå med i det samtalet i stället.`);
+    if (db.forums.some((x) => x.slug === s)) throw new Error(`n/${s} finns redan – gå med i det samtalet i stället.`);
     db.forums.push({ id: uuid(), slug: s, description: (description || '').trim() || null, pinned: false, created_by: me, created_at: now(), last_activity_at: now(), ...(audience ? threadAudienceLocal(audience) : {}) });
     persist(); return s;
   },
@@ -1152,8 +1152,8 @@ export const api = {
     if (t) {
       touchThread(t);
       const to = (parentId && db.feedbackComments.find((c) => c.id === parentId)?.author_id) || t.author_id;
-      if (to && to !== me) db.notifications.push({ id: uuid(), user_id: to, kind: 'forum', body: `${parentId ? 'svarade dig i' : 'kommenterade din tråd'} ”${t.title.slice(0, 60)}” i o/${forumOf(t.forum_id)?.slug}`,
-        actor_id: me, post_id: null, group_id: null, link: `#/o/${forumOf(t.forum_id)?.slug}/${t.id}`, read: false, created_at: now() });
+      if (to && to !== me) db.notifications.push({ id: uuid(), user_id: to, kind: 'forum', body: `${parentId ? 'svarade dig i' : 'kommenterade din tråd'} ”${t.title.slice(0, 60)}” i n/${forumOf(t.forum_id)?.slug}`,
+        actor_id: me, post_id: null, group_id: null, link: `#/n/${forumOf(t.forum_id)?.slug}/${t.id}`, read: false, created_at: now() });
     }
     persist();
   },

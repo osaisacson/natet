@@ -196,7 +196,7 @@ export function FeedSettings() {
   const nFollow = st.follows.list.length;
   return html`<div class="feed-settings">
     <p class="algo-why">Algoritmen är öppen och transparent. Du bestämmer själv hur du vill att din ska funka.
-      För att prata om vilka val vi vill ha här (eller t.ex. om algoritmer ska bort helt), prata i <a href=${'#/o/feedback/' + ALGO_THREAD}>tråden</a>.</p>
+      För att prata om vilka val vi vill ha här (eller t.ex. om algoritmer ska bort helt), prata i <a href=${'#/n/feedback/' + ALGO_THREAD}>tråden</a>.</p>
     <div class="algo-sec">
       <div class="label">Startläge</div>
       <div class="algo-opts" role="radiogroup" aria-label="Startläge">${levels.map((l) => html`<label class=${'algo-opt' + (algo.scope === l ? ' on' : '')} key=${l}>

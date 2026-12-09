@@ -1162,7 +1162,7 @@ export function AppMenu() {
       ${item('#/algoritm', 'Algoritm')}
       ${item('#/installningar', 'Inställningar')}
       ${item('#/om', 'Om')}
-      ${item('#/o/feedback', 'Ge feedback')}
+      ${item('#/n/feedback', 'Ge feedback')}
       ${state.me && !state.me.visitor && html`<button type="button" class="app-menu-item app-menu-out" role="menuitem" onClick=${async () => { setOpen(false); await api.signOut(); await refreshMe(); go('/'); }}>Logga ut</button>`}
     </div>`}
   </span>`;

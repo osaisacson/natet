@@ -106,7 +106,7 @@ function shapePost(p) {
 const placeCols = (v) => ({ country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null });
 // Poäng = upp minus ner; min röst följer med.
 // Avsändare och "bara gruppen" – samma val som för inlägg (js/audience.js).
-// Ett samtal (o/namn) har också en plats (avsändarens); en tråd ärver samtalets plats men kan publiceras som gruppen.
+// Ett samtal (n/namn) har också en plats (avsändarens); en tråd ärver samtalets plats men kan publiceras som gruppen.
 const forumAudience = (a) => ({ group_id: a.groupId || null, country: a.place?.country || null, region: a.place?.region || null, city: a.place?.city || null,
   postcode: a.place?.postcode || null, visible_to: a.visibleTo?.length ? a.visibleTo : null });
 const threadAudience = (a) => ({ group_id: a.groupId || null, as_group: !!(a.asGroup && a.groupId), visible_to: a.visibleTo?.length ? a.visibleTo : null });
@@ -661,14 +661,14 @@ export const api = {
   async editorDelete(kind, id) { ok(await sb.rpc('editor_delete', { p_kind: kind, p_id: id })); },
   async deleteMyAccount() { ok(await sb.rpc('delete_my_account')); await sb.auth.signOut(); meId = null; },
 
-  // ---- Forum: samtal (o/namn) med trådar. Feedbacken är samtalet o/feedback. ----
+  // ---- Forum: samtal (n/namn) med trådar. Feedbacken är samtalet n/feedback. ----
   async listForums() {
     const rows = ok(await sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode), feedback(count)').order('pinned', { ascending: false }).order('last_activity_at', { ascending: false }).limit(300));
     return rows.map(({ feedback: t = [], ...f }) => ({ ...f, thread_count: t[0]?.count ?? 0 }));
   },
   async getForum(slug) {
     const f = ok(await sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode)').eq('slug', forumSlug(slug)).maybeSingle());
-    if (!f) throw new Error(`Samtalet o/${forumSlug(slug)} finns inte.`);
+    if (!f) throw new Error(`Samtalet n/${forumSlug(slug)} finns inte.`);
     return f;
   },
   // Ett samtal har grupp, plats, räckvidd och kan vara bara för en grupp (samma val som inlägg). Trådarna ärver det.
@@ -676,7 +676,7 @@ export const api = {
     const s = forumSlug(slug);
     if (s.length < 2) throw new Error('Namnet behöver minst två tecken (bokstäver, siffror eller bindestreck).');
     const { error } = await sb.from('forums').insert({ slug: s, description: (description || '').trim() || null, created_by: needMe(), ...(audience ? forumAudience(audience) : {}) });
-    if (error?.code === '23505') throw new Error(`o/${s} finns redan – gå med i det samtalet i stället.`);
+    if (error?.code === '23505') throw new Error(`n/${s} finns redan – gå med i det samtalet i stället.`);
     if (error) throw error;
     return s;
   },

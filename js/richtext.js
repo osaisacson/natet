@@ -144,8 +144,8 @@ function Tile({ x, big = false }) {
   const r = x.ref;
   if (!r) return html`<span class="emb-tile skeleton"></span>`;
   if (r.missing) return html`<span class="emb-tile emb-hidden"><${Icon} name="eye" size=${20} /><small>${r.access === 'restricted' ? t('Bara för en grupp') : t('Finns inte längre')}</small></span>`;
-  if (x.kind === 'thread') return html`<a class="emb-tile emb-thread" href=${'#/o/' + (r.forum?.slug || 'feedback') + '/' + r.id} onClick=${stop}>
-    <small class="muted">o/${r.forum?.slug || ''}</small><span class="emb-title">${r.title}</span></a>`;
+  if (x.kind === 'thread') return html`<a class="emb-tile emb-thread" href=${'#/n/' + (r.forum?.slug || 'feedback') + '/' + r.id} onClick=${stop}>
+    <small class="muted">n/${r.forum?.slug || ''}</small><span class="emb-title">${r.title}</span></a>`;
   const img = r.slides?.[0] && r.slides[0].media_type !== 'video' ? r.slides[0].thumb_url || r.slides[0].image_url : null;
   const who = r.as_group && r.group ? r.group : r.author;
   const text = plainText(r.title || r.caption);
