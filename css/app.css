@@ -1783,3 +1783,7 @@ div.fb-body { margin: 0 0 .6em; }
 .topbar.brand.feed-top { transition: transform .25s ease; will-change: transform; }
 .topbar.brand.feed-top.tucked { transform: translateY(-100%); }
 @media (prefers-reduced-motion: reduce) { .topbar.brand.feed-top { transition: none; } }
+/* Mer luft mellan logotypen och reglaget. */
+.topbar.brand.feed-top { height: 88px; }
+.topbar.brand.feed-top .zoomer { padding-top: 32px; }
+.feed-logo { top: 12px; }
