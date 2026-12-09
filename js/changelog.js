@@ -2,7 +2,7 @@
 // tillkommit sen man var här förra gången (enligt kontot). Lägg nya rader överst, med tiden då ändringen
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess.
 export const CHANGES = [
-  ['2026-12-11T11:00', 'Överst i gruppens admintråd finns en genväg till samtalet med alla gruppens admins. Finns det inget samtal än skapas det första gången man trycker.'],
+  ['2026-12-11T11:00', 'Överst i gruppens admintråd, ovanför sökfältet, finns Samtal med gruppens admins. Finns det inget samtal än skapas det första gången man trycker.'],
   ['2026-12-11T09:00', 'Gruppens admintråd är en löpande tråd, som en kanal i Slack: Nätet startar en tråd när någon vill vara med eller bli vän, och allt som sedan händer med dem hamnar i svaren under. Vad man kan göra finns i en liten meny på namnet, och det går att söka i tråden.'],
   ['2026-12-10T23:00', 'Frågorna om notiser och kalender är omgjorda: texten överst och knapparna under, så att inget trycks ihop på telefonen. Frågan om kalendern ligger nu överst i fliken Kalender i stället för på profilen.'],
   ['2026-12-10T22:00', 'Samtalen i forumet heter n/ i stället för o/ – n som i Nätet. Gamla länkar med o/ fungerar fortfarande.'],

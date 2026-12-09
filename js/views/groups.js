@@ -204,9 +204,7 @@ export function GroupAdminPage({ id }) {
   const g = useAsync(() => api.getGroup(id), [id]);
   const grp = g.data;
   const head = html`<${Header} title=${'Admin' + (grp ? ' · ' + grp.name : '')} back
-    right=${grp && html`<span class="group-tools">
-      <button type="button" class="iconbtn" aria-label="Samtal med gruppens admins" title="Samtal med gruppens admins" onClick=${() => chatWithAdmins(grp, `Admins · ${grp.name}`)}><${Icon} name="chat" /></button>
-      <a class="iconbtn" href=${'#/grupp/' + id} aria-label=${`Till ${grp.name}`} title=${`Till ${grp.name}`}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${26} /></a></span>`} />`;
+    right=${grp && html`<a class="iconbtn" href=${'#/grupp/' + id} aria-label=${`Till ${grp.name}`} title=${`Till ${grp.name}`}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${26} /></a>`} />`;
   if (g.loading && !grp) return html`<div class="page">${head}<${Loading} /></div>`;
   if (g.error) return html`<div class="page">${head}<${ErrorBox} error=${g.error} /></div>`;
   const redaktionen = s.me.is_editor && !grp.members.some((m) => m.role === 'admin');
@@ -310,7 +308,12 @@ function AdminThread({ id, grp, onChange }) {
     };
   }
 
-  return html`<div class="forum-top adm-search"><label class="forum-search">
+  // Överst: samtalet med alla gruppens admins (skapas första gången man trycker), sedan sök.
+  return html`<div class="ed-banners adm-chat"><button type="button" class="ed-banner" onClick=${() => chatWithAdmins(grp, `Admins · ${grp.name}`)}>
+      <span class="ed-ico"><${Icon} name="chat" size=${20} /></span>
+      <span class="ed-main"><strong>Samtal med gruppens admins</strong></span>
+      <span class="ed-chev" aria-hidden="true">›</span></button></div>
+    <div class="forum-top adm-search"><label class="forum-search">
       <${Icon} name="search" size=${18} />
       <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök i tråden" aria-label="Sök i admintråden" />
       ${q && html`<button type="button" class="link subtle" aria-label="Rensa" onClick=${() => setQ('')}>✕</button>`}
