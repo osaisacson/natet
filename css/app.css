@@ -1820,3 +1820,10 @@ fieldset.self-type .check:has(input:checked) { border-color: var(--accent); back
 /* Ingen mörk ruta när man trycker på reglaget med fingret (mobilens tryckmarkering). */
 .zoomer, .zoomer * { -webkit-tap-highlight-color: transparent; }
 .zoom-track input[type=range] { -webkit-user-select: none; user-select: none; touch-action: pan-y; }
+/* Ikonerna uppe till höger står nere i linje med platsreglagets nedersta rad (platsens namn). */
+.topbar.brand.feed-top { align-items: flex-end; padding-bottom: 2px; }
+.topbar.brand.feed-top .topbar-side.right { align-self: flex-end; margin-bottom: -8px; }
+/* Står reglaget längst till höger (hela världen): en diskret pil till vänster om nålen – det går att dra åt vänster. */
+.zoom-hint { position: absolute; right: 30px; bottom: 9px; color: var(--muted); opacity: .7; pointer-events: none; animation: zoom-hint 2.4s ease-in-out infinite; }
+@keyframes zoom-hint { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) { .zoom-hint { animation: none; } }

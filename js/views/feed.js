@@ -202,6 +202,7 @@ function ZoomSlider({ view, onChange, onPick }) {
     <div class="zoom-track">
       <span class="zoom-line" style=${`left: ${at(last)}; right: 11px`}></span>
       ${more && html`<span class="zoom-line more" style=${`left: 11px; right: calc(100% - ${at(last)})`}></span>`}
+      ${i === 0 && n > 0 && html`<svg class="zoom-hint" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M6.5 2 3.5 5 6.5 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
       ${all.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '') + (k > last ? ' open' : '')} key=${l} style=${`left: ${at(k)}`}></span>`)}
       <input type="range" dir="rtl" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel"
         aria-valuetext=${placeLabel(view)} title=${more ? `Dra hela vägen till vänster för att välja ${LEVEL_WORD[more]}` : ''}
