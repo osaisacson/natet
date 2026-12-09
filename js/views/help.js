@@ -166,10 +166,11 @@ export function ThreadComposer({ actions = [], onComment, reload, placeholder = 
     <textarea rows="2" value=${text} onInput=${(e) => setText(e.target.value)} placeholder=${placeholder} aria-label=${placeholder}
       onKeyDown=${(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(); }}></textarea>
     <div class="ed-composer-row">
-      ${actions.length > 0 && html`<select class="ed-action" disabled=${busy} value="" onChange=${(e) => { const i = e.target.value; e.target.value = ''; if (i !== '') pick(Number(i)); }} aria-label="Gör något">
+      ${actions.length > 0 && html`<label class="ed-action-pill"><span>Gör något…</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <select class="ed-action" disabled=${busy} value="" onChange=${(e) => { const i = e.target.value; e.target.value = ''; if (i !== '') pick(Number(i)); }} aria-label="Gör något">
         <option value="">Gör något…</option>
         ${actions.map(([label, , kind], i) => html`<option key=${i} value=${i} class=${kind || ''}>${label}</option>`)}
-      </select>`}
+      </select></label>`}
       <button type="button" class="btn small primary" disabled=${!text.trim() || busy} onClick=${send}>Skicka</button>
     </div>
   </div>`;

@@ -1848,3 +1848,11 @@ body:has(.feed-top.tucked) .fresh-pill { top: 14px; }
 .prompt-card small.muted { display: block; margin-top: 10px; font-size: 12px; }
 .prompt-later { display: block; margin-top: 8px; padding: 0; color: var(--muted); }
 .events > .prompt-card { margin-top: 4px; }
+/* Gör något…: en liten pill som Hela världen-väljaren. Själva menyn (select) ligger osynlig ovanpå, i 16 px så att
+   iPhone inte zoomar in när man trycker – och öppnar telefonens egen lista. */
+.ed-action-pill { position: relative; margin-right: auto; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 12px;
+  border-radius: 999px; background: var(--bg-soft); font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ed-action-pill svg { color: var(--muted); flex: none; }
+.ed-action-pill:active { background: var(--line); }
+.ed-action-pill .ed-action { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; padding: 0; opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; border: 0; }
+.ed-composer-row .btn.small { height: 30px; }
