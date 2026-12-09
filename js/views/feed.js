@@ -116,19 +116,6 @@ function LoadMore({ posts, short }) {
 }
 
 // Filterfält med rullgardin: skriv för att begränsa, eller välj direkt bland det som finns.
-function FilterCombo({ value, onChange, options, placeholder }) {
-  const [open, setOpen] = useState(false);
-  const n = value.trim().toLowerCase();
-  const hits = options.filter((o) => !n || o.toLowerCase().includes(n)).slice(0, 12);
-  return html`<label class="combo">
-    <input value=${value} placeholder=${placeholder} aria-label=${'Filtrera på ' + placeholder.toLowerCase()} autocomplete="off"
-      onFocus=${() => setOpen(true)} onBlur=${() => setTimeout(() => setOpen(false), 150)} onInput=${(e) => { onChange(e.target.value); setOpen(true); }} />
-    ${value && html`<button class="clear" aria-label="Rensa" onMouseDown=${(e) => e.preventDefault()} onClick=${() => onChange('')}>×</button>`}
-    ${open && hits.length > 0 && html`<span class="combo-list" role="listbox">${hits.map((o) => html`<button type="button" role="option"
-      class=${o.toLowerCase() === n ? 'on' : ''} onMouseDown=${(e) => e.preventDefault()} onClick=${() => { onChange(o); setOpen(false); }}>${o}</button>`)}</span>`}
-  </label>`;
-}
-
 // Överst i flödet: hur många nya inlägg det finns på platsen sen man var här sist (bara om det finns några),
 // och vad som ändrats i appen sen dess – fällbart till en kort punktlista.
 function SinceLast({ here, posts, where }) {
@@ -266,8 +253,10 @@ export function Home({ tab: startTab }) {
     return () => removeEventListener('scroll', save);
   }, []);
   const [tab, setTab] = useState(() => { let t; try { t = startTab || sessionStorage.getItem('tab'); } catch { t = startTab; } return TABS.some(([k]) => k === t) ? t : 'flode'; });
-  const [fn, setFn] = useState('');        // Resurser: vad det är (fritext)
-  const [cost, setCost] = useState('');    // Resurser: kostnad (fritext)
+  const [fn, setFn] = useState('');        // Resurser: vad det är (ett av valen i filtret)
+  const [cost, setCost] = useState('');    // Resurser: kostnad (Gratis, Mot gentjänst, Kostar)
+  const [q, setQ] = useState('');          // Resurser: sök i text och vad det är
+  const [showFilters, setShowFilters] = useState(false);
   const groups = useAsync(() => api.listGroups(), []);
   const posts = usePagedPosts();
   // Insamlingar vars sista dag passerat avgörs varje timme – men direkt när man tittar under Finansiering.
@@ -336,10 +325,10 @@ export function Home({ tab: startTab }) {
   const market = here.filter((p) => postType(p) === 'marknad' && stanceOf(p) === stances.marknad);
   const functions = [...new Set(spaces.flatMap((p) => p.space_functions || []))].sort((a, b) => a.localeCompare(b, 'sv'));
   const has = (text, needle) => text.toLowerCase().includes(needle.trim().toLowerCase());
-  const costText = (p) => `${SPACE_COSTS[p.space_cost] || ''} ${p.space_price || ''}`;
   const shown = tab === 'finansiering' ? [...finance]
     : tab === 'marknad' ? [...market]
-    : tab === 'lokal' ? spaces.filter((p) => (!fn.trim() || (p.space_functions || []).some((f) => has(f, fn))) && (!cost.trim() || has(costText(p), cost)))
+    : tab === 'lokal' ? spaces.filter((p) => (!fn || (p.space_functions || []).includes(fn)) && (!cost || SPACE_COSTS[p.space_cost] === cost)
+      && (!q.trim() || has([p.caption, p.title, p.body, ...(p.space_functions || []), p.group?.name, p.author?.name].filter(Boolean).join(' '), q)))
     : [...plain];
   if (algo.sort === 'comments') shown.sort((a, b) => (b.comment_count || 0) - (a.comment_count || 0) || b.created_at.localeCompare(a.created_at));
   // Grupperna överst: de som senast lade upp något först.
@@ -382,10 +371,20 @@ export function Home({ tab: startTab }) {
       </div>
     </div>`}
     ${tab === 'finansiering' && html`<div class="tab-head"><${PledgeSummary} /></div>`}
-    ${tab === 'lokal' && html`<div class="space-filters">
-      <${FilterCombo} value=${fn} onChange=${setFn} options=${functions} placeholder="Vad" />
-      <${FilterCombo} value=${cost} onChange=${setCost} options=${Object.values(SPACE_COSTS)} placeholder="Kostnad" />
-    </div>`}
+    ${tab === 'lokal' && html`<div class="space-search">
+      <label class="search-field"><${Icon} name="search" size=${18} />
+        <input type="search" value=${q} placeholder="Sök i Commons" aria-label="Sök i Commons" onInput=${(e) => setQ(e.target.value)} /></label>
+      <button type="button" class=${'filter-btn' + (fn || cost ? ' on' : '')} aria-expanded=${showFilters} aria-label="Filter"
+        onClick=${() => setShowFilters((x) => !x)}><${Icon} name="filter" size=${20} />${(fn || cost) && html`<span class="dot" />`}</button>
+    </div>
+    ${showFilters && html`<div class="space-filter-panel">
+      <div class="label">Kostnad</div>
+      <div class="chips wrap">${['', ...Object.values(SPACE_COSTS)].map((v) => html`<button type="button" key=${v || 'alla'} class=${'chip' + (cost === v ? ' on' : '')}
+        aria-pressed=${cost === v} onClick=${() => setCost(v)}>${v || 'Allt'}</button>`)}</div>
+      ${functions.length > 0 && html`<div class="label">Vad</div>
+      <div class="chips wrap">${['', ...functions].map((f) => html`<button type="button" key=${f || 'alla'} class=${'chip' + (fn === f ? ' on' : '')}
+        aria-pressed=${fn === f} onClick=${() => setFn(f)}>${f || 'Allt'}</button>`)}</div>`}
+    </div>`}`}
 
     ${tab === 'karta' ? html`<${MapPanel} place=${place} groups=${groups.data || []} />`
       : tab === 'natverk' ? html`<${NetworkPanel} place=${place} />`
@@ -394,7 +393,7 @@ export function Home({ tab: startTab }) {
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`} />`
       : posts.loading && !posts.data ? html`<${FeedSkeleton} />` : posts.error ? html`<${ErrorBox} error=${posts.error} />`
       : shown.length === 0 && !posts.done ? html`<${FeedSkeleton} n=${1} />`
-      : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om pengar', lokal: 'Inga resurser', marknad: stances.marknad === 'kopes' ? 'Inget efterfrågat' : 'Inget till salu' }[tab]} i ${where}${(fn || cost) ? ' som matchar' : ' än'}.
+      : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om pengar', lokal: 'Inga resurser', marknad: stances.marknad === 'kopes' ? 'Inget efterfrågat' : 'Inget till salu' }[tab]} i ${where}${(fn || cost || q.trim()) ? ' som matchar' : ' än'}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
       : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
     ${!['evenemang', 'forum', 'karta', 'natverk'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}

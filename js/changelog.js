@@ -3,6 +3,7 @@
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess – och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-10T01:00', 'Commons har en sökruta och en filterknapp där du väljer kostnad och vad det är.', '1.118'],
   ['2026-12-10T00:50', 'Grupper du är admin eller verifierad medlem i följer du automatiskt, så Följ-knappen syns inte där. Lägg upp är en bred knapp överst och öppnar ett inlägg i flödet.', '1.117'],
   ['2026-12-10T00:40', 'Vänförfrågningar mellan grupper syns i båda gruppernas paneler: vem som frågade och när, och vem som bekräftade.', '1.116'],
   ['2026-12-10T00:20', 'Platser känns igen oavsett språk: Poltava och Полтавська область är samma region. Samtalet med gruppens admins öppnas igen utan fel.', '1.115'],
