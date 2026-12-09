@@ -1840,3 +1840,6 @@ fieldset.self-type .check:has(input:checked) { border-color: var(--accent); back
 @media (prefers-reduced-motion: reduce) { .fresh-pill { animation: none; } }
 body:has(.feed-top.tucked) .fresh-pill { top: 14px; }
 .fresh-pill { transition: top .25s ease; }
+/* Forumets + utan text: en fyrkant lika hög som sökfältet. */
+.forum-new-btn { justify-content: center; padding: 0; width: 41px; height: 41px; }
+.forum-new-btn span { font-size: 22px; }

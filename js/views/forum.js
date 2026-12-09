@@ -43,7 +43,7 @@ export function ForumHome({ place = null, sort = 'new' }) {
         <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök samtal och trådar" aria-label="Sök i forumet" />
         ${q && html`<button type="button" class="link subtle" aria-label="Rensa" onClick=${() => setQ('')}>✕</button>`}
       </label>
-      <a class="forum-new-btn" href="#/o-nytt" onClick=${(e) => { if (needAccount('starta ett samtal')) e.preventDefault(); }}><span aria-hidden="true">+</span> Nytt samtal</a>
+      <a class="forum-new-btn" href="#/o-nytt" aria-label="Nytt samtal" title="Nytt samtal" onClick=${(e) => { if (needAccount('starta ett samtal')) e.preventDefault(); }}><span aria-hidden="true">+</span></a>
     </div>
     ${q.trim() ? (!hits ? html`<${Loading} />` : html`
       ${hits.forums.length > 0 && html`<div class="label pad-x">Samtal</div><div class="forum-list">${hits.forums.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>`}
@@ -52,7 +52,7 @@ export function ForumHome({ place = null, sort = 'new' }) {
         <br /><a href=${'#/o-nytt?namn=' + encodeURIComponent(forumSlug(q))}>Starta o/${forumSlug(q) || 'ett-samtal'} ›</a></p>`}`)
     : list.loading && !list.data ? html`<${Loading} />` : list.error ? html`<${ErrorBox} error=${list.error} />`
     : html`<div class="forum-list">${all.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>
-      ${all.length < 3 && html`<p class="muted small pad-x">Saknas ett samtal? Tryck på <b>Nytt samtal</b> och starta ett – t.ex. o/solceller eller o/odling.</p>`}`}
+      ${all.length < 3 && html`<p class="muted small pad-x">Saknas ett samtal? Tryck på <b>+</b> och starta ett – t.ex. o/solceller eller o/odling.</p>`}`}
   </div>`;
 }
 

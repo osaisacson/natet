@@ -193,4 +193,5 @@ export default {
   'Översatt · Visa original': 'Translated · Show original',
   'Nya inlägg': 'New posts',
   'Visa nya inlägg': 'Show new posts',
+  'Saknas ett samtal? Tryck på + och starta ett – t.ex. o/solceller eller o/odling.': 'Missing a conversation? Tap + and start one – e.g. o/solar or o/growing.',
 };
