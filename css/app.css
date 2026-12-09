@@ -1518,13 +1518,13 @@ fieldset.self-type .check:has(input:checked) { border-color: var(--accent); back
 .zoom-track input[type=range] { -webkit-user-select: none; user-select: none; touch-action: pan-y; }
 /* Står reglaget längst till höger (hela världen): en diskret pil till vänster om nålen – det går att dra åt vänster. */
 .zoom-hint { position: absolute; z-index: 2; right: 26px; bottom: 8px; display: block; width: 12px; height: 12px; color: var(--muted); opacity: .5; pointer-events: none;
-  will-change: transform, opacity; -webkit-animation: zoom-hint 1.6s ease-in-out infinite; animation: zoom-hint 1.6s ease-in-out infinite; }
+  will-change: transform, opacity; -webkit-animation: zoom-hint 4.5s cubic-bezier(.45,0,.25,1) infinite; animation: zoom-hint 4.5s cubic-bezier(.45,0,.25,1) infinite; }
 .zoom-hint svg { display: block; width: 12px; height: 12px; }
-@-webkit-keyframes zoom-hint { 0%, 60%, 100% { -webkit-transform: translate3d(0,0,0); opacity: .5; } 30% { -webkit-transform: translate3d(-5px,0,0); opacity: 1; } }
-@keyframes zoom-hint { 0%, 60%, 100% { transform: translate3d(0,0,0); opacity: .5; } 30% { transform: translate3d(-5px,0,0); opacity: 1; } }
+@-webkit-keyframes zoom-hint { 0%, 55%, 100% { -webkit-transform: translate3d(0,0,0); opacity: .45; } 75% { -webkit-transform: translate3d(-4px,0,0); opacity: .9; } }
+@keyframes zoom-hint { 0%, 55%, 100% { transform: translate3d(0,0,0); opacity: .45; } 75% { transform: translate3d(-4px,0,0); opacity: .9; } }
 /* Med Reducera rörelse (vanligt på iPhone) pulserar pilen bara i styrka i stället för att röra sig. */
-@keyframes zoom-hint-fade { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .zoom-hint { -webkit-animation: zoom-hint-fade 1.6s ease-in-out infinite; animation: zoom-hint-fade 1.6s ease-in-out infinite; } }
+@keyframes zoom-hint-fade { 0%, 55%, 100% { opacity: .4; } 75% { opacity: .85; } }
+@media (prefers-reduced-motion: reduce) { .zoom-hint { -webkit-animation: zoom-hint-fade 4.5s ease-in-out infinite; animation: zoom-hint-fade 4.5s ease-in-out infinite; } }
 /* Nålen lika hög som ikonerna uppe till höger och i linje med dem (topp mot topp, botten mot botten). */
 .zoom-track input[type=range]::-webkit-slider-thumb { background-size: 20px 24px; }
 .zoom-track input[type=range]::-moz-range-thumb { background-size: 20px 24px; }
