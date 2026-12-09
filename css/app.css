@@ -1821,8 +1821,8 @@ fieldset.self-type .check:has(input:checked) { border-color: var(--accent); back
 .zoomer, .zoomer * { -webkit-tap-highlight-color: transparent; }
 .zoom-track input[type=range] { -webkit-user-select: none; user-select: none; touch-action: pan-y; }
 /* Står reglaget längst till höger (hela världen): en diskret pil till vänster om nålen – det går att dra åt vänster. */
-.zoom-hint { position: absolute; right: 30px; bottom: 9px; color: var(--muted); opacity: .45; pointer-events: none; animation: zoom-hint 1.8s ease-in-out infinite; }
-@keyframes zoom-hint { 0%, 60%, 100% { transform: translateX(0); opacity: .45; } 30% { transform: translateX(-2px); opacity: .85; } }
+.zoom-hint { position: absolute; right: 26px; bottom: 9px; color: var(--muted); opacity: .45; pointer-events: none; animation: zoom-hint 1.8s ease-in-out infinite; }
+@keyframes zoom-hint { 0%, 60%, 100% { transform: translateX(0); opacity: .45; } 30% { transform: translateX(-3.5px); opacity: .85; } }
 @media (prefers-reduced-motion: reduce) { .zoom-hint { animation: none; } }
 /* Nålen lika hög som ikonerna uppe till höger och i linje med dem (topp mot topp, botten mot botten). */
 .zoom-track input[type=range]::-webkit-slider-thumb { background-size: 20px 24px; }
