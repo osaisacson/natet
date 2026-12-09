@@ -132,4 +132,5 @@ export default {
   'följer': 'following',
   'än.': 'yet.',
   'Gå hit igen (kugghjulet uppe till höger i flödet → Inställningar) och tryck': 'Come back here (the cog at the top right of the feed → Settings) and tap',
+  'Inget här i appen än.': 'Nothing here in the app yet.',
 };

@@ -173,7 +173,6 @@ const SEARCH_WORD = { country: 'land', region: 'region', city: 'stad', district:
 // sedan resten i bokstavsordning, hopfällt per region/stad. Skriver man söks allt.
 export function PlaceDropdown({ level, place, groups, extras, countries = [], onClose, onPick = setPlace }) {
   const [q, setQ] = useState('');
-  const [openGroups, setOpenGroups] = useState({});
   const parentKey = PARENT[level];
   // Bara det som faktiskt finns i appen: grupper, evenemang och ens egen plats (och länderna från databasen).
   let opts = placeOptions(groups, extras)[level];
@@ -185,15 +184,19 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
   const label = (o) => (level === 'district' ? names[pcKey(o.postcode)] || o.district || fmtPostcode(o.postcode) : level === 'region' ? regionName(o.region) : level === 'country' ? countryName(o.country) : o[level]);
   const groupOf = (o) => (parentKey === 'region' ? regionName(o.region) : o[parentKey]) || 'Övrigt';
   const sortName = (a, b) => regionSortKey(label(a)).localeCompare(regionSortKey(label(b)), 'sv');
-  const near = parentKey && place[parentKey] ? opts.filter((o) => (parentKey === 'country' ? countryKey(o.country) === countryKey(place.country) : lc(o[parentKey]) === lc(place[parentKey]))
-    && (level !== 'city' || countryKey(o.country) === countryKey(place.country))).sort(sortName) : [];
+  // Listan visar bara det som ligger inuti platsen man valt ovanför: regionerna i Sverige, städerna i
+  // Västra Götaland, stadsdelarna i Göteborg. Andra länders regioner hör inte hit – vill man dit zoomar
+  // man ut ett steg, eller skriver namnet (sökningen letar överallt, det närmaste först).
+  const ancestors = LEVELS.slice(1, LEVELS.indexOf(level)).filter((k) => place[k]);
+  const inside = (o) => ancestors.every((k) => (k === 'country' ? countryKey(o.country) === countryKey(place.country)
+    : k === 'region' ? !o.region || lc(regionName(o.region)) === lc(regionName(place.region))
+    : lc(o[k]) === lc(place[k])));
+  const near = opts.filter(inside).sort(sortName);
   const nearSet = new Set(near);
-  // "Resten": inom samma land (för stad och stadsdel), annars allt.
-  const rest = opts.filter((o) => !nearSet.has(o) && (level === 'country' || level === 'region' || !place.country || countryKey(o.country) === countryKey(place.country)));
   const needle = lc(q.trim());
   const digits = q.replace(/\D/g, '');
   const hits = needle ? opts.filter((o) => lc(label(o)).includes(needle) || (level === 'district' && digits.length >= 3 && pcKey(o.postcode).startsWith(digits)))
-    .sort((a, b) => lc(label(b)).startsWith(needle) - lc(label(a)).startsWith(needle) || sortName(a, b)).slice(0, 40) : null;
+    .sort((a, b) => nearSet.has(b) - nearSet.has(a) || lc(label(b)).startsWith(needle) - lc(label(a)).startsWith(needle) || sortName(a, b)).slice(0, 40) : null;
   const exact = (hits || []).some((o) => lc(label(o)) === needle);
   const isOn = (o) => (level === 'district' ? pcKey(o.postcode) === pcKey(place.postcode) || (o.district && lc(o.district) === lc(place.district)) : lc(o[level]) === lc(place[level]));
 
@@ -218,12 +221,6 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
   const zoomHere = LEVELS.indexOf(level) < LEVELS.indexOf(place.level);
   const item = (o, sub) => html`<button class=${'dd-item' + (isOn(o) ? ' on' : '')} onClick=${() => pick({ ...o, fromList: true })}>
     <span>${label(o)}</span>${sub && html`<small>${sub}</small>`}${o.home && html`<small class="dd-home">Din plats</small>`}</button>`;
-  // Resten hopfällt per region (för städer), per stad (för stadsdelar) eller per land (för regioner).
-  const grouped = {};
-  for (const o of rest) (grouped[groupOf(o)] ||= []).push(o);
-  const groupNames = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'sv'));
-  const flat = level !== 'district';
-  const count = (n) => `${n} ${n === 1 ? 'stadsdel' : 'stadsdelar'}`;
   return html`<div class="dd-bg" onClick=${(e) => e.target === e.currentTarget && onClose()}>
     <div class="dd" role="dialog" aria-label=${`Välj ${LEVEL_TITLE[level]}`}>
       <input class="dd-search" type="search" autofocus value=${q} onInput=${(e) => setQ(e.target.value)}
@@ -231,17 +228,12 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
       <div class="dd-list">
         ${zoomHere && !needle && html`<button class="dd-item dd-zoom" onClick=${() => { onPick({ ...place, level }); onClose(); }}>Visa hela ${crumbName(place, level)}</button>`}
         ${hits ? html`
-          ${hits.map((o) => item(o, parentKey && groupOf(o)))}
+          ${hits.map((o) => item(o, parentKey && !nearSet.has(o) && groupOf(o)))}
           ${!hits.length && html`<p class="dd-empty">Inget sådant finns i appen än.</p>`}
 `
         : html`
           ${near.map((o) => item(o))}
-          ${flat ? html`${rest.length > 0 && near.length > 0 && html`<div class="dd-rest"></div>`}
-              ${rest.sort(sortName).map((o) => item(o, parentKey && groupOf(o)))}`
-            : html`${groupNames.length > 0 && near.length > 0 && html`<div class="dd-rest"></div>`}
-              ${groupNames.map((g) => html`<button class="dd-group" aria-expanded=${!!openGroups[g]} onClick=${() => setOpenGroups((x) => ({ ...x, [g]: !x[g] }))}>
-                <span>${g} <small>${count(grouped[g].length)}</small></span><span class="dd-chev">${openGroups[g] ? '▾' : '▸'}</span></button>
-              ${openGroups[g] && grouped[g].sort(sortName).map((o) => item(o))}`)}`}`}
+          ${!near.length && html`<p class="dd-empty">Inget här i appen än.</p>`}`}
       </div>
     </div>
   </div>`;
