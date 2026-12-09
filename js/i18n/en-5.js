@@ -116,4 +116,5 @@ export default {
   'Commons har bara det som finns att låna – valet Behövs/Finns är borttaget.': 'Commons only has things available to borrow – the Needed/Available choice is gone.',
   'Platser känns igen oavsett språk: Poltava och Полтавська область är samma region. Samtalet med gruppens admins öppnas igen utan fel.': 'Places are recognised regardless of language: Poltava and Полтавська область are the same region. The conversation with the group’s admins opens again without errors.',
   'Vänförfrågningar mellan grupper syns i båda gruppernas paneler: vem som frågade och när, och vem som bekräftade.': 'Friend requests between groups show in both groups’ panels: who asked and when, and who confirmed.',
+  'Grupper du är admin eller verifierad medlem i följer du automatiskt, så Följ-knappen syns inte där. Lägg upp är en bred knapp överst och öppnar ett inlägg i flödet.': 'You automatically follow groups you admin or are a verified member of, so there’s no Follow button there. Post is a wide button at the top and opens a feed post.',
 };

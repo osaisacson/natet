@@ -1320,14 +1320,15 @@ div.fb-body { margin: 0 0 .6em; }
 .event-where .icon { vertical-align: -3px; color: var(--muted); }
 
 /* ---------- Profilknappar (som Instagram): ljusgrå, lika breda ---------- */
+/* Lägg upp i gruppen: hela bredden, ovanför de andra knapparna. */
+.pbtn.post-here { display: flex; width: auto; margin: 4px 16px 6px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
+.pbtn.post-here:hover { background: var(--accent); filter: brightness(1.08); }
 .profile-buttons { display: flex; gap: 6px; padding: 4px 16px 12px; }
 .profile-buttons > * { flex: 1; min-width: 0; }
-.profile-buttons > .square { flex: 0 0 40px; }
 .pbtn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 34px; padding: 0 12px; border: 0; border-radius: 8px;
   background: var(--bg-soft); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .pbtn:hover { background: var(--line); }
 .pbtn.static { cursor: default; }
-.pbtn.square { font-size: 20px; font-weight: 500; padding: 0; }
 .pbtn .caret { flex: none; opacity: .7; }
 .drop { position: relative; display: block; }
 .drop-menu { position: absolute; top: calc(100% + 4px); left: 0; min-width: 100%; z-index: 30; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 4px; }
@@ -1383,9 +1384,6 @@ div.fb-body { margin: 0 0 .6em; }
 /* "Lägg till" under Vänner: samma utseende som "Nytt" under Projekt, fast mindre */
 .friend-new { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .hl-cover.new.small { width: 44px; height: 44px; font-size: 24px; }
-/* Plusset för nytt inlägg på grupper: samma gröna runda som + i flödet */
-.profile-buttons > .pbtn.square { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 22px; font-weight: 400; padding-bottom: 2px; align-self: center; }
-.profile-buttons > .pbtn.square:hover { background: var(--accent); filter: brightness(1.08); }
 
 /* Språk */
 .lang-switch { position: relative; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 999px; padding: 0 10px; height: 32px; background: var(--bg); color: var(--muted); cursor: pointer; }

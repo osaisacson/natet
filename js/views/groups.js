@@ -106,12 +106,12 @@ export function GroupView({ id }) {
         <small>${s.me.is_editor ? 'Du är med i Redaktionen och kan redan ändra gruppen via kugghjulet uppe till höger.' : pending ? 'Din förfrågan om att bli admin väntar på Redaktionen.' : grp.imported_from ? 'Är det er grupp? Bli admin och ta över den.' : 'Är du med i gruppen? Bli admin och ta hand om den.'}</small></span>
       ${!pending && !s.me.is_editor && html`<button class="btn small primary" onClick=${() => (member ? setAsking(true) : join())}>Bli admin</button>`}
     </div>`}
+    ${member && html`<a class="pbtn post-here" href=${'#/ny?flik=flode&grupp=' + id}><${Icon} name="add" size=${18} /> Lägg upp</a>`}
     <div class="profile-buttons">
-      <${FollowButton} groupId=${id} />
+      ${!grp.members.some((m) => m.user.id === s.me.id && (m.verified || m.role === 'admin')) && html`<${FollowButton} groupId=${id} />`}
       <${MemberButton} group=${grp} onChange=${(what) => { g.reload(); if (what === 'join' && !hasAdmin && !grp.locked) setAsking(true); }} />
       ${grp.members.some((m) => m.user.id === s.me.id && (m.verified || m.role === 'admin')) && html`<button type="button" class="pbtn" onClick=${async () => { const cid = await attempt(() => api.groupChat(id)); if (cid) go('/samtal/' + cid); }}>Meddelande</button>`}
       ${!admin && hasAdmin && !grp.members.some((m) => m.user.id === s.me.id && m.verified) && html`<button type="button" class="pbtn" onClick=${() => chatWithAdmins(grp)}>Skriv till admins</button>`}
-      ${member && html`<a class="pbtn square" href=${'#/ny?grupp=' + id} aria-label="Nytt inlägg" title="Nytt inlägg">+</a>`}
     </div>
 
     ${asking && html`<${AdminRequestForm} group=${grp} onClose=${() => setAsking(false)} onDone=${() => { setAsking(false); mine.reload(); }} />`}
