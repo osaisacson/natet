@@ -1,17 +1,19 @@
-// Språk: svenska eller engelska. Appen skrivs på svenska; på engelska byts texterna ut när de visas.
+// Språk: svenska, engelska eller ukrainska. Appen skrivs på svenska; på andra språk byts texterna ut när de visas.
 // Ordlistan finns i js/i18n/en-*.js: den svenska texten exakt som den visas → engelska. {} är en lucka
 // (ett namn, ett tal …), {n} en lucka som bara är ett tal. Saknas en text i ordlistan visas den på svenska.
+// Ukrainska (js/i18n/uk-*.js) är nycklad på hash(svensk text) → ukrainska; saknas en text visas engelskan.
 // Det användare själva skriver (inlägg, kommentarer, meddelanden, namn i textfält) översätts aldrig.
 const KEY = 'sprak';
-export const LANGS = [['sv', 'Svenska'], ['en', 'English']];
+export const LANGS = [['sv', 'Svenska'], ['en', 'English'], ['uk', 'Українська']];
 
 function initial() {
-  try { const v = localStorage.getItem(KEY); if (v === 'sv' || v === 'en') return v; } catch { /* ok */ }
+  try { const v = localStorage.getItem(KEY); if (LANGS.some(([k]) => k === v)) return v; } catch { /* ok */ }
   const nav = (navigator.languages || [navigator.language || 'sv']).join(',');
+  if (/(^|,)uk/i.test(nav)) return 'uk';
   return /(^|,)(sv|nb|nn|no|da)/i.test(nav) || !nav ? 'sv' : 'en';
 }
 export const lang = initial();
-export const locale = lang === 'en' ? 'en-GB' : 'sv-SE';
+export const locale = { en: 'en-GB', uk: 'uk-UA' }[lang] || 'sv-SE';
 document.documentElement.lang = lang;
 
 export function setLang(l) {
@@ -111,8 +113,19 @@ function start() {
   Object.defineProperty(document, 'title', { get: () => title.get.call(document), set: (v) => title.set.call(document, t(v)) });
 }
 
-if (lang === 'en') {
-  const parts = await Promise.all([1, 2, 3, 4, 5].map((i) => import(`./i18n/en-${i}.js`).then((m) => m.default)));
+// Kort, stabil nyckel för en svensk text (FNV-1a, base36) – samma som scripts/i18n-keys.mjs.
+export function hkey(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36);
+}
+
+if (lang !== 'sv') {
+  let parts = await Promise.all([1, 2, 3, 4, 5].map((i) => import(`./i18n/en-${i}.js`).then((m) => m.default)));
+  if (lang === 'uk') {
+    const uk = Object.assign({}, ...await Promise.all([1, 2, 3, 4].map((i) => import(`./i18n/uk-${i}.js`).then((m) => m.default, () => ({})))));
+    parts = parts.map((p) => Object.fromEntries(Object.entries(p).map(([sv, en]) => [sv, uk[hkey(sv)] ?? en])));
+  }
   load(parts);
   start();
 }

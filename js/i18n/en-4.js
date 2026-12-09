@@ -198,4 +198,6 @@ export default {
   '{n} medlem att verifiera': '{} member to verify', '{n} medlemmar att verifiera': '{} members to verify', '{n} vänförfrågan': '{} friend request', '{n} vänförfrågningar': '{} friend requests',
   '{} · {}': '{} · {}', 'Admin · {}': 'Admin · {}',
   '{} @någon · # tagga · / fler val': '{} @someone · # tag · / more options', '{} – @någon · # tagga · / fler val': '{} – @someone · # tag · / more options',
+  'Översätt': 'Translate', 'Översätter…': 'Translating…', 'Visa original': 'Show original',
+  'Översätt med Google': 'Translate with Google',
 };

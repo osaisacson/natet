@@ -240,7 +240,7 @@ function groupNotifications(list) {
   }
   return out;
 }
-const names = (as) => { const och = lang === 'en' ? 'and' : 'och', fler = lang === 'en' ? 'more' : 'till'; return as.length === 1 ? as[0].name : as.length === 2 ? `${as[0].name} ${och} ${as[1].name}` : `${as[0].name} ${och} ${as.length - 1} ${fler}`; };
+const names = (as) => { const och = { en: 'and', uk: 'і' }[lang] || 'och', fler = { en: 'more', uk: 'інших' }[lang] || 'till'; return as.length === 1 ? as[0].name : as.length === 2 ? `${as[0].name} ${och} ${as[1].name}` : `${as[0].name} ${och} ${as.length - 1} ${fler}`; };
 const PAGE = 30;
 
 export function Notifications() {

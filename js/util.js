@@ -52,10 +52,18 @@ export const regionKey = (name) => Object.keys(REGION_NAMES).find((k) => REGION_
 export const regionName = (r) => REGION_NAMES[String(r || '').trim().toLowerCase()] || String(r || '');
 // Sorteras på själva namnet, inte på ordet "Region".
 export const regionSortKey = (name) => String(name || '').replace(/^Region /, '');
+// Ett lands namn på appens språk: "Україна" visas som Ukraina på svenska och Ukraine på engelska. Okända namn som de är.
+let countryDN = null;
+export function countryName(name) {
+  const code = countryKey(name);
+  if (!/^[A-Z]{2}$/.test(code)) return name;
+  try { countryDN ||= new Intl.DisplayNames([lang], { type: 'region' }); return countryDN.of(code) || name; } catch { return name; }
+}
 export function placeLabel(place) {
   if (!place || place.level === 'world') return 'Hela världen';
   if (place.level === 'district') return place.district || (place.postcode ? fmtPostcode(place.postcode) : 'Stadsdel');
   if (place.level === 'region') return regionName(place.region) || 'Hela världen';
+  if (place.level === 'country') return place.country ? countryName(place.country) : 'Hela världen';
   return place[place.level] || 'Hela världen';
 }
 // Finns bara ett land i appen är det den yttersta nivån: inget "Hela världen", och allt räknas dit.
@@ -449,7 +457,7 @@ export const fmtEventTime = (p) => {
   const s = new Date(p.event_start), e = p.event_end ? new Date(p.event_end) : null;
   const day = s.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
   const t = (d) => d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-  return `${day.charAt(0).toUpperCase() + day.slice(1)} ${lang === 'en' ? 'at' : 'kl'} ${t(s)}${e ? '–' + t(e) : ''}`;
+  return `${day.charAt(0).toUpperCase() + day.slice(1)} ${{ en: 'at', uk: 'о' }[lang] || 'kl'} ${t(s)}${e ? '–' + t(e) : ''}`;
 };
 
 // Kalenderfil (.ics) för ett evenemang. Samma UID varje gång och SEQUENCE från senaste ändringen,

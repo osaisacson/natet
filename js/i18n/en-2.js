@@ -96,4 +96,5 @@ export default {
   'Ditt flöde': 'Your feed', 'Zooma ut till': 'Zoom out to',
   'Dra hela vägen till höger för att välja {}': 'Drag all the way to the right to choose a {}', '{} – välj en annan plats': '{} – choose another place',
   'Lägg upp': 'Post', 'Vad vill du lägga upp?': 'What do you want to post?',
+  'uppdatering': 'update', 'uppdateringar': 'updates',
 };

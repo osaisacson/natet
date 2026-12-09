@@ -7,7 +7,8 @@ import { Avatar, Icon } from './ui.js';
 import { BLOCK_LINE, MENTION_RE, mentionHref, parseInline, plainText, postType, stanceBadge } from './util.js';
 import { parseBlock, useRefs, FileCard } from './editor.js';
 import { needAccount } from './visitor.js';
-import { t } from './i18n.js';
+import { t, lang } from './i18n.js';
+import { guessLang, translateHere, googleTranslateUrl } from './translate.js';
 // Allt i .rt är användarens egen text och översätts inte i sidan – appens egna ord här går därför genom t().
 
 const URL_RE = /(#\/post\/[0-9a-f-]{36}|https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"”*]|www\.[^\s<]+[^\s<.,;:!?)\]'"”*])/g;
@@ -60,9 +61,30 @@ function inline(line, key, tab) {
   });
 }
 
-export function RichText({ text, className = '', tagTab = 'poster' }) {
+export function RichText({ text, className = '', tagTab = 'poster', noTranslate = false }) {
+  const [tr, setTr] = useState(null);       // översatt text (null = originalet)
+  const [busy, setBusy] = useState(false);
+  const [viaGoogle, setViaGoogle] = useState(false);   // webbläsaren kan inte översätta: länk till Google Översätt
+  useEffect(() => { setTr(null); setViaGoogle(false); }, [text]);
   if (!text) return null;
-  const lines = String(text).split('\n');
+  // Skrivet på ett annat språk än appens? Då visas en liten "Översätt" sist.
+  const from = noTranslate ? null : guessLang(plainText(text));
+  const foreign = !!from && from !== lang;
+  async function translate(e) {
+    e.preventDefault(); e.stopPropagation();
+    if (tr) return setTr(null);
+    if (busy) return;
+    setBusy(true);
+    // Bara textraderna översätts – inlagda poster, omröstningar och filer ({{…}}) lämnas som de är.
+    const out = []; let chunk = [];
+    const flush = async () => { if (!chunk.length) return; const r = await translateHere(chunk.join('\n'), from); if (r == null) throw new Error('no'); out.push(r); chunk = []; };
+    try {
+      for (const l of String(text).split('\n')) { if (BLOCK_LINE.test(l)) { await flush(); out.push(l); } else chunk.push(l); }
+      await flush();
+      setTr(out.join('\n'));
+    } catch { setViaGoogle(true); } finally { setBusy(false); }
+  }
+  const lines = String(tr || text).split('\n');
   const parts = [];
   let buf = [];
   const flush = () => { if (buf.length) parts.push({ t: 'text', lines: buf }); buf = []; };
@@ -84,7 +106,9 @@ export function RichText({ text, className = '', tagTab = 'poster' }) {
     if (i < parts.length - 1) while (ls.length && !ls[ls.length - 1].trim()) ls = ls.slice(0, -1);
     if (!ls.length) return null;
     return ls.map((l, j) => html`${j > 0 ? '\n' : ''}${inline(l, i + ':' + j, tagTab)}`);
-  })}</span>`;
+  })}${foreign && (viaGoogle
+    ? html`<a class="rt-translate" href=${googleTranslateUrl(plainText(text))} target="_blank" rel="noopener noreferrer" onClick=${(e) => e.stopPropagation()}>${t('Översätt med Google')} ↗</a>`
+    : html`<button type="button" class="rt-translate" onClick=${translate}>${tr ? t('Visa original') : busy ? t('Översätter…') : t('Översätt')}</button>`)}</span>`;
 }
 // Samma som förut (linkify) – nu med all formatering.
 export const linkify = (text) => (text ? html`<${RichText} text=${text} />` : text);

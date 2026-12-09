@@ -1664,9 +1664,10 @@ div.fb-body { margin: 0 0 .6em; }
 .profile-buttons > .pbtn.square:hover { background: var(--accent); filter: brightness(1.08); }
 
 /* Språk */
-.lang-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 2px; background: var(--bg); }
-.lang-switch button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; cursor: pointer; }
-.lang-switch button.on { background: var(--text); color: var(--bg); font-weight: 600; }
+.lang-switch { position: relative; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 999px; padding: 0 10px; height: 32px; background: var(--bg); color: var(--muted); cursor: pointer; }
+.lang-switch select { -webkit-appearance: none; appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; outline: none; width: auto; height: auto; box-shadow: none; }
+.lang-switch select::after { content: ''; position: absolute; inset: 0; }
+.lang-switch:focus-within { border-color: var(--muted); }
 .auth { position: relative; }
 .auth-lang { position: absolute; top: 12px; right: 16px; }
 .help-lang { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
@@ -1708,3 +1709,7 @@ div.fb-body { margin: 0 0 .6em; }
 .type-line button.on { color: var(--accent); background: var(--accent-soft); }
 .new-post .compose, .new-post .forum-new { padding-top: 14px; }
 .fb-compose { scroll-margin-top: 64px; }
+
+/* Översätt: liten länk sist i texten när den är skriven på ett annat språk än appens. */
+.rt-translate { display: block; margin-top: 4px; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: normal; }
+.rt-translate:hover { color: var(--text); text-decoration: underline; }

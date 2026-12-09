@@ -1120,7 +1120,11 @@ export const MentionField = (props) => html`<${Editor} ...${props} />`;
 
 // Byt språk (svenska/engelska). Namnen på språken översätts inte.
 export function LangSwitch({ className = '' }) {
-  return html`<div class=${'lang-switch ' + className} role="group" aria-label="Språk / Language" translate="no">
-    ${LANGS.map(([k, label]) => html`<button type="button" key=${k} class=${k === lang ? 'on' : ''} aria-pressed=${k === lang}
-      onClick=${() => k !== lang && setLang(k)}>${label}</button>`)}</div>`;
+  return html`<label class=${'lang-switch ' + className} translate="no">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+    <select aria-label="Språk / Language / Мова" value=${lang} onChange=${(e) => setLang(e.target.value)}>
+      ${LANGS.map(([k, label]) => html`<option key=${k} value=${k} selected=${k === lang}>${label}</option>`)}
+    </select>
+    <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </label>`;
 }

@@ -4,7 +4,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, setPlace, onRefresh } from '../store.js';
 import { Sheet } from '../ui.js';
-import { getOnlyCountry, withRegion, learnCityRegions, LEVELS, SE_REGIONS, placeLabel, regionName, regionKey, regionSortKey, zoomOut, zoomIn, hasLevel, placeFromHome, pcKey, fmtPostcode, lookupPostcode, findDistrict, countryNames, countryKey } from '../util.js';
+import { getOnlyCountry, withRegion, learnCityRegions, LEVELS, SE_REGIONS, placeLabel, regionName, regionKey, regionSortKey, zoomOut, zoomIn, hasLevel, placeFromHome, pcKey, fmtPostcode, lookupPostcode, findDistrict, countryNames, countryKey, countryName } from '../util.js';
 
 const lc = (x) => (x || '').toLowerCase();
 const LEVEL_TITLE = { country: 'land', region: 'region', city: 'stad', district: 'stadsdel' };
@@ -76,7 +76,7 @@ function useDistrictNames(list) {
 // alternativen på samma nivå (andra städer osv.) – skriv för att söka eller välj direkt.
 // › går ett steg inåt – från hela världen till ens egen plats (eller Majorna i Göteborg).
 const DEFAULT_PLACE = { level: 'district', country: 'Sverige', region: 'Västra Götalands län', city: 'Göteborg', district: 'Majorna', postcode: null, postcodes: [] };
-const crumbName = (place, l) => (l === 'region' ? regionName(place.region) : l === 'district' ? place.district || fmtPostcode(place.postcode) : place[l]);
+const crumbName = (place, l) => (l === 'region' ? regionName(place.region) : l === 'district' ? place.district || fmtPostcode(place.postcode) : l === 'country' ? countryName(place.country) : place[l]);
 
 // Fältet är lika brett som namnet (Sverige, Göteborg), men aldrig bredare än att alla ikoner till höger syns.
 // Får namnet inte plats radbryts det (högst två rader) och texten krymper tills det får plats.
@@ -182,7 +182,7 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
     opts = [...opts, ...countries.filter((c) => !have.has(countryKey(c))).map((c) => ({ level: 'country', country: c }))];
   }
   const names = useDistrictNames(level === 'district' ? opts.filter((o) => lc(o.city) === lc(place.city)).concat(opts).slice(0, 30) : []);
-  const label = (o) => (level === 'district' ? names[pcKey(o.postcode)] || o.district || fmtPostcode(o.postcode) : level === 'region' ? regionName(o.region) : o[level]);
+  const label = (o) => (level === 'district' ? names[pcKey(o.postcode)] || o.district || fmtPostcode(o.postcode) : level === 'region' ? regionName(o.region) : level === 'country' ? countryName(o.country) : o[level]);
   const groupOf = (o) => (parentKey === 'region' ? regionName(o.region) : o[parentKey]) || 'Övrigt';
   const sortName = (a, b) => regionSortKey(label(a)).localeCompare(regionSortKey(label(b)), 'sv');
   const near = parentKey && place[parentKey] ? opts.filter((o) => (parentKey === 'country' ? countryKey(o.country) === countryKey(place.country) : lc(o[parentKey]) === lc(place[parentKey]))
