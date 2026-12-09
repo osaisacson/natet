@@ -85,7 +85,8 @@ export function EditorList({ id }) {
     const own = (t) => (g.self_type === t ? ' (deras val)' : '');
     const review = (v, msg) => act(g.id, () => api.reviewGroup(g.id, v), msg);
     threads.push({ id: g.id, nk: 'group', at: g.created_at, name: g.name, href: '#/grupp/' + g.id, todo,
-      text: todo ? 'är ny och vill bli verifierad.' : g.verified_at ? (g.actor ? '– verifierad aktör.' : '– verifierad grupp.') : '– inte verifierad (Inte nu).',
+      text: todo ? 'är ny och vill bli verifierad.' : '',
+      status: g.verified_at ? (g.actor ? 'Verifierad aktör' : 'Verifierad grupp') : 'Inte verifierad (Inte nu)',
       actions: [
         ...(todo ? [['Verifiera som grupp' + own('group'), review('group', `${g.name} är verifierad`), 'ok'],
           ['Verifiera som aktör' + own('actor'), review('actor', `${g.name} är verifierad som aktör`), 'ok'],
@@ -97,10 +98,10 @@ export function EditorList({ id }) {
       ] });
   }
   for (const g of d.deleted) threads.push({ id: g.id, nk: 'group', at: g.deleted_at, name: g.name, href: g.library_theme ? '#/minne/' + encodeURIComponent(g.library_theme) : null,
-    todo: false, text: g.library_theme ? '– borttagen. Inläggen finns i Biblioteket.' : '– borttagen.', actions: [] });
+    todo: false, text: g.library_theme ? '– inläggen finns i Biblioteket.' : '', status: 'Borttagen', actions: [] });
   for (const r of d.reports) {
     threads.push({ id: r.id, nk: 'report', at: r.created_at, name: `${KIND[r.kind]}: ${r.target_name || 'okänt'}`, href: targetHref(r), todo: !r.done_at,
-      text: `– anmäld av ${r.reporter?.name || 'okänd'}: ”${r.reason}”`,
+      text: `– anmäld av ${r.reporter?.name || 'okänd'}: ”${r.reason}”`, status: 'Hanterad',
       actions: [r.done_at ? ['Öppna igen', act(r.id, () => api.setReportDone(r.id, false), 'Öppnad igen'), 'warn']
         : ['Bocka av som hanterad', act(r.id, () => api.setReportDone(r.id, true), 'Avbockad'), 'ok']] });
   }
@@ -108,6 +109,7 @@ export function EditorList({ id }) {
     const pending = r.status === 'pending';
     threads.push({ id: r.id, nk: 'admin', at: r.created_at, name: r.user?.name || 'Någon', href: '#/profil/' + r.user_id, todo: pending,
       text: `${pending ? 'vill bli' : 'ville bli'} admin för ${r.group?.name || 'en grupp'}: ”${r.message}”`,
+      status: { approved: 'Godkänd', accepted: 'Admin nu', rejected: 'Avslagen' }[r.status] || null,
       actions: pending ? [['Godkänn', act(r.id, () => api.decideAdminRequest(r.id, true), `${r.user?.name} får bekräfta och blir sedan admin`), 'ok'],
         ['Avslå', act(r.id, () => api.decideAdminRequest(r.id, false), 'Avslaget'), 'danger']] : [] });
   }
@@ -132,7 +134,7 @@ export function EditorList({ id }) {
     <div class="fb-comments ed-timeline admin-timeline">
       ${rows.map((r) => r.l
         ? html`<${LogEntry} key=${r.id} l=${r.l} chip=${logChip(r.l)} />`
-        : html`<${BotThread} key=${r.id} id=${r.id} at=${r.at} name=${r.name} href=${r.href} text=${r.text} todo=${r.todo} actions=${r.actions} busy=${busy === r.id}
+        : html`<${BotThread} key=${r.id} id=${r.id} at=${r.at} name=${r.name} href=${r.href} text=${r.text} status=${r.status} todo=${r.todo} actions=${r.actions} busy=${busy === r.id}
             items=${r.items} kids=${kids} me=${s.me.id} ops=${opsFor(NOTE_KIND[r.nk], r.id)} reload=${reload} chipOf=${logChip} undoOf=${undoOf} highlight=${r.id === id}
             onReply=${(body) => api.addEditorNote(NOTE_KIND[r.nk], r.id, body)} />`)}
       ${!rows.length && html`<p class="muted small fb-none">${needle ? `Inget i tråden matchar ”${q.trim()}”.` : 'Här hamnar nya grupper, anmälningar och de som vill bli admin – och allt Redaktionen gör med dem.'}</p>`}

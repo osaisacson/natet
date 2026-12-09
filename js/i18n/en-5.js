@@ -123,4 +123,5 @@ export default {
   'Pilen vid platsreglaget rör sig lugnare: en mjuk glidning åt vänster med paus emellan.': 'The arrow by the place slider moves more calmly: a soft glide to the left with a pause in between.',
   'Gruppens panel har en genväg till samtalet med verifierade medlemmar. Där har admins ett diskret admin-märke. Nålen på platsreglaget är lika hög som ikonerna bredvid.': 'The group panel has a shortcut to the chat with verified members, where admins have a subtle admin tag. The place slider pin is as tall as the icons beside it.',
   'Om har en tydligare del om integritet och dataskydd. Går något fel i appen skickas det automatiskt till Felrapporter under Feedback, utan vem det hände.': 'About has a clearer section on privacy and data protection. If something goes wrong in the app, it’s reported automatically to Error reports under Feedback, without saying who it happened to.',
+  'I panelerna visar valet läget när inget väntar, t.ex. Verifierad medlem. OK syns först när du valt något annat.': 'In the panels, the choice shows the current status when nothing is waiting, e.g. Verified member. OK appears only once you pick something else.',
 };

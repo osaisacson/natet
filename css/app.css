@@ -1569,6 +1569,7 @@ body:has(.feed-top.tucked) .fresh-pill { top: 14px; }
 .act-pill.ok { background: #e3f1e7; color: #1f5f36; box-shadow: inset 0 0 0 1px #b9dcc4; }
 .act-pill.warn { background: #fbf0dc; color: #7a4a05; box-shadow: inset 0 0 0 1px #efd5a6; }
 .act-pill.danger { background: #fbe5e3; color: #9b2a20; box-shadow: inset 0 0 0 1px #f0c0ba; }
+.act-pill.status { background: var(--bg-soft); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
 .act-pill select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; border: 0; margin: 0; padding: 0; }
 .act-ok { height: 30px; padding: 0 14px; font-size: 13px; font-weight: 600; border-radius: 999px; }
 .adm-search { padding-top: 12px; }

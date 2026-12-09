@@ -283,7 +283,8 @@ function AdminThread({ id, grp, onChange }) {
       return {
         href: '#/grupp/' + tid,
         todo: asks && !friend,
-        text: asks && !friend ? 'vill att ni blir vänner.' : friend ? (friend.verified ? 'och ni är vänner.' : '– ni har frågat om att bli vänner.') : '– inte vänner.',
+        text: asks && !friend ? 'vill att ni blir vänner.' : '',
+        status: friend ? (friend.verified ? 'Vänner' : 'Vänförfrågan skickad') : 'Inte vänner',
         actions: [
           friend ? ['Ta bort som vän', () => act(tid, () => api.setFriend(id, tid, false), `${t.name} är inte längre vän`), 'danger']
             : asks ? ['Bekräfta vänskapen', () => act(tid, () => api.setFriend(id, tid, true), `Ni är vänner med ${t.name}`), 'ok']
@@ -294,12 +295,13 @@ function AdminThread({ id, grp, onChange }) {
     const m = grp.members.find((y) => y.user.id === tid);
     const name = t.name;
     const href = '#/profil/' + tid;
-    if (!m) return { href, text: '– inte med i gruppen.', actions: grp.locked ? [] : [['Lägg till i gruppen igen', () => act(tid, () => api.addMember(id, tid), `${name} är med igen`), 'ok']] };
+    if (!m) return { href, text: '', status: 'Inte med i gruppen', actions: grp.locked ? [] : [['Lägg till i gruppen igen', () => act(tid, () => api.addMember(id, tid), `${name} är med igen`), 'ok']] };
     const pending = !m.verified && m.role !== 'admin';
     return {
       href,
       todo: pending,
-      text: pending ? 'vill vara med i gruppen.' : m.role === 'admin' ? '– admin.' : '– verifierad medlem.',
+      text: pending ? 'vill vara med i gruppen.' : '',
+      status: m.role === 'admin' ? 'Admin' : 'Verifierad medlem',
       actions: [
         pending && ['Verifiera', () => act(tid, () => api.setMemberVerified(id, tid, true), `${name} är verifierad`), 'ok'],
         !grp.locked && m.role !== 'admin' && ['Gör till admin', () => act(tid, () => api.setMemberRole(id, tid, 'admin'), `${name} är nu admin`)],
@@ -318,7 +320,7 @@ function AdminThread({ id, grp, onChange }) {
       ['Samtal med verifierade medlemmar', open(() => api.groupChat(id))]]} />
     <div class="fb-comments ed-timeline admin-timeline">
       ${rows.map((r) => r.x
-        ? (() => { const st = stateOf(r.x); return html`<${BotThread} key=${r.key} at=${r.x.at} name=${r.x.t.name} href=${st.href} text=${st.text} todo=${st.todo}
+        ? (() => { const st = stateOf(r.x); return html`<${BotThread} key=${r.key} at=${r.x.at} name=${r.x.t.name} href=${st.href} text=${st.text} status=${st.status} todo=${st.todo}
             actions=${st.actions} busy=${busy === r.key} items=${r.x.items} kids=${kids} me=${s.me.id} ops=${ops} reload=${reload}
             onReply=${(body) => api.addGroupAdminNote(id, body, null, r.key)} />`; })()
         : r.l ? html`<${LogEntry} key=${r.key} l=${r.l} />`
