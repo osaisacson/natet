@@ -4,7 +4,7 @@ import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, toast } from '../store.js';
 import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, editorDelete, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, Count } from '../ui.js';
 import { prettyUrl, countryNames, plainText, timeAgo } from '../util.js';
-import { Comment, Reply, LogEntry } from './help.js';
+import { Comment, Reply, LogEntry, ThreadComposer } from './help.js';
 import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
 import { MapPanel } from './map.js';
@@ -30,7 +30,7 @@ function SelfType({ value, onChange }) {
   return html`<fieldset class="field self-type">
     <legend class="label">Typ</legend>
     ${SELF_TYPES.map(([v, label, sub]) => html`<label class="check" key=${v}><input type="checkbox" checked=${value === v} onChange=${(e) => onChange(e.target.checked ? v : null)} />
-      <span><b>${label}:</b> ${sub}</span></label>`)}
+      <span><b>${label}</b> <span class="muted">${sub}</span></span></label>`)}
     <small class="muted">Gränsen kan vara flytande – välj det ni gör mest.</small>
   </fieldset>`;
 }
@@ -214,14 +214,16 @@ export function GroupAdminPage({ id }) {
   const reqs = grp.friendRequests || [];
   return html`<div class="page feedback forum">
     ${head}
+    ${(toVerify.length > 0 || reqs.length > 0) && html`<div class="admin-waiting">
     ${toVerify.length > 0 && html`<div class="label pad-x">Vill vara med (${toVerify.length})</div><div class="list">${toVerify.map((m) => html`<div class="row" key=${m.user.id}>
       <a href=${'#/profil/' + m.user.id}><${Avatar} src=${m.user.avatar_url} name=${m.user.name} size=${40} /></a>
       <span class="row-main"><a class="strong" href=${'#/profil/' + m.user.id}>${m.user.name}</a></span>
       <button class="btn small primary" disabled=${busy === m.user.id} onClick=${() => act(m.user.id, () => api.setMemberVerified(id, m.user.id, true), `${m.user.name} är verifierad`)}>Verifiera</button></div>`)}</div>`}
     ${reqs.length > 0 && html`<div class="label pad-x">Vill vara vänner (${reqs.length})</div><div class="list">${reqs.map((f) => html`<div class="row" key=${f.id}>
-      <a href=${'#/grupp/' + f.id}><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span></a>
+      <a href=${'#/grupp/' + f.id}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></a>
       <span class="row-main"><a class="strong" href=${'#/grupp/' + f.id}>${f.name}</a></span>
       <button class="btn small primary" disabled=${busy === f.id} onClick=${() => act(f.id, () => api.setFriend(id, f.id, true), `Ni är vänner med ${f.name}`)}>Bekräfta</button></div>`)}</div>`}
+    </div>`}
     <${AdminTimeline} groupId=${id} key=${grp.members.map((m) => m.user.id + m.role + m.verified).join() + reqs.length} />
   </div>`;
 }
@@ -245,8 +247,8 @@ function AdminTimeline({ groupId }) {
     remove: (nid) => api.deleteGroupAdminNote(nid),
     canRemove: (c) => c.author?.id === s.me.id,
   };
-  return html`<div class="fb-comments ed-timeline admin-timeline">
-      <${Reply} placeholder="Skriv till de andra admins…" onSend=${async (body) => { const ok = await attempt(() => api.addGroupAdminNote(groupId, body)); if (ok) b.reload(); return ok; }} />
+  return html`<${ThreadComposer} placeholder="Skriv till de andra admins…" onComment=${(body) => api.addGroupAdminNote(groupId, body)} reload=${b.reload} />
+    <div class="fb-comments ed-timeline admin-timeline">
       ${!timeline.length && html`<p class="muted small fb-none">Bara gruppens admins ser tråden.</p>`}
       ${timeline.map((x) => x.type === 'event'
         ? html`<${LogEntry} key=${x.l.id} l=${x.l} />`

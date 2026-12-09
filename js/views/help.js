@@ -142,6 +142,39 @@ export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Läg
 }
 
 // En kommentar med svar i trådar. Används i forumet och för Redaktionens diskussioner (då med egna "ops").
+// Fältet överst i en tråd (Redaktionens och gruppens admins): skriv en kommentar, och i Redaktionens tråd välj vad ni gör i menyn bredvid.
+// Har man skrivit något när man väljer sparas texten som skäl, direkt efter valet.
+export function ThreadComposer({ actions = [], onComment, reload, placeholder = 'Skriv en kommentar…' }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    if (await attempt(() => onComment(text.trim()))) { setText(''); reload(); }
+    setBusy(false);
+  }
+  async function pick(i) {
+    const a = actions[i];
+    if (!a || busy) return;
+    setBusy(true);
+    const ok = await a[1]();
+    if (ok && text.trim() && await attempt(() => onComment(text.trim()))) setText('');
+    setBusy(false);
+    if (ok) reload();
+  }
+  return html`<div class="ed-composer">
+    <textarea rows="2" value=${text} onInput=${(e) => setText(e.target.value)} placeholder=${placeholder} aria-label=${placeholder}
+      onKeyDown=${(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(); }}></textarea>
+    <div class="ed-composer-row">
+      ${actions.length > 0 && html`<select class="ed-action" disabled=${busy} value="" onChange=${(e) => { const i = e.target.value; e.target.value = ''; if (i !== '') pick(Number(i)); }} aria-label="Gör något">
+        <option value="">Gör något…</option>
+        ${actions.map(([label, , kind], i) => html`<option key=${i} value=${i} class=${kind || ''}>${label}</option>`)}
+      </select>`}
+      <button type="button" class="btn small primary" disabled=${!text.trim() || busy} onClick=${send}>Skicka</button>
+    </div>
+  </div>`;
+}
+
 // Något som hänt (t.ex. "verifierade gruppen") – ser ut som en kommentar i tråden, så att allt står på ett ställe.
 export function LogEntry({ l, chip = null, onUndo = null }) {
   const who = l.actor || { id: '', name: 'Redaktionen' };

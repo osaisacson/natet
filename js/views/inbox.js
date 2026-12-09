@@ -6,7 +6,7 @@ import { useStore, useAsync, go, goBack, attempt, refreshBadges, toast, state } 
 import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote, MentionField, editorDelete, chatWithAdmins } from '../ui.js';
 import { FileCard, FILE_MAX } from '../editor.js';
 import { fmtKr, timeAgo, plainText } from '../util.js';
-import { Comment, Reply, LogEntry } from './help.js';
+import { Comment, LogEntry, ThreadComposer } from './help.js';
 
 const KIND = { post: 'Inlägg', group: 'Grupp', user: 'Användare', feedback: 'Feedback' };
 const targetHref = (r) => ({ post: '#/post/', group: '#/grupp/', user: '#/profil/', feedback: '#/feedback/' }[r.kind] + r.target_id);
@@ -170,7 +170,7 @@ function EditorThreadPage({ th, board, reload }) {
     <${Header} title=${{ grupper: 'Grupp', anmalningar: 'Anmälan', admin: 'Vill bli admin' }[th.tab]} back
       right=${th.tab === 'grupper' && !d.deleted && html`<button type="button" class="iconbtn" onClick=${() => chatWithAdmins(d, `Redaktionen · ${d.name}`)} aria-label=${`Skriv till ${d.name}s admins`} title=${`Skriv till ${d.name}s admins`}><${Icon} name="chat" /></button>`} />
     <article class="fb-post">
-      <span class="fb-meta"><span class=${'fb-status ed-chip ' + th.chip[0]}>${th.chip[1]}</span> · ${timeAgo(th.created)}</span>
+      <span class="fb-meta"><span class=${'fb-status ed-chip ' + th.chip[0]}>${th.chip[1]}</span>${th.tab !== 'grupper' ? html` · ${timeAgo(th.created)}` : ''}</span>
       ${th.tab === 'grupper' && (d.deleted
         ? html`<h2>${d.name}</h2><p class="muted">Gruppen är borttagen.${d.library_theme ? html` Inläggen ligger i Biblioteket under <a href=${'#/minne/' + encodeURIComponent(d.library_theme)}>${d.library_theme}</a>.` : ''}</p>`
         : html`<a class="ed-group" href=${'#/grupp/' + d.id}><span class=${'group-ring small' + (d.verified_at ? ' verified' : '') + (d.actor ? ' actor' : '')}><${Avatar} src=${d.avatar_url} name=${d.name} size=${44} /></span>
@@ -182,7 +182,7 @@ function EditorThreadPage({ th, board, reload }) {
       ${th.tab === 'admin' && html`<h2><a href=${'#/profil/' + d.user_id}>${d.user?.name || 'Någon'}</a> vill bli admin för <a href=${'#/grupp/' + d.group_id}>${d.group?.name || 'gruppen'}</a></h2>
         <p class="fb-body">”${d.message}”</p>`}
     </article>
-    <${EditorComposer} actions=${actions} onComment=${(body) => api.addEditorNote(nk, th.id, body)} reload=${reload} />
+    <${ThreadComposer} actions=${actions} onComment=${(body) => api.addEditorNote(nk, th.id, body)} reload=${reload} />
     <div class="fb-comments ed-timeline">
       ${timeline.map((x) => x.type === 'event'
         ? html`<${LogEntry} key=${x.l.id} l=${x.l} chip=${logChip(x.l)} onUndo=${reversible(x.l) ? () => confirm('Ångra?') && act(() => api.revertLog(x.l.id), 'Ångrat') : null} />`
@@ -191,38 +191,6 @@ function EditorThreadPage({ th, board, reload }) {
   </div>`;
 }
 
-// Fältet överst i Redaktionens tråd: skriv en kommentar, eller välj vad ni gör i menyn bredvid.
-// Har man skrivit något när man väljer sparas texten som skäl, direkt efter valet.
-function EditorComposer({ actions, onComment, reload }) {
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function send() {
-    if (!text.trim() || busy) return;
-    setBusy(true);
-    if (await attempt(() => onComment(text.trim()))) { setText(''); reload(); }
-    setBusy(false);
-  }
-  async function pick(i) {
-    const a = actions[i];
-    if (!a || busy) return;
-    setBusy(true);
-    const ok = await a[1]();
-    if (ok && text.trim() && await attempt(() => onComment(text.trim()))) setText('');
-    setBusy(false);
-    if (ok) { reload(); refreshBadges(); }
-  }
-  return html`<div class="ed-composer">
-    <textarea rows="2" value=${text} onInput=${(e) => setText(e.target.value)} placeholder="Skriv en kommentar…" aria-label="Skriv en kommentar"
-      onKeyDown=${(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(); }}></textarea>
-    <div class="ed-composer-row">
-      ${actions.length > 0 && html`<select class="ed-action" disabled=${busy} value="" onChange=${(e) => { const i = e.target.value; e.target.value = ''; if (i !== '') pick(Number(i)); }} aria-label="Gör något">
-        <option value="">Gör något…</option>
-        ${actions.map(([label, , kind], i) => html`<option key=${i} value=${i} class=${kind || ''}>${label}</option>`)}
-      </select>`}
-      <button type="button" class="btn small primary" disabled=${!text.trim() || busy} onClick=${send}>Skicka</button>
-    </div>
-  </div>`;
-}
 
 // ---------- Finansiering: det man behöver göra (som förut i checklistan), i en egen grupp överst ----------
 // Finansiering: en banner i notiserna (som Redaktionens) som leder till en egen sida med det man behöver göra.
