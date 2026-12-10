@@ -35,7 +35,6 @@ const ICONS = {
   chat: '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 20.5l1.4-5A8.5 8.5 0 1 1 21 11.5z"/>',
   check: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2 2.8 2.8L16.5 9"/>',
   dots: '<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>',
-  dotsV: '<circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -1153,7 +1152,7 @@ export function Logo({ height = 9, className = '' }) {
     <path fill="currentColor" fill-rule="evenodd" d="M0 100V0H28L64 58V0H90V100H62L26 42V100Z M94 100L130 0H135V13H141V0H147V13H153V0H158L194 100H166L159 80H129L122 100Z M135 58H153L144 30Z M178 0H262V24H233V100H207V24H178Z M270 0H344V22H296V39H338V60H296V78H344V100H270Z M352 0H436V24H407V100H381V24H352Z" /></svg>`;
 }
 
-// ⋮ uppe till höger i flödet: en liten meny som fälls ut därifrån – Språk, Algoritm, Om, Feedback och Logga ut.
+// ··· uppe till höger i flödet: en liten meny som fälls ut därifrån – Språk, Algoritm, Om, Feedback och Logga ut.
 // Kalender och notiser ställer man in under kugghjulet på sin profil.
 export function AppMenu() {
   const [open, setOpen] = useState(false);
@@ -1168,7 +1167,7 @@ export function AppMenu() {
   useEffect(() => { if (!open) setLangs(false); }, [open]);
   const item = (href, label) => html`<a class="app-menu-item" role="menuitem" href=${href} onClick=${() => setOpen(false)}>${label}</a>`;
   return html`<span class="app-menu">
-    <button type="button" class="iconbtn" aria-label="Meny" title="Meny" aria-haspopup="menu" aria-expanded=${open} onClick=${() => setOpen((x) => !x)}><${Icon} name="dotsV" /></button>
+    <button type="button" class="iconbtn" aria-label="Meny" title="Meny" aria-haspopup="menu" aria-expanded=${open} onClick=${() => setOpen((x) => !x)}><${Icon} name="dots" /></button>
     ${open && html`<div class="app-menu-pop" role="menu">
       <button type="button" class="app-menu-item app-menu-lang" role="menuitem" aria-expanded=${langs} onClick=${() => setLangs((x) => !x)}>
         <span>Språk</span><small translate="no">${LANGS.find(([k]) => k === lang)?.[1]} ${langs ? '▾' : '›'}</small></button>

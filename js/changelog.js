@@ -3,6 +3,7 @@
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess – och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-10T06:16', 'Menyn uppe till höger i flödet har tre vågräta prickar.', '1.127'],
   ['2026-12-10T06:10', 'Kalender och notiser ställer du nu in under kugghjulet på din profil. Menyn uppe till höger i flödet har tre prickar i stället för ett kugghjul.', '1.126'],
   ['2026-12-10T00:57', 'Om har en ny del, Öppen källkod och erkännanden, med vilka öppna delar Nätet bygger på och deras licenser.', '1.125'],
   ['2026-12-10T00:52', 'I panelerna visar valet läget när inget väntar, t.ex. Verifierad medlem. OK syns först när du valt något annat.', '1.124'],
