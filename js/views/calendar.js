@@ -7,7 +7,7 @@ import { postVisibleAt, eventTitle, calendarSubscribed } from '../util.js';
 
 // Prenumerera: telefonens (eller datorns) kalender hämtar en egen hemlig länk regelbundet, så evenemang man är
 // intresserad av, kommer på eller själv lagt upp läggs till – och ändras eller försvinner – av sig själva.
-// Visas som inställning under Inställningar och som en fråga överst i fliken Kalender som går att avböja.
+// Visas som inställning under Redigera profil och som en fråga överst i fliken Kalender som går att avböja.
 const SUBSCRIBED = 'kalender-prenumererar';
 const DISMISSED = 'kalender-fraga-avbojd';
 const flag = (k) => { try { return !!localStorage.getItem(k); } catch { return false; } };
@@ -70,7 +70,7 @@ export function EventsList({ place, empty, match = () => true, subscribe = true 
   return html`<div class="events">
     ${subscribe && !calendarSubscribed() && (api.mode === 'supabase' && !flag(DISMISSED)
       ? html`<${CalendarSetting} prompt />`
-      : html`<a class="cal-sub link" href="#/installningar?del=kalender">Få dina evenemang i din kalender ›</a>`)}
+      : html`<a class="cal-sub link" href="#/redigera-profil?del=kalender">Få dina evenemang i din kalender ›</a>`)}
     ${events.loading && !events.data ? html`<${Loading} />` : events.error ? html`<${ErrorBox} error=${events.error} />`
       : !days.length ? empty
       : days.map((d) => html`<section class="cal-day" key=${d.key}>

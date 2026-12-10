@@ -235,4 +235,5 @@ export default {
   'OpenStreetMap-bidragsgivare': 'OpenStreetMap contributors',
   '(ODbL). Adressuppslag via Nominatim och Photon.': '(ODbL). Address lookups via Nominatim and Photon.',
   'Nätet självt är öppen källkod under AGPL-3.0.': 'Nätet itself is open source under AGPL-3.0.',
+  'Gå hit igen (kugghjulet på din profil → Notiser) och tryck': 'Come back here (the gear on your profile → Notifications) and tap',
 };

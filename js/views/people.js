@@ -246,21 +246,6 @@ export function Profile({ id, showFollows = false }) {
   </div>`;
 }
 
-// Appens inställningar (kugghjulet uppe till höger i flödet): kalender och notiser. Språk, Algoritm och Logga ut
-// har egna rader i kugghjulsmenyn; det som gäller profilen finns under kugghjulet på ens profil.
-export function AppSettings({ section }) {
-  const s = useStore();
-  useEffect(() => { if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300); }, [section]);
-  return html`<div class="page">
-    <${Header} title="Inställningar" back />
-    ${s.me.visitor ? html`<p class="empty">Skapa ett konto för att ändra inställningarna.</p>` : html`
-    <h2 class="settings-title" id="kalender">Kalender</h2>
-    <div class="pad-x settings-block"><${CalendarSetting} /></div>
-    <h2 class="settings-title">Notiser</h2>
-    <div class="pad-x settings-block"><${PushSetting} settings /></div>`}
-  </div>`;
-}
-
 // Visas när man kommer från länken i "återställ lösenord"-mejlet.
 export function NewPassword() {
   const [pw, setPw] = useState('');
@@ -308,7 +293,7 @@ function PushSetting({ settings = false }) {
     if (!(ios && !standalone) || (!settings && dismissed)) return null;
     return html`<div class=${settings ? 'setting-row' : 'prompt-card'}><span>På iPhone fungerar notiser bara i appen sparad på hemskärmen – i Safari frågar telefonen aldrig.
       ${settings && html`<ol class="howto"><li>Tryck på <b>Dela ⬆︎</b> och välj <b>Lägg till på hemskärmen</b>.</li><li>Öppna appen från ikonen på hemskärmen.</li>
-        <li>Gå hit igen (kugghjulet uppe till höger i flödet → Inställningar) och tryck <b>Slå på</b> – då frågar telefonen om lov.</li></ol>`}</span>
+        <li>Gå hit igen (kugghjulet på din profil → Notiser) och tryck <b>Slå på</b> – då frågar telefonen om lov.</li></ol>`}</span>
       ${!settings && html`<div class="prompt-actions"><button class="btn small" onClick=${dismiss}>Inte nu</button></div>`}</div>`;
   }
   async function on() {
@@ -364,6 +349,7 @@ function blockedSteps(ua = navigator.userAgent) {
     html`Leta upp ${B('Aviseringar')} (eller ${B('Notiser')}) i rutan som öppnas och ändra till ${B('Tillåt')}.`, system, 'Tryck på knappen nedan.'].filter(Boolean);
 }
 
+// Redigera profil (kugghjulet på ens profil): profilen, och under den appens inställningar – kalender och notiser.
 export function EditProfile({ section }) {
   const s = useStore();
   useEffect(() => { if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300); }, [section]);
@@ -391,5 +377,9 @@ export function EditProfile({ section }) {
       <small class="muted">Ingen kan se var du bor. Platsen bestämmer var appen startar, och stadsdelen kan synas som ett val i platslistan – aldrig kopplad till dig.</small>
       <button class="btn primary block">Spara</button>
     </form>
+    ${!s.me.visitor && html`<h2 class="settings-title" id="kalender">Kalender</h2>
+    <div class="pad-x settings-block"><${CalendarSetting} /></div>
+    <h2 class="settings-title" id="notiser">Notiser</h2>
+    <div class="pad-x settings-block"><${PushSetting} settings /></div>`}
   </div>`;
 }
