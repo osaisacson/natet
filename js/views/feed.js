@@ -7,7 +7,7 @@ import { ForumHome } from './forum.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields } from '../audience.js';
-import { useMyPledges, raiseState, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, Logo, MoveNotice } from '../ui.js';
+import { useMyPledges, raiseState, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice } from '../ui.js';
 import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
@@ -198,7 +198,7 @@ export function AlgoPage() {
 
 function FeedSettings() {
   const st = useStore();
-  const [algo, setA] = useState(() => loadAlgo('world'));
+  const [algo, setA] = useState(() => loadAlgo());
   const set = (a) => { saveAlgo(a); setA(a); try { sessionStorage.removeItem(VIEW_KEY); } catch { /* ok */ } };
   const home = st.me.home;
   const levels = ['world', ...LEVELS.slice(1).filter((l) => home && hasLevel(home, l))];
@@ -292,7 +292,7 @@ export function Home({ tab: startTab }) {
     if (bar && on) bar.scrollTo({ left: Math.max(0, on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2), behavior: 'smooth' });
   }, [tab]);
   // Algoritmen (under Profil och inställningar): startläge, vilka man ser och sortering. Platsen väljs med reglaget.
-  const [algo] = useState(() => loadAlgo('world'));
+  const [algo] = useState(() => loadAlgo());
   const [picking, setPicking] = useState(null);   // nivån vars lista är öppen
   // Som på Instagram: översta raden glider undan när man skrollar ner och kommer tillbaka när man skrollar upp.
   const [tucked, setTucked] = useState(false);
@@ -368,7 +368,6 @@ export function Home({ tab: startTab }) {
 
   return html`<div class="page">
     <header class=${'topbar brand feed-top' + (tucked && !picking ? ' tucked' : '')}>
-      <a class="feed-logo" href="#/om" aria-label="Om Nätet"><${Logo} height=${9} /></a>
       <${ZoomSlider} view=${view} onChange=${setView} onPick=${setPicking} />
       <div class="topbar-side right">
         <a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${s.badges.notifications + s.badges.todos} /></a>

@@ -178,7 +178,7 @@ export function zoomIn(place) {
 // Sparas i webbläsaren. Förvalt: allt från hela världen, senaste först.
 export const ALGO_THREAD = '72b399a5-60cf-46dc-97a4-dbc3d731cec2';   // forumtråden "Gör en algoritm" (av Erik Berg) i n/feedback
 // show: 'all' eller 'following' (bara de man följer och ens egna grupper).
-export function loadAlgo(scope = 'world') {
+export function loadAlgo(scope = 'country') {
   try { return { scope, sort: 'new', show: 'all', ...JSON.parse(localStorage.getItem('algoritm') || '{}') }; } catch { return { scope, sort: 'new', show: 'all' }; }
 }
 export function saveAlgo(a) { try { localStorage.setItem('algoritm', JSON.stringify(a)); } catch {} }

@@ -90,7 +90,6 @@ function BottomNav({ r }) {
   const item = (href, label, on, icon, n, cls = '', onClick = null) => html`<a href=${href} aria-label=${label} title=${label} class=${(on ? 'on ' : '') + cls} onClick=${onClick}>${icon}<${Count} n=${n} /><span class="nav-label">${label}</span></a>`;
   // Mobilen: Hem, Sök, + (lägg upp), Bibliotek, Profil. Notiser, meddelanden och ··· (språk, Om) finns överst i flödet.
   return html`<nav class="bottomnav">
-    <a class="nav-logo desk" href="#/" aria-hidden="true" tabindex="-1" onClick=${goHome}><img src="icon.svg" alt="" width="32" height="32" /><span class="nav-label">Nätet</span></a>
     ${item('#/', 'Hem', !a, html`<${Icon} name="home" size=${26} />`, 0, '', goHome)}
     ${item('#/sok', 'Sök', a === 'sok', html`<${Icon} name="search" size=${26} />`)}
     ${item('#/ny', 'Lägg upp', a === 'ny', html`<span class="nav-new-btn"><${Icon} name="add" size=${26} /></span>`, 0, 'nav-new', newHere)}

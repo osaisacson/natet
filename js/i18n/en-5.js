@@ -130,4 +130,5 @@ export default {
   'Nätet har flyttat till natet.org. Logga in igen, slå på notiserna under kugghjulet på din profil och lägg till appen på hemskärmen på nytt om du hade den där.': 'Nätet has moved to natet.org. Log in again, turn notifications on under the gear on your profile, and add the app to your home screen again if you had it there.',
   'Nätet har en ny logga: en svart jordglob med tunna linjer.': 'Nätet has a new logo: a black globe with thin lines.',
   'Ny kontaktadress: hello@natet.org. Mejl från appen kommer nu från Nätet <hello@natet.org>.': 'New contact address: hello@natet.org. Emails from the app now come from Nätet <hello@natet.org>.',
+  'Flödet startar i ditt land i stället för hela världen. Nätet-loggan är borta ovanför platsreglaget och i sidomenyn.': 'The feed starts in your country instead of the whole world. The Nätet logo is gone above the place slider and in the side menu.',
 };

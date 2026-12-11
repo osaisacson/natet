@@ -469,9 +469,7 @@ a.todo small { display: block; }
   .bottomnav a { width: 52px; height: 48px; border-radius: 12px; }
   .bottomnav a:hover { background: var(--bg-soft); color: var(--text); }
   .bottomnav .desk { display: grid; }
-  .bottomnav .nav-logo { margin-bottom: 12px; }
   .bottomnav a.nav-new { width: 52px; height: 52px; }
-  .bottomnav .nav-logo img { border-radius: 9px; }
   .toast { bottom: 24px; left: calc(50% + var(--rail) / 2); }
 
   /* Flödet som rutnät med kort i rader */
@@ -506,8 +504,6 @@ a.todo small { display: block; }
   .bottomnav a, .bottomnav .desk { width: auto; display: flex; align-items: center; justify-content: flex-start; gap: 14px; padding: 0 12px; }
   .bottomnav .nav-label { display: inline; font-size: 15px; color: var(--text); }
   .bottomnav a.on .nav-label { font-weight: 700; }
-  .bottomnav .nav-logo .nav-label { font-weight: 700; font-size: 16px; line-height: 1.1; color: var(--accent); letter-spacing: -.01em; }
-  .bottomnav .nav-logo { height: auto; padding: 6px 6px; gap: 10px; }
   .bottomnav a.nav-new { width: auto; height: 52px; padding-left: 6px; }
   .bottomnav a.nav-new .nav-new-btn { width: 40px; height: 36px; border-radius: 12px; }
   .bottomnav .count { top: 6px; left: 26px; right: auto; }
@@ -1486,20 +1482,11 @@ div.fb-body { margin: 0 0 .6em; }
 .app-menu-item.sub { padding-left: 22px; font-size: 14px; }
 .app-menu-item.sub.on { font-weight: 600; }
 .net-add { right: auto; left: 12px; }
-/* Logotypen: liten, ovanför reglaget, i linje med resten av gränssnittets vänsterkant (16 px). */
-.topbar.brand.feed-top { height: 78px; position: sticky; }
-.feed-logo { position: absolute; left: 16px; top: 11px; line-height: 0; color: var(--text); }
-.feed-logo .brand-logo { display: block; color: var(--text); }
-.feed-logo .brand-logo path { fill: currentColor; }
-.topbar.brand.feed-top .zoomer { padding-top: 22px; }
+.topbar.brand.feed-top { position: sticky; }
 /* Översta raden i flödet glider undan när man skrollar ner (som på Instagram). */
 .topbar.brand.feed-top { transition: transform .25s ease; will-change: transform; }
 .topbar.brand.feed-top.tucked { transform: translateY(-100%); }
 @media (prefers-reduced-motion: reduce) { .topbar.brand.feed-top { transition: none; } }
-/* Mer luft mellan logotypen och reglaget. */
-.topbar.brand.feed-top { height: 88px; }
-.topbar.brand.feed-top .zoomer { padding-top: 32px; }
-.feed-logo { top: 12px; }
 .login-logo { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--text); }
 .login-logo .brand-logo { color: var(--text); }
 .login-logo .brand-logo path { fill: currentColor; }
@@ -1530,9 +1517,9 @@ fieldset.self-type .check:has(input:checked) { border-color: var(--accent); back
 /* Nålen lika hög som ikonerna uppe till höger och i linje med dem (topp mot topp, botten mot botten). */
 .zoom-track input[type=range]::-webkit-slider-thumb { background-size: 22px 26.5px; background-position: center calc(100% + 1px); }
 .zoom-track input[type=range]::-moz-range-thumb { background-size: 22px 26.5px; background-position: center calc(100% + 1px); }
-.topbar.brand.feed-top .zoomer { padding-top: 23px; }
+.topbar.brand.feed-top .zoomer { padding-top: 9px; }
 /* Nya inlägg (som på Instagram): en bubbla högst upp när nya inlägg kommit medan man scrollat ner. */
-.fresh-pill { position: fixed; z-index: 30; top: 100px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px;
+.fresh-pill { position: fixed; z-index: 30; top: 78px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px;
   height: 36px; padding: 0 14px 0 12px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit; font-size: 14px; font-weight: 600;
   box-shadow: 0 4px 14px rgba(0,0,0,.18); cursor: pointer; animation: fresh-in .3s ease-out; -webkit-tap-highlight-color: transparent; }
 .fresh-faces { display: inline-flex; }

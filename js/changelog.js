@@ -3,6 +3,7 @@
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess – och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-11 11:17', 'Flödet startar i ditt land i stället för hela världen. Nätet-loggan är borta ovanför platsreglaget och i sidomenyn.', '1.131'],
   ['2026-12-11T10:43', 'Ny kontaktadress: hello@natet.org. Mejl från appen kommer nu från Nätet <hello@natet.org>.', '1.130'],
   ['2026-12-11T10:22', 'Nätet har en ny logga: en svart jordglob med tunna linjer.', '1.129'],
   ['2026-12-11T10:17', 'Nätet har flyttat till natet.org. Logga in igen, slå på notiserna under kugghjulet på din profil och lägg till appen på hemskärmen på nytt om du hade den där.', '1.128'],
