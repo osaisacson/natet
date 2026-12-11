@@ -1147,9 +1147,11 @@ export function CropModal({ file, src, shape = 'circle', title = 'Placera bilden
 export const MentionField = (props) => html`<${Editor} ...${props} />`;
 
 // Logotypen NÄTET: tunga versaler, prickarna över Ä är två skåror i A:ets topp. Ritad som former, inte typsnitt.
+// Samma gröna gradient som jordgloben (mörkgrön → ljusgrön → guld).
 export function Logo({ height = 9, className = '' }) {
   return html`<svg class=${'brand-logo ' + className} viewBox="0 0 436 100" height=${height} width=${Math.round(height * 4.36)} role="img" aria-label="Nätet">
-    <path fill="currentColor" fill-rule="evenodd" d="M0 100V0H28L64 58V0H90V100H62L26 42V100Z M94 100L130 0H135V13H141V0H147V13H153V0H158L194 100H166L159 80H129L122 100Z M135 58H153L144 30Z M178 0H262V24H233V100H207V24H178Z M270 0H344V22H296V39H338V60H296V78H344V100H270Z M352 0H436V24H407V100H381V24H352Z" /></svg>`;
+    <defs><linearGradient id="natet-grad" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="436" y2="0"><stop offset="0" stop-color="#2f6b4f" /><stop offset=".55" stop-color="#8fcf6a" /><stop offset="1" stop-color="#e6b84a" /></linearGradient></defs>
+    <path fill="url(#natet-grad)" fill-rule="evenodd" d="M0 100V0H28L64 58V0H90V100H62L26 42V100Z M94 100L130 0H135V13H141V0H147V13H153V0H158L194 100H166L159 80H129L122 100Z M135 58H153L144 30Z M178 0H262V24H233V100H207V24H178Z M270 0H344V22H296V39H338V60H296V78H344V100H270Z M352 0H436V24H407V100H381V24H352Z" /></svg>`;
 }
 
 // ··· uppe till höger i flödet: en liten meny som fälls ut därifrån – Språk, Algoritm, Om, Feedback och Logga ut.
