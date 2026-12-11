@@ -1415,12 +1415,12 @@ div.fb-body { margin: 0 0 .6em; }
 .zoom-track input[type=range]:focus { outline: none; }
 .zoom-track input[type=range]::-webkit-slider-runnable-track { height: 27px; background: transparent; border: 0; box-shadow: none; }
 .zoom-track input[type=range]::-moz-range-track { height: 27px; background: transparent; border: 0; }
-.zoom-track input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border: 0; border-radius: 0; box-shadow: none; background: transparent var(--pin) center bottom / 22px 27px no-repeat; transition: transform .12s; }
-.zoom-track input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 0; box-shadow: none; background: transparent var(--pin) center bottom / 22px 27px no-repeat; }
+.zoom-track input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 27px; border: 0; border-radius: 0; box-shadow: none; background: transparent var(--pin) center bottom / 22px 27px no-repeat; transition: transform .12s; }
+.zoom-track input[type=range]::-moz-range-thumb { width: 22px; height: 27px; border: 0; border-radius: 0; box-shadow: none; background: transparent var(--pin) center bottom / 22px 27px no-repeat; }
 .zoom-track input[type=range]:active::-webkit-slider-thumb { transform: scale(1.1); transform-origin: 50% 100%; }
 .zoom-track input[type=range]:focus-visible::-webkit-slider-thumb { transform: scale(1.1); transform-origin: 50% 100%; }
-:root { --pin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f6b4f' stroke-width='1.3' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10.3' fill='white'/%3E%3Cellipse cx='12' cy='12' rx='6.3' ry='10.3'/%3E%3Cellipse cx='12' cy='12' rx='2.5' ry='10.3'/%3E%3Cpath d='M1.7 12h20.6M3.4 6.9Q12 9.9 20.6 6.9M3.4 17.1Q12 14.1 20.6 17.1'/%3E%3C/svg%3E"); }
-@media (prefers-color-scheme: dark) { :root { --pin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236cc196' stroke-width='1.3' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10.3' fill='%230e0e0e'/%3E%3Cellipse cx='12' cy='12' rx='6.3' ry='10.3'/%3E%3Cellipse cx='12' cy='12' rx='2.5' ry='10.3'/%3E%3Cpath d='M1.7 12h20.6M3.4 6.9Q12 9.9 20.6 6.9M3.4 17.1Q12 14.1 20.6 17.1'/%3E%3C/svg%3E"); } }
+:root { --pin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 27'%3E%3Cpath d='M11 26S2 18.6 2 10.6a9 9 0 0 1 18 0C20 18.6 11 26 11 26z' fill='%232f6b4f'/%3E%3Ccircle cx='11' cy='10.4' r='3.4' fill='white'/%3E%3C/svg%3E"); }
+@media (prefers-color-scheme: dark) { :root { --pin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 27'%3E%3Cpath d='M11 26S2 18.6 2 10.6a9 9 0 0 1 18 0C20 18.6 11 26 11 26z' fill='%236cc196'/%3E%3Ccircle cx='11' cy='10.4' r='3.4' fill='%230e0e0e'/%3E%3C/svg%3E"); } }
 .zoom-name { position: relative; align-self: center; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 22px; margin-top: 2px; padding: 0 9px 0 11px;
   border-radius: 999px; background: var(--bg-soft); font: inherit; font-size: 13px; font-weight: 600; line-height: 22px; color: var(--text); cursor: pointer; }
 .zoom-name::after { content: ''; position: absolute; inset: -8px -6px; }   /* större yta att trycka på */
@@ -1527,9 +1527,9 @@ fieldset.self-type .check:has(input:checked) { border-color: var(--accent); back
 /* Med Reducera rörelse (vanligt på iPhone) pulserar pilen bara i styrka i stället för att röra sig. */
 @keyframes zoom-hint-fade { 0%, 55%, 100% { opacity: .4; } 75% { opacity: .85; } }
 @media (prefers-reduced-motion: reduce) { .zoom-hint { -webkit-animation: zoom-hint-fade 4.5s ease-in-out infinite; animation: zoom-hint-fade 4.5s ease-in-out infinite; } }
-/* Reglaget är en tunn jordglob, lika stor som ikonerna uppe till höger och i linje med dem. */
-.zoom-track input[type=range]::-webkit-slider-thumb { background-size: 24px 24px; background-position: center center; }
-.zoom-track input[type=range]::-moz-range-thumb { background-size: 24px 24px; background-position: center center; }
+/* Nålen lika hög som ikonerna uppe till höger och i linje med dem (topp mot topp, botten mot botten). */
+.zoom-track input[type=range]::-webkit-slider-thumb { background-size: 22px 26.5px; background-position: center calc(100% + 1px); }
+.zoom-track input[type=range]::-moz-range-thumb { background-size: 22px 26.5px; background-position: center calc(100% + 1px); }
 .topbar.brand.feed-top .zoomer { padding-top: 23px; }
 /* Nya inlägg (som på Instagram): en bubbla högst upp när nya inlägg kommit medan man scrollat ner. */
 .fresh-pill { position: fixed; z-index: 30; top: 100px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px;

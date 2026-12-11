@@ -3,7 +3,6 @@
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess – och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
-  ['2026-12-11T10:21', 'Platsreglaget uppe i flödet är en tunn jordglob i stället för en kartnål.', '1.129'],
   ['2026-12-11T10:17', 'Nätet har flyttat till natet.org. Logga in igen, slå på notiserna under kugghjulet på din profil och lägg till appen på hemskärmen på nytt om du hade den där.', '1.128'],
   ['2026-12-10T06:16', 'Menyn uppe till höger i flödet har tre vågräta prickar.', '1.127'],
   ['2026-12-10T06:10', 'Kalender och notiser ställer du nu in under kugghjulet på din profil. Menyn uppe till höger i flödet har tre prickar i stället för ett kugghjul.', '1.126'],
