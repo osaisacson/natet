@@ -1595,5 +1595,6 @@ button.ed-banner { border: 0; font: inherit; text-align: left; cursor: pointer; 
 .move-notice p { margin: 4px 0 2px; }
 .move-notice ol { margin: 0; padding-left: 22px; }
 .move-notice li { margin: 2px 0; }
+.inline-icon { display: inline-flex; vertical-align: -3px; margin: 0 1px; }
 .move-notice a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 main.wide .move-notice { margin-inline: 20px; }

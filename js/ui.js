@@ -26,6 +26,7 @@ const ICONS = {
   mapPin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   pin: '<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>',
   plus: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>',
+  iosShare: '<path d="M9 9H7a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2"/><path d="M12 2.5v12M8.5 6 12 2.5 15.5 6"/>',
   share: '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12M7 8l5-5 5 5"/>',
   heartFill: '<path fill="currentColor" d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
   verified: '<path fill="currentColor" stroke="none" d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-.9 2.8.9 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9L3.2 15.8l.9-2.8-.9-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8" stroke="#fff" stroke-width="2"/>',
@@ -1208,5 +1209,5 @@ export function MoveNotice() {
   if (!FROM_OLD) return null;
   return html`<div class="nudge move-notice"><strong>Nätet har flyttat till natet.org</strong>
     <p>Gör så här:</p>
-    <ol><li>Klicka <a href="https://natet.org/" target="_blank" rel="noopener">natet.org</a> och spara till hemskärmen (leta efter ”Dela”-ikonen, där hittar man det valet).</li><li>Radera den gamla ikonen på hemskärmen.</li></ol></div>`;
+    <ol><li>Klicka <a href="https://natet.org/" target="_blank" rel="noopener">natet.org</a> och spara till hemskärmen (leta efter ”Dela”, vanligtvis <span class="inline-icon" role="img" aria-label="Dela"><${Icon} name="iosShare" size=${17} /></span> eller <span class="inline-icon" role="img" aria-label="Fler val"><${Icon} name="dots" size=${17} /></span>, och skrolla ner, där hittar man det valet).</li><li>Radera den gamla ikonen på hemskärmen.</li></ol></div>`;
 }

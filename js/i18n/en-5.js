@@ -137,4 +137,5 @@ export default {
   'NÄTET-texten på inloggningssidan är hälften så stor och i samma gröna gradient som jordgloben.': 'The NÄTET wordmark on the login page is half the size and in the same green gradient as the globe.',
   'Flyttrutan har två nya steg med en länk till natet.org. Undertiteln på inloggningssidan är kursiv och grön. Appen startar nu även om en översättning skulle vara trasig.': 'The moving notice has two new steps with a link to natet.org. The tagline on the login page is italic and green. The app now starts even if a translation file is broken.',
   'Ny ikon på hemskärmen: mörk bakgrund med en större, grön jordglob.': 'New home-screen icon: dark background with a bigger, green globe.',
+  'Flyttrutan visar Dela-ikonen och tre prickar, och säger att man ska skrolla ner. Den mörka ikonen kommer nu med när man sparar appen på hemskärmen.': 'The moving notice shows the Share icon and the three dots, and says to scroll down. The dark icon now comes along when you save the app to your home screen.',
 };

@@ -3,6 +3,7 @@
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess – och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-11 11:43', 'Flyttrutan visar Dela-ikonen och tre prickar, och säger att man ska skrolla ner. Den mörka ikonen kommer nu med när man sparar appen på hemskärmen.', '1.138'],
   ['2026-12-11 11:38', 'Ny ikon på hemskärmen: mörk bakgrund med en större, grön jordglob.', '1.137'],
   ['2026-12-11 11:32', 'Flyttrutan har två nya steg med en länk till natet.org. Undertiteln på inloggningssidan är kursiv och grön. Appen startar nu även om en översättning skulle vara trasig.', '1.136'],
   ['2026-12-11 11:28', 'NÄTET-texten på inloggningssidan är hälften så stor och i samma gröna gradient som jordgloben.', '1.135'],

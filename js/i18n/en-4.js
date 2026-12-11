@@ -242,6 +242,7 @@ export default {
   'Okej': 'Got it',
   'Nätet har flyttat hit. Logga in med samma konto som förut.': 'Nätet has moved here. Log in with the same account as before.',
   'Klicka': 'Tap',
-  'och spara till hemskärmen (leta efter ”Dela”-ikonen, där hittar man det valet).': 'and save it to your home screen (look for the “Share” icon – that’s where you’ll find the option).',
   'Radera den gamla ikonen på hemskärmen.': 'Delete the old icon from your home screen.',
+  'och spara till hemskärmen (leta efter ”Dela”, vanligtvis': 'and save it to your home screen (look for “Share”, usually',
+  ', och skrolla ner, där hittar man det valet).': ', then scroll down – that’s where you’ll find the option).',
 };
