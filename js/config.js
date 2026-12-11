@@ -1,4 +1,4 @@
-export const CONTACT_EMAIL = 'omstallningsplatser@gmail.com';
+export const CONTACT_EMAIL = 'hello@natet.org';
 
 // Fyll i från Supabase → Project Settings → API ("Project URL" och "anon public"-nyckeln).
 // Lämnas de tomma körs appen i demoläge: all data sparas bara i den här webbläsaren.

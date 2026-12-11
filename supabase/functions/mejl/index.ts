@@ -1,12 +1,11 @@
-// Skickar mejlen i email_outbox via Gmail (omstallningsplatser@gmail.com).
+// Skickar mejlen i email_outbox via Resend, från Nätet <hello@natet.org>.
 // Anropas av databasen när nya mejl läggs i kön (och en gång i timmen för att försöka igen).
 // Driftsätt med "Verify JWT" avstängt; skyddas av push_secret i app_settings, som push-funktionen.
-// Kräver två hemligheter under Edge Functions → Secrets:
-//   GMAIL_USER          = omstallningsplatser@gmail.com
-//   GMAIL_APP_PASSWORD  = applösenordet från Google (16 tecken)
-import nodemailer from 'npm:nodemailer@6.9.16';
+// Kräver en hemlighet under Edge Functions → Secrets:
+//   RESEND_API_KEY = API-nyckeln från resend.com (domänen natet.org måste vara verifierad där)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+const FROM = 'Nätet <hello@natet.org>';
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
 Deno.serve(async (req) => {
@@ -14,11 +13,8 @@ Deno.serve(async (req) => {
   const secret = rows?.[0]?.value;
   if (!secret || req.headers.get('x-push-secret') !== secret) return new Response('Nej', { status: 401 });
 
-  const user = Deno.env.get('GMAIL_USER'), pass = Deno.env.get('GMAIL_APP_PASSWORD');
-  if (!user || !pass) return new Response('Gmail är inte inställt (GMAIL_USER, GMAIL_APP_PASSWORD)', { status: 500 });
-
-  // Port 465 (SSL) – Supabase släpper inte igenom 25 och 587.
-  const mail = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass } });
+  const key = Deno.env.get('RESEND_API_KEY');
+  if (!key) return new Response('Resend är inte inställt (RESEND_API_KEY)', { status: 500 });
 
   // Hämtar och "låser" upp till 40 mejl åt gången, så att två anrop aldrig skickar samma mejl.
   const { data: batch, error } = await sb.rpc('claim_outbox', { p_limit: 40 });
@@ -27,7 +23,12 @@ Deno.serve(async (req) => {
   let sent = 0, failed = 0;
   for (const m of batch || []) {
     try {
-      await mail.sendMail({ from: `Nätet <${user}>`, to: m.to_email, subject: m.subject, text: m.body });
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: FROM, reply_to: 'hello@natet.org', to: [m.to_email], subject: m.subject, text: m.body }),
+      });
+      if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
       await sb.from('email_outbox').update({ sent_at: new Date().toISOString(), error: null }).eq('id', m.id);
       sent++;
     } catch (e) {
