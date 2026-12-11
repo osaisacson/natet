@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-11 11:52', 'Ny flik Folk efter Nätverk: personerna på platsen du valt. På grupper och aktörer heter fliken Medlemmar nu Folk.', '1.141'],
   ['2026-12-11 11:50', 'Platsnålen är lika stor som ikonerna uppe till höger och står i höjd med dem, och reglagets linje ligger i linje med ikonernas nederkant.', '1.140'],
   ['2026-12-11 11:46', 'Korta bindestreck i stället för långa tankstreck i hela appen.', '1.139'],
   ['2026-12-11 11:43', 'Flyttrutan visar Dela-ikonen och tre prickar, och säger att man ska skrolla ner. Den mörka ikonen kommer nu med när man sparar appen på hemskärmen.', '1.138'],

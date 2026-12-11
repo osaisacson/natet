@@ -140,4 +140,5 @@ export default {
   'Flyttrutan visar Dela-ikonen och tre prickar, och säger att man ska skrolla ner. Den mörka ikonen kommer nu med när man sparar appen på hemskärmen.': 'The moving notice shows the Share icon and the three dots, and says to scroll down. The dark icon now comes along when you save the app to your home screen.',
   'Korta bindestreck i stället för långa tankstreck i hela appen.': 'Short hyphens instead of long dashes throughout the app.',
   'Platsnålen är lika stor som ikonerna uppe till höger och står i höjd med dem, och reglagets linje ligger i linje med ikonernas nederkant.': 'The place pin is the same size as the icons at the top right and level with them, and the slider line lines up with the bottom of the icons.',
+  'Ny flik Folk efter Nätverk: personerna på platsen du valt. På grupper och aktörer heter fliken Medlemmar nu Folk.': 'New tab People after Network: the people in the place you\'ve chosen. On groups and actors, the Members tab is now called People.',
 };

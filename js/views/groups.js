@@ -145,7 +145,7 @@ export function GroupView({ id }) {
     <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab}
       extra=${[...(mapGroups.length ? [['karta', 'Karta', mapGroups.length, () => html`<${MapPanel} groups=${mapGroups} compact />`]] : []),
         ...(links > 0 ? [['natverk', 'Nätverk', links, () => html`<${NetworkPanel} focus=${id} />`]] : []),
-        ['medlemmar', 'Medlemmar', grp.members.length, () => admin ? html`<${MembersEditor} id=${id} grp=${grp} reload=${g.reload} />` : html`<div class="list members-list">
+        ['medlemmar', 'Folk', grp.members.length, () => admin ? html`<${MembersEditor} id=${id} grp=${grp} reload=${g.reload} />` : html`<div class="list members-list">
         ${[...grp.members].sort((a, b) => (b.role === 'admin') - (a.role === 'admin')).map((m) => html`<a class="row" href=${'#/profil/' + m.user.id} key=${m.user.id}>
           <span class="member-av"><${Avatar} src=${m.user.avatar_url} name=${m.user.name} size=${40} />${m.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Verifierad medlem" /></span>`}</span>
           <span class="row-main"><strong>${m.user.name}</strong>${m.role === 'admin' && !grp.locked && html`<small class="muted">Admin</small>`}</span></a>`)}

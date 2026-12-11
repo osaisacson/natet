@@ -7,7 +7,7 @@ import { ForumHome } from './forum.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields } from '../audience.js';
-import { useMyPledges, raiseState, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice } from '../ui.js';
+import { useMyPledges, raiseState, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow } from '../ui.js';
 import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
@@ -170,7 +170,7 @@ function SinceLast({ here, posts, where }) {
   </div>`;
 }
 
-const TABS = [['flode', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['marknad', 'Marknad'], ['karta', 'Karta'], ['natverk', 'Nätverk']];
+const TABS = [['flode', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['marknad', 'Marknad'], ['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk']];
 
 // Överst under Pengar behövs: hur mycket man själv har lovat, så att man inte lovar för mycket.
 function PledgeSummary() {
@@ -262,6 +262,18 @@ function ZoomSlider({ view, onChange, onPick }) {
     <button type="button" class="zoom-name" onClick=${() => onPick(view.level === 'world' ? 'country' : view.level)} aria-label=${`${placeLabel(view)} - välj en annan plats`}>
       <span>${placeLabel(view)}</span><svg class="zoom-caret" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>`;
+}
+
+// Fliken Folk: personerna på platsen. Var man bor syns bara för en själv, så folk i ett område är de som är med i
+// grupperna där (samma som under Folk i Sök). För hela världen: alla.
+function FolkPanel({ place, groups, where, zoomOut }) {
+  const users = useAsync(() => api.listUsers(), []);
+  if (users.loading && !users.data) return html`<${Loading} />`;
+  if (users.error) return html`<${ErrorBox} error=${users.error} />`;
+  const ids = new Set(groups.filter((g) => inPlace(g, place)).flatMap((g) => g.member_ids || []));
+  const people = (users.data || []).filter((u) => place.level === 'world' || ids.has(u.id));
+  if (!people.length) return html`<p class="empty">Inga personer i ${where}.${zoomOut && html`<br />${zoomOut}`}</p>`;
+  return html`<div class="list folk-list">${people.map((u) => html`<${UserRow} key=${u.id} user=${u} />`)}</div>`;
 }
 
 export function Home({ tab: startTab }) {
@@ -410,6 +422,8 @@ export function Home({ tab: startTab }) {
 
     ${tab === 'karta' ? html`<${MapPanel} place=${place} groups=${groups.data || []} />`
       : tab === 'natverk' ? html`<${NetworkPanel} place=${place} />`
+      : tab === 'folk' ? html`<${FolkPanel} place=${place} groups=${groups.data || []} where=${where}
+          zoomOut=${place.level !== 'world' && html`<button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`} />`
       : tab === 'forum' ? html`<${ForumHome} place=${place} sort=${algo.sort} />`
       : tab === 'evenemang' ? html`<${EventsList} place=${place} empty=${html`<p class="empty">Inga kommande evenemang i ${where}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`} />`
@@ -418,7 +432,7 @@ export function Home({ tab: startTab }) {
       : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om pengar', lokal: 'Inga resurser', marknad: { kopes: 'Inget efterfrågat', saljes: 'Inget till salu', skankes: 'Inget som skänks bort' }[stances.marknad] || 'Inget på marknaden' }[tab]} i ${where}${(fn || cost || q.trim() || (tab === 'marknad' && (priceOn || stances.marknad !== 'alla'))) ? ' som matchar' : ' än'}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
       : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
-    ${!['evenemang', 'forum', 'karta', 'natverk'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
+    ${!['evenemang', 'forum', 'karta', 'natverk', 'folk'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
   </div>`;
 }
 
@@ -745,7 +759,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
 const TAB_TYPE = { flode: 'vanlig', evenemang: 'evenemang', finansiering: 'finansiering', lokal: 'lokal', marknad: 'marknad' };
 const TYPE_TAB = { vanlig: 'flode', evenemang: 'evenemang', finansiering: 'finansiering', lokal: 'lokal', marknad: 'marknad' };
 export const tabForType = (t) => TYPE_TAB[t] || null;
-const POST_TABS = TABS.filter(([k]) => !['forum', 'karta', 'natverk'].includes(k));   // de har sitt eget + (nytt samtal, ny grupp, ny koppling)
+const POST_TABS = TABS.filter(([k]) => !['forum', 'karta', 'natverk', 'folk'].includes(k));   // de har sitt eget + (nytt samtal, ny grupp, ny koppling)
 export function NewPost({ tab: startTab, stance, groupId }) {
   const [tab, setTab] = useState(POST_TABS.some(([k]) => k === startTab) ? startTab : 'flode');
   const bar = useRef();
