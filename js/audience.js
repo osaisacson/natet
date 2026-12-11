@@ -151,6 +151,7 @@ export function AudienceSteps({ a, allowAsGroup = true }) {
   const head = (n, label, value, avatar) => html`<button type="button" class=${'aud-head' + (a.step === n ? ' open' : '') + (a.step < n ? ' later' : '')}
       aria-expanded=${a.step === n} disabled=${a.step < n}
       onClick=${() => a.setStep(a.step === n ? (n === 0 ? (needsPlace ? 0 : 1) : 2) : n)}>
+      <span class="aud-num" aria-hidden="true">${a.step > n ? html`<svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : n + 1}</span>
       <span class="aud-label">${label}</span>
       ${a.step > n && html`<span class="aud-val">${avatar}<span>${value}</span></span>`}
       ${a.step >= n && html`<${Chevron} up=${a.step === n} />`}

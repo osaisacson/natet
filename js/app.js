@@ -40,7 +40,7 @@ function route({ parts: [a, b, c], query }, visitor) {
     case 'sok': return html`<${Search} tab=${query.get('flik')} tags=${query.get('tagg')} />`;
     case 'bibliotek':
     case 'minne': return html`<${Memory} theme=${b ? decodeURIComponent(b) : null} />`;
-    case 'ny': return html`<${NewPost} tab=${query.get('flik') || tabForType(query.get('typ')) || 'flode'} stance=${query.get('stance')} groupId=${query.get('grupp')} key=${query.toString()} />`;
+    case 'ny': return html`<${NewPost} tab=${query.get('flik') || tabForType(query.get('typ')) || 'flode'} stance=${query.get('stance')} groupId=${query.get('grupp')} switchable=${query.get('typer') === '1'} key=${query.toString()} />`;
     case 'notiser': return b === 'finansiering' ? html`<${FinancePage} />` : html`<${Notifications} />`;
     case 'karta': return html`<${Home} tab="karta" key="karta" />`;
     case 'natverk': return html`<${Home} tab="natverk" key="natverk" />`;
@@ -81,6 +81,7 @@ function newHere(e) {
   const q = new URLSearchParams({ flik: tab });
   if (stance) q.set('stance', stance);
   if (group) q.set('grupp', group);
+  q.set('typer', '1');   // bara + längst ner låter en byta typ av inlägg
   openMediaPicker();   // bildväljaren öppnas direkt, i samma tryck (js/picker.js)
   go('/ny?' + q);
 }

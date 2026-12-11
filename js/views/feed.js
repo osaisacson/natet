@@ -911,7 +911,7 @@ const TAB_TYPE = { flode: 'vanlig', evenemang: 'evenemang', finansiering: 'finan
 const TYPE_TAB = { vanlig: 'flode', evenemang: 'evenemang', finansiering: 'finansiering', lokal: 'lokal', marknad: 'marknad' };
 export const tabForType = (t) => TYPE_TAB[t] || null;
 const POST_TABS = TABS.filter(([k]) => !['forum', 'karta', 'natverk', 'folk'].includes(k));   // de har sitt eget + (nytt samtal, ny grupp, ny koppling)
-export function NewPost({ tab: startTab, stance, groupId }) {
+export function NewPost({ tab: startTab, stance, groupId, switchable = false }) {
   const [tab, setTab] = useState(POST_TABS.some(([k]) => k === startTab) ? startTab : 'flode');
   const bar = useRef();
   const auto = useRef(0);   // tid då vi själva scrollade raden (då ska scrollen inte byta flik)
@@ -942,10 +942,10 @@ export function NewPost({ tab: startTab, stance, groupId }) {
   const choose = (k) => { setTab(k); try { sessionStorage.setItem('tab', k); } catch { /* ok */ } };
   return html`<div class="page new-post">
     <${Header} title="" back />
-    <div class="type-line" role="tablist" aria-label="Vad vill du lägga upp?" ref=${bar}>
+${switchable ? html`<div class="type-line" role="tablist" aria-label="Vad vill du lägga upp?" ref=${bar}>
       ${POST_TABS.map(([k, label]) => html`<button type="button" role="tab" key=${k} data-tab=${k} aria-selected=${tab === k} class=${tab === k ? 'on' : ''}
         onClick=${() => choose(k)}>${label}</button>`)}
-    </div>
+    </div>` : html`<div ref=${bar} hidden></div>`}
     ${html`<${Compose} key=${tab} embedded type=${TAB_TYPE[tab]} stance=${tab === startTab ? stance : undefined} groupId=${groupId} />`}
   </div>`;
 }

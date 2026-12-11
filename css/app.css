@@ -1679,3 +1679,20 @@ main.wide .move-notice { margin-inline: 20px; }
 .aud-step .rel-opt, .aud-step .rel-opt.on { border: 0; border-radius: 0; background: none; padding: 9px 2px; }
 .aud-step .rel-opt.on strong { font-weight: 600; }
 .aud-step .rel-dot { width: 20px; height: 20px; }
+
+/* Lägg upp: tydliga sektioner - bilderna för sig, sedan numrerade steg. */
+.compose .media-strip + .aud-block, .compose .media-edit + .aud-block { margin-top: 6px; }
+.aud-block { margin-top: 4px; }
+.aud-steps { border-top: 1px solid var(--line); margin-top: 14px; }
+.media-strip ~ .aud-block .aud-steps { margin-top: 22px; }
+.aud-head { gap: 12px; }
+.aud-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  background: var(--bg-soft); color: var(--muted); box-sizing: border-box; }
+.aud-head.open .aud-num { background: var(--accent); color: #fff; }
+.aud-head:not(.open):not(.later) .aud-num { background: var(--accent-soft); color: var(--accent); }
+.aud-head.later .aud-num { background: none; border: 1.5px solid var(--line); }
+.aud-num svg { display: block; }
+.aud-step .rel-choice, .aud-step .aud-check, .aud-step > small.muted { margin-left: 36px; }
+.aud-step .rel-choice ~ :not(.aud-check):not(small) { margin-left: 36px; }
+.aud-steps + * { margin-top: 18px; }
+.aud-block + * { margin-top: 18px; }
