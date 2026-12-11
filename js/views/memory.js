@@ -96,12 +96,12 @@ export function Memory({ theme }) {
   </div>`;
 }
 
-// Redaktionen raderar en kategori – inläggen kan flyttas till en annan (annars blir de utan kategori).
+// Redaktionen raderar en kategori - inläggen kan flyttas till en annan (annars blir de utan kategori).
 function DeleteTheme({ name, others, count, onClose, onDone }) {
   const [to, setTo] = useState('');
   async function del(e) {
     e.preventDefault();
-    if (await attempt(() => api.deleteMemoryTheme(name, to || null), to ? `${name} är raderad – inläggen ligger nu i ${to}` : `${name} är raderad`)) onDone();
+    if (await attempt(() => api.deleteMemoryTheme(name, to || null), to ? `${name} är raderad - inläggen ligger nu i ${to}` : `${name} är raderad`)) onDone();
   }
   return html`<${Modal} title=${'Radera ' + name} onClose=${onClose}>
     <form class="form" onSubmit=${del}>
@@ -110,7 +110,7 @@ function DeleteTheme({ name, others, count, onClose, onDone }) {
           <option value="">Ingen kategori (de blir ”Utan kategori”)</option>
           ${others.map((o) => html`<option value=${o}>${o}</option>`)}</select></label>`
         : html`<p class="muted">Kategorin är tom.</p>`}
-      <small class="muted">Inläggen raderas inte – bara kategorin. Det syns i Redaktionens historik.</small>
+      <small class="muted">Inläggen raderas inte - bara kategorin. Det syns i Redaktionens historik.</small>
       <button class="btn danger block">Radera kategorin</button>
     </form>
   <//>`;

@@ -140,7 +140,7 @@ function RangeSlider({ min, max, value: [lo, hi], onChange }) {
 }
 
 // Överst i flödet: hur många nya inlägg det finns på platsen sen man var här sist (bara om det finns några),
-// och vad som ändrats i appen sen dess – fällbart till en kort punktlista.
+// och vad som ändrats i appen sen dess - fällbart till en kort punktlista.
 function SinceLast({ here, posts, where }) {
   const s = useStore();
   const [open, setOpen] = useState(false);
@@ -218,7 +218,7 @@ function FeedSettings() {
       <div class="label">Visa</div>
       <div class="stance-switch" role="radiogroup" aria-label="Visa">${[['all', 'Alla'], ['following', 'Bara de jag följer']].map(([k, label]) => html`<button type="button" role="radio" key=${k}
         aria-checked=${(algo.show || 'all') === k} class=${(algo.show || 'all') === k ? 'on' : ''} onClick=${() => set({ ...algo, show: k })}>${label}</button>`)}</div>
-      <p class="muted small">${nFollow ? `Du följer ${nFollow} ${nFollow === 1 ? 'person eller grupp' : 'personer och grupper'}, och dina egna grupper räknas med.` : 'Du följer ingen än – tryck Följ på en profil eller grupp. Dina egna grupper räknas med.'}
+      <p class="muted small">${nFollow ? `Du följer ${nFollow} ${nFollow === 1 ? 'person eller grupp' : 'personer och grupper'}, och dina egna grupper räknas med.` : 'Du följer ingen än - tryck Följ på en profil eller grupp. Dina egna grupper räknas med.'}
         <a href=${'#/profil/' + st.me.id + '?folj=1'}>Vilka du följer ›</a></p>
     </div>
     <div class="algo-sec">
@@ -259,7 +259,7 @@ function ZoomSlider({ view, onChange, onPick }) {
         aria-valuetext=${placeLabel(view)} title=${more ? `Dra hela vägen till vänster för att välja ${LEVEL_WORD[more]}` : ''}
         onInput=${(e) => { const k = Number(e.target.value); if (k > last) { e.target.value = String(i); onPick(more); } else onChange({ ...view, level: steps[k] }); }} />
     </div>
-    <button type="button" class="zoom-name" onClick=${() => onPick(view.level === 'world' ? 'country' : view.level)} aria-label=${`${placeLabel(view)} – välj en annan plats`}>
+    <button type="button" class="zoom-name" onClick=${() => onPick(view.level === 'world' ? 'country' : view.level)} aria-label=${`${placeLabel(view)} - välj en annan plats`}>
       <span>${placeLabel(view)}</span><svg class="zoom-caret" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>`;
 }
@@ -270,7 +270,7 @@ export function Home({ tab: startTab }) {
   useEffect(() => {
     const y = feedScroll.y;
     if (y > 0) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y)));
-    // Bara medan flödet visas (när man byter sida scrollas fönstret till toppen – det ska inte sparas).
+    // Bara medan flödet visas (när man byter sida scrollas fönstret till toppen - det ska inte sparas).
     const save = () => { if (/^#?\/?(\?|$)/.test(location.hash.replace(/^#/, '')) || location.hash === '') feedScroll.y = window.scrollY; };
     addEventListener('scroll', save, { passive: true });
     return () => removeEventListener('scroll', save);
@@ -284,7 +284,7 @@ export function Home({ tab: startTab }) {
   useEffect(() => { setQ(''); setShowFilters(false); }, [tab]);
   const groups = useAsync(() => api.listGroups(), []);
   const posts = usePagedPosts();
-  // Insamlingar vars sista dag passerat avgörs varje timme – men direkt när man tittar under Finansiering.
+  // Insamlingar vars sista dag passerat avgörs varje timme - men direkt när man tittar under Finansiering.
   useEffect(() => { if (tab === 'finansiering') api.settlePledges(); }, [tab]);
   // Den valda fliken syns alltid i raden (raden går att svepa i sidled).
   useEffect(() => {
@@ -337,15 +337,15 @@ export function Home({ tab: startTab }) {
   const place = view.level === 'world' ? { level: 'world' } : withRegion(view);
   const out = zoomOut(view);
   const choose = (t) => { setTab(t); try { sessionStorage.setItem('tab', t); } catch {} };
-  // Säljes / Köpes i Marknad – kommer ihåg valet under besöket.
+  // Säljes / Köpes i Marknad - kommer ihåg valet under besöket.
   const [stances, setStances] = useState(() => { const d = { ...STANCE_DEFAULT, marknad: 'alla' }; try { return { ...d, ...JSON.parse(sessionStorage.getItem('stances') || '{}') }; } catch { return d; } });
   const setStance = (t, k) => setStances((x) => { const n = { ...x, [t]: k }; try { sessionStorage.setItem('stances', JSON.stringify(n)); } catch {} return n; });
-  // Bara de man följer (personer, grupper, aktörer – och ens egna grupper), om man valt det i algoritmen.
+  // Bara de man följer (personer, grupper, aktörer - och ens egna grupper), om man valt det i algoritmen.
   const followed = (p) => p.author_id === s.me.id || s.follows.users.has(p.author_id) || (p.group_id && (s.follows.groups.has(p.group_id) || s.memberOf.has(p.group_id)));
   const here = (posts.data || []).filter((p) => postVisibleAt(p, place) && (algo.show !== 'following' || followed(p)));
   // Flödet är vanliga inlägg; finansiering, resurser och evenemang har egna flikar.
   const plain = here.filter((p) => postType(p) === 'vanlig' && !p.is_event);
-  const finance = here.filter((p) => postType(p) === 'finansiering');   // alla – märket på inlägget säger Pengar behövs/finns/tips
+  const finance = here.filter((p) => postType(p) === 'finansiering');   // alla - märket på inlägget säger Pengar behövs/finns/tips
   const spaces = here.filter((p) => postType(p) === 'lokal' && stanceOf(p) !== 'behovs');
   const market = here.filter((p) => postType(p) === 'marknad' && (stances.marknad === 'alla' || stanceOf(p) === stances.marknad));
   // Prisreglaget går från det billigaste till det dyraste som finns på marknaden här.
@@ -377,7 +377,7 @@ export function Home({ tab: startTab }) {
     </header>
     ${picking && html`<${PlaceDropdown} level=${picking} place=${view} groups=${groups.data || []} extras=${extras}
       countries=${s.countries} onPick=${setView} onClose=${() => setPicking(null)} />`}
-    ${api.mode === 'demo' && html`<div class="demo-banner">Demoläge – allt sparas bara i den här webbläsaren.
+    ${api.mode === 'demo' && html`<div class="demo-banner">Demoläge - allt sparas bara i den här webbläsaren.
       <button class="link" onClick=${async () => { if (confirm('Återställ demodatan? Allt du skapat försvinner.')) { await api.resetDemo(); location.hash = '#/'; location.reload(); } }}>Återställ</button></div>`}
 
     <${MoveNotice} />
@@ -404,7 +404,7 @@ export function Home({ tab: startTab }) {
     ${tab === 'marknad' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök på marknaden" open=${showFilters} setOpen=${setShowFilters} active=${stances.marknad !== 'alla' || priceOn}>
       <div class="label">Visa</div>
       <div class="chips wrap">${chipList([['alla', 'Allt'], ...Object.entries(STANCES.marknad)], stances.marknad, (v) => setStance('marknad', v))}</div>
-      ${priceMax > priceMin && html`<div class="label">Pris <span class="range-val">${fmtNum(lo)}–${fmtNum(hi)} kr</span></div>
+      ${priceMax > priceMin && html`<div class="label">Pris <span class="range-val">${fmtNum(lo)}-${fmtNum(hi)} kr</span></div>
       <${RangeSlider} min=${priceMin} max=${priceMax} value=${[lo, hi]} onChange=${setPriceRange} />`}
     <//>`}
 
@@ -504,7 +504,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   const [type, setType] = useState(FORM_TYPES[initialType] ? initialType : 'vanlig');
   const [slides, setSlides] = useState([]);
   const [caption, setCaption] = useState('');
-  // Bild eller video – eller bara text (då med en rubrik).
+  // Bild eller video - eller bara text (då med en rubrik).
   const [mode, setMode] = useState('media');
   const [title, setTitle] = useState('');
   // Relaterar till och Relevant för: samma komponent som i forumet (js/audience.js).
@@ -580,7 +580,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   function addFiles(e) {
     const files = [...e.target.files];
     const big = files.find((f) => f.type.startsWith('video/') && f.size > 50 * 1024 * 1024);
-    if (big) setErr(`${big.name} är för stor – videor får vara högst 50 MB.`);
+    if (big) setErr(`${big.name} är för stor - videor får vara högst 50 MB.`);
     setSlides((xs) => [...xs, ...files.filter((f) => f !== big).map((file) => ({ key: crypto.randomUUID(), file, media_type: file.type.startsWith('video/') ? 'video' : 'image', preview: URL.createObjectURL(file), text: '' }))]);
     // En enda bild: beskärningen öppnas direkt (som på Instagram). Flera bilder beskärs en i taget med knappen.
     if (files.length === 1 && files[0].type.startsWith('image/')) setCropping(slides.length);
@@ -592,7 +592,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
     e.preventDefault(); setErr('');
     const bad = a.validate();
     if (bad) return setErr(bad);
-    if (type === 'evenemang' && evPlaceMode === 'other' && !ev.address && !ev.city) return setErr('Skriv var evenemanget är – eller välj gruppens plats.');
+    if (type === 'evenemang' && evPlaceMode === 'other' && !ev.address && !ev.city) return setErr('Skriv var evenemanget är - eller välj gruppens plats.');
     setBusy(true);
     try {
       const payload = {
@@ -678,7 +678,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           <label>${stance === 'behovs' ? 'Behövs senast' : 'Sista dag att söka'} <small class="muted">(valfritt)</small>
             <input type="date" value=${deadline} onInput=${(e) => setDeadline(e.target.value)} /></label>
         </div>
-        <small class="muted">${{ behovs: 'Den som kan hjälpa till svarar i kommentarerna.', finns: 'Den som vill söka svarar i kommentarerna – eller via länken du skriver i texten.', tips: 'Klistra in en länk i texten, så hittar andra dit.' }[stance]}</small>
+        <small class="muted">${{ behovs: 'Den som kan hjälpa till svarar i kommentarerna.', finns: 'Den som vill söka svarar i kommentarerna - eller via länken du skriver i texten.', tips: 'Klistra in en länk i texten, så hittar andra dit.' }[stance]}</small>
       </section>`}
 
       ${type === 'marknad' && html`<section class="field fin-form simple market-form">
@@ -691,7 +691,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
             <input inputmode="decimal" value=${quantity} onInput=${(e) => setQuantity(e.target.value)} placeholder="t.ex. 25" /></label>
         </div>
         <datalist id="enheter">${UNITS.map((u) => html`<option value=${u} />`)}</datalist>
-        <small class="muted">${stance === 'skankes' ? 'Den som vill ha det hör av sig med ett meddelande. Sätt mängden till 0 när allt är borta.' : stance === 'kopes' ? 'Den som har något hör av sig i kommentarerna eller med ett meddelande.' : 'Köpare hör av sig med ett meddelande. Ändra mängden när något sålts – eller sätt 0 när allt är slut.'}</small>
+        <small class="muted">${stance === 'skankes' ? 'Den som vill ha det hör av sig med ett meddelande. Sätt mängden till 0 när allt är borta.' : stance === 'kopes' ? 'Den som har något hör av sig i kommentarerna eller med ett meddelande.' : 'Köpare hör av sig med ett meddelande. Ändra mängden när något sålts - eller sätt 0 när allt är slut.'}</small>
       </section>`}
 
       ${type === 'lokal' && html`<section class="field">

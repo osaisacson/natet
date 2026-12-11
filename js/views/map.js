@@ -55,7 +55,7 @@ export function MapPanel({ place = { level: 'world' }, groups = [], fit = null, 
         L.marker([g.lat, g.lng], { icon, title: g.name }).addTo(layer.current)
           .bindPopup(`<a class="map-pop" href="#/grupp/${g.id}"><strong>${esc(g.name)}</strong><br><small>${esc(where(g))}</small></a>`);
       }
-      // Zooma till vald plats – finns inga grupper där (än) zoomas det ändå dit, kartan är bara tom.
+      // Zooma till vald plats - finns inga grupper där (än) zoomas det ändå dit, kartan är bara tom.
       if (fit) map.current.fitBounds(L.latLngBounds(fit), { padding: [30, 30] });
       else if (placed.length > 1) map.current.fitBounds(L.latLngBounds(placed.map((g) => [g.lat, g.lng])), { padding: [40, 40], maxZoom: ZOOM[place.level] + 2 });
       else if (placed.length === 1) map.current.setView([placed[0].lat, placed[0].lng], ZOOM[place.level] + (place.level === 'city' ? 1 : 0));

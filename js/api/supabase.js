@@ -26,7 +26,7 @@ const ok = ({ data, error }) => {
   if (!error) return data;
   const e = new Error(translate(error.message));
   // Oväntade fel från databasen rapporteras automatiskt (errors.js). Inte våra egna meddelanden (raise exception,
-  // kod P0001), saknad behörighet, inloggning eller för många försök – de visas bara för användaren.
+  // kod P0001), saknad behörighet, inloggning eller för många försök - de visas bara för användaren.
   e.raw = error.message;
   e.report = error.code !== 'P0001' && !/row-level security|Invalid login|already registered|not confirmed|JWT|rate limit|duplicate key/i.test(error.message || '');
   throw e;
@@ -44,7 +44,7 @@ function needMe() { if (!meId) throw new Error('Du är inte inloggad.'); return 
 // Videor laddas upp som de är (ingen omkodning i webbläsaren). Supabase tar emot högst 50 MB per fil.
 const VIDEO_MAX = 50 * 1024 * 1024;
 async function uploadVideo(file) {
-  if (file.size > VIDEO_MAX) throw new Error('Videon är för stor – högst 50 MB. Korta den eller spela in i lägre kvalitet.');
+  if (file.size > VIDEO_MAX) throw new Error('Videon är för stor - högst 50 MB. Korta den eller spela in i lägre kvalitet.');
   const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
   const path = `${needMe()}/${crypto.randomUUID()}.${ext}`;
   ok(await sb.storage.from('media').upload(path, file, { contentType: file.type || 'video/mp4', cacheControl: '31536000' }));
@@ -67,7 +67,7 @@ async function markVerified(posts) {
   }
   return posts;
 }
-// Filnamnen är unika och ändras aldrig – därför får webbläsaren spara bilderna i ett år.
+// Filnamnen är unika och ändras aldrig - därför får webbläsaren spara bilderna i ett år.
 const FOREVER = '31536000';
 async function upload(file, max = 1280) {
   const blob = await resizeImage(file, max);
@@ -109,7 +109,7 @@ function shapePost(p) {
 // Inläggets egen plats används bara när det saknar grupp.
 const placeCols = (v) => ({ country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null });
 // Poäng = upp minus ner; min röst följer med.
-// Avsändare och "bara gruppen" – samma val som för inlägg (js/audience.js).
+// Avsändare och "bara gruppen" - samma val som för inlägg (js/audience.js).
 // Ett samtal (n/namn) har också en plats (avsändarens); en tråd ärver samtalets plats men kan publiceras som gruppen.
 const forumAudience = (a) => ({ group_id: a.groupId || null, country: a.place?.country || null, region: a.place?.region || null, city: a.place?.city || null,
   postcode: a.place?.postcode || null, visible_to: a.visibleTo?.length ? a.visibleTo : null });
@@ -152,7 +152,7 @@ async function writeSlides(postId, slides) {
 async function uploadMessageFiles(files) {
   const out = [];
   for (const f of files) {
-    if (f.size > 10 * 1024 * 1024) throw new Error(`${f.name} är för stor – högst 10 MB.`);
+    if (f.size > 10 * 1024 * 1024) throw new Error(`${f.name} är för stor - högst 10 MB.`);
     const image = /^image\/(jpeg|png|webp|heic|heif|gif)$/i.test(f.type) && !/gif$/i.test(f.type);
     const blob = image ? await resizeImage(f, 1600, 0.82) : f;
     const name = (image ? f.name.replace(/\.[^.]+$/, '') + '.jpg' : f.name).replace(/[^\p{L}\p{N}._ -]/gu, '_').slice(-100) || 'fil';
@@ -551,7 +551,7 @@ export const api = {
     const me = needMe();
     const msgs = await withFiles(ok(await sb.from('messages').select('*, reactions:dm_reactions(user_id, emoji), files:message_files(*)')
       .or(`and(from_id.eq.${me},to_id.eq.${userId}),and(from_id.eq.${userId},to_id.eq.${me})`).order('created_at')));
-    // Markeras som lästa i bakgrunden, och bara om det finns något oläst – meddelandena visas direkt.
+    // Markeras som lästa i bakgrunden, och bara om det finns något oläst - meddelandena visas direkt.
     if (msgs.some((m) => m.to_id === me && !m.read)) sb.from('messages').update({ read: true }).eq('to_id', me).eq('from_id', userId).eq('read', false).then(() => {}, () => {});
     return msgs;
   },
@@ -693,7 +693,7 @@ export const api = {
     const s = forumSlug(slug);
     if (s.length < 2) throw new Error('Namnet behöver minst två tecken (bokstäver, siffror eller bindestreck).');
     const { error } = await sb.from('forums').insert({ slug: s, description: (description || '').trim() || null, created_by: needMe(), ...(audience ? forumAudience(audience) : {}) });
-    if (error?.code === '23505') throw new Error(`n/${s} finns redan – gå med i det samtalet i stället.`);
+    if (error?.code === '23505') throw new Error(`n/${s} finns redan - gå med i det samtalet i stället.`);
     if (error) throw error;
     return s;
   },
@@ -741,7 +741,7 @@ export const api = {
   },
   // En fil i ett inlägg eller en tråd (/Fil): sparas bredvid bilderna, högst 10 MB.
   async uploadFile(file) {
-    if (file.size > 10 * 1024 * 1024) throw new Error('Filen är för stor – högst 10 MB.');
+    if (file.size > 10 * 1024 * 1024) throw new Error('Filen är för stor - högst 10 MB.');
     const name = file.name.replace(/[^\p{L}\p{N}._ -]/gu, '_').slice(-100) || 'fil';
     const path = `${needMe()}/filer/${crypto.randomUUID()}/${name}`;
     ok(await sb.storage.from('media').upload(path, file, { contentType: file.type || 'application/octet-stream', cacheControl: FOREVER }));

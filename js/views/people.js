@@ -53,7 +53,7 @@ export function AuthView() {
         const bad = checkHome(home);
         if (bad) { setErr(bad); return; }
         const r = await api.signUp({ email, password, name, avatarFile: file, home });
-        if (r.needsConfirmation) { setInfo('Nästan klart! Vi har skickat ett mejl – klicka på länken i det och logga sedan in här.'); setMode('login'); }
+        if (r.needsConfirmation) { setInfo('Nästan klart! Vi har skickat ett mejl - klicka på länken i det och logga sedan in här.'); setMode('login'); }
         else go('/valkommen');
       }
       await refreshMe();
@@ -71,7 +71,7 @@ export function AuthView() {
     <${MoveNotice} />
     <img class="auth-logo" src="icon.svg" alt="" width="72" height="72" />
     <h1 class="logo big login-logo"><${Logo} height=${15} /><small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
-    ${!reset && html`<button type="button" class="btn block browse" onClick=${browse}>Bara titta lite<small>Utan konto – du kan skapa ett när du vill</small></button>
+    ${!reset && html`<button type="button" class="btn block browse" onClick=${browse}>Bara titta lite<small>Utan konto - du kan skapa ett när du vill</small></button>
       <p class="auth-or muted"><span>eller</span></p>`}
     <form class="form card" onSubmit=${submit}>
       ${!reset && html`<${ProviderButtons} />`}
@@ -101,7 +101,7 @@ export function AuthView() {
 
 // Sök: allt inom området som är valt uppe till vänster (samma som i resten av appen), uppdelat i flikar.
 // Det man skriver begränsar alla flikar samtidigt; siffran på varje flik visar hur många träffar den har.
-// Samma ordning som flikarna i flödet: Flöde, Forum, Kalender, Finansiering, Resurser, Marknad – plus grupper, folk och minnet.
+// Samma ordning som flikarna i flödet: Flöde, Forum, Kalender, Finansiering, Resurser, Marknad - plus grupper, folk och minnet.
 const SEARCH_TABS = [['grupper', 'Grupper'], ['folk', 'Folk'], ['poster', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'],
   ['finansiering', 'Finansiering'], ['lokaler', 'Commons'], ['marknad', 'Marknad'], ['minne', 'Bibliotek']];
 const OLD_TABS = { inlagg: 'poster', personer: 'folk' };
@@ -192,7 +192,7 @@ function GroupIcons({ groups, canAdd }) {
   return html`<div class="group-icons" onScroll=${more} aria-label="Grupper">
     ${canAdd && html`<a class="group-add" href="#/valkommen" title="Gå med i eller skapa en grupp" aria-label="Gå med i eller skapa en grupp">+</a>`}
     ${groups.slice(0, shown).map((g) => html`<a class="gi" href=${'#/grupp/' + g.id} key=${g.id}
-      title=${g.name + (g.member_verified ? ' – verifierad medlem' : '') + (g.role === 'admin' && !g.locked ? ' – admin' : '')}>
+      title=${g.name + (g.member_verified ? ' - verifierad medlem' : '') + (g.role === 'admin' && !g.locked ? ' - admin' : '')}>
       <span class=${'group-ring small' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '') + (g.locked ? ' editorial' : '')}><${Avatar} src=${g.avatar_url} name=${g.name} size=${40} /></span>
       ${g.member_verified && html`<span class="gi-badge"><${VerifiedBadge} title=${`Verifierad i ${g.name}`} /></span>`}
       ${g.role === 'admin' && !g.locked && html`<span class="gi-admin">admin</span>`}</a>`)}
@@ -220,13 +220,13 @@ export function Profile({ id, showFollows = false }) {
         !s.me.is_editor && ['Anmäl användaren', () => setReporting(true)],
         s.me.is_editor && (user.is_editor
           ? ['Ta bort ur Redaktionen', () => confirm(`Ta bort ${user.name} ur Redaktionen?`) && editorAct(() => api.setEditor(id, false), `${user.name} är inte längre med i Redaktionen`)]
-          : user.editor_invited ? ['Inbjuden till Redaktionen – väntar på svar', null]
+          : user.editor_invited ? ['Inbjuden till Redaktionen - väntar på svar', null]
           : ['Lägg till i Redaktionen', () => setInviting(true)]),
         s.me.is_editor && ['Ta bort användaren', async () => { if (await editorDelete('user', id, `användaren ${user.name} och allt hen lagt upp`)) go('/'); }, 'danger'],
       ]} /></span>
       <${Avatar} src=${user.avatar_url} name=${user.name} size=${84} />
       <div class="stats">
-        <div><b>${posts.data?.length ?? '–'}</b><span>inlägg</span></div>
+        <div><b>${posts.data?.length ?? '-'}</b><span>inlägg</span></div>
         <div><b>${user.groups.length}</b><span>grupper</span></div>
         ${isMe && html`<button type="button" class="stat-btn" onClick=${() => setFollows(true)}><b>${s.follows.list.length}</b><span>följer</span></button>`}
       </div>
@@ -240,7 +240,7 @@ export function Profile({ id, showFollows = false }) {
     </div>`}
     ${follows && html`<${FollowsSheet} onClose=${() => setFollows(false)} />`}
     ${isMe && html`<${PushSetting} />`}
-    ${isMe && user.groups.length === 0 && html`<p class="muted small pad-x">Du är inte med i någon grupp än – tryck på <b>+</b> för att gå med i en eller skapa en ny.</p>`}
+    ${isMe && user.groups.length === 0 && html`<p class="muted small pad-x">Du är inte med i någon grupp än - tryck på <b>+</b> för att gå med i en eller skapa en ny.</p>`}
     <div class="grid-sep"></div>
     ${posts.data ? html`<${TypedPostGrid} posts=${posts.data} />` : html`<${Loading} />`}
     ${inviting && html`<${AddEditorConfirm} user=${user} onClose=${() => setInviting(false)} onDone=${() => { setInviting(false); u.reload(); }} />`}
@@ -293,9 +293,9 @@ function PushSetting({ settings = false }) {
   if (!supported) {
     if (settings && !(ios && !standalone)) return html`<div class="setting-row"><span class="muted">${api.mode === 'demo' ? 'Notiser fungerar inte i demoläget.' : 'Notiser fungerar inte i den här webbläsaren.'}</span></div>`;
     if (!(ios && !standalone) || (!settings && dismissed)) return null;
-    return html`<div class=${settings ? 'setting-row' : 'prompt-card'}><span>På iPhone fungerar notiser bara i appen sparad på hemskärmen – i Safari frågar telefonen aldrig.
+    return html`<div class=${settings ? 'setting-row' : 'prompt-card'}><span>På iPhone fungerar notiser bara i appen sparad på hemskärmen - i Safari frågar telefonen aldrig.
       ${settings && html`<ol class="howto"><li>Tryck på <b>Dela ⬆︎</b> och välj <b>Lägg till på hemskärmen</b>.</li><li>Öppna appen från ikonen på hemskärmen.</li>
-        <li>Gå hit igen (kugghjulet på din profil → Notiser) och tryck <b>Slå på</b> – då frågar telefonen om lov.</li></ol>`}</span>
+        <li>Gå hit igen (kugghjulet på din profil → Notiser) och tryck <b>Slå på</b> - då frågar telefonen om lov.</li></ol>`}</span>
       ${!settings && html`<div class="prompt-actions"><button class="btn small" onClick=${dismiss}>Inte nu</button></div>`}</div>`;
   }
   async function on() {
@@ -323,17 +323,17 @@ function PushSetting({ settings = false }) {
   }
   return html`<div class="setting-row">
     ${state === 'på' ? html`<span><b>Notiser är på.</b> Du får besked om nya meddelanden och ansökningar, och en siffra på appikonen.</span><button class="btn small" onClick=${off}>Stäng av</button>`
-      : state === 'nekad' ? html`<span><b>Notiser är blockerade för appen.</b> Du har tidigare tackat nej, så appen får inte fråga igen – du slår på dem själv:
+      : state === 'nekad' ? html`<span><b>Notiser är blockerade för appen.</b> Du har tidigare tackat nej, så appen får inte fråga igen - du slår på dem själv:
           <ol class="howto">${blockedSteps().map((t) => html`<li>${t}</li>`)}</ol>
-          <button class="btn small" onClick=${() => location.reload()}>Jag har slagit på dem – kolla igen</button></span>`
-      : html`<span><b>Notiser är av.</b> Tryck <b>Slå på</b> så frågar ${ios ? 'telefonen' : 'webbläsaren'} om lov – svara <b>Tillåt</b>. Då får du besked om nya meddelanden och ansökningar, och en siffra på appikonen.</span><button class="btn small primary" onClick=${on}>Slå på</button>`}
+          <button class="btn small" onClick=${() => location.reload()}>Jag har slagit på dem - kolla igen</button></span>`
+      : html`<span><b>Notiser är av.</b> Tryck <b>Slå på</b> så frågar ${ios ? 'telefonen' : 'webbläsaren'} om lov - svara <b>Tillåt</b>. Då får du besked om nya meddelanden och ansökningar, och en siffra på appikonen.</span><button class="btn small primary" onClick=${on}>Slå på</button>`}
   </div>`;
 }
 
-// Var man slår på notiser igen efter att ha tackat nej – olika för varje telefon och webbläsare.
+// Var man slår på notiser igen efter att ha tackat nej - olika för varje telefon och webbläsare.
 function blockedSteps(ua = navigator.userAgent) {
   const B = (t) => html`<b>${t}</b>`;
-  const bar = html`${B('adressfältet')} – fältet högst upp i webbläsaren där webbadressen (natet.org) står`;
+  const bar = html`${B('adressfältet')} - fältet högst upp i webbläsaren där webbadressen (natet.org) står`;
   const mac = /Macintosh/i.test(ua), win = /Windows/i.test(ua);
   const system = mac ? html`Får du ändå inga notiser: öppna ${B('Systeminställningar → Notiser')}, välj din webbläsare och slå på ${B('Tillåt notiser')}.`
     : win ? html`Får du ändå inga notiser: öppna ${B('Inställningar → System → Meddelanden')} och slå på dem för din webbläsare.` : null;
@@ -341,7 +341,7 @@ function blockedSteps(ua = navigator.userAgent) {
     html`Öppna appen ${B('Inställningar')} på telefonen (den grå med kugghjulet).`, html`Tryck på ${B('Notiser')} och leta upp ${B('Nätet')} i listan.`,
     html`Slå på ${B('Tillåt notiser')} (och gärna ${B('Symboler')} för siffran på ikonen).`, 'Gå tillbaka hit och tryck på knappen nedan.'];
   if (/android/i.test(ua)) return [
-    html`Håll fingret på appikonen ${B('Nätet')} och tryck på ${B('ⓘ')} (Appinformation) – eller öppna sidan i Chrome och tryck på ${B('⋮')} → ${B('ⓘ')}.`,
+    html`Håll fingret på appikonen ${B('Nätet')} och tryck på ${B('ⓘ')} (Appinformation) - eller öppna sidan i Chrome och tryck på ${B('⋮')} → ${B('ⓘ')}.`,
     html`Välj ${B('Aviseringar')} eller ${B('Behörigheter → Aviseringar')}.`, html`Slå på ${B('Tillåt')}.`, 'Gå tillbaka hit och tryck på knappen nedan.'];
   if (/Safari/i.test(ua) && !/Chrome|Chromium|Edg|Firefox/i.test(ua)) return [
     html`Välj ${B('Safari → Inställningar…')} i menyraden högst upp på skärmen och klicka på fliken ${B('Webbplatser')}.`,
@@ -351,7 +351,7 @@ function blockedSteps(ua = navigator.userAgent) {
     html`Leta upp ${B('Aviseringar')} (eller ${B('Notiser')}) i rutan som öppnas och ändra till ${B('Tillåt')}.`, system, 'Tryck på knappen nedan.'].filter(Boolean);
 }
 
-// Redigera profil (kugghjulet på ens profil): profilen, och under den appens inställningar – kalender och notiser.
+// Redigera profil (kugghjulet på ens profil): profilen, och under den appens inställningar - kalender och notiser.
 export function EditProfile({ section }) {
   const s = useStore();
   useEffect(() => { if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300); }, [section]);
@@ -373,10 +373,10 @@ export function EditProfile({ section }) {
     <form class="form pad" onSubmit=${save}>
       <${ImagePicker} current=${s.me.avatar_url} name=${s.me.name} onFile=${setFile} label="Byt profilbild" />
       <label>Namn<input required value=${name} onInput=${(e) => setName(e.target.value)} /></label>
-      <label>Om dig <small class="muted">(valfritt – syns på din profil)</small><${MentionField} rows="3" maxlength="600" value=${bio} onChange=${setBio}
+      <label>Om dig <small class="muted">(valfritt - syns på din profil)</small><${MentionField} rows="3" maxlength="600" value=${bio} onChange=${setBio}
         placeholder="Vad gör du, vad brinner du för? Tagga vad du vill ska fungera annorlunda i samhället: #kultur #boende #ekonomi …" /></label>
       <div id="plats"><${HomePlaceFields} value=${home} onChange=${setHome} groups=${groups.data} /></div>
-      <small class="muted">Ingen kan se var du bor. Platsen bestämmer var appen startar, och stadsdelen kan synas som ett val i platslistan – aldrig kopplad till dig.</small>
+      <small class="muted">Ingen kan se var du bor. Platsen bestämmer var appen startar, och stadsdelen kan synas som ett val i platslistan - aldrig kopplad till dig.</small>
       <button class="btn primary block">Spara</button>
     </form>
     ${!s.me.visitor && html`<h2 class="settings-title" id="kalender">Kalender</h2>

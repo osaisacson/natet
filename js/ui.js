@@ -17,9 +17,9 @@ const ICONS = {
   flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   coin: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.2 0-2.1-.5-2.6-1.5M12 6.5V8M12 16v1.5"/>',
-  // "adjustments" från Tabler Icons (tabler.io, MIT – se THIRD-PARTY-NOTICES.md).
+  // "adjustments" från Tabler Icons (tabler.io, MIT - se THIRD-PARTY-NOTICES.md).
   adjustments: '<path d="M4 10a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M6 4v4"/><path d="M6 12v8"/><path d="M10 16a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M12 4v10"/><path d="M12 18v2"/><path d="M16 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M18 4v1"/><path d="M18 9v11"/>',
-  // "link" från Tabler Icons (tabler.io, MIT – se THIRD-PARTY-NOTICES.md).
+  // "link" från Tabler Icons (tabler.io, MIT - se THIRD-PARTY-NOTICES.md).
   link: '<path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/>',
   // Nätverk: tre noder som hänger ihop.
   network: '<path d="M8 18a2 2 0 1 0 -4 0a2 2 0 0 0 4 0"/><path d="M20 6a2 2 0 1 0 -4 0a2 2 0 0 0 4 0"/><path d="M8 6a2 2 0 1 0 -4 0a2 2 0 0 0 4 0"/><path d="M20 18a2 2 0 1 0 -4 0a2 2 0 0 0 4 0"/><path d="M14 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0"/><path d="M7.5 7.5l3 3"/><path d="M7.5 16.5l3 -3"/><path d="M13.5 13.5l3 3"/><path d="M16.5 7.5l-3 3"/>',   // Tabler topology-star (MIT)
@@ -41,7 +41,7 @@ const ICONS = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
   calendar: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
-  // Bibliotek: ikonen "library" från Lucide (lucide.dev, ISC-licens – se THIRD-PARTY-NOTICES.md) – samma stil som de andra ikonerna.
+  // Bibliotek: ikonen "library" från Lucide (lucide.dev, ISC-licens - se THIRD-PARTY-NOTICES.md) - samma stil som de andra ikonerna.
   memory: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
   mapMarker: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',   // Lucide map-pin (ISC)
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
@@ -159,7 +159,7 @@ function AutoVideo({ src, active = true, label }) {
     const v = ref.current;
     if (!v) return;
     const io = new IntersectionObserver(([e]) => {
-      // Webbläsaren kan vägra spela med ljud innan man rört sidan – då spelar videon tyst i stället.
+      // Webbläsaren kan vägra spela med ljud innan man rört sidan - då spelar videon tyst i stället.
       if (e.isIntersecting && e.intersectionRatio >= 0.6 && active) {
         if (playing && playing !== v) playing.pause();
         playing = v;
@@ -257,7 +257,7 @@ export function GroupPicker({ groups, others = [], value, onChange, placeholder 
       onFocus=${() => setFocus(true)} onBlur=${() => setTimeout(() => setFocus(false), 180)}
       onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); if (hits[0]) choose(hits[0]); } if (e.key === 'Escape' && sel) setEditing(false); }} />
     ${hits.length > 0 && html`<div class="ta-list" role="listbox">
-      ${!n && html`<div class="ta-head">Dina grupper – skriv för att hitta andra</div>`}
+      ${!n && html`<div class="ta-head">Dina grupper - skriv för att hitta andra</div>`}
       ${hits.map((g) => html`<button type="button" role="option" class="ta-item" key=${g.id} onPointerDown=${(e) => e.preventDefault()} onClick=${() => choose(g)}>
       <${Avatar} src=${g.avatar_url} name=${g.name} size=${24} /><span>${g.name}</span>${memberHint && !mine.has(g.id) && html`<small class="muted">inte med</small>`}</button>`)}</div>`}
     ${n && !hits.length && html`<small class="muted">Ingen grupp heter så.</small>`}
@@ -351,7 +351,7 @@ export function ReportForm({ kind, id, name, onClose }) {
       <label>Vad är problemet?
         <textarea required rows="4" value=${reason} onInput=${(e) => setReason(e.target.value)} placeholder="T.ex. spam, kränkande, olagligt, falsk grupp…"></textarea></label>
       <button class="btn primary block">Skicka anmälan</button>
-      <small class="muted">Är någon i fara eller är det ett brott – kontakta polisen (112 eller 114 14).</small>
+      <small class="muted">Är någon i fara eller är det ett brott - kontakta polisen (112 eller 114 14).</small>
     </form><//>`;
 }
 
@@ -537,7 +537,7 @@ function MemoryButton({ post, onChange }) {
 }
 
 // Välj en eller flera kategorier när man sparar i Minne (eller skapa en ny).
-function ThemePicker({ onPick, onClose, title = 'Lägg till i Biblioteket', hint = 'Vilken kategori passar inlägget i? Du är först – sedan ligger det där för alla.' }) {
+function ThemePicker({ onPick, onClose, title = 'Lägg till i Biblioteket', hint = 'Vilken kategori passar inlägget i? Du är först - sedan ligger det där för alla.' }) {
   const list = useAsync(() => api.listMemoryThemes(), []);
   const [sel, setSel] = useState([]);
   const [name, setName] = useState('');
@@ -561,7 +561,7 @@ function ThemePicker({ onPick, onClose, title = 'Lägg till i Biblioteket', hint
   <//>`;
 }
 
-// Vem som skrivit inlägget. Personen är avsändaren – gruppen visas som en liten bild på personens bild och
+// Vem som skrivit inlägget. Personen är avsändaren - gruppen visas som en liten bild på personens bild och
 // "om Gruppnamn" under namnet: inlägget hör till gruppen, men personen talar inte för den.
 // Har en admin valt att publicera som gruppen är det tvärtom: gruppen är avsändaren och "via Namn" står under.
 // Inlägg som bara vissa grupper ser får en liten markering.
@@ -759,13 +759,13 @@ function RaiseBox({ post: p, full = false, onChange }) {
             <button class="btn small">Förläng</button>
           </form>`}
     </div>`}
-    ${(st === 'ended' || st === 'reached') && !isAuthor && html`<p class="muted small">${st === 'reached' ? 'Målet är nått – ' : 'Tiden är ute – '}${mine ? 'du får en påminnelse om insamlingen genomförs.' : 'insamlingen tar inte emot fler löften.'}</p>`}
+    ${(st === 'ended' || st === 'reached') && !isAuthor && html`<p class="muted small">${st === 'reached' ? 'Målet är nått - ' : 'Tiden är ute - '}${mine ? 'du får en påminnelse om insamlingen genomförs.' : 'insamlingen tar inte emot fler löften.'}</p>`}
     ${st === 'collect' && mine && html`<div class=${'raise-pay' + (mine.paid_at ? ' done' : '')}>
       ${mine.paid_at ? html`<span>Du har swishat ${fmtKr(mine.amount)} ✓</span><button type="button" class="link subtle" onClick=${() => paid(false)}>Ångra</button>`
         : html`<span>Swisha <b>${fmtKr(mine.amount)}</b> till <b>${p.swish}</b>${p.swish_name ? ` (${p.swish_name})` : ''}. Märk betalningen ”${swishNote(p.caption)}”.</span>
           <button type="button" class="btn primary small" onClick=${() => paid(true)}>Jag har swishat</button>`}</div>`}
     ${st === 'collect' && isAuthor && full && html`<p class="muted small">Alla som lovat har fått en påminnelse om att swisha till ${p.swish}${p.swish_name ? ` (${p.swish_name})` : ''}.</p>`}
-    ${st === 'cancelled' && html`<p class="muted small">Insamlingen avbröts – ingen behöver betala.</p>`}
+    ${st === 'cancelled' && html`<p class="muted small">Insamlingen avbröts - ingen behöver betala.</p>`}
   </div>`;
 }
 
@@ -860,7 +860,7 @@ function CommentNode({ c, post, children, depth, onChange }) {
   }
   const countAll = (id) => (children[id] || []).reduce((n, k) => n + 1 + countAll(k.id), 0);
   async function decide(d) {
-    const msg = d === 'granted' ? 'Beviljad – den finns nu i din checklista' : 'Ansökan avslogs';
+    const msg = d === 'granted' ? 'Beviljad - den finns nu i din checklista' : 'Ansökan avslogs';
     if (await attempt(() => api.decideApplication(c.id, d), msg)) { refreshBadges(); onChange(); }
   }
   async function withdraw() {
@@ -973,8 +973,8 @@ export function FollowButton({ userId = null, groupId = null }) {
   if (on) return html`<${DropButton} label="Följer" items=${[['Sluta följa', () => set(false)]]} />`;
   return html`<button type="button" class="pbtn" disabled=${busy} onClick=${() => set(true)}>Följ</button>`;
 }
-// Gå med i en grupp – eller Medlem ▾ med Gå ur gruppen.
-// Ett samtal med en grupps admins – vem som helst kan starta det (och Redaktionen från sin tråd om gruppen).
+// Gå med i en grupp - eller Medlem ▾ med Gå ur gruppen.
+// Ett samtal med en grupps admins - vem som helst kan starta det (och Redaktionen från sin tråd om gruppen).
 // Finns samtalet redan öppnas det igen, i stället för att starta ett nytt.
 export async function chatWithAdmins(g, title = `${g.name} · admins`) {
   if (needAccount('skriva till gruppens admins')) return;
@@ -988,7 +988,7 @@ export async function chatWithAdmins(g, title = `${g.name} · admins`) {
   if (id) go('/samtal/' + id);
 }
 
-// Samtalet med alla i Redaktionen – skapas första gången, sedan öppnas samma.
+// Samtalet med alla i Redaktionen - skapas första gången, sedan öppnas samma.
 export async function chatWithEditors(title = 'Redaktionen') {
   const r = await attempt(() => api.listEditors());
   if (!r) return;
@@ -1054,7 +1054,7 @@ export const UserRow = ({ user, href }) => html`<a class="row" href=${href || '#
 
 // Bildväljare med förhandsvisning (för profilbild och gruppbild).
 // Välj bild och placera den i en cirkel: dra för att flytta, dra i reglaget (eller nyp/scrolla) för att zooma.
-// Välj bild – eller, om det redan finns en, justera den (zooma och flytta) utan att välja en ny.
+// Välj bild - eller, om det redan finns en, justera den (zooma och flytta) utan att välja en ny.
 export function ImagePicker({ current, name, onFile, label = 'Välj bild' }) {
   const [preview, setPreview] = useState(null);
   const [raw, setRaw] = useState(null);         // vald fil som ska beskäras
@@ -1155,7 +1155,7 @@ export function Logo({ height = 9, className = '' }) {
     <path fill="url(#natet-grad)" fill-rule="evenodd" d="M0 100V0H28L64 58V0H90V100H62L26 42V100Z M94 100L130 0H135V13H141V0H147V13H153V0H158L194 100H166L159 80H129L122 100Z M135 58H153L144 30Z M178 0H262V24H233V100H207V24H178Z M270 0H344V22H296V39H338V60H296V78H344V100H270Z M352 0H436V24H407V100H381V24H352Z" /></svg>`;
 }
 
-// ··· uppe till höger i flödet: en liten meny som fälls ut därifrån – Språk, Algoritm, Om, Feedback och Logga ut.
+// ··· uppe till höger i flödet: en liten meny som fälls ut därifrån - Språk, Algoritm, Om, Feedback och Logga ut.
 // Kalender och notiser ställer man in under kugghjulet på sin profil.
 export function AppMenu() {
   const [open, setOpen] = useState(false);
@@ -1197,7 +1197,7 @@ export function LangSwitch({ className = '' }) {
 
 // Flytten till natet.org (december 2026): inloggning, notiser och hemskärmsappen hör till webbadressen.
 // Den gamla adressen (osaisacson.github.io/omstallningsplatser) skickar vidare hit med ?gamla i adressen. Den som
-// kommer den vägen har den gamla appen och ser rutan om att byta – hela besöket, utan att kunna stänga den.
+// kommer den vägen har den gamla appen och ser rutan om att byta - hela besöket, utan att kunna stänga den.
 // En app som sparats från natet.org får aldrig ?gamla, så där syns rutan inte. Testa var som helst med ?flytt.
 export const MOVED = (location.hostname === 'natet.org' || location.hostname === 'www.natet.org' || /[?&]flytt\b/.test(location.search)) && Date.now() < Date.parse('2027-02-01');
 const OLD_KEY = 'gamla-appen';

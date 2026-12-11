@@ -1,5 +1,5 @@
 // Nätverket: hur grupper och aktörer hänger ihop (deras Vänner), som grafen i Obsidian.
-// Noderna stöter bort varandra (push) och vänskaperna drar ihop dem (pull) – ömsesidiga vänskaper drar hårdare
+// Noderna stöter bort varandra (push) och vänskaperna drar ihop dem (pull) - ömsesidiga vänskaper drar hårdare
 // och ritas tjockare, enkelriktade har en pil. Tryck på en grupp för att komma till den; dra för att flytta, nyp/scrolla för att zooma.
 // Biblioteket d3 laddas först när sidan öppnas.
 import { html, useEffect, useRef, useState } from '../lib.js';
@@ -62,7 +62,7 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
       if (!nodes.length) return;
 
       const el = box.current;
-      // Rutan kan ha varit dold (inga kopplingar på förra platsen) – mät då efter föräldern.
+      // Rutan kan ha varit dold (inga kopplingar på förra platsen) - mät då efter föräldern.
       const W = el.clientWidth || el.parentElement?.clientWidth || 360, H = el.clientHeight || Math.max(340, Math.round(innerHeight * (focus ? 0.5 : 0.62)));
       const svg = d3.select(el).append('svg').attr('width', '100%').attr('height', '100%').attr('viewBox', [-W / 2, -H / 2, W, H]);
       const defs = svg.append('defs');
@@ -88,7 +88,7 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
       node.filter((d) => !d.g.avatar_url).append('text').attr('class', 'net-initial').attr('dy', '0.35em').text((d) => d.g.name[0]);
       node.append('text').attr('class', 'net-label').attr('y', (d) => d.r + 14).text((d) => (d.g.name.length > 22 ? d.g.name.slice(0, 20) + '…' : d.g.name));
 
-      // Markera grannarna när man håller över (dator) – resten tonas ner.
+      // Markera grannarna när man håller över (dator) - resten tonas ner.
       const near = (a) => new Set([a.id, ...links.filter((l) => l.source.id === a.id || l.target.id === a.id).flatMap((l) => [l.source.id, l.target.id])]);
       node.on('mouseenter', (ev, d) => { const n = near(d); node.classed('dim', (x) => !n.has(x.id)); link.classed('dim', (l) => l.source.id !== d.id && l.target.id !== d.id); })
         .on('mouseleave', () => { node.classed('dim', false); link.classed('dim', false); });
@@ -136,11 +136,11 @@ function NewConnection({ groups, edges, onClose, onDone }) {
   const others = groups.filter((g) => g.id !== from && !taken.has(g.id));
   async function add(to) {
     const name = groups.find((g) => g.id === to)?.name || '';
-    if (await attempt(() => api.setFriend(from, to, true), `Kopplingen är tillagd – ${name} bekräftar den`)) onDone();
+    if (await attempt(() => api.setFriend(from, to, true), `Kopplingen är tillagd - ${name} bekräftar den`)) onDone();
   }
   return html`<${Sheet} onClose=${onClose}>
     <p class="sheet-title">Ny koppling</p>
-    ${!mine.length ? html`<p class="pad-x small">Kopplingar läggs till av en grupps admins – du är inte admin för någon grupp än.</p>
+    ${!mine.length ? html`<p class="pad-x small">Kopplingar läggs till av en grupps admins - du är inte admin för någon grupp än.</p>
         <a class="sheet-item" href="#/ny-grupp" onClick=${onClose}>+ Skapa en grupp</a>`
       : html`<div class="pad-x conn-form">
         <div class="label">Från</div>
@@ -148,7 +148,7 @@ function NewConnection({ groups, edges, onClose, onDone }) {
           : html`<select class="conn-select" value=${from} onChange=${(e) => setFrom(e.target.value)}>${mine.map((g) => html`<option key=${g.id} value=${g.id}>${g.name}</option>`)}</select>`}
         <div class="label">Till</div>
         <${GroupPicker} groups=${[]} others=${others} value=${null} memberHint=${false} allowLocked placeholder="Skriv namnet på en grupp eller aktör…" onChange=${add} />
-        <p class="hint small">Kopplingen syns direkt. När den andra gruppens admins bekräftar blir linjen tjock – då hänger ni ihop åt båda hållen.</p>
+        <p class="hint small">Kopplingen syns direkt. När den andra gruppens admins bekräftar blir linjen tjock - då hänger ni ihop åt båda hållen.</p>
       </div>`}
   <//>`;
 }

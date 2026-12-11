@@ -52,7 +52,7 @@ export function ForumHome({ place = null, sort = 'new' }) {
         <br /><a href=${'#/n-nytt?namn=' + encodeURIComponent(forumSlug(q))}>Starta n/${forumSlug(q) || 'ett-samtal'} ›</a></p>`}`)
     : list.loading && !list.data ? html`<${Loading} />` : list.error ? html`<${ErrorBox} error=${list.error} />`
     : html`<div class="forum-list">${all.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>
-      ${all.length < 3 && html`<p class="muted small pad-x">Saknas ett samtal? Tryck på <b>+</b> och starta ett – t.ex. n/solceller eller n/odling.</p>`}`}
+      ${all.length < 3 && html`<p class="muted small pad-x">Saknas ett samtal? Tryck på <b>+</b> och starta ett - t.ex. n/solceller eller n/odling.</p>`}`}
   </div>`;
 }
 
@@ -98,7 +98,7 @@ export function NewForum({ name, embedded = false }) {
   const [desc, setDesc] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  // Samtalets grupp, plats och räckvidd – samma val som för inlägg. Trådarna i samtalet följer det.
+  // Samtalets grupp, plats och räckvidd - samma val som för inlägg. Trådarna i samtalet följer det.
   const a = useAudience({ noun: 'samtalet' });
   async function submit(e) {
     e.preventDefault(); setErr('');
@@ -168,7 +168,7 @@ export function ForumView({ slug, startNew }) {
         : html`<div class="forum-sort"><div class="stance-switch" role="radiogroup" aria-label="Sortera">
             ${[['nytt', 'Senaste'], ['topp', 'Mest röster']].map(([k, label]) => html`<button type="button" role="radio" aria-checked=${sort === k} class=${sort === k ? 'on' : ''} onClick=${() => setSort(k)}>${label}</button>`)}</div></div>`}
       ${threads.loading && !threads.data ? html`<${Loading} />` : threads.error ? html`<${ErrorBox} error=${threads.error} />`
-        : !items.length ? html`<p class="empty">${isFeedback ? { forslag: 'Inga förslag än – bli först!', planerad: 'Inget är planerat just nu.', klar: 'Inget är klart än.', stangd: 'Inget är stängt.' }[tab] : 'Inga trådar än – skriv den första!'}</p>`
+        : !items.length ? html`<p class="empty">${isFeedback ? { forslag: 'Inga förslag än - bli först!', planerad: 'Inget är planerat just nu.', klar: 'Inget är klart än.', stangd: 'Inget är stängt.' }[tab] : 'Inga trådar än - skriv den första!'}</p>`
         : html`<div class="fb-list">${items.map((t) => html`<${ThreadRow} key=${t.id} t=${{ ...t, forum: t.forum || f }} onChange=${threads.reload} />`)}</div>`}`}
   </div>`;
 }
@@ -191,7 +191,7 @@ function NewThread({ forum, onDone, startNew }) {
     const bad = a.validate();
     if (bad) return setErr(bad);
     setBusy(true);
-    const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.id, audience: a.payload() }), 'Publicerat – nu kan andra rösta och kommentera');
+    const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.id, audience: a.payload() }), 'Publicerat - nu kan andra rösta och kommentera');
     setBusy(false);
     if (id) { setTitle(''); setBody(''); setOpen(false); onDone(); }
   }
@@ -199,7 +199,7 @@ function NewThread({ forum, onDone, startNew }) {
     <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${32} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Starta en ny tråd i n/${forum.slug}…`}</span></button>`;
   return html`<form class="fb-compose" onSubmit=${submit} ref=${box}>
     <div class="fb-compose-title">${isFeedback ? 'Nytt förslag eller problem' : html`Ny tråd i <b>n/${forum.slug}</b>`}</div>
-    <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder=${isFeedback ? 'Rubrik – en sak per inlägg' : 'Rubrik'} aria-label="Rubrik" />
+    <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder=${isFeedback ? 'Rubrik - en sak per inlägg' : 'Rubrik'} aria-label="Rubrik" />
     <${MentionField} rows="4" value=${body} onChange=${setBody} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
       placeholder=${(isFeedback ? 'Vad vill du kunna göra, eller vad hände?' : 'Text (valfritt)') + ' @någon · # tagga · / fler val'} />
     ${!forum.pinned && html`<div class="settings-block-c"><${AudienceFields} a=${a} /></div>`}

@@ -3,9 +3,9 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 // Appens egna filer frågas alltid efter hos servern (ett snabbt "har den ändrats?"), så att man aldrig får
-// en blandning av nya och gamla filer efter en uppdatering – det kunde ge en vit skärm.
+// en blandning av nya och gamla filer efter en uppdatering - det kunde ge en vit skärm.
 // Bilder och videor från Supabase har unika namn och ändras aldrig: de sparas i telefonen första gången
-// och visas direkt från den sedan – även när nätet är långsamt. De äldsta rensas när det blir för många.
+// och visas direkt från den sedan - även när nätet är långsamt. De äldsta rensas när det blir för många.
 const MEDIA = 'media-v1';
 const MEDIA_MAX = 400;
 async function trimMedia() {
@@ -23,7 +23,7 @@ async function mediaFirst(req) {
 }
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
-  // Bilder som ska ritas om (t.ex. justera profilbilden) hämtas med CORS – de går förbi cachen, annars blir de oläsbara.
+  // Bilder som ska ritas om (t.ex. justera profilbilden) hämtas med CORS - de går förbi cachen, annars blir de oläsbara.
   if (e.request.method === 'GET' && e.request.mode !== 'cors' && u.pathname.startsWith('/storage/v1/object/public/') && !/\.(mp4|mov|webm|m4v)$/i.test(u.pathname) && !e.request.headers.has('range')) {
     e.respondWith(mediaFirst(e.request).catch(() => fetch(e.request)));
     return;

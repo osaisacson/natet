@@ -75,8 +75,8 @@ function useDistrictNames(list) {
 }
 
 // Platsen överst: ‹ Göteborg ›. ‹ zoomar ut ett steg. Trycker man på namnet öppnas en rullgardin med
-// alternativen på samma nivå (andra städer osv.) – skriv för att söka eller välj direkt.
-// › går ett steg inåt – från hela världen till ens egen plats (eller Majorna i Göteborg).
+// alternativen på samma nivå (andra städer osv.) - skriv för att söka eller välj direkt.
+// › går ett steg inåt - från hela världen till ens egen plats (eller Majorna i Göteborg).
 const DEFAULT_PLACE = { level: 'district', country: 'Sverige', region: 'Västra Götalands län', city: 'Göteborg', district: 'Majorna', postcode: null, postcodes: [] };
 const crumbName = (place, l) => (l === 'region' ? regionName(place.region) : l === 'district' ? place.district || fmtPostcode(place.postcode, place.country) : l === 'country' ? countryName(place.country) : place[l]);
 
@@ -98,7 +98,7 @@ function useFitText(text) {
       for (const c of place.children) if (!c.contains(el)) others += c.getBoundingClientRect().width;
       const avail = Math.max(60, bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - others - 4);
       const key = Math.round(avail) + '|' + text;
-      if (key === last) return;   // inget har ändrats – annars kan omräkningen trigga sig själv
+      if (key === last) return;   // inget har ändrats - annars kan omräkningen trigga sig själv
       last = key;
       let size = 16;
       Object.assign(el.style, { maxWidth: avail + 'px', fontSize: size + 'px', whiteSpace: 'nowrap' });
@@ -187,7 +187,7 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
   const groupOf = (o) => (parentKey === 'region' ? regionName(o.region) : o[parentKey]) || 'Övrigt';
   const sortName = (a, b) => regionSortKey(label(a)).localeCompare(regionSortKey(label(b)), 'sv');
   // Listan visar bara det som ligger inuti platsen man valt ovanför: regionerna i Sverige, städerna i
-  // Västra Götaland, stadsdelarna i Göteborg. Andra länders regioner hör inte hit – vill man dit zoomar
+  // Västra Götaland, stadsdelarna i Göteborg. Andra länders regioner hör inte hit - vill man dit zoomar
   // man ut ett steg, eller skriver namnet (sökningen letar överallt, det närmaste först).
   const ancestors = LEVELS.slice(1, LEVELS.indexOf(level)).filter((k) => place[k]);
   const inside = (o) => ancestors.every((k) => (k === 'country' ? countryKey(o.country) === countryKey(place.country)
@@ -289,7 +289,7 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
     .filter(([name]) => !inRegion.has(name)).map(([name]) => ({ name, sub: regionName(regionOf.get(placeKey(name, v.country))) }))] : [];
 
   const DOWN = { country: ['region', 'city', 'postcode', 'district'], region: ['city', 'postcode', 'district'], city: ['postcode', 'district'] };
-  // Skriver man om ett valt fält gäller valet inte längre – fälten under döljs tills man valt igen.
+  // Skriver man om ett valt fält gäller valet inte längre - fälten under döljs tills man valt igen.
   const typing = (k, t) => {
     setDraft((d) => ({ ...d, [k]: t }));
     if (v[k] && (k === 'region' ? regionKey(t) : t) !== v[k]) set({ [k]: null, ...Object.fromEntries(DOWN[k].map((x) => [x, null])), level: v.level === 'district' ? 'city' : v.level });
@@ -312,7 +312,7 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
     if (d.length !== 5) { setPcState(''); return; }
     setPcState('…');
     const hit = await lookupPostcode(d, v.city || '');
-    setPcState(hit?.district ? hit.district : hit ? 'Postnumret finns' : 'Hittar inte postnumret – stämmer det?');
+    setPcState(hit?.district ? hit.district : hit ? 'Postnumret finns' : 'Hittar inte postnumret - stämmer det?');
     if (hit?.district) onChange({ ...v, postcode: fmtPostcode(d, v.country), district: hit.district });
   }
   const levels = [['country', 'Land'], ['region', 'Region'], ['city', 'Stad'], ['district', 'Stadsdel']];
@@ -332,7 +332,7 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
       <span class="small">Starta med att se innehåll på den här nivån <span class="muted">(du kan ändra sen)</span></span>
       <div class="seg" role="radiogroup">${levels.map(([l, t]) => html`<button type="button" role="radio" aria-checked=${v.level === l}
         class=${v.level === l ? 'on' : ''} disabled=${!can(l)} onClick=${() => set({ level: l })}>${t}</button>`)}</div>
-      ${v.level && html`<small class="muted">Du ser det som händer i <b>${placeLabel({ ...v, level: v.level })}</b>${v.level !== 'country' ? html` – zooma ut med <b>‹</b> överst.` : '.'}</small>`}
+      ${v.level && html`<small class="muted">Du ser det som händer i <b>${placeLabel({ ...v, level: v.level })}</b>${v.level !== 'country' ? html` - zooma ut med <b>‹</b> överst.` : '.'}</small>`}
     </div>`}
   </fieldset>`;
 }

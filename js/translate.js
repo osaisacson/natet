@@ -27,7 +27,7 @@ const translators = new Map();
 const avail = new Map();   // från-språk → 'available' | 'downloadable' | … (frågas en gång per besök)
 
 // Kan texten översättas automatiskt, utan att man tryckt? Bara när webbläsarens översättare redan finns på
-// enheten för språkparet – att ladda ner en ny språkmodell kräver ett tryck (då visas knappen Översätt).
+// enheten för språkparet - att ladda ner en ny språkmodell kräver ett tryck (då visas knappen Översätt).
 export async function canAutoTranslate(from) {
   const T = globalThis.Translator;
   if (!T?.availability || !from || from === lang) return false;
@@ -44,7 +44,7 @@ export const savedTranslation = (text) => savedMap().get(tKey(text)) ?? null;
 export function saveTranslation(text, tr) {
   const m = savedMap(); m.delete(tKey(text)); m.set(tKey(text), tr);
   while (m.size > 300) m.delete(m.keys().next().value);
-  try { localStorage.setItem(SAVED_KEY, JSON.stringify([...m])); } catch { /* fullt – ok */ }
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify([...m])); } catch { /* fullt - ok */ }
 }
 const within = (ms, p) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
 // Översätt med webbläsarens inbyggda översättare. Ger null om den inte finns för det här språkparet
@@ -57,7 +57,7 @@ async function translateBuiltIn(text, from) {
   try {
     if (!translators.has(key)) {
       const ok = await within(4000, T.availability({ sourceLanguage: from, targetLanguage: lang }));
-      if (ok == null) return null;   // svarar inte – försök igen nästa gång
+      if (ok == null) return null;   // svarar inte - försök igen nästa gång
       if (ok === 'unavailable') { translators.set(key, null); return null; }
       translators.set(key, await T.create({ sourceLanguage: from, targetLanguage: lang }));
     }

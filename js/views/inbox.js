@@ -18,7 +18,7 @@ const NOTE_KIND = { group: 'group', report: 'report', admin: 'admin_request' };
 const CATEGORY = { group: 'Grupp', actor: 'Aktör', none: 'Inte verifierad' };
 const categoryOf = (g) => (g.verified_at ? (g.actor ? 'actor' : 'group') : 'none');
 
-// En rad per grupp man är admin för, till gruppens admintråd – med en kort text bara när något väntar.
+// En rad per grupp man är admin för, till gruppens admintråd - med en kort text bara när något väntar.
 function AdminBanners() {
   const t = useAsync(() => api.adminGroupsTodo(), []);
   if (!t.data?.length) return null;
@@ -28,7 +28,7 @@ function AdminBanners() {
     ${g.toVerify + (g.friendRequests || 0) > 0 && html`<span class="ed-n">${g.toVerify + (g.friendRequests || 0)}</span>`}<span class="ed-chev" aria-hidden="true">›</span></a>`)}</div>`;
 }
 
-// Bannern överst i notiserna – syns alltid för Redaktionen.
+// Bannern överst i notiserna - syns alltid för Redaktionen.
 function EditorBanner() {
   const t = useAsync(() => api.editorTodos(), []);
   const n = t.data ? t.data.groupsToVerify.length + t.data.reports.filter((r) => !r.done_at).length + t.data.adminRequests.length : 0;
@@ -77,7 +77,7 @@ export function EditorList({ id }) {
     canRemove: (c) => c.author?.id === s.me.id,
   });
 
-  // En tråd per grupp, anmälan och admin-förfrågan: vad Nätet skriver och det man kan göra – det troligaste först (förvalt).
+  // En tråd per grupp, anmälan och admin-förfrågan: vad Nätet skriver och det man kan göra - det troligaste först (förvalt).
   // Färgen på valet: ok (grönt), warn (gult), danger (rött), annars neutralt.
   const threads = [];
   for (const g of d.groups) {
@@ -98,10 +98,10 @@ export function EditorList({ id }) {
       ] });
   }
   for (const g of d.deleted) threads.push({ id: g.id, nk: 'group', at: g.deleted_at, name: g.name, href: g.library_theme ? '#/minne/' + encodeURIComponent(g.library_theme) : null,
-    todo: false, text: g.library_theme ? '– inläggen finns i Biblioteket.' : '', status: 'Borttagen', actions: [] });
+    todo: false, text: g.library_theme ? '- inläggen finns i Biblioteket.' : '', status: 'Borttagen', actions: [] });
   for (const r of d.reports) {
     threads.push({ id: r.id, nk: 'report', at: r.created_at, name: `${KIND[r.kind]}: ${r.target_name || 'okänt'}`, href: targetHref(r), todo: !r.done_at,
-      text: `– anmäld av ${r.reporter?.name || 'okänd'}: ”${r.reason}”`, status: 'Hanterad',
+      text: `- anmäld av ${r.reporter?.name || 'okänd'}: ”${r.reason}”`, status: 'Hanterad',
       actions: [r.done_at ? ['Öppna igen', act(r.id, () => api.setReportDone(r.id, false), 'Öppnad igen'), 'warn']
         : ['Bocka av som hanterad', act(r.id, () => api.setReportDone(r.id, true), 'Avbockad'), 'ok']] });
   }
@@ -137,7 +137,7 @@ export function EditorList({ id }) {
         : html`<${BotThread} key=${r.id} id=${r.id} at=${r.at} name=${r.name} href=${r.href} text=${r.text} status=${r.status} todo=${r.todo} actions=${r.actions} busy=${busy === r.id}
             items=${r.items} kids=${kids} me=${s.me.id} ops=${opsFor(NOTE_KIND[r.nk], r.id)} reload=${reload} chipOf=${logChip} undoOf=${undoOf} highlight=${r.id === id}
             onReply=${(body) => api.addEditorNote(NOTE_KIND[r.nk], r.id, body)} />`)}
-      ${!rows.length && html`<p class="muted small fb-none">${needle ? `Inget i tråden matchar ”${q.trim()}”.` : 'Här hamnar nya grupper, anmälningar och de som vill bli admin – och allt Redaktionen gör med dem.'}</p>`}
+      ${!rows.length && html`<p class="muted small fb-none">${needle ? `Inget i tråden matchar ”${q.trim()}”.` : 'Här hamnar nya grupper, anmälningar och de som vill bli admin - och allt Redaktionen gör med dem.'}</p>`}
     </div>
   </div>`;
 }
@@ -183,7 +183,7 @@ function FinanceGroup({ page = false }) {
     ${!n && !paid.length && html`<p class="empty">Inget att göra just nu.</p>`}
     <div class="notif-group-body">
       ${decide.map((p) => html`<a class="todo" key=${p.id} href=${'#/post/' + p.id}><span class="todo-dot" aria-hidden="true"></span>
-        <span>Tiden är ute för <strong>”${swishNote(p.caption)}”</strong> – ${fmtKr(p.pledged_total)} av ${fmtKr(p.amount)} (${p.amount ? Math.round((p.pledged_total / p.amount) * 100) : 0} %)
+        <span>Tiden är ute för <strong>”${swishNote(p.caption)}”</strong> - ${fmtKr(p.pledged_total)} av ${fmtKr(p.amount)} (${p.amount ? Math.round((p.pledged_total / p.amount) * 100) : 0} %)
           <small class="muted">Öppna för att samla in ändå, förlänga eller avbryta</small></span></a>`)}
       ${toPay.map(pledgeItem)}
       ${toDecideApps.map((x) => html`<a class="todo" key=${x.id} href=${'#/post/' + x.post.id}><span class="todo-dot" aria-hidden="true"></span>
@@ -252,7 +252,7 @@ const dayLabel = (iso) => {
 };
 const clock = (iso) => new Date(iso).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
 
-// Reaktioner på meddelanden: tryck på en bubbla för hjärta eller tumme upp – + öppnar telefonens emojitangentbord (dubbeltryck ger ett hjärta).
+// Reaktioner på meddelanden: tryck på en bubbla för hjärta eller tumme upp - + öppnar telefonens emojitangentbord (dubbeltryck ger ett hjärta).
 // Reaktionerna visas under bubblan; tryck på en för att lägga till eller ta bort din egen.
 const QUICK = ['❤️', '👍'];
 // Första emojin i det man skrivit (telefonens emojitangentbord), annars null.
@@ -260,7 +260,7 @@ function firstEmoji(text) {
   const parts = typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter('sv', { granularity: 'grapheme' }).segment(text)].map((x) => x.segment) : [...text];
   return parts.find((g) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(g)) || null;
 }
-// Bilder och filer i ett meddelande. De tas bort 24 timmar efter att mottagaren sett dem – ladda ner det du vill spara.
+// Bilder och filer i ett meddelande. De tas bort 24 timmar efter att mottagaren sett dem - ladda ner det du vill spara.
 const hoursLeft = (iso) => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 36e5));
 function MessageFiles({ files, mine }) {
   return html`<div class=${'msg-files' + (mine ? ' mine' : '')}>${files.map((f) => {
@@ -281,7 +281,7 @@ function AttachButton({ files, setFiles }) {
     <input type="file" multiple hidden onChange=${(e) => {
       const picked = [...e.target.files];
       const big = picked.find((f) => f.size > FILE_MAX);
-      if (big) toast(`${big.name} är för stor – högst 10 MB.`);
+      if (big) toast(`${big.name} är för stor - högst 10 MB.`);
       setFiles([...files, ...picked.filter((f) => f.size <= FILE_MAX)].slice(0, 10));
       e.target.value = '';
     }} /></label>`;
@@ -334,7 +334,7 @@ function Bubble({ kind, m, mine, tail }) {
           class=${rs.some((r) => r.user_id === me && r.emoji === e) ? 'on' : ''} onClick=${() => toggle(e)} aria-label=${`Reagera med ${e}`}>${e}</button>`)}
         <input ref=${emojiInput} class=${'react-input' + (typing ? '' : ' hidden')} enterkeyhint="done" aria-label="Välj en emoji med tangentbordet" placeholder="🙂"
           onInput=${(e) => { const em = firstEmoji(e.target.value); if (em) toggle(em); else e.target.value = ''; }} />
-        ${!typing && html`<button type="button" class="react-more" aria-label="Annan emoji" title="Annan emoji – öppnar tangentbordet"
+        ${!typing && html`<button type="button" class="react-more" aria-label="Annan emoji" title="Annan emoji - öppnar tangentbordet"
           onClick=${() => { setTyping(true); emojiInput.current?.focus(); }}>+</button>`}
       </div>`}
       ${(m.files || []).length > 0 && html`<${MessageFiles} files=${m.files} mine=${mine} />`}
@@ -390,7 +390,7 @@ export function Thread({ userId }) {
   const [body, setBody] = useState('');
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState([]);   // skickade men inte bekräftade – visas direkt
+  const [pending, setPending] = useState([]);   // skickade men inte bekräftade - visas direkt
   const end = useRef();
   const count = (t.data?.length ?? 0) + pending.length;
   useEffect(() => { if (count) { end.current?.scrollIntoView({ block: 'end' }); refreshBadges(); } }, [count]);   // bara när det kommit något nytt
@@ -524,7 +524,7 @@ export function ChatView({ chatId }) {
         ${chat?.group ? html`<${Avatar} src=${chat.group.avatar_url} name=${chat.group.name} size=${30} />` : chat && html`<${Avatar} name=${title} size=${30} />`}
         <span class="chat-title-text"><strong>${title}</strong>${chat && html`<small class="muted">${chat.group ? 'Verifierade medlemmar' : `${chat.members.length} deltagare`}</small>`}</span><//>
       <div class="topbar-side right">${chat && html`<button class=${'iconbtn' + (isMuted ? ' muted-on' : '')} onClick=${toggleMute}
-        aria-pressed=${isMuted} aria-label=${isMuted ? 'Slå på notiser för samtalet' : 'Stäng av notiser för samtalet'} title=${isMuted ? 'Notiser avstängda – tryck för att slå på' : 'Tryck för att stänga av notiser'}>
+        aria-pressed=${isMuted} aria-label=${isMuted ? 'Slå på notiser för samtalet' : 'Stäng av notiser för samtalet'} title=${isMuted ? 'Notiser avstängda - tryck för att slå på' : 'Tryck för att stänga av notiser'}>
         <${Icon} name=${isMuted ? 'bellOff' : 'bell'} /></button>`}</div>
     </header>
     <div class="bubbles">

@@ -6,7 +6,7 @@ import { Avatar, Loading, ErrorBox } from '../ui.js';
 import { postVisibleAt, eventTitle, calendarSubscribed } from '../util.js';
 
 // Prenumerera: telefonens (eller datorns) kalender hämtar en egen hemlig länk regelbundet, så evenemang man är
-// intresserad av, kommer på eller själv lagt upp läggs till – och ändras eller försvinner – av sig själva.
+// intresserad av, kommer på eller själv lagt upp läggs till - och ändras eller försvinner - av sig själva.
 // Visas som inställning under Redigera profil och som en fråga överst i fliken Kalender som går att avböja.
 const SUBSCRIBED = 'kalender-prenumererar';
 const DISMISSED = 'kalender-fraga-avbojd';
@@ -25,7 +25,7 @@ export function CalendarSetting({ prompt = false }) {
   const webcal = url && url.replace(/^https:/, 'webcal:');
   const google = url && `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
   async function copy() { try { await navigator.clipboard.writeText(url); toast('Länken är kopierad'); } catch { window.prompt('Kopiera länken:', url); } mark(); }
-  const intro = html`<span><b>Vill du se evenemang i din egen kalender?</b> Det du trycker <b>Intresserad</b> eller <b>Kommer</b> på (och dina egna evenemang) hamnar automatiskt i din vanliga kalender – och uppdateras om tid eller plats ändras.</span>`;
+  const intro = html`<span><b>Vill du se evenemang i din egen kalender?</b> Det du trycker <b>Intresserad</b> eller <b>Kommer</b> på (och dina egna evenemang) hamnar automatiskt i din vanliga kalender - och uppdateras om tid eller plats ändras.</span>`;
   if (prompt && !open) return html`<div class="prompt-card">
     <p>${intro}</p>
     <div class="prompt-actions"><button class="btn small primary" onClick=${() => setOpen(true)}>Lägg till</button>
@@ -40,7 +40,7 @@ export function CalendarSetting({ prompt = false }) {
       <a class="btn small" href=${google} target="_blank" rel="noopener" onClick=${mark}>Google Kalender</a>
       <button class="btn small" onClick=${copy}>Kopiera länk</button>
     </div>
-    <small class="muted">Kalendern hämtar nytt ungefär en gång i timmen (Google Kalender kan ta upp till ett dygn). Dela inte länken – den visar dina evenemang.</small>`}
+    <small class="muted">Kalendern hämtar nytt ungefär en gång i timmen (Google Kalender kan ta upp till ett dygn). Dela inte länken - den visar dina evenemang.</small>`}
     ${prompt && html`<button class="link small muted prompt-later" onClick=${() => { setFlag(DISMISSED); setHidden(true); }}>Inte nu</button>`}
   </div>`;
 }

@@ -49,7 +49,7 @@ export function useStore() {
 export const go = (path) => { location.hash = '#' + path; };
 
 // Varje sida i appen får ett löpnummer i webbläsarens historik. Bakåtpilen går bara bakåt om föregående sida
-// också är en sida i appen – annars kunde den hamna utanför appen (t.ex. hos Google efter inloggning) och visa en vit sida.
+// också är en sida i appen - annars kunde den hamna utanför appen (t.ex. hos Google efter inloggning) och visa en vit sida.
 let lastIdx = 0;
 try { if (history.state?.idx == null) history.replaceState({ ...(history.state || {}), idx: 0 }, ''); lastIdx = history.state.idx; } catch { /* ok */ }
 addEventListener('hashchange', () => {
@@ -98,7 +98,7 @@ export async function refreshMe() {
   const isNew = Date.now() - new Date(me.created_at) < 10 * 60e3;
   const skipped = (() => { try { return !!localStorage.getItem('valkommen-skippad'); } catch { return false; } })();
   if (isNew && !skipped && !myGroups.length && (location.hash === '' || location.hash === '#/')) go('/valkommen');
-  // Den plats man angett som sin startar appen på – första gången man loggar in på en enhet, och när man ändrat den.
+  // Den plats man angett som sin startar appen på - första gången man loggar in på en enhet, och när man ändrat den.
   const home = placeFromHome(me.home);
   let homeFor = null; try { homeFor = localStorage.getItem('place-home'); } catch { /* ok */ }
   const homeKey = home ? me.id + JSON.stringify(home) : null;
@@ -121,7 +121,7 @@ export async function refreshFollows() {
 
 // Hämtar data asynkront och laddar om när beroenden ändras.
 // Allt som hämtar data registrerar sig här, så att "dra ner för att uppdatera" kan hämta om allt på sidan
-// i bakgrunden – utan att sidan laddas om eller hoppar.
+// i bakgrunden - utan att sidan laddas om eller hoppar.
 const refreshers = new Set();
 export function onRefresh(fn) { refreshers.add(fn); return () => refreshers.delete(fn); }
 // "Sist": när man var här förra gången, enligt kontot (gäller på alla enheter).

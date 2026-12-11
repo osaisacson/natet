@@ -1,5 +1,5 @@
 // Engelska: appens svenska texter → engelska. Nyckeln är den svenska texten exakt som den visas.
-// {} är en lucka (ett namn, ett tal …) – luckorna fylls i i samma ordning, eller {0}, {1} … för en annan ordning.
+// {} är en lucka (ett namn, ett tal …) - luckorna fylls i i samma ordning, eller {0}, {1} … för en annan ordning.
 export default {
   // Appen, menyn
   'Sidan finns inte.': 'Page not found.', 'Till flödet': 'Go to the feed', 'Hem': 'Home', 'Bibliotek': 'Library', 'Sök': 'Search',
@@ -11,8 +11,8 @@ export default {
   'Besökare': 'Visitor', 'Konto behövs': 'Account needed', 'Du behöver ett konto för att': 'You need an account to', 'Fortsätt titta': 'Keep browsing',
   'Du behöver ett konto för att {}.': 'You need an account to {}.',
   // Avsändare och synlighet
-  'Gå med i gruppen först – eller välj en annan grupp.': 'Join the group first – or choose another group.',
-  'Välj vilka grupper som ska se {} – eller välj Alla.': 'Choose which groups should see {} – or choose Everyone.',
+  'Gå med i gruppen först - eller välj en annan grupp.': 'Join the group first - or choose another group.',
+  'Välj vilka grupper som ska se {} - eller välj Alla.': 'Choose which groups should see {} - or choose Everyone.',
   'Gå med i en grupp för att posta där': 'Join a group to post there', 'Du är med i {}': 'You are a member of {}',
   'Du är inte med i': 'You are not a member of', '. Gå med för att kunna posta där.': '. Join to be able to post there.', 'Gå med': 'Join',
   'Var gäller {}?': 'Where does {} apply?', 'Publicera som gruppen (bara admin)': 'Publish as the group (admins only)',
@@ -33,7 +33,7 @@ export default {
   'Allt är fördelat': 'Everything has been allocated', 'Öppen t.o.m. {}': 'Open until {}', 'Öppen': 'Open', 'till en mottagare': 'to one recipient',
   'att söka i delbelopp': 'to apply for in parts', '{} utbetalt, {} beviljat av {}': '{} paid out, {} granted of {}', 'ansökan väntar': 'application waiting',
   'ansökningar väntar': 'applications waiting', 'Ansök': 'Apply', 'Börja skriva en adress…': 'Start typing an address…',
-  'Skriv gruppens namn…': 'Type the group’s name…', 'Byt': 'Change', 'Dina grupper – skriv för att hitta andra': 'Your groups – type to find others',
+  'Skriv gruppens namn…': 'Type the group’s name…', 'Byt': 'Change', 'Dina grupper - skriv för att hitta andra': 'Your groups - type to find others',
   'inte med': 'not a member', 'Ingen grupp heter så.': 'No group has that name.', 'Välj grupp': 'Choose group', 'Grupp': 'Group',
   'Lägg till en grupp…': 'Add a group…', 'Lägg till grupp som ser inlägget': 'Add a group that can see the post',
   'Välj vilken grupp du söker för.': 'Choose which group you’re applying for.', 'Ange ett belopp mellan 1 och {}.': 'Enter an amount between 1 and {}.',
@@ -51,7 +51,7 @@ export default {
   'Anmäl': 'Report', 'T.ex. spam, kränkande, olagligt, falsk grupp…': 'E.g. spam, offensive, illegal, fake group…',
   'Anmälan går till Redaktionen, som tittar på den så snart de kan. Den du anmäler får inte veta vem som anmälde.': 'The report goes to the editorial team, who will look at it as soon as they can. The person you report won’t find out who reported them.',
   'Vad är problemet?': 'What is the problem?', 'Skicka anmälan': 'Send report',
-  'Är någon i fara eller är det ett brott – kontakta polisen (112 eller 114 14).': 'If someone is in danger or a crime has been committed – contact the police (112 or 114 14).',
+  'Är någon i fara eller är det ett brott - kontakta polisen (112 eller 114 14).': 'If someone is in danger or a crime has been committed - contact the police (112 or 114 14).',
   'Ta bort {} som Redaktionen? Det går inte att ångra, men det syns i Redaktionens historik.': 'Remove {} as the editorial team? This can’t be undone, but it shows in the editorial team’s history.',
   'Be om ändring': 'Ask for a change', 'Be om borttagning': 'Ask for removal', 'Skickat till {}': 'Sent to {}', 'Vad borde ändras?': 'What should be changed?',
   'Varför borde det tas bort?': 'Why should it be removed?', 'Ett meddelande skickas till': 'A message is sent to', ', som bestämmer över inlägget.': ', who decides about the post.',
@@ -67,7 +67,7 @@ export default {
   'Tillagt i Biblioteket under {}': 'Added to the Library under {}', 'Borttaget ur Biblioteket': 'Removed from the Library', 'I Biblioteket under {}': 'In the Library under {}',
   'Lägg till i Biblioteket': 'Add to the Library', 'I Biblioteket: {}': 'In the Library: {}', 'Visa': 'Show', 'Ändra kategori (Redaktionen)': 'Change category (editorial team)',
   'Ta bort ur Biblioteket': 'Remove from the Library', 'I Biblioteket under': 'In the Library under',
-  'Vilken kategori passar inlägget i? Du är först – sedan ligger det där för alla.': 'Which category does the post fit in? You’re first – then it stays there for everyone.',
+  'Vilken kategori passar inlägget i? Du är först - sedan ligger det där för alla.': 'Which category does the post fit in? You’re first - then it stays there for everyone.',
   '{} kategorier': '{} categories', 'Spara i {}': 'Save in {}', 'Välj minst en kategori': 'Choose at least one category', 'Eller skapa en ny kategori…': 'Or create a new category…',
   'Bara verifierade medlemmar i {} ser det här': 'Only verified members of {} can see this', 'Syns bara för': 'Only visible to', 'Syns bara för {}': 'Only visible to {}',
   'Verifierad medlem': 'Verified member', 'Verifierad medlem i {}': 'Verified member of {}', 'om': 'about', 'Ingen än.': 'No one yet.', 'Gillat av': 'Liked by',
@@ -84,16 +84,16 @@ export default {
   'Ni nådde målet!': 'You reached the goal!', 'Alla som lovat får snart en påminnelse om att swisha.': 'Everyone who pledged will soon get a reminder to pay by Swish.',
   'Samla in ändå': 'Collect anyway', 'Tiden är ute.': 'Time is up.', 'Ni fick löften om': 'You received pledges of', 'av': 'of', '%) från': '%) from',
   '. Vad vill ni göra?': '. What do you want to do?', 'Avbryt insamlingen': 'Cancel the fundraiser', 'Förläng till': 'Extend to', 'Förläng': 'Extend',
-  'Målet är nått –': 'The goal is reached –', 'Tiden är ute –': 'Time is up –', 'du får en påminnelse om insamlingen genomförs.': 'you’ll get a reminder if the fundraiser goes ahead.',
+  'Målet är nått -': 'The goal is reached -', 'Tiden är ute -': 'Time is up -', 'du får en påminnelse om insamlingen genomförs.': 'you’ll get a reminder if the fundraiser goes ahead.',
   'insamlingen tar inte emot fler löften.': 'the fundraiser isn’t taking more pledges.', 'Du har swishat': 'You have paid', 'Ångra': 'Undo', 'Swisha': 'Pay',
   'till': 'to', '. Märk betalningen ”': '. Label the payment “', 'Jag har swishat': 'I have paid',
   'Alla som lovat har fått en påminnelse om att swisha till': 'Everyone who pledged has been reminded to pay by Swish to',
-  'Insamlingen avbröts – ingen behöver betala.': 'The fundraiser was cancelled – no one needs to pay.', 'stöttar': 'supporting', 'Kan betala {}': 'Can pay {}',
+  'Insamlingen avbröts - ingen behöver betala.': 'The fundraiser was cancelled - no one needs to pay.', 'stöttar': 'supporting', 'Kan betala {}': 'Can pay {}',
   'Vill ha {}': 'Wants {}', '{} kvar': '{} left', 'Slutsålt': 'Sold out', 'Köpes': 'Wanted', 'Säljes': 'For sale', 'Jag har': 'I have', 'Köp': 'Buy',
   'Sista dagen': 'Last day', 'Behövs:': 'Needed:', 'Senast': 'By', 'Senast {}': 'By {}', '{} kommentarer': '{} comments', 'Redigerad': 'Edited', 'Dela inlägget': 'Share the post',
   'Ansökt': 'Applied', 'Beviljad': 'Granted', 'Avslagen': 'Rejected', 'Utbetald': 'Paid out', 'Inga kommentarer än.': 'No comments yet.', 'Ändrat': 'Edited',
   'Ta bort kommentaren och svaren under den?': 'Delete the comment and the replies under it?', 'Ta bort kommentaren?': 'Delete the comment?', 'Borttagen': 'Removed',
-  'Beviljad – den finns nu i din checklista': 'Granted – it’s now in your checklist', 'Ansökan avslogs': 'The application was rejected',
+  'Beviljad - den finns nu i din checklista': 'Granted - it’s now in your checklist', 'Ansökan avslogs': 'The application was rejected',
   'Dra tillbaka ansökan? Den tas bort helt.': 'Withdraw the application? It will be removed completely.', 'Ansökan är tillbakadragen': 'The application was withdrawn',
   'Ändra kommentaren': 'Edit the comment', '(ändrad)': '(edited)', 'Syns bara för den som sökt och den som delar ut': 'Only visible to the applicant and the person handing out',
   'Svara': 'Reply', 'Visa {} svar': 'Show {} replies', 'Dölj svar': 'Hide replies', 'Det finns bara': 'There is only', 'Bevilja': 'Grant', 'Avslå': 'Reject',
@@ -104,5 +104,5 @@ export default {
   'Justera nuvarande bild': 'Adjust the current image', 'Välj en ny bild': 'Choose a new image', 'Justera bilden': 'Adjust the image', 'Placera bilden': 'Position the image',
   'Bilden gick inte att öppna för beskärning.': 'The image couldn’t be opened for cropping.', 'Zooma': 'Zoom',
   'Dra för att flytta. Nyp eller dra i reglaget för att zooma.': 'Drag to move. Pinch or use the slider to zoom.', 'Använd': 'Use',
-  'Bara titta lite': 'Just looking around', 'Utan konto – du kan skapa ett när du vill': 'No account needed – create one whenever you like', 'eller': 'or',
+  'Bara titta lite': 'Just looking around', 'Utan konto - du kan skapa ett när du vill': 'No account needed - create one whenever you like', 'eller': 'or',
 };

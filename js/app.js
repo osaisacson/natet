@@ -60,7 +60,7 @@ function route({ parts: [a, b, c], query }, visitor) {
   }
 }
 
-// + i mitten: lägg upp något – förvalt den sortens inlägg som hör till sidan/fliken man är på.
+// + i mitten: lägg upp något - förvalt den sortens inlägg som hör till sidan/fliken man är på.
 function newHere(e) {
   e.preventDefault();
   const { parts: [a, b] } = parse();
@@ -127,7 +127,7 @@ function usePullToRefresh(onRefresh) {
     const move = (e) => {
       if (startY == null) return;
       const d = e.touches[0].clientY - startY;
-      // Rör sig fingret mest åt sidan är det inte en nerdragning – släpp den direkt så att inget annat störs.
+      // Rör sig fingret mest åt sidan är det inte en nerdragning - släpp den direkt så att inget annat störs.
       if (!locked) {
         const dx = Math.abs(e.touches[0].clientX - startX);
         if (dx < 8 && Math.abs(d) < 8) return;
@@ -194,7 +194,7 @@ class Safe extends Component {
 // får en läsbar spalt i mitten. Menyn har samma ordning som på mobilen: Hem, Sök, Lägg upp, Bibliotek, Profil.
 const WIDE = [undefined, 'karta', 'natverk', 'grupp', 'profil', 'minne', 'bibliotek', 'sok', 'post'];
 const AWAY_MS = 30 * 60 * 1000;   // 30 minuter
-// Hemknappen leder alltid till flödet (fliken Flöde, överst) – även om man redan är på startsidan i en annan flik.
+// Hemknappen leder alltid till flödet (fliken Flöde, överst) - även om man redan är på startsidan i en annan flik.
 function goHome() {
   try { sessionStorage.setItem('tab', 'flode'); } catch {}
   feedScroll.y = 0;
@@ -221,7 +221,7 @@ function App() {
     refreshMe().catch(console.error).finally(() => setReady(true));
     const off = api.onAuthChange(() => refreshMe());
     const t = setInterval(() => { if (!document.hidden) refreshBadges(); }, 60000);
-    // Har man varit borta en stund (appen i bakgrunden) börjar man om från flödet, överst – som de flesta appar.
+    // Har man varit borta en stund (appen i bakgrunden) börjar man om från flödet, överst - som de flesta appar.
     // Inte om man håller på att skriva något (nytt inlägg eller redigering).
     let hiddenAt = 0;
     const onVisible = () => {

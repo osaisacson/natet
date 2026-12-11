@@ -1,6 +1,6 @@
 // Automatiska felrapporter: oväntade fel skickas till tråden "Felrapporter" under Feedback, så att
 // Redaktionen ser vad som går sönder på andras telefoner. Bara själva felet, var i appen det hände, appens version
-// och vilken sorts webbläsare – aldrig vem det hände eller vad man skrev. Id:n i adressen byts mot :id.
+// och vilken sorts webbläsare - aldrig vem det hände eller vad man skrev. Id:n i adressen byts mot :id.
 // Samma fel skickas bara en gång per besök, och högst fem fel per besök. Besökare utan konto skickar inget.
 import { api } from './api/index.js';
 import { CHANGES } from './changelog.js';
@@ -12,7 +12,7 @@ let count = 0;
 const MAX = 5;
 
 // Sådant som inte är fel i appen: nätet borta, webbläsartillägg, avbrutna hämtningar och våra egna meddelanden
-// till användaren ("Skriv något först.") – de har ingen report-flagga.
+// till användaren ("Skriv något först.") - de har ingen report-flagga.
 const IGNORE = /Failed to fetch|Load failed|NetworkError|network error|AbortError|aborted|ResizeObserver loop|Script error\.?$|Kunde inte läsa bilden/i;
 
 const where = () => (location.hash || '#/').replace(/\?.*$/, '').replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, ':id').slice(0, 120);

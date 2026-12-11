@@ -35,7 +35,7 @@ db.feedbackVotes ??= db.feedback.flatMap((f, i) => db.profiles.slice(0, 4 - i * 
 db.feedbackComments ??= [];
 // Forum: samtal (n/namn). Feedbacken är n/feedback, fäst överst.
 db.forums ??= [
-  { id: uuid0(), slug: 'feedback', description: 'Förslag och problem med appen. Rösta upp det du också vill ha – Redaktionen flyttar det som ska göras till Planerade och sedan Klara.', pinned: true, created_by: null, created_at: new Date(Date.now() - 30 * 864e5).toISOString() },
+  { id: uuid0(), slug: 'feedback', description: 'Förslag och problem med appen. Rösta upp det du också vill ha - Redaktionen flyttar det som ska göras till Planerade och sedan Klara.', pinned: true, created_by: null, created_at: new Date(Date.now() - 30 * 864e5).toISOString() },
   { id: uuid0(), slug: 'solceller', description: 'Allt om solceller: leverantörer, bidrag, gemensamma inköp.', pinned: false, created_by: db.profiles[2]?.id || null, created_at: new Date(Date.now() - 5 * 864e5).toISOString() },
 ];
 db.feedback = db.feedback.filter((f) => f.id !== 'a1a0a1a0-0000-4000-8000-000000000001');
@@ -150,7 +150,7 @@ const todayStr = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europ
 const pledgeOpen = (p) => p && p.kind === 'finansiering' && p.stance === 'behovs' && !p.pledge_state && (!p.deadline || p.deadline >= todayStr());
 function collect(p) {
   p.pledge_state = 'collect';
-  for (const x of pledgesOf(p.id)) notify(x.user_id, 'pledge', `Insamlingen genomförs – swisha ${x.amount} kr. Du hittar uppgifterna i checklistan.`, { actor_id: p.author_id, post_id: p.id });
+  for (const x of pledgesOf(p.id)) notify(x.user_id, 'pledge', `Insamlingen genomförs - swisha ${x.amount} kr. Du hittar uppgifterna i checklistan.`, { actor_id: p.author_id, post_id: p.id });
 }
 function firstComment(cs) {
   const c = cs.filter((x) => !x.parent_id).sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
@@ -448,7 +448,7 @@ export const api = {
   async addMember(gid, uid) {
     const me = needAdmin(gid);
     const g = db.groups.find((x) => x.id === gid);
-    if (g.locked) throw new Error('Gruppen är låst – medlemmarna är Redaktionen.');
+    if (g.locked) throw new Error('Gruppen är låst - medlemmarna är Redaktionen.');
     if (!membership(gid, uid)) { db.members.push({ group_id: gid, user_id: uid, role: 'member', joined_at: now() }); adminLog(gid, 'add', uid, `lade till ${(profileOf(uid)?.name || 'någon')}`); if (uid !== me) notify(uid, 'admin', `lade till dig i ${g.name}`, { actor_id: me, group_id: gid }); }
     persist();
   },
@@ -659,7 +659,7 @@ export const api = {
   async updateComment(id, body) {
     const c = db.comments.find((x) => x.id === id);
     if (!c || c.author_id !== needMe()) throw new Error('Du kan bara ändra dina egna kommentarer.');
-    if (c.status) throw new Error('En ansökan går inte att ändra – dra tillbaka den och sök igen.');
+    if (c.status) throw new Error('En ansökan går inte att ändra - dra tillbaka den och sök igen.');
     if (!body?.trim()) throw new Error('Skriv något först.');
     c.body = body.trim(); c.edited_at = now(); persist();
   },
@@ -739,7 +739,7 @@ export const api = {
   },
   async unpledge(postId) {
     const me = needMe(); const p = db.posts.find((x) => x.id === postId);
-    if (!pledgeOpen(p)) throw new Error('Insamlingen är avgjord – löftet går inte att ta tillbaka.');
+    if (!pledgeOpen(p)) throw new Error('Insamlingen är avgjord - löftet går inte att ta tillbaka.');
     db.pledges = (db.pledges || []).filter((x) => !(x.post_id === postId && x.user_id === me)); persist();
   },
   async postPledges(postId) {
@@ -766,16 +766,16 @@ export const api = {
     else if (decision === 'extend') {
       if (!deadline || deadline < todayStr()) throw new Error('Välj en ny sista dag, idag eller senare.');
       p.deadline = deadline;
-      for (const x of pledgesOf(postId)) notify(x.user_id, 'pledge', `förlängde insamlingen till ${deadline} – ditt löfte står kvar`, { actor_id: me, post_id: postId });
+      for (const x of pledgesOf(postId)) notify(x.user_id, 'pledge', `förlängde insamlingen till ${deadline} - ditt löfte står kvar`, { actor_id: me, post_id: postId });
     } else if (decision === 'cancel') {
       p.pledge_state = 'cancelled';
-      for (const x of pledgesOf(postId)) notify(x.user_id, 'pledge', 'avbröt insamlingen – du behöver inte betala något', { actor_id: me, post_id: postId });
+      for (const x of pledgesOf(postId)) notify(x.user_id, 'pledge', 'avbröt insamlingen - du behöver inte betala något', { actor_id: me, post_id: postId });
     } else throw new Error('Okänt beslut.');
     persist();
   },
   async setPledgePaid(postId, paid) {
     const me = needMe(); const p = db.posts.find((x) => x.id === postId);
-    if (p?.pledge_state !== 'collect') throw new Error('Insamlingen är inte genomförd än – betala först när den är det.');
+    if (p?.pledge_state !== 'collect') throw new Error('Insamlingen är inte genomförd än - betala först när den är det.');
     const x = pledgesOf(postId).find((y) => y.user_id === me); if (x) x.paid_at = paid ? now() : null; persist();
   },
   async settlePledges() {
@@ -984,7 +984,7 @@ export const api = {
   },
   // Samtalet med gruppens admins: finns redan ett samtal med precis gruppens admins blir det samtalet, annars skapas ett.
   // Deltagarna följer sedan med när någon blir eller slutar vara admin (ensureAdmin).
-  // I demoläget skickas felrapporter ingenstans – de syns bara i konsolen.
+  // I demoläget skickas felrapporter ingenstans - de syns bara i konsolen.
   async reportError(r) { console.info('Felrapport (demo):', r); },
   async groupAdminChat(gid) {
     const me = needMe();
@@ -1013,7 +1013,7 @@ export const api = {
   async setEditor(uid, on) {
     const me = needEditor();
     const has = db.editors.includes(uid);
-    if (on && !has && !db.editorInvites.includes(uid)) { db.editorInvites.push(uid); log(me, 'editor_add', uid, `bjöd in ${profileOf(uid).name} till Redaktionen`); notify(uid, 'admin', 'bjöd in dig till Redaktionen – öppna appen för att läsa och godkänna', { actor_id: me }); }
+    if (on && !has && !db.editorInvites.includes(uid)) { db.editorInvites.push(uid); log(me, 'editor_add', uid, `bjöd in ${profileOf(uid).name} till Redaktionen`); notify(uid, 'admin', 'bjöd in dig till Redaktionen - öppna appen för att läsa och godkänna', { actor_id: me }); }
     if (!on && has) {
       if (db.editors.length <= 1) throw new Error('Redaktionen måste ha minst en person.');
       db.editors = db.editors.filter((x) => x !== uid); log(me, 'editor_remove', uid, `tog bort ${profileOf(uid).name} ur Redaktionen`);
@@ -1033,11 +1033,11 @@ export const api = {
     const g = db.groups.find((x) => x.id === gid);
     if (!g || g.locked) throw new Error('Det går inte för den här gruppen.');
     if (!membership(gid, me)) throw new Error('Gå med i gruppen först.');
-    if (db.members.some((m) => m.group_id === gid && m.role === 'admin')) throw new Error('Gruppen har redan en admin – fråga dem.');
+    if (db.members.some((m) => m.group_id === gid && m.role === 'admin')) throw new Error('Gruppen har redan en admin - fråga dem.');
     if ((message || '').trim().length < 3) throw new Error('Skriv kort om din roll i gruppen.');
     if (db.adminRequests.some((r) => r.group_id === gid && r.user_id === me && ['pending', 'approved'].includes(r.status))) throw new Error('Du har redan frågat.');
     db.adminRequests.push({ id: uuid(), group_id: gid, user_id: me, message: message.trim(), status: 'pending', created_at: now() });
-    for (const e of db.editors) if (e !== me) notify(e, 'admin', `vill bli admin för ${g.name} – finns i Redaktionens checklista`, { actor_id: me, group_id: gid });
+    for (const e of db.editors) if (e !== me) notify(e, 'admin', `vill bli admin för ${g.name} - finns i Redaktionens checklista`, { actor_id: me, group_id: gid });
     persist();
   },
   async decideAdminRequest(id, approve) {
@@ -1046,7 +1046,7 @@ export const api = {
     if (!r || r.status !== 'pending') throw new Error('Förfrågan är redan behandlad.');
     r.status = approve ? 'approved' : 'rejected'; r.decided_by = me; r.decided_at = now();
     const g = groupOf(r.group_id);
-    notify(r.user_id, 'admin', approve ? `godkände att du blir admin för ${g.name} – öppna appen och bekräfta` : `godkände inte att du blir admin för ${g.name}`, { actor_id: me, group_id: r.group_id });
+    notify(r.user_id, 'admin', approve ? `godkände att du blir admin för ${g.name} - öppna appen och bekräfta` : `godkände inte att du blir admin för ${g.name}`, { actor_id: me, group_id: r.group_id });
     log(me, 'admin_request', id, `${approve ? 'godkände' : 'avslog'} ${profileOf(r.user_id).name} som admin för ${g.name}`);
     persist();
   },
@@ -1067,7 +1067,7 @@ export const api = {
     const me = needMe();
     if (!reason?.trim()) throw new Error('Skriv kort vad det gäller.');
     db.reports.push({ id: uuid(), kind, target_id: id, target_name: name || null, reason: reason.trim(), reporter_id: me, created_at: now(), done_at: null, done_by: null });
-    for (const e of db.editors) if (e !== me) notify(e, 'report', `anmälde ${name || 'något'}: ”${reason.trim().slice(0, 120)}” – finns i Redaktionens checklista`, { actor_id: me });
+    for (const e of db.editors) if (e !== me) notify(e, 'report', `anmälde ${name || 'något'}: ”${reason.trim().slice(0, 120)}” - finns i Redaktionens checklista`, { actor_id: me });
     persist();
   },
   async editorTodos() {
@@ -1132,7 +1132,7 @@ export const api = {
   async createForum({ slug, description, audience = null }) {
     const me = needMe(); const s = forumSlug(slug);
     if (s.length < 2) throw new Error('Namnet behöver minst två tecken (bokstäver, siffror eller bindestreck).');
-    if (db.forums.some((x) => x.slug === s)) throw new Error(`n/${s} finns redan – gå med i det samtalet i stället.`);
+    if (db.forums.some((x) => x.slug === s)) throw new Error(`n/${s} finns redan - gå med i det samtalet i stället.`);
     db.forums.push({ id: uuid(), slug: s, description: (description || '').trim() || null, pinned: false, created_by: me, created_at: now(), last_activity_at: now(), ...(audience ? threadAudienceLocal(audience) : {}) });
     persist(); return s;
   },
@@ -1183,7 +1183,7 @@ export const api = {
   },
   async uploadFile(file) {
     needMe();
-    if (file.size > 10 * 1024 * 1024) throw new Error('Filen är för stor – högst 10 MB.');
+    if (file.size > 10 * 1024 * 1024) throw new Error('Filen är för stor - högst 10 MB.');
     return { url: URL.createObjectURL(file), name: file.name.slice(0, 120), size: file.size };
   },
   async myFollows() {

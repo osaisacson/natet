@@ -46,8 +46,8 @@ function tr(s) {
     if (v == null) for (const p of pats) {
       const mm = p.re.exec(core);
       if (!mm) continue;
-      // Korta mönster ("Visa {}", "{} kvar") får bara fylla luckan med något kort, som ett namn eller tal –
-      // som börjar med versal eller siffra (eller är ett ord i ordlistan) – annars kunde de träffa en mening som någon skrivit.
+      // Korta mönster ("Visa {}", "{} kvar") får bara fylla luckan med något kort, som ett namn eller tal -
+      // som börjar med versal eller siffra (eller är ett ord i ordlistan) - annars kunde de träffa en mening som någon skrivit.
       if (p.short && mm.slice(1).some((c) => c.split(/\s+/).length > 5 || /[.!?…:;]\s/.test(c) || !(/^[\p{Lu}\d#@”"“(]/u.test(c) || dict.has(c)))) continue;
       let i = 0;
       v = p.en.replace(/\{(\d*)\}/g, (_, n) => { const c = mm[1 + (n === '' ? i++ : Number(n))]; return c == null ? '' : tr(c) ?? c; });
@@ -66,7 +66,7 @@ export const t = (s) => (dict && s != null ? tr(String(s)) ?? s : s);
 // ---------- Byt texterna i sidan medan den visas ----------
 const SKIP = 'script,style,textarea,code,[contenteditable],.rt,[translate="no"],.ProseMirror';
 const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
-const done = new WeakMap();   // text/attribut vi själva satt – så att engelskan inte översätts en gång till
+const done = new WeakMap();   // text/attribut vi själva satt - så att engelskan inte översätts en gång till
 
 function text(n) {
   const p = n.parentElement;
@@ -111,7 +111,7 @@ function start() {
   Object.defineProperty(document, 'title', { get: () => title.get.call(document), set: (v) => title.set.call(document, t(v)) });
 }
 
-// Kort, stabil nyckel för en svensk text (FNV-1a, base36) – samma som scripts/i18n-keys.mjs.
+// Kort, stabil nyckel för en svensk text (FNV-1a, base36) - samma som scripts/i18n-keys.mjs.
 export function hkey(s) {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }

@@ -19,19 +19,19 @@ function PlaceFields({ value, onChange }) {
   return html`<fieldset class="field place-fields">
     <legend class="label">Var finns gruppen?</legend>
     <label>Adress<${AddressPicker} value=${value} onPick=${pick} placeholder="t.ex. Järnmalmsgatan 4, Göteborg" /></label>
-    <small class="muted">${value.city ? html`Stad: <b>${value.city}</b> – från adressen.` : 'Välj adressen ur listan – staden tas därifrån och gruppen hamnar rätt på kartan.'}</small>
+    <small class="muted">${value.city ? html`Stad: <b>${value.city}</b> - från adressen.` : 'Välj adressen ur listan - staden tas därifrån och gruppen hamnar rätt på kartan.'}</small>
   </fieldset>`;
 }
 const placeMissing = (w) => (!w.address || !w.city ? 'Välj gruppens adress ur listan, så att staden blir rätt.' : null);
 
-// Typ: vad gruppen främst gör. Redaktionen verifierar ändå – det här är gruppens eget val.
+// Typ: vad gruppen främst gör. Redaktionen verifierar ändå - det här är gruppens eget val.
 const SELF_TYPES = [['group', 'Grupp', 'Utför saker på plats'], ['actor', 'Aktör', 'Stöttar andra initiativ']];
 function SelfType({ value, onChange }) {
   return html`<fieldset class="field self-type">
     <legend class="label">Typ</legend>
     ${SELF_TYPES.map(([v, label, sub]) => html`<label class="check" key=${v}><input type="checkbox" checked=${value === v} onChange=${(e) => onChange(e.target.checked ? v : null)} />
       <span><b>${label}</b> <span class="muted">${sub}</span></span></label>`)}
-    <small class="muted">Gränsen kan vara flytande – välj det ni gör mest.</small>
+    <small class="muted">Gränsen kan vara flytande - välj det ni gör mest.</small>
   </fieldset>`;
 }
 const placeText = (g) => (g.address ? (g.city && !g.address.toLowerCase().includes(g.city.toLowerCase()) ? `${g.address} · ${g.city}` : g.address) : [g.city, g.region].filter(Boolean).join(', '));
@@ -86,7 +86,7 @@ export function GroupView({ id }) {
     <div class="profile-head">
       <span class="profile-more"><${MoreMenu} items=${[
         !admin && !s.me.is_editor && ['Anmäl gruppen', () => setReporting(true)],
-        // Redaktionen sköter kategori och borttagning i sin gemensamma tråd om gruppen – samma ställe för allt.
+        // Redaktionen sköter kategori och borttagning i sin gemensamma tråd om gruppen - samma ställe för allt.
         s.me.is_editor && !grp.locked && ['Redaktionens tråd om gruppen', () => go('/redaktion/grupper/' + id)],
       ]} /></span>
       <span class=${'group-ring' + (grp.verified_at ? ' verified' : '') + (grp.actor ? ' actor' : '') + (grp.locked ? ' editorial' : '')} title=${grp.verified_at ? (grp.actor ? 'Verifierad aktör' : 'Verifierad av Redaktionen') : 'Inte verifierad'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${84} /></span>
@@ -101,8 +101,8 @@ export function GroupView({ id }) {
       ${grp.homepage && html`<a class="homepage" href=${grp.homepage} target="_blank" rel="noopener noreferrer">${prettyUrl(grp.homepage)}</a>`}</div>
     ${!hasAdmin && !grp.locked && html`<div class="nudge admin-nudge">
       <span>${grp.imported_from
-          ? html`Hämtad från <a href=${'https://' + grp.imported_from} target="_blank" rel="noopener noreferrer">${grp.imported_from}</a> och har ingen admin än – Redaktionen tar hand om den så länge.`
-          : html`<b>Gruppen har ingen admin</b> just nu – Redaktionen tar hand om den så länge.`}
+          ? html`Hämtad från <a href=${'https://' + grp.imported_from} target="_blank" rel="noopener noreferrer">${grp.imported_from}</a> och har ingen admin än - Redaktionen tar hand om den så länge.`
+          : html`<b>Gruppen har ingen admin</b> just nu - Redaktionen tar hand om den så länge.`}
         <small>${s.me.is_editor ? 'Du är med i Redaktionen och kan redan ändra gruppen via kugghjulet uppe till höger.' : pending ? 'Din förfrågan om att bli admin väntar på Redaktionen.' : grp.imported_from ? 'Är det er grupp? Bli admin och ta över den.' : 'Är du med i gruppen? Bli admin och ta hand om den.'}</small></span>
       ${!pending && !s.me.is_editor && html`<button class="btn small primary" onClick=${() => (member ? setAsking(true) : join())}>Bli admin</button>`}
     </div>`}
@@ -121,7 +121,7 @@ export function GroupView({ id }) {
     <div class="row-scroll friends">
       ${admin && html`<button class="mini friend friend-new" onClick=${() => setAddingFriend(true)} aria-label="Lägg till en vän"><span class="hl-cover new small">+</span><span class="member-name">Lägg till</span></button>`}
       ${grp.friends.map((f) => html`<span class="mini friend" key=${f.id}>
-        <a href=${'#/grupp/' + f.id} title=${f.verified ? `${f.name} – bekräftad från båda hållen` : `${f.name} – inte bekräftad av ${f.name} än`}><span class="friend-av"><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '') + (f.locked ? ' editorial' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span>
+        <a href=${'#/grupp/' + f.id} title=${f.verified ? `${f.name} - bekräftad från båda hållen` : `${f.name} - inte bekräftad av ${f.name} än`}><span class="friend-av"><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '') + (f.locked ? ' editorial' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span>
           ${f.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Bekräftad från båda hållen" /></span>`}</span>
           <span class="member-name">${f.name}</span></a>
         ${admin && html`<button class="friend-x" aria-label=${`Ta bort ${f.name} som vän`} onClick=${async () => { if (confirm(`Ta bort ${f.name} som vän?`) && await attempt(() => api.setFriend(id, f.id, false))) g.reload(); }}>×</button>`}</span>`)}
@@ -163,10 +163,10 @@ export function GroupView({ id }) {
   </div>`;
 }
 
-// Gruppens adminsida (nås från Notiser – en rad per grupp man är admin för): verifiera medlemmar, utse admins,
+// Gruppens adminsida (nås från Notiser - en rad per grupp man är admin för): verifiera medlemmar, utse admins,
 // lägg till och ta bort medlemmar. Samma ställe för alla gruppens admins, som Redaktionens panel.
 // Medlemmarna, redigerbara för gruppens admins (fliken Medlemmar på gruppens sida):
-// verifiera, gör till admin, ta bort – och på ens egen rad: gå ur gruppen (Redaktionen: lämna Redaktionen).
+// verifiera, gör till admin, ta bort - och på ens egen rad: gå ur gruppen (Redaktionen: lämna Redaktionen).
 function MembersEditor({ id, grp, reload }) {
   const s = useStore();
   const [busy, setBusy] = useState(null);
@@ -215,14 +215,14 @@ export function GroupAdminPage({ id }) {
   </div>`;
 }
 
-// Gruppens inställningar som egen sida – kugghjulet på gruppens sida.
+// Gruppens inställningar som egen sida - kugghjulet på gruppens sida.
 export function GroupSettingsPage({ id }) {
   return html`<div class="page"><${Header} title="Inställningar" back /><${GroupSettings} id=${id} /></div>`;
 }
 
 // Det som hänt och det admins skrivit, i tidsordning (samma upplägg som Redaktionens trådar).
 // Gruppens admintråd som en löpande tråd (som en kanal i Slack). Nätet (en liten bot) startar en tråd per person
-// eller grupp – "Johan Berg vill vara med" – och allt som sedan händer med just dem (verifierad, admin, borttagen …)
+// eller grupp - "Johan Berg vill vara med" - och allt som sedan händer med just dem (verifierad, admin, borttagen …)
 // hamnar som svar under den, blandat med det admins skriver. På namnet finns en liten meny (som Hela världen) med det
 // man kan göra nu. Tråden med det senaste som hänt står överst.
 function AdminThread({ id, grp, onChange }) {
@@ -273,7 +273,7 @@ function AdminThread({ id, grp, onChange }) {
     .filter((r) => !needle || hay(r).includes(needle));
 
   // Läget just nu, vad Nätet skriver i trådens första rad och det man kan göra.
-  // Läget just nu (texten efter namnet) och det man kan göra – det troligaste först, så att det är förvalt.
+  // Läget just nu (texten efter namnet) och det man kan göra - det troligaste först, så att det är förvalt.
   // Färgen säger vad valet gör: ok (grönt), warn (gult), danger (rött), annars neutralt.
   function stateOf(x) {
     const tid = x.key, t = x.t;
@@ -326,7 +326,7 @@ function AdminThread({ id, grp, onChange }) {
         : r.l ? html`<${LogEntry} key=${r.key} l=${r.l} />`
         : html`<${Comment} key=${r.key} c=${r.c} kids=${kids} me=${s.me.id} editor=${false} reload=${reload} ops=${ops} />`)}
       ${!rows.length && needle && html`<p class="muted small fb-none">Inget i tråden matchar ”${q.trim()}”.</p>`}
-      ${!rows.length && !needle && html`<p class="muted small fb-none">Här hamnar allt admins gör – nya som vill vara med, verifieringar, admins och vänner – och det ni skriver till varandra. Bara gruppens admins ser tråden.</p>`}
+      ${!rows.length && !needle && html`<p class="muted small fb-none">Här hamnar allt admins gör - nya som vill vara med, verifieringar, admins och vänner - och det ni skriver till varandra. Bara gruppens admins ser tråden.</p>`}
     </div>`;
 }
 
@@ -346,7 +346,7 @@ function HighlightEditor({ groupId, highlight, posts, onClose, onSaved }) {
   return html`<${Modal} title=${highlight.id ? 'Redigera projekt' : 'Nytt projekt'} onClose=${onClose}>
     <form class="form" onSubmit=${save}>
       <label>Namn<input required value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder="t.ex. Bygget, Odlingen, Solcellerna" /></label>
-      <label>Beskrivning <small class="muted">(valfritt – länkar blir klickbara)</small><${MentionField} rows="4" value=${desc} onChange=${setDesc}
+      <label>Beskrivning <small class="muted">(valfritt - länkar blir klickbara)</small><${MentionField} rows="4" value=${desc} onChange=${setDesc}
         placeholder="Vad handlar projektet om, hur långt har ni kommit? Klistra gärna in en länk, t.ex. https://…" /></label>
       <div class="label small">Välj inlägg (${ids.length} valda)</div>
       ${posts.length === 0 ? html`<p class="muted">Gruppen har inga inlägg än.</p>` : html`<div class="grid pick">
@@ -368,7 +368,7 @@ function AddMember({ groupId, members, onAdded }) {
     if (await attempt(() => api.addMember(groupId, u.id), `${u.name} är nu med i gruppen`)) { setQ(''); onAdded(); }
   }
   return html`<div class="pad-x add-member">
-    <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Lägg till medlem – skriv ett namn" aria-label="Lägg till medlem" />
+    <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Lägg till medlem - skriv ett namn" aria-label="Lägg till medlem" />
     ${q.trim().length >= 2 && html`<div class="list add-hits">
       ${hits.map((u) => html`<div class="row" key=${u.id}><${Avatar} src=${u.avatar_url} name=${u.name} size=${36} />
         <span class="row-main"><strong>${u.name}</strong></span><button class="btn small primary" onClick=${() => add(u)}>Lägg till</button></div>`)}
@@ -423,7 +423,7 @@ function GroupSettings({ id }) {
         <li>Alla medlemmar kan skapa och redigera gruppens projekt.</li>
         <li>Vänner bekräftas av den andra gruppens admins.</li>
         <li>Lämnar sista admin blir den som varit med längst admin.</li>
-        <li>Har ingen admin varit inloggad på ett år mejlas admins – efter 30 dagar tar den medlem som varit med längst över.</li>
+        <li>Har ingen admin varit inloggad på ett år mejlas admins - efter 30 dagar tar den medlem som varit med längst över.</li>
       </ul>
     </section>
 
@@ -452,7 +452,7 @@ export function NewGroup({ next }) {
     const bad = placeMissing(where) || (!selfType && 'Välj typ: grupp eller aktör.') || (!terms && 'Bekräfta att du blir gruppens admin.');
     if (bad) return toast(bad);
     setBusy(true);
-    const g = await attempt(() => api.createGroup({ name, description: desc, homepage, ...where, selfType, adminTerms: true, avatarFile: file }), 'Gruppen är skapad – du är admin');
+    const g = await attempt(() => api.createGroup({ name, description: desc, homepage, ...where, selfType, adminTerms: true, avatarFile: file }), 'Gruppen är skapad - du är admin');
     setBusy(false);
     if (g) { await refreshMe(); go(next ? (next === '/ny' ? '/ny?grupp=' + g.id : next) : '/grupp/' + g.id); }
   }
@@ -506,6 +506,6 @@ export function Welcome() {
         <span class="row-main"><strong>Skippa för nu</strong><small class="muted">Gå med i grupper senare via + på din profil</small></span></button>`}
       ${groups.loading && !groups.data ? html`<${Loading} />` : (groups.data || []).filter((g) => !g.locked).map((g) => html`<${GroupRow} key=${g.id} group=${g} onChange=${groups.reload} />`)}
     </div>
-    ${s.memberOf.size > 0 && html`<div class="pad"><button class="btn block primary" onClick=${skip}>Klar – till flödet</button></div>`}
+    ${s.memberOf.size > 0 && html`<div class="pad"><button class="btn block primary" onClick=${skip}>Klar - till flödet</button></div>`}
   </div>`;
 }

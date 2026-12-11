@@ -6,8 +6,8 @@ export const postType = (p) => p.kind || (p.fin_total != null ? 'finansiering' :
 // Resurser (sparas som typen "lokal"): vad det är och vad det kostar. Lokaler, verktyg, maskiner, mark, fordon …
 export const DEFAULT_FUNCTIONS = ['Lokal', 'Verktyg', 'Maskin', 'Fordon', 'Mark', 'Verkstad', 'Kök', 'Möteslokal', 'Förråd', 'Odling', 'Övernattning'];
 export const SPACE_COSTS = { gratis: 'Gratis', gentjanst: 'Mot gentjänst', kostar: 'Kostar' };
-// Finansiering: pengar behövs, finns – eller ett tips om var pengar finns. Marknad: säljes eller köpes.
-// Commons (lokal) har bara det som finns att låna – äldre "behövs"-inlägg visas inte där.
+// Finansiering: pengar behövs, finns - eller ett tips om var pengar finns. Marknad: säljes eller köpes.
+// Commons (lokal) har bara det som finns att låna - äldre "behövs"-inlägg visas inte där.
 export const STANCES = {
   finansiering: { behovs: 'Behövs', finns: 'Finns', tips: 'Tips' },
   marknad: { saljes: 'Säljes', kopes: 'Köpes', skankes: 'Bortskänkes' },
@@ -22,7 +22,7 @@ export const fmtPrice = (n, unit) => `${new Intl.NumberFormat('sv-SE').format(Nu
 export function stanceBadge(p) {
   const k = postType(p), st = stanceOf(p);
   if (k === 'finansiering') return { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips om pengar' }[st];
-  // Commons: det det kostar – priset om det står ett belopp ("100 kr per kväll"), annars Gratis, Mot gentjänst eller Kostar.
+  // Commons: det det kostar - priset om det står ett belopp ("100 kr per kväll"), annars Gratis, Mot gentjänst eller Kostar.
   if (k === 'lokal') {
     if (st === 'behovs') return 'Behövs';
     const price = String(p.space_price || '').trim();
@@ -72,7 +72,7 @@ export function placeKey(name, country = null) {
 export const hasLevel = (place, level) => level === 'world' || !!(place && (place[LEVEL_KEY[level]] || (level === 'district' && place.district)));
 // "Västra Götalands län" → "Västra Götaland": ordet län behövs inte och tar plats.
 // Regionerna visas med sina egna namn (Region Uppsala, Västra Götalandsregionen), så att de inte förväxlas med staden.
-// I databasen sparas länets namn (Uppsala län) – det är samma område.
+// I databasen sparas länets namn (Uppsala län) - det är samma område.
 const REGION_NAMES = {
   'blekinge län': 'Region Blekinge', 'dalarnas län': 'Region Dalarna', 'gotlands län': 'Region Gotland', 'gävleborgs län': 'Region Gävleborg',
   'hallands län': 'Region Halland', 'jämtlands län': 'Region Jämtland Härjedalen', 'jönköpings län': 'Region Jönköpings län', 'kalmar län': 'Region Kalmar län',
@@ -132,7 +132,7 @@ export function inPlace(group, place) {
   return same('country') && !!pcKey(group.postcode) && keys.includes(pcKey(group.postcode));
 }
 // Var ett inlägg hör hemma: ett evenemang med egen plats räknas dit, annars gruppens plats.
-// Var ett inlägg hör hemma: i gruppens plats (även evenemang – adressen visas men styr inte var det syns).
+// Var ett inlägg hör hemma: i gruppens plats (även evenemang - adressen visas men styr inte var det syns).
 // Inlägg utan grupp har en egen plats som angavs när det skrevs (äldre evenemang utan grupp: adressens plats).
 const cityRegion = new Map();
 const cityKey = (country, city) => `${countryKey(country)}|${placeKey(city, country)}`;
@@ -143,7 +143,7 @@ export function learnCityRegions(rows = []) {
 }
 export function postPlace(p) {
   if (!p) return null;
-  // Ett gruppinlägg kan ha en egen plats (bara för det inlägget) – annars gruppens.
+  // Ett gruppinlägg kan ha en egen plats (bara för det inlägget) - annars gruppens.
   if (p.group && !p.country && !p.city) return p.group;
   const country = p.country || p.event_country, city = p.city || p.event_city;
   if (!country && !city) return null;
@@ -201,14 +201,14 @@ export const SE_REGIONS = ['Blekinge län', 'Dalarnas län', 'Gotlands län', 'G
 // Namnet på stadsdelen för ett postnummer, från OpenStreetMap: först Photon, annars Nominatim
 // (postnumrets mittpunkt → stadsdel eller by där). Sparas i webbläsaren.
 const pcCache = (() => { try { return JSON.parse(localStorage.getItem('pc-names')) || {}; } catch { return {}; } })();
-// Nominatim tillåter högst ett anrop per sekund – anropen ställs i kö.
+// Nominatim tillåter högst ett anrop per sekund - anropen ställs i kö.
 let nomQueue = Promise.resolve();
 const nominatim = (path) => {
   const job = nomQueue.then(() => fetch(`https://nominatim.openstreetmap.org/${path}&format=jsonv2&addressdetails=1&accept-language=sv`).then((r) => r.json()));
   nomQueue = job.catch(() => {}).then(() => new Promise((res) => setTimeout(res, 1100)));
   return job;
 };
-// En plats utbredning på kartan ([[syd, väst], [nord, öst]]) – så att kartan kan zooma dit även när inga grupper finns där.
+// En plats utbredning på kartan ([[syd, väst], [nord, öst]]) - så att kartan kan zooma dit även när inga grupper finns där.
 const boundsCache = new Map();
 export function placeBounds(place) {
   if (!place || place.level === 'world') return Promise.resolve(null);
@@ -393,9 +393,9 @@ export function normalizePostInput(input) {
   const title = slides.length ? null : String(input.title || '').replace(/\s+/g, ' ').trim().slice(0, 140) || null;
   // Taggarna står i texten (#odling).
   const categories = extractTags(caption);
-  if (!slides.length && !caption && !title) throw new Error('Skriv en rubrik eller lite text – eller lägg till en bild.');
+  if (!slides.length && !caption && !title) throw new Error('Skriv en rubrik eller lite text - eller lägg till en bild.');
   let finance = null, space = null;
-  // Finansiering och resurser: behövs / finns (/ tips). Belopp och sista dag är valfria – resten i kommentarerna.
+  // Finansiering och resurser: behövs / finns (/ tips). Belopp och sista dag är valfria - resten i kommentarerna.
   const stance = STANCES[kind]?.[input.stance] ? input.stance : STANCE_DEFAULT[kind] || null;
   const amountNum = Number(String(input.amount ?? '').replace(/[\s kr]/g, '').replace(',', '.'));
   const amount = (kind === 'finansiering' || (kind === 'marknad' && input.stance !== 'skankes')) && input.amount !== '' && input.amount != null && amountNum >= 0 ? amountNum : null;
@@ -462,7 +462,7 @@ export async function resizeImage(file, max = 1280, quality = 0.82) {
 }
 
 // En liten suddig förhandsbild (16 px bred, några hundra byte) som visas direkt medan den riktiga bilden laddas.
-// Forum: samtalens namn skrivs n/namn – små bokstäver, siffror och bindestreck.
+// Forum: samtalens namn skrivs n/namn - små bokstäver, siffror och bindestreck.
 export function forumSlug(s) {
   return String(s || '').toLowerCase().trim().replace(/^o\//, '').replace(/[\s_]+/g, '-').replace(/[^a-z0-9åäö-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 }
@@ -508,7 +508,7 @@ export const fmtEventTime = (p) => {
   const s = new Date(p.event_start), e = p.event_end ? new Date(p.event_end) : null;
   const day = s.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
   const t = (d) => d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-  return `${day.charAt(0).toUpperCase() + day.slice(1)} ${{ en: 'at', uk: 'о' }[lang] || 'kl'} ${t(s)}${e ? '–' + t(e) : ''}`;
+  return `${day.charAt(0).toUpperCase() + day.slice(1)} ${{ en: 'at', uk: 'о' }[lang] || 'kl'} ${t(s)}${e ? '-' + t(e) : ''}`;
 };
 
 // Har man lagt till kalenderprenumerationen (på den här enheten)?
@@ -536,5 +536,5 @@ export function postThemes(p, votes = []) {
   return first ? [...(first.themes?.length ? first.themes : [first.theme])] : [];
 }
 
-// "Gråvattengruppens panel" – svensk genitiv: inget extra s efter s, x eller z.
+// "Gråvattengruppens panel" - svensk genitiv: inget extra s efter s, x eller z.
 export const panelTitle = (name) => (/[sxz]$/i.test(name) ? `${name} panel` : `${name}s panel`);

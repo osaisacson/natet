@@ -9,7 +9,7 @@ import { parseBlock, useRefs, FileCard } from './editor.js';
 import { needAccount } from './visitor.js';
 import { t, lang } from './i18n.js';
 import { guessLang, translateHere, googleTranslateUrl, canAutoTranslate, savedTranslation, saveTranslation } from './translate.js';
-// Allt i .rt är användarens egen text och översätts inte i sidan – appens egna ord här går därför genom t().
+// Allt i .rt är användarens egen text och översätts inte i sidan - appens egna ord här går därför genom t().
 
 const URL_RE = /(#\/post\/[0-9a-f-]{36}|https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"”*]|www\.[^\s<]+[^\s<.,;:!?)\]'"”*])/g;
 const TAG_SPLIT = /(^|[^\p{L}\p{N}_&/#\\])(#[\p{L}\p{N}_][\p{L}\p{N}_-]{0,39})/gu;
@@ -39,7 +39,7 @@ function links(text, key, tab) {
 }
 
 // Ett omnämnande av ett inlägg eller en tråd: visas bara med namn om man själv får se det.
-// Annars ett öga – så att inget läcker från det som bara en grupp ser.
+// Annars ett öga - så att inget läcker från det som bara en grupp ser.
 function RefMention({ label, id }) {
   const kind = id[0] === 't' ? 'thread' : 'post';
   const list = useRefs([{ kind, id: id.slice(2) }]);
@@ -69,13 +69,13 @@ export function RichText({ text, className = '', tagTab = 'poster', noTranslate 
   const [tr, setTr] = useState(() => (foreign ? savedTranslation(text) : null));   // översatt text (null = originalet)
   const [busy, setBusy] = useState(false);
   const [viaGoogle, setViaGoogle] = useState(false);   // webbläsaren kan inte översätta: länk till Google Översätt
-  const [orig, setOrig] = useState(false);             // man har valt Visa original – översätt inte igen
+  const [orig, setOrig] = useState(false);             // man har valt Visa original - översätt inte igen
   const ref = useRef(null);
   useEffect(() => { setTr(foreign ? savedTranslation(text) : null); setViaGoogle(false); setOrig(false); }, [text]);
   async function run() {
     if (busy) return;
     setBusy(true);
-    // Bara textraderna översätts – inlagda poster, omröstningar och filer ({{…}}) lämnas som de är.
+    // Bara textraderna översätts - inlagda poster, omröstningar och filer ({{…}}) lämnas som de är.
     const out = []; let chunk = [];
     const flush = async () => { if (!chunk.length) return; const r = await translateHere(chunk.join('\n'), from); if (r == null) throw new Error('no'); out.push(r); chunk = []; };
     try {
@@ -107,7 +107,7 @@ export function RichText({ text, className = '', tagTab = 'poster', noTranslate 
   const parts = [];
   let buf = [];
   const flush = () => { if (buf.length) parts.push({ t: 'text', lines: buf }); buf = []; };
-  // En rad med bara taggar (t.ex. sist i texten) får ingen tom rad ovanför – den visas som en tät taggrad.
+  // En rad med bara taggar (t.ex. sist i texten) får ingen tom rad ovanför - den visas som en tät taggrad.
   const TAGS_ONLY = /^\s*(#[\p{L}\p{N}_][\p{L}\p{N}_-]*[\s,]*)+$/u;
   for (let i = 0; i < lines.length; i++) if (TAGS_ONLY.test(lines[i])) while (i > 0 && !lines[i - 1].trim()) { lines.splice(i - 1, 1); i--; }
   for (const line of lines) {
@@ -129,7 +129,7 @@ export function RichText({ text, className = '', tagTab = 'poster', noTranslate 
     ? html`<a class="rt-translate" href=${googleTranslateUrl(plainText(text))} target="_blank" rel="noopener noreferrer" onClick=${(e) => e.stopPropagation()}>${t('Översätt med Google')} ↗</a>`
     : html`<button type="button" class="rt-translate" onClick=${translate}>${shown ? t('Översatt · Visa original') : busy ? t('Översätter…') : t('Översätt')}</button>`)}</span>`;
 }
-// Samma som förut (linkify) – nu med all formatering.
+// Samma som förut (linkify) - nu med all formatering.
 export const linkify = (text) => (text ? html`<${RichText} text=${text} />` : text);
 
 function Block({ b }) {

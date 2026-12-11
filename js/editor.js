@@ -295,7 +295,7 @@ const COMMANDS = {
   fil: { label: 'Fil', async run(editor, setBusy) {
     const file = await chooseFile();
     if (!file) return;
-    if (file.size > FILE_MAX) return toast('Filen är för stor – högst 10 MB.');
+    if (file.size > FILE_MAX) return toast('Filen är för stor - högst 10 MB.');
     setBusy(`Laddar upp ${file.name}…`);
     try {
       const f = await api.uploadFile(file);
@@ -384,7 +384,7 @@ function makeExtensions(lib, { placeholder, commands, setBusy }) {
 
 // Samma egenskaper som ett vanligt textfält: value, onChange, placeholder, rows, autofocus, aria-label.
 // as="input": en rad (som kommentarer). autoGrow: växer med texten (meddelanden).
-// onKeyDown: får Enter (utan Shift) på dator – t.ex. för att skicka ett meddelande.
+// onKeyDown: får Enter (utan Shift) på dator - t.ex. för att skicka ett meddelande.
 // commands: vad som finns under / (poster, omrostning, fil).
 export function Editor({ value, onChange, placeholder = '', as = 'textarea', rows = 3, autoGrow = false, autofocus = false, onKeyDown = null,
   commands = ['poster'], toolbar = false, class: cls = '', className = '', ...rest }) {

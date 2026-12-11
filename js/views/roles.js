@@ -51,7 +51,7 @@ export function AdminRequestForm({ group, onClose, onDone }) {
   }
   return html`<${Modal} title=${`Bli admin för ${group.name}?`} onClose=${onClose}>
     <form class="form" onSubmit=${send}>
-      <p>Gruppen har ingen admin just nu, så Redaktionen tar hand om den. Vill du bli admin? Berätta kort om din roll i gruppen – Redaktionen läser och godkänner.</p>
+      <p>Gruppen har ingen admin just nu, så Redaktionen tar hand om den. Vill du bli admin? Berätta kort om din roll i gruppen - Redaktionen läser och godkänner.</p>
       <label>Din roll i gruppen<textarea required minlength="3" rows="3" value=${msg} onInput=${(e) => setMsg(e.target.value)} placeholder="T.ex. Jag sitter i styrelsen och sköter våra kanaler."></textarea></label>
       <div class="btnrow"><button class="btn primary">Skicka till Redaktionen</button><button type="button" class="btn" onClick=${onClose}>Inte nu</button></div>
     </form>

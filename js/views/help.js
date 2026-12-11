@@ -20,14 +20,14 @@ function About() {
       different allocations of time between paid and non-paid work, different relations with the non-human world.</p><cite>Kallis et al. (2014, s. 33)</cite></blockquote>
     <p>En sådan omställning är inte lätt att föreställa sig, och samma lösning passar inte alla. Vi behöver hitta sätt att känna att det är hanterbart:
       jobba i en skala som går att greppa, och pröva oss fram till sätt som passar både förutsättningarna och människorna på platsen.</p>
-    <p>Sverige har fler sådana omställningsplatser än man kanske tror – från ekobyar till byggemenskaper, från makerspaces till stödstrukturer,
-      från konstnärskollektiv till odlingsgrupper. Alla undersöker, på ett eller annat sätt, hur man i praktiken kan göra${' '}<em>småskaliga omkonfigurationer av samhället</em>: hur vi kan bygga, bo, äta, producera, hantera energi och avfall, skapa rättvisa och relationer – annorlunda.</p>
+    <p>Sverige har fler sådana omställningsplatser än man kanske tror - från ekobyar till byggemenskaper, från makerspaces till stödstrukturer,
+      från konstnärskollektiv till odlingsgrupper. Alla undersöker, på ett eller annat sätt, hur man i praktiken kan göra${' '}<em>småskaliga omkonfigurationer av samhället</em>: hur vi kan bygga, bo, äta, producera, hantera energi och avfall, skapa rättvisa och relationer - annorlunda.</p>
     <p>Den här plattformen finns för att vi ska bli synliga för varandra och kunna dela det vi gör.</p>
     <p>För vi är fler än man tror, och tillsammans är vi starka. Hur äter man en elefant? <em>Bit för bit.</em></p>
   </div>`;
 }
 
-// Villkoren – visas på hjälpsidan och kan fällas ut när man skapar konto.
+// Villkoren - visas på hjälpsidan och kan fällas ut när man skapar konto.
 export const Terms = () => html`<div class="prose">
   <p>Nätet är en ideell, öppen plattform som drivs av Redaktionen. Den är gratis och har ingen reklam.</p>
   <ul>
@@ -50,7 +50,7 @@ function Editors() {
   const e = useAsync(() => api.listEditors(), []);
   return html`<p>Redaktionen modererar hela plattformen och syns som gruppen ${e.data?.groupId ? html`<a href=${'#/grupp/' + e.data.groupId}>Redaktion</a>` : 'Redaktion'}. Den som är med i Redaktionen kan</p>
     <ul>${EDITOR_POWERS.map((t) => html`<li>${t}</li>`)}</ul>
-    <p>En grupp som saknar admin – till exempel om admin lämnar eller slutar använda appen – sköts av Redaktionen. En medlem kan be om att bli admin, och Redaktionen godkänner. Bara de som redan är med i Redaktionen kan lägga till nya, och den som bjuds in måste själv läsa och godkänna befogenheterna.</p>
+    <p>En grupp som saknar admin - till exempel om admin lämnar eller slutar använda appen - sköts av Redaktionen. En medlem kan be om att bli admin, och Redaktionen godkänner. Bara de som redan är med i Redaktionen kan lägga till nya, och den som bjuds in måste själv läsa och godkänna befogenheterna.</p>
     <p>Allt Redaktionen gör sparas i en gemensam historik som alla i Redaktionen ser och kan ångra.</p>
     ${e.loading && !e.data ? html`<${Loading} />` : html`<div class="list editors">${(e.data?.editors || []).map((u) => html`<a class="row" href=${'#/profil/' + u.id} key=${u.id}>
       <${Avatar} src=${u.avatar_url} name=${u.name} size=${36} /><span class="row-main"><strong>${u.name}${u.id === s.me.id ? ' (du)' : ''}</strong></span></a>`)}</div>`}
@@ -81,7 +81,7 @@ export function Help() {
     <${Section} title="Finansiering av plattformen">
       <p>Plattformen föreslås drivas med frivilliga medlemskap och donationer via Open Collective, där alla inkomster och utgifter syns öppet.</p>
       <p><b>Vill du stötta oss?</b> <a href=${OPEN_COLLECTIVE} target="_blank" rel="noopener noreferrer">Till vår sida på Open Collective ›</a></p>
-      <p class="small muted">Länken går just nu till Post Growth Sverige – den är bara ett exempel på hur detta kan hanteras.</p>
+      <p class="small muted">Länken går just nu till Post Growth Sverige - den är bara ett exempel på hur detta kan hanteras.</p>
     <//>
     <${Section} title="Användarvillkor"><${Terms} /><//>
     <${Section} title="Integritet och dataskydd">
@@ -112,7 +112,7 @@ export function Help() {
     <//>
     <${Section} title="Anmäla innehåll">
       <p>Ser du något som bryter mot villkoren? Tryck på <b>···</b> på inlägget och välj <b>Anmäl till Redaktionen</b>. Grupper och personer anmäler du längst ner på deras sidor.</p>
-      <p>Anmälan går till Redaktionen. Den du anmäler får inte veta vem som anmälde. Är någon i fara eller är det ett brott – kontakta polisen.</p>
+      <p>Anmälan går till Redaktionen. Den du anmäler får inte veta vem som anmälde. Är någon i fara eller är det ett brott - kontakta polisen.</p>
     <//>
     <${Section} title="Radera ditt konto"><${DeleteAccount} /><//>
     <${Section} title="Öppen källkod och erkännanden">
@@ -170,14 +170,14 @@ export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Läg
   }
   if (!open) return html`<button class="fb-reply-closed" onClick=${() => !needAccount('kommentera') && setOpen(true)}>${placeholder}</button>`;
   return html`<form class="fb-reply" onSubmit=${send}>
-    <${MentionField} autofocus rows="3" value=${body} onChange=${setBody} placeholder=${placeholder + ' – @någon · # tagga · / fler val'} aria-label=${placeholder} />
+    <${MentionField} autofocus rows="3" value=${body} onChange=${setBody} placeholder=${placeholder + ' - @någon · # tagga · / fler val'} aria-label=${placeholder} />
     <div class="fb-compose-actions">
       <button type="button" class="btn small" onClick=${() => { setOpen(false); setBody(''); onCancel?.(); }}>Avbryt</button>
       <button class="btn small primary" disabled=${busy || !body.trim()}>${busy ? 'Skickar…' : submitLabel || (placeholder.startsWith('Svara') ? 'Svara' : 'Kommentera')}</button></div>
   </form>`;
 }
 
-// Något som hänt (t.ex. "verifierade gruppen") – ser ut som en kommentar i tråden, så att allt står på ett ställe.
+// Något som hänt (t.ex. "verifierade gruppen") - ser ut som en kommentar i tråden, så att allt står på ett ställe.
 export function LogEntry({ l, chip = null, onUndo = null }) {
   const who = l.actor || { id: '', name: 'Redaktionen' };
   const text = l.summary.replace(/^./, (m) => m.toUpperCase());
@@ -234,8 +234,8 @@ export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null })
 
 // Det man kan göra i en admintråd: en färgad pill med en meny (tryck för att byta) och OK bredvid.
 // Väntar något på ett beslut (Att göra) är det troligaste förvalt, med OK. Är det redan gjort visar pillen bara läget
-// ("Verifierad medlem") med pilen för menyn – OK syns först när man valt något annat i menyn.
-// Färgen följer valet – ok (grönt), warn (gult), danger (rött), annars neutralt – så att man ser vad OK gör.
+// ("Verifierad medlem") med pilen för menyn - OK syns först när man valt något annat i menyn.
+// Färgen följer valet - ok (grönt), warn (gult), danger (rött), annars neutralt - så att man ser vad OK gör.
 // Själva menyn ligger osynlig ovanpå pillen (16 px, så att iPhone inte zoomar) och öppnar telefonens egen lista.
 const CARET = html`<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function ActionPicker({ actions, status = null, busy }) {
@@ -248,7 +248,7 @@ function ActionPicker({ actions, status = null, busy }) {
   const [label, fn, kind = 'neutral'] = i < 0 ? [status, null, 'status'] : actions[i];
   return html`<div class="act-pick">
     <label class=${'act-pill ' + kind}><span>${label}</span>${CARET}
-      <select disabled=${busy} value=${String(i)} aria-label=${status ? `${status} – välj vad du vill göra` : 'Välj vad du vill göra'} onChange=${(e) => setSel(Number(e.target.value))}>
+      <select disabled=${busy} value=${String(i)} aria-label=${status ? `${status} - välj vad du vill göra` : 'Välj vad du vill göra'} onChange=${(e) => setSel(Number(e.target.value))}>
         ${status && html`<option value="-1">${status}</option>`}
         ${actions.map(([l], j) => html`<option key=${j} value=${String(j)}>${l}</option>`)}
       </select></label>
@@ -270,7 +270,7 @@ export function PanelTop({ chats = [], q, setQ, searchLabel }) {
     </label></div>`;
 }
 
-// Texten i en kommentar och alla svar under den – för sökningen i panelerna.
+// Texten i en kommentar och alla svar under den - för sökningen i panelerna.
 export const threadText = (c, kids) => [c.body, ...(kids[c.id] || []).map((k) => threadText(k, kids))].join(' ');
 
 // En tråd i en löpande admintråd (gruppens admins, Redaktionen): Nätet startar den med namnet som meny och läget,

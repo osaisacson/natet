@@ -1,4 +1,4 @@
-// Vem något kommer från, och vilka som ser det – samma val överallt där man lägger upp något
+// Vem något kommer från, och vilka som ser det - samma val överallt där man lägger upp något
 // (inlägg, evenemang, marknad, forumtrådar, nya samtal …). Ändras något här gäller det alla formulär.
 //
 //   const a = useAudience({ initialGroup, editing });
@@ -52,8 +52,8 @@ export function useAudience({ initialGroup = null, editing = false, noun = 'post
     setGroupId, setPersonal, setAsGroup, setWhere, setVis, setVisibleTo, setJoining,
     touch: () => { groupTouched.current = true; },
     validate() {
-      if (!isPersonal && groupId && !s.memberOf.has(groupId)) return 'Gå med i gruppen först – eller välj en annan grupp.';
-      if (visNow === 'pick' && !visibleTo.length) return `Välj vilka grupper som ska se ${noun} – eller välj Alla.`;
+      if (!isPersonal && groupId && !s.memberOf.has(groupId)) return 'Gå med i gruppen först - eller välj en annan grupp.';
+      if (visNow === 'pick' && !visibleTo.length) return `Välj vilka grupper som ska se ${noun} - eller välj Alla.`;
       if (isPersonal && placeMissing && checkHome(where)) return checkHome(where).replace('du håller till i', `${noun} gäller`);
       return null;
     },
