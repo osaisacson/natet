@@ -3526,3 +3526,9 @@ end $$;
 revoke execute on function public.report_error(text, text, text) from public, anon;
 grant execute on function public.report_error(text, text, text) to authenticated;
 select 'ok' as felrapporter;
+
+-- ========== 063-bortbytes.sql ==========
+-- 063: Marknaden har också "Bortbytes" (byts mot något annat, inget pris).
+alter table public.posts drop constraint if exists posts_stance_check;
+alter table public.posts add constraint posts_stance_check check (stance is null or stance in ('behovs', 'finns', 'tips', 'saljes', 'kopes', 'skankes', 'bytes'));
+select 'ok' as bortbytes;

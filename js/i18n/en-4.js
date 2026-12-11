@@ -249,4 +249,10 @@ export default {
   'Välj vem som kan se det': 'Choose who can see it',
   'Sök i finansiering': 'Search funding',
   'Sök i kalendern': 'Search the calendar',
+  'Bortbytes': 'For swap',
+  'Bortbytt': 'Swapped',
+  'Jag vill byta': 'I want to swap',
+  'Inget som byts bort': 'Nothing up for swap',
+  'Vad byter du bort, och vad vill du ha i stället? T.ex. "Byter tomatplantor mot squashplantor." @någon · # tagga · / fler val': 'What are you swapping, and what would you like instead? E.g. "Swapping tomato plants for squash plants." @someone · # tag · / more options',
+  'Den som vill byta hör av sig med ett meddelande. Sätt mängden till 0 när allt är borta.': 'Anyone who wants to swap gets in touch by message. Set the quantity to 0 when everything is gone.',
 };
