@@ -127,4 +127,5 @@ export default {
   'Om har en ny del, Öppen källkod och erkännanden, med vilka öppna delar Nätet bygger på och deras licenser.': 'About has a new section, Open source and credits, listing the open source parts Nätet is built on and their licences.',
   'Kalender och notiser ställer du nu in under kugghjulet på din profil. Menyn uppe till höger i flödet har tre prickar i stället för ett kugghjul.': 'You now set up calendar and notifications under the gear on your profile. The menu at the top right of the feed has three dots instead of a gear.',
   'Menyn uppe till höger i flödet har tre vågräta prickar.': 'The menu at the top right of the feed has three horizontal dots.',
+  'Nätet har flyttat till natet.org. Logga in igen, slå på notiserna under kugghjulet på din profil och lägg till appen på hemskärmen på nytt om du hade den där.': 'Nätet has moved to natet.org. Log in again, turn notifications on under the gear on your profile, and add the app to your home screen again if you had it there.',
 };

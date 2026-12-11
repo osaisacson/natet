@@ -133,7 +133,7 @@ export function Help() {
     <//>
     <${Section} title="Kontakt">
       <p>Frågor? Mejla <a href=${'mailto:' + CONTACT_EMAIL}>${CONTACT_EMAIL}</a>.</p>
-      <p class="small muted">Nätet är öppen källkod: <a href="https://github.com/osaisacson/omstallningsplatser" target="_blank" rel="noopener noreferrer">github.com/osaisacson/omstallningsplatser</a></p>
+      <p class="small muted">Nätet är öppen källkod: <a href="https://github.com/osaisacson/natet" target="_blank" rel="noopener noreferrer">github.com/osaisacson/natet</a></p>
     <//>
   </div>`;
 }

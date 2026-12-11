@@ -4,7 +4,7 @@
 import { MENTION_RE, postThemes, MEMORY_THEMES, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, blobToDataURL, forumSlug, eventColumns } from '../util.js';
 import { materializeSeed } from '../seed.js';
 
-const KEY = 'omstallningsplatser-demo-v7';
+const KEY = 'natet-demo-v7';
 // Demodata sparad under appens gamla namn flyttas över.
 try { const old = localStorage.getItem('kooperativsystemet-demo-v7'); if (old && !localStorage.getItem(KEY)) { localStorage.setItem(KEY, old); localStorage.removeItem('kooperativsystemet-demo-v7'); } } catch { /* ok */ }
 const subs = new Set();
@@ -1008,7 +1008,7 @@ export const api = {
 
   // ---- Redaktionen ----
   async listEditors() {
-    return { editors: db.editors.map(profileOf), groupId: db.groups.find((g) => g.name === 'Omställningsplatser')?.id || null };
+    return { editors: db.editors.map(profileOf), groupId: db.groups.find((g) => g.locked)?.id || null };
   },
   async setEditor(uid, on) {
     const me = needEditor();

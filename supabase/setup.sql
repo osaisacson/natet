@@ -1,5 +1,5 @@
 -- =====================================================================
--- Omställningsplatser – databas för Supabase
+-- Nätet – databas för Supabase
 -- Klistra in hela filen i Supabase → SQL Editor → Run.
 -- Kör sedan seed.sql om du vill ha exempeldata.
 -- =====================================================================

@@ -62,6 +62,6 @@ Deno.serve(async (req) => {
     : { data: [] };
 
   return new Response(ics((posts || []).filter(canSee), true), {
-    headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'max-age=900', 'Content-Disposition': 'inline; filename="omstallningsplatser.ics"' },
+    headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'max-age=900', 'Content-Disposition': 'inline; filename="natet.ics"' },
   });
 });
