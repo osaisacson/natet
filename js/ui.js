@@ -1192,17 +1192,19 @@ export function LangSwitch({ className = '' }) {
   </label>`;
 }
 
-// Flytten till natet.org (december 2026): inloggning, notiser och hemskärmsappen hör till webbadressen,
-// så de som använt den gamla adressen behöver göra om dem en gång. Visas bara på natet.org, till och med januari.
-// Testa var som helst med ?flytt i adressen.
+// Flytten till natet.org (december 2026): inloggning, notiser och hemskärmsappen hör till webbadressen.
+// Den gamla adressen (osaisacson.github.io/omstallningsplatser) skickar vidare hit med ?gamla i adressen. Den som
+// kommer den vägen har den gamla appen och ser rutan om att byta – hela besöket, utan att kunna stänga den.
+// En app som sparats från natet.org får aldrig ?gamla, så där syns rutan inte. Testa var som helst med ?flytt.
 export const MOVED = (location.hostname === 'natet.org' || location.hostname === 'www.natet.org' || /[?&]flytt\b/.test(location.search)) && Date.now() < Date.parse('2027-02-01');
-const MOVE_SEEN = 'flytt-natet-sedd';
+const OLD_KEY = 'gamla-appen';
+export const FROM_OLD = (() => {
+  const hit = /[?&](gamla|flytt)\b/.test(location.search);
+  try { if (hit) sessionStorage.setItem(OLD_KEY, '1'); return sessionStorage.getItem(OLD_KEY) === '1'; } catch { return hit; }
+})();
 export function MoveNotice() {
-  const [hidden, setHidden] = useState(() => { try { return !!localStorage.getItem(MOVE_SEEN); } catch { return false; } });
-  if (!MOVED || hidden) return null;
-  const close = () => { try { localStorage.setItem(MOVE_SEEN, '1'); } catch {} setHidden(true); };
+  if (!FROM_OLD) return null;
   return html`<div class="nudge move-notice"><strong>Nätet har flyttat till natet.org</strong>
     <p>Gör så här:</p>
-    <ol><li>Radera appen från hemskärmen.</li><li>Gå till natet.org och spara ner den nya till hemskärmen.</li><li>Voilà!</li></ol>
-    <button class="btn small" onClick=${close}>Okej</button></div>`;
+    <ol><li>Radera appen från hemskärmen.</li><li>Gå till natet.org och spara ner den nya till hemskärmen.</li><li>Voilà!</li></ol></div>`;
 }

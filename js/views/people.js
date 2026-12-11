@@ -4,7 +4,7 @@ import { api } from '../api/index.js';
 import { AUTH_PROVIDERS, VAPID_PUBLIC_KEY } from '../config.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state } from '../store.js';
 import { setVisitor } from '../visitor.js';
-import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, Logo, MOVED } from '../ui.js';
+import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, Logo, MOVED, MoveNotice } from '../ui.js';
 import { Terms } from './help.js';
 import { ForumResults } from './forum.js';
 import { AddEditorConfirm } from './roles.js';
@@ -68,6 +68,7 @@ export function AuthView() {
   const browse = async () => { setVisitor(true); await refreshMe(); };
   return html`<div class="auth">
     <${LangSwitch} className="auth-lang" />
+    <${MoveNotice} />
     <img class="auth-logo" src="icon.svg" alt="" width="72" height="72" />
     <h1 class="logo big login-logo"><${Logo} height=${30} /><small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
     ${!reset && html`<button type="button" class="btn block browse" onClick=${browse}>Bara titta lite<small>Utan konto – du kan skapa ett när du vill</small></button>

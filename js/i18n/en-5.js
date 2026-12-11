@@ -132,4 +132,5 @@ export default {
   'Ny kontaktadress: hello@natet.org. Mejl från appen kommer nu från Nätet <hello@natet.org>.': 'New contact address: hello@natet.org. Emails from the app now come from Nätet <hello@natet.org>.',
   'Flödet startar i ditt land i stället för hela världen. Nätet-loggan är borta ovanför platsreglaget och i sidomenyn.': 'The feed starts in your country instead of the whole world. The Nätet logo is gone above the place slider and in the side menu.',
   'Rutan om flytten säger nu bara hur man byter appen på hemskärmen, i tre steg. Appen heter Nätet på iPhones hemskärm.': 'The moving notice now just explains how to swap the home-screen app, in three steps. The app is called Nätet on the iPhone home screen.',
+  'Den som öppnar Nätet från den gamla appen ser rutan om att byta till den nya hela tiden, även vid inloggningen. Den går inte att stänga.': 'Anyone opening Nätet from the old app sees the notice about switching to the new one all the time, including at sign-in. It can't be closed.',
 };
