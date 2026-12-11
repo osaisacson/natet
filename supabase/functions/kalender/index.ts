@@ -4,7 +4,7 @@
 // Driftsätt med "Verify JWT" avstängt (kalenderappar skickar ingen inloggning).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const APP_URL = 'https://osaisacson.github.io/omstallningsplatser/';
+const APP_URL = 'https://natet.org/';
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
 const z = (d: string) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');

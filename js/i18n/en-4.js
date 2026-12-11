@@ -236,4 +236,9 @@ export default {
   '(ODbL). Adressuppslag via Nominatim och Photon.': '(ODbL). Address lookups via Nominatim and Photon.',
   'Nätet självt är öppen källkod under AGPL-3.0.': 'Nätet itself is open source under AGPL-3.0.',
   'Gå hit igen (kugghjulet på din profil → Notiser) och tryck': 'Come back here (the gear on your profile → Notifications) and tap',
+  '– fältet högst upp i webbläsaren där webbadressen (natet.org) står': '– the field at the top of the browser where the web address (natet.org) is',
+  'Nätet har flyttat till natet.org!': 'Nätet has moved to natet.org!',
+  'Slå på notiserna igen under kugghjulet på din profil. Hade du appen på hemskärmen? Ta bort den och lägg till den igen härifrån.': 'Turn notifications back on under the gear on your profile. Had the app on your home screen? Remove it and add it again from here.',
+  'Okej': 'Got it',
+  'Nätet har flyttat hit. Logga in med samma konto som förut.': 'Nätet has moved here. Log in with the same account as before.',
 };

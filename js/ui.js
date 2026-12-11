@@ -1191,3 +1191,17 @@ export function LangSwitch({ className = '' }) {
     <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </label>`;
 }
+
+// Flytten till natet.org (december 2026): inloggning, notiser och hemskärmsappen hör till webbadressen,
+// så de som använt den gamla adressen behöver göra om dem en gång. Visas bara på natet.org, till och med januari.
+// Testa var som helst med ?flytt i adressen.
+export const MOVED = (location.hostname === 'natet.org' || location.hostname === 'www.natet.org' || /[?&]flytt\b/.test(location.search)) && Date.now() < Date.parse('2027-02-01');
+const MOVE_SEEN = 'flytt-natet-sedd';
+export function MoveNotice() {
+  const [hidden, setHidden] = useState(() => { try { return !!localStorage.getItem(MOVE_SEEN); } catch { return false; } });
+  if (!MOVED || hidden) return null;
+  const close = () => { try { localStorage.setItem(MOVE_SEEN, '1'); } catch {} setHidden(true); };
+  return html`<div class="nudge move-notice"><strong>Nätet har flyttat till natet.org!</strong>
+    <p>Slå på notiserna igen under kugghjulet på din profil. Hade du appen på hemskärmen? Ta bort den och lägg till den igen härifrån.</p>
+    <button class="btn small" onClick=${close}>Okej</button></div>`;
+}

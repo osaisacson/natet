@@ -1600,3 +1600,6 @@ button.ed-banner { border: 0; font: inherit; text-align: left; cursor: pointer; 
 .privacy h4 { font-size: 14px; margin: 16px 0 4px; }
 .privacy ul { padding-left: 18px; margin: 4px 0; }
 .privacy li { margin: 3px 0; }
+.move-notice { margin: 0 16px 10px; }
+.move-notice p { margin: 4px 0 8px; }
+main.wide .move-notice { margin-inline: 20px; }
