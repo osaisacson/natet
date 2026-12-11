@@ -6,7 +6,7 @@ import { useStore, useAsync, go, attempt, refreshBadges, onRefresh } from '../st
 import { ForumHome } from './forum.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
-import { useAudience, AudienceFields } from '../audience.js';
+import { useAudience, AudienceFields, AudienceSteps } from '../audience.js';
 import { useMyPledges, raiseState, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow } from '../ui.js';
 import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
 
@@ -16,6 +16,7 @@ import { CHANGES } from '../changelog.js';
 export { PlaceSwitcher } from './place.js';
 import { PlaceSwitcher, PlaceDropdown, usePlaceExtras } from './place.js';
 import { EventsList } from './calendar.js';
+import { needAccount } from '../visitor.js';
 
 // Flödet hämtas 30 inlägg i taget; nästa omgång hämtas när man närmar sig slutet (eller när den valda
 // platsen eller fliken har för lite att visa), så att appen håller farten även med väldigt många inlägg.
@@ -120,14 +121,25 @@ function LoadMore({ posts, short }) {
 const fmtNum = (n) => new Intl.NumberFormat('sv-SE').format(n);
 const chipList = (list, value, set) => list.map(([v, label]) => html`<button type="button" key=${v || 'alla'} class=${'chip' + (value === v ? ' on' : '')}
   aria-pressed=${value === v} onClick=${() => set(v)}>${label}</button>`);
-function SearchFilter({ q, setQ, label, open, setOpen, active, children }) {
+function SearchFilter({ q, setQ, label, open, setOpen, active, children, addTab }) {
   return html`<div class="space-search">
       <label class="search-field"><${Icon} name="search" size=${18} />
         <input type="search" value=${q} placeholder=${label} aria-label=${label} onInput=${(e) => setQ(e.target.value)} /></label>
-      <button type="button" class=${'filter-btn' + (active ? ' on' : '')} aria-expanded=${open} aria-label="Filter"
-        onClick=${() => setOpen((x) => !x)}><${Icon} name="sliders" size=${20} />${active && html`<span class="dot" />`}</button>
+      ${children && html`<button type="button" class=${'filter-btn' + (active ? ' on' : '')} aria-expanded=${open} aria-label="Filter"
+        onClick=${() => setOpen((x) => !x)}><${Icon} name="sliders" size=${20} />${active && html`<span class="dot" />`}</button>`}
+      ${addTab && html`<${AddBtn} tab=${addTab} />`}
     </div>
-    ${open && html`<div class="space-filter-panel">${children}</div>`}`;
+    ${open && children && html`<div class="space-filter-panel">${children}</div>`}`;
+}
+// Grön + bredvid sökfältet: lägg upp något i den här fliken (samma som + i menyn längst ner).
+export const PlusMark = ({ size = 14 }) => html`<svg viewBox="0 0 20 20" width=${size} height=${size} aria-hidden="true"><path d="M10 3.5v13M3.5 10h13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+function AddBtn({ tab }) {
+  let stance = null;
+  try { stance = JSON.parse(sessionStorage.getItem('stances') || '{}')[tab] || null; } catch { /* ok */ }
+  const q = new URLSearchParams({ flik: tab });
+  if (stance && stance !== 'alla') q.set('stance', stance);
+  return html`<a class="add-btn" href=${'#/ny?' + q} aria-label="Lägg upp" title="Lägg upp"
+    onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}><${PlusMark} size=${18} /></a>`;
 }
 // Ett reglage med två handtag (lägst och högst).
 function RangeSlider({ min, max, value: [lo, hi], onChange }) {
@@ -292,7 +304,8 @@ export function Home({ tab: startTab }) {
   const [cost, setCost] = useState('');    // Resurser: kostnad (Gratis, Mot gentjänst, Kostar)
   const [q, setQ] = useState('');          // Resurser: sök i text och vad det är
   const [showFilters, setShowFilters] = useState(false);
-  const [priceRange, setPriceRange] = useState(null);   // Marknad: [lägst, högst] kr, null = alla priser
+  const [priceRange, setPriceRange] = useState(null);
+  const [finStance, setFinStance] = useState('alla');   // Finansiering: Allt, Behövs, Finns eller Tips   // Marknad: [lägst, högst] kr, null = alla priser
   useEffect(() => { setQ(''); setShowFilters(false); }, [tab]);
   const groups = useAsync(() => api.listGroups(), []);
   const posts = usePagedPosts();
@@ -368,7 +381,7 @@ export function Home({ tab: startTab }) {
   const functions = [...new Set(spaces.flatMap((p) => p.space_functions || []))].sort((a, b) => a.localeCompare(b, 'sv'));
   const has = (text, needle) => text.toLowerCase().includes(needle.trim().toLowerCase());
   const matches = (p, extra = []) => !q.trim() || has([p.caption, p.title, p.body, ...extra, p.group?.name, p.author?.name].filter(Boolean).join(' '), q);
-  const shown = tab === 'finansiering' ? [...finance]
+  const shown = tab === 'finansiering' ? finance.filter((p) => (finStance === 'alla' || stanceOf(p) === finStance) && matches(p))
     : tab === 'marknad' ? market.filter((p) => matches(p, [p.unit]) && (!priceOn || (Number(p.amount) >= lo && Number(p.amount) <= hi)))
     : tab === 'lokal' ? spaces.filter((p) => (!fn || (p.space_functions || []).includes(fn)) && (!cost || SPACE_COSTS[p.space_cost] === cost) && matches(p, p.space_functions || []))
     : [...plain];
@@ -395,7 +408,9 @@ export function Home({ tab: startTab }) {
     <${MoveNotice} />
     ${!s.me.home && html`<a class="nudge home-nudge" href="#/redigera-profil"><strong>Var håller du till?</strong> Ange din plats, så kan du välja att se det som finns nära dig.</a>`}
     <div class="stories">
-      <a class="story" href="#/ny-grupp"><span class="story-new">+</span><span class="story-name">Ny grupp</span></a>
+      <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}>
+        <span class="story-ring me"><${Avatar} src=${s.me.avatar_url} name=${s.me.visitor ? "?" : s.me.name} size=${60} /><span class="story-plus"><${PlusMark} size=${11} /></span></span>
+        <span class="story-name"></span></a>
       ${localGroups.map((g) => html`<a class="story" href=${'#/grupp/' + g.id} key=${g.id}>
         <span class=${'story-ring' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '') + (g.locked ? ' editorial' : '')} title=${g.verified_at ? (g.actor ? 'Verifierad aktör' : 'Verifierad grupp') : ''}><${Avatar} src=${g.avatar_url} name=${g.name} size=${60} /></span>
         <span class="story-name">${g.name}</span></a>`)}
@@ -406,26 +421,32 @@ export function Home({ tab: startTab }) {
         ${label}</button>`)}
     </div>
     ${tab === 'flode' && posts.data && html`<${SinceLast} here=${here} posts=${posts} where=${where} />`}
+    ${tab === 'finansiering' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i finansiering" open=${showFilters} setOpen=${setShowFilters} active=${finStance !== 'alla'} addTab="finansiering">
+      <div class="label">Visa</div>
+      <div class="chips wrap">${chipList([['alla', 'Allt'], ...Object.entries(STANCES.finansiering)], finStance, setFinStance)}</div>
+    <//>`}
     ${tab === 'finansiering' && html`<div class="tab-head"><${PledgeSummary} /></div>`}
-    ${tab === 'lokal' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i Commons" open=${showFilters} setOpen=${setShowFilters} active=${!!(fn || cost)}>
+    ${tab === 'evenemang' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i kalendern" addTab="evenemang" />`}
+    ${tab === 'lokal' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i Commons" open=${showFilters} setOpen=${setShowFilters} active=${!!(fn || cost)} addTab="lokal">
       ${functions.length > 0 && html`<div class="label">Vad</div>
       <div class="chips wrap">${chipList([['', 'Allt'], ...functions.map((f) => [f, f])], fn, setFn)}</div>`}
       <div class="label">Kostnad</div>
       <div class="chips wrap">${chipList([['', 'Allt'], ...Object.values(SPACE_COSTS).map((v) => [v, v])], cost, setCost)}</div>
     <//>`}
-    ${tab === 'marknad' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök på marknaden" open=${showFilters} setOpen=${setShowFilters} active=${stances.marknad !== 'alla' || priceOn}>
+    ${tab === 'marknad' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök på marknaden" open=${showFilters} setOpen=${setShowFilters} active=${stances.marknad !== 'alla' || priceOn} addTab="marknad">
       <div class="label">Visa</div>
       <div class="chips wrap">${chipList([['alla', 'Allt'], ...Object.entries(STANCES.marknad)], stances.marknad, (v) => setStance('marknad', v))}</div>
       ${priceMax > priceMin && html`<div class="label">Pris <span class="range-val">${fmtNum(lo)}-${fmtNum(hi)} kr</span></div>
       <${RangeSlider} min=${priceMin} max=${priceMax} value=${[lo, hi]} onChange=${setPriceRange} />`}
     <//>`}
 
-    ${tab === 'karta' ? html`<${MapPanel} place=${place} groups=${groups.data || []} />`
+    ${tab === 'karta' ? html`<div class="map-wrap"><${MapPanel} place=${place} groups=${groups.data || []} />
+        <a class="map-add" href="#/ny-grupp" aria-label="Ny grupp" title="Ny grupp" onClick=${(e) => { if (needAccount('starta en grupp')) e.preventDefault(); }}><${PlusMark} size=${16} /></a></div>`
       : tab === 'natverk' ? html`<${NetworkPanel} place=${place} />`
       : tab === 'folk' ? html`<${FolkPanel} place=${place} groups=${groups.data || []} where=${where}
           zoomOut=${place.level !== 'world' && html`<button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`} />`
       : tab === 'forum' ? html`<${ForumHome} place=${place} sort=${algo.sort} />`
-      : tab === 'evenemang' ? html`<${EventsList} place=${place} empty=${html`<p class="empty">Inga kommande evenemang i ${where}.
+      : tab === 'evenemang' ? html`<${EventsList} place=${place} match=${(p) => matches(p)} empty=${html`<p class="empty">Inga kommande evenemang i ${where}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`} />`
       : posts.loading && !posts.data ? html`<${FeedSkeleton} />` : posts.error ? html`<${ErrorBox} error=${posts.error} />`
       : shown.length === 0 && !posts.done ? html`<${FeedSkeleton} n=${1} />`
@@ -523,6 +544,9 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   const [title, setTitle] = useState('');
   // Relaterar till och Relevant för: samma komponent som i forumet (js/audience.js).
   const a = useAudience({ initialGroup, editing });
+  // Nya inlägg steg för steg: först bild eller bara text, sedan Relaterar till och vem som kan se det, sedan resten.
+  const stepped = !editing;
+  const [started, setStarted] = useState(editing);
   const [functions, setFunctions] = useState([]);
   const [cost, setCost] = useState('gratis');
   const [price, setPrice] = useState('');
@@ -626,9 +650,10 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   if (!loaded) return html`<div class="page"><${Header} title="Redigera" back />${err ? html`<p class="empty error">${err}</p>` : html`<${Loading} />`}</div>`;
 
   return html`<div class=${embedded ? '' : 'page'}>
-    ${!embedded && html`<${Header} title=${editing ? 'Redigera inlägg' : fixedType ? TYPE_TITLE[type] : 'Nytt inlägg'} back />`}
+    ${!embedded && html`<${Header} title=${editing ? 'Redigera inlägg' : ''} back />`}
     <form class="form pad compose" onSubmit=${submit}>
 
+      ${!stepped ? html`
       ${!fixedType && html`<div class="type-pills" role="radiogroup" aria-label="Typ av inlägg">
         ${Object.entries(TYPE_SHORT).map(([k, label]) => html`<button type="button" role="radio" aria-checked=${type === k} key=${k}
           class=${type === k ? 'on' : ''} onClick=${() => setType(k)}>${label}</button>`)}
@@ -729,7 +754,6 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
 
       <div class="settings-block-c">
         <${AudienceFields} a=${a} />
-
         ${type === 'evenemang' && html`<div class="set-row">
           <div class="set-label">Plats</div>
           <div class="set-body">
@@ -746,9 +770,128 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
             <span>Låt folk anmäla sig <small>Knapparna Intresserad och Kommer visas, med antal.</small></span></label></div>
         </div>`}
       </div>
-
       ${err && html`<p class="error">${err}</p>`}
-      <div class="publish-bar"><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>
+      <div class="publish-bar"><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>` : !started ? html`
+      <div class="start-choice">
+        <label class="start-opt"><input type="file" accept="image/*,video/*" multiple hidden onChange=${(e) => { if (e.target.files?.length) { addFiles(e); setMode('media'); setStarted(true); } }} />
+          <${Icon} name="image" size=${28} /><span>Bild eller video</span></label>
+        <button type="button" class="start-opt" onClick=${() => { setMode('text'); setStarted(true); }}>
+          <${Icon} name="text" size=${28} /><span>Bara text</span></button>
+      </div>` : html`
+      ${mode === 'media' && html`<div class="media-strip">
+        ${slides.map((sl, i) => html`<div class=${'media-tile' + (sel === i ? ' sel' : '')} key=${sl.key} onClick=${() => setSel(sel === i ? null : i)}>
+          ${sl.media_type === 'video' ? html`<video src=${sl.preview} muted playsinline preload="metadata"></video>` : html`<img src=${sl.preview} alt="" />`}
+          ${sl.media_type === 'video' && html`<span class="media-kind">Video</span>`}
+          <button type="button" class="media-x" aria-label="Ta bort" onClick=${(e) => { e.stopPropagation(); remove(i); setSel(null); }}>×</button>
+        </div>`)}
+        <label class="media-add"><input type="file" accept="image/*,video/*" multiple hidden onChange=${addFiles} />
+          <${Icon} name="image" /><span>${slides.length ? 'Fler' : 'Lägg till'}</span></label>
+      </div>`}
+      ${mode === 'media' && sel != null && slides[sel] && html`<div class="media-edit">
+        <input value=${slides[sel].text} onInput=${(e) => update(sel, { text: e.target.value })} placeholder=${`Text till ${slides[sel].media_type === 'video' ? 'videon' : 'bilden'} (valfritt)`} />
+        <div class="se-actions">
+          ${slides[sel].media_type !== 'video' && html`<button type="button" class="link" onClick=${() => setCropping(sel)}>Beskär och zooma</button>`}
+          ${sel > 0 && html`<button type="button" class="link" onClick=${() => { move(sel, -1); setSel(sel - 1); }}>← Flytta</button>`}
+          ${sel < slides.length - 1 && html`<button type="button" class="link" onClick=${() => { move(sel, 1); setSel(sel + 1); }}>Flytta →</button>`}
+        </div>
+      </div>`}
+        ${cropping != null && slides[cropping] && html`<${CropModal} shape="square" size=${1080} title="Beskär bilden"
+          file=${slides[cropping].file} src=${slides[cropping].file ? null : slides[cropping].image_url}
+          onCancel=${() => setCropping(null)}
+          onDone=${(file) => { update(cropping, { file, preview: URL.createObjectURL(file), media_type: 'image' }); setCropping(null); }} />`}
+
+      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} /></div>
+      ${a.step === 2 && html`
+      ${!fixedType && html`<div class="type-pills" role="radiogroup" aria-label="Typ av inlägg">
+        ${Object.entries(TYPE_SHORT).map(([k, label]) => html`<button type="button" role="radio" aria-checked=${type === k} key=${k}
+          class=${type === k ? 'on' : ''} onClick=${() => setType(k)}>${label}</button>`)}
+      </div>`}
+
+      ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Säljes, köpes eller bortskänkes' }[type]}>
+        ${Object.entries(STANCES[type]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stance === k}
+          class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, marknad: { saljes: 'Säljes', kopes: 'Köpes', skankes: 'Bortskänkes' } }[type][k]}</button>`)}
+      </div>`}
+
+      ${mode === 'text' && html`<input class="title-input" value=${title} maxlength="140" onInput=${(e) => setTitle(e.target.value)} placeholder="Rubrik" aria-label="Rubrik" />`}
+
+      <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
+        placeholder=${((type === 'finansiering' ? { behovs: 'Vad behöver ni pengar till, och varför?', finns: 'Vad kan pengarna sökas för, vem kan söka och hur?', tips: 'Vilken fond, vilket bidrag eller stöd? Klistra in en länk.' }[stance]
+          : type === 'marknad' ? (stance === 'skankes' ? 'Vad skänker du bort, och hur får man tag på det? T.ex. "Två kartonger barnkläder, hämtas i Hägersten."' : stance === 'kopes' ? 'Vad vill du köpa? T.ex. "Köper 10 kg äpplen till must."' : 'Vad säljer du, och hur får man tag på det? T.ex. "Ekologiska ägg från gården, hämtas i Sanna."')
+          : type === 'lokal' ? 'Var finns det, när går det att låna och hur bokar man?'
+          : type === 'evenemang' ? 'Vad händer? Vem är välkommen?' : null) || 'Skriv något…') + ' @någon · # tagga · / fler val'} />
+
+      ${raising && html`<section class="field fin-form simple raise-form">
+        <div class="inline2">
+          <label>Mål<input inputmode="numeric" value=${amount} onInput=${(e) => setAmount(e.target.value)} placeholder="t.ex. 20 000 kr" required /></label>
+          <label>Pågår till och med<input type="date" value=${deadline} min=${new Date().toLocaleDateString('sv-SE')} onInput=${(e) => setDeadline(e.target.value)} required /></label>
+        </div>
+        <div class="inline2">
+          <label>Swishnummer<input inputmode="tel" value=${swish} onInput=${(e) => setSwish(e.target.value)} placeholder="070… eller 123…" required /></label>
+          <label>Mottagare<input value=${swishName} onInput=${(e) => setSwishName(e.target.value)} placeholder="Namnet som syns i Swish" required /></label>
+        </div>
+        <small class="muted">Andra lovar att stötta med valfritt belopp. Ingen betalar förrän sista dagen passerat: når ni målet får alla som lovat en påminnelse om att swisha. Når ni inte målet väljer du om ni samlar in ändå, förlänger eller avbryter.</small>
+      </section>`}
+      ${type === 'finansiering' && !raising && html`<section class="field fin-form simple">
+        <div class="inline2">
+          <label>${{ behovs: 'Hur mycket behövs?', finns: 'Hur mycket finns?', tips: 'Belopp' }[stance] || 'Belopp'} <small class="muted">(valfritt)</small>
+            <input inputmode="numeric" value=${amount} onInput=${(e) => setAmount(e.target.value)} placeholder="t.ex. 20 000" /></label>
+          <label>${stance === 'behovs' ? 'Behövs senast' : 'Sista dag att söka'} <small class="muted">(valfritt)</small>
+            <input type="date" value=${deadline} onInput=${(e) => setDeadline(e.target.value)} /></label>
+        </div>
+        <small class="muted">${{ behovs: 'Den som kan hjälpa till svarar i kommentarerna.', finns: 'Den som vill söka svarar i kommentarerna - eller via länken du skriver i texten.', tips: 'Klistra in en länk i texten, så hittar andra dit.' }[stance]}</small>
+      </section>`}
+
+      ${type === 'marknad' && html`<section class="field fin-form simple market-form">
+        <div class=${stance === 'skankes' ? 'inline2' : 'inline3'}>
+          ${stance !== 'skankes' && html`<label>${stance === 'kopes' ? 'Kan betala' : 'Pris'} <small class="muted">(kr, valfritt)</small>
+            <input inputmode="decimal" value=${amount} onInput=${(e) => setAmount(e.target.value)} placeholder="t.ex. 40" /></label>`}
+          <label>Per <small class="muted">(enhet)</small>
+            <input list="enheter" value=${unit} onInput=${(e) => setUnit(e.target.value)} placeholder="kg, st, liter…" maxlength="20" /></label>
+          <label>${stance === 'kopes' ? 'Hur mycket?' : 'Finns'} <small class="muted">(valfritt)</small>
+            <input inputmode="decimal" value=${quantity} onInput=${(e) => setQuantity(e.target.value)} placeholder="t.ex. 25" /></label>
+        </div>
+        <datalist id="enheter">${UNITS.map((u) => html`<option value=${u} />`)}</datalist>
+        <small class="muted">${stance === 'skankes' ? 'Den som vill ha det hör av sig med ett meddelande. Sätt mängden till 0 när allt är borta.' : stance === 'kopes' ? 'Den som har något hör av sig i kommentarerna eller med ett meddelande.' : 'Köpare hör av sig med ett meddelande. Ändra mängden när något sålts - eller sätt 0 när allt är slut.'}</small>
+      </section>`}
+
+      ${type === 'lokal' && html`<section class="field">
+        <div class="label">Vad är det, och vad kan det användas till?</div>
+        <${ChipPicker} options=${spaceOptions.data || DEFAULT_FUNCTIONS} selected=${functions} onChange=${setFunctions} placeholder="T.ex. borrmaskin, kök, släpvagn…" />
+        <div class="label">Vad kostar det?</div>
+        ${Object.entries(SPACE_COSTS).map(([k, label]) => html`<label class="radio" key=${k}>
+          <input type="radio" name="cost" checked=${cost === k} onChange=${() => setCost(k)} /><span>${label}</span></label>`)}
+        ${cost === 'kostar' && html`<label>Pris<input value=${price} onInput=${(e) => setPrice(e.target.value)} placeholder="t.ex. 200 kr per dag" /></label>`}
+      </section>`}
+
+      ${type === 'evenemang' && html`<section class="field event-form">
+        <div class="event-fields">
+          <div class="inline3">
+            <label>Datum<input type="date" required value=${ev.date} min=${plusDays(0)} onInput=${(e) => setEv((v) => ({ ...v, date: e.target.value }))} /></label>
+            <label>Börjar<input type="time" required value=${ev.start} onInput=${(e) => setEv((v) => ({ ...v, start: e.target.value }))} /></label>
+            <label>Slutar<input type="time" value=${ev.end} onInput=${(e) => setEv((v) => ({ ...v, end: e.target.value }))} /></label>
+          </div>
+        </div>
+      </section>`}
+
+      ${type === 'evenemang' && html`<div class="settings-block-c">
+        ${type === 'evenemang' && html`<div class="set-row">
+          <div class="set-label">Plats</div>
+          <div class="set-body">
+            ${groupAddr && html`<div class="rel-choice compact" role="radiogroup" aria-label="Var är evenemanget?">
+              <label class="check"><input type="radio" name="evplace" checked=${evPlaceMode === 'group'} onChange=${() => setEvPlaceMode('group')} />
+                <span>Gruppens plats <small>${groupAddr}</small></span></label>
+              <label class="check"><input type="radio" name="evplace" checked=${evPlaceMode === 'other'} onChange=${() => setEvPlaceMode('other')} /><span>Byt plats</span></label>
+            </div>`}
+            ${(!groupAddr || evPlaceMode === 'other') && html`<${AddressPicker} value=${ev} onPick=${(h) => setEv((v) => ({ ...v, ...h }))} placeholder="Adress där det händer" />`}
+          </div>
+        </div>
+        <div class="set-row">
+          <div class="set-body"><label class="check"><input type="checkbox" checked=${ev.rsvp} onChange=${(e) => setEv((v) => ({ ...v, rsvp: e.target.checked }))} />
+            <span>Låt folk anmäla sig <small>Knapparna Intresserad och Kommer visas, med antal.</small></span></label></div>
+        </div>`}
+      </div>`}
+      ${err && html`<p class="error">${err}</p>`}
+      <div class="publish-bar"><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>`}`}
     </form>
   </div>`;
 }
@@ -790,7 +933,7 @@ export function NewPost({ tab: startTab, stance, groupId }) {
   }, []);
   const choose = (k) => { setTab(k); try { sessionStorage.setItem('tab', k); } catch { /* ok */ } };
   return html`<div class="page new-post">
-    <${Header} title="Lägg upp" back />
+    <${Header} title="" back />
     <div class="type-line" role="tablist" aria-label="Vad vill du lägga upp?" ref=${bar}>
       ${POST_TABS.map(([k, label]) => html`<button type="button" role="tab" key=${k} data-tab=${k} aria-selected=${tab === k} class=${tab === k ? 'on' : ''}
         onClick=${() => choose(k)}>${label}</button>`)}

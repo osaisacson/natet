@@ -23,6 +23,7 @@ export function useAudience({ initialGroup = null, editing = false, noun = 'post
   const [visibleTo, setVisibleTo] = useState([]);      // de valda grupperna (Välj)
   const [where, setWhere] = useState(() => (s.me.home ? { ...emptyHome(), ...s.me.home } : emptyHome()));
   const [joining, setJoining] = useState(false);
+  const [step, setStep] = useState(editing ? 2 : 0);   // AudienceSteps: 0 Relaterar till, 1 vem som ser, 2 klart
   const [placeMissing] = useState(() => !!checkHome(where));
   const placeGroups = useAsync(() => api.listGroups(), []);
   // Förvalt: den grupp man postat mest i (om man inte kommit från en grupp eller redigerar).
@@ -48,8 +49,8 @@ export function useAudience({ initialGroup = null, editing = false, noun = 'post
 
   return {
     s, myGroups, noGroups, isPersonal, group, groupId, where, placeMissing, placeGroups, isAdmin,
-    asGroup, vis: visNow, visibleTo, onlyGroups, joining, noun,
-    setGroupId, setPersonal, setAsGroup, setWhere, setVis, setVisibleTo, setJoining,
+    asGroup, vis: visNow, visibleTo, onlyGroups, joining, noun, step,
+    setGroupId, setStep, setPersonal, setAsGroup, setWhere, setVis, setVisibleTo, setJoining,
     touch: () => { groupTouched.current = true; },
     validate() {
       if (!isPersonal && groupId && !s.memberOf.has(groupId)) return 'Gå med i gruppen först - eller välj en annan grupp.';
@@ -124,3 +125,68 @@ export function AudienceFields({ a, allowAsGroup = true }) {
       </div>
     </div>`;
 }
+
+// Samma val som AudienceFields, men steg för steg: Relaterar till fälls ihop när man valt, sedan vem som kan se det,
+// sedan resten av formuläret (a.step === 2). Rubriken på ett ihopfällt steg öppnar det igen.
+export function AudienceSteps({ a, allowAsGroup = true }) {
+  const { s, myGroups, noGroups, isPersonal, groupId } = a;
+  const later = (fn) => setTimeout(fn, 220);   // man hinner se valet innan steget fälls ihop
+  const needsPlace = isPersonal && a.placeMissing && !!checkHome(a.where);
+  const pickRel = (personal, id) => {
+    a.touch(); a.setPersonal(personal); a.setAsGroup(false);
+    if (!personal) a.setGroupId(id);
+    if (a.vis === 'group' && personal) a.setVis('all');
+    const ok = personal ? !(a.placeMissing && checkHome(a.where)) : s.memberOf.has(id);
+    if (ok) later(() => a.setStep((x) => (x === 0 ? 1 : x)));
+  };
+  // Saknas ens plats: när man valt en giltig plats fälls steget ihop av sig självt.
+  const hadPlaceGap = useRef(needsPlace);
+  useEffect(() => {
+    if (hadPlaceGap.current && !needsPlace && isPersonal && a.step === 0) later(() => a.setStep((x) => (x === 0 ? 1 : x)));
+    hadPlaceGap.current = needsPlace;
+  }, [needsPlace]);
+  const relOpen = a.step === 0, visOpen = a.step === 1;
+  const relName = isPersonal ? s.me.name : a.group?.name || '';
+  const visName = a.vis === 'all' ? 'Alla' : a.vis === 'group' ? `Bara ${a.group?.name || ''}` : a.onlyGroups.map((g) => g.name).join(', ') || 'Välj';
+  const head = (n, label, value, avatar) => html`<button type="button" class=${'aud-head' + (a.step === n ? ' open' : '') + (a.step < n ? ' later' : '')}
+      aria-expanded=${a.step === n} disabled=${a.step < n}
+      onClick=${() => a.setStep(a.step === n ? (n === 0 ? (needsPlace ? 0 : 1) : 2) : n)}>
+      <span class="aud-label">${label}</span>
+      ${a.step > n && html`<span class="aud-val">${avatar}<span>${value}</span></span>`}
+      ${a.step >= n && html`<${Chevron} up=${a.step === n} />`}
+    </button>`;
+  const me = s.me;
+  return html`<div class="aud-steps">
+    <section class=${'aud-step' + (relOpen ? ' open' : '')}>
+      ${head(0, 'Relaterar till', relName, isPersonal ? html`<${Avatar} src=${me.avatar_url} name=${me.name} size=${22} />` : a.group && html`<${Avatar} src=${a.group.avatar_url} name=${a.group.name} size=${22} />`)}
+      ${relOpen && html`<div class="rel-choice" role="radiogroup" aria-label="Relaterar till">
+        <button type="button" role="radio" aria-checked=${isPersonal} class=${'rel-opt' + (isPersonal ? ' on' : '')} onClick=${() => pickRel(true)}>
+          <${Avatar} src=${me.avatar_url} name=${me.name} size=${28} /><strong>${me.name}</strong><span class="rel-dot"></span></button>
+        ${myGroups.map((g) => html`<button type="button" role="radio" key=${g.id} aria-checked=${!isPersonal && groupId === g.id}
+          class=${'rel-opt' + (!isPersonal && groupId === g.id ? ' on' : '')} onClick=${() => pickRel(false, g.id)}>
+          <${Avatar} src=${g.avatar_url} name=${g.name} size=${28} /><strong>${g.name}</strong><span class="rel-dot"></span></button>`)}
+        ${noGroups && html`<a class="rel-opt" href="#/sok?flik=grupper"><span class="rel-icon">+</span><strong>Gå med i en grupp för att posta där</strong></a>`}
+      </div>
+      ${isPersonal && a.placeMissing && html`<${HomePlaceFields} value=${a.where} onChange=${a.setWhere} groups=${a.placeGroups.data} legend=${`Var gäller ${a.noun}?`} chooseLevel=${false} />`}`}
+      ${allowAsGroup && a.isAdmin && html`<label class="check aud-check">
+        <input type="checkbox" checked=${a.asGroup} onChange=${(e) => a.setAsGroup(e.target.checked)} />
+        <span><b>Publicera som gruppen (bara admin)</b><small>Gruppen visas som huvudavsändare, inte du</small></span></label>`}
+    </section>
+
+    <section class=${'aud-step' + (visOpen ? ' open' : '')}>
+      ${head(1, 'Välj vem som kan se det', visName)}
+      ${visOpen && html`<div class="rel-choice" role="radiogroup" aria-label="Välj vem som kan se det">
+        <button type="button" role="radio" aria-checked=${a.vis === 'all'} class=${'rel-opt' + (a.vis === 'all' ? ' on' : '')}
+          onClick=${() => { a.setVis('all'); later(() => a.setStep(2)); }}><strong>Alla</strong><span class="rel-dot"></span></button>
+        ${!isPersonal && a.group && html`<button type="button" role="radio" aria-checked=${a.vis === 'group'} class=${'rel-opt' + (a.vis === 'group' ? ' on' : '')}
+          onClick=${() => { a.setVis('group'); later(() => a.setStep(2)); }}><strong>Bara ${a.group.name}</strong><span class="rel-dot"></span></button>`}
+        ${!noGroups && html`<button type="button" role="radio" aria-checked=${a.vis === 'pick'} class=${'rel-opt' + (a.vis === 'pick' ? ' on' : '')}
+          onClick=${() => { a.setVis('pick'); if (!a.visibleTo.length) a.setVisibleTo(!isPersonal && groupId ? [groupId] : myGroups[0] ? [myGroups[0].id] : []); }}>
+          <strong>Välj</strong><span class="rel-dot"></span></button>`}
+      </div>
+      ${a.vis === 'pick' && html`<${GroupsPicker} groups=${myGroups} others=${a.placeGroups.data || []} value=${a.visibleTo} onChange=${a.setVisibleTo} />`}
+      ${a.vis !== 'all' && a.onlyGroups.length > 0 && html`<small class="muted">Bara verifierade medlemmar i ${a.onlyGroups.map((g) => g.name).join(', ')} ser ${a.noun}. Andra ser inte att ${a.noun === "samtalet" ? "det" : "den"} finns.</small>`}`}
+    </section>
+  </div>`;
+}
+const Chevron = ({ up }) => html`<svg class="aud-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d=${up ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

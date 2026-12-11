@@ -5,7 +5,7 @@ import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
 import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, OnlyFor } from '../ui.js';
 import { timeAgo, plainText, forumSlug, postVisibleAt } from '../util.js';
-import { useAudience, AudienceFields } from '../audience.js';
+import { useAudience, AudienceFields, AudienceSteps } from '../audience.js';
 import { Votes, Reply, Comment } from './help.js';
 import { needAccount } from '../visitor.js';
 
@@ -112,14 +112,15 @@ export function NewForum({ name, embedded = false }) {
   return html`<div class=${embedded ? '' : 'page'}>
     ${!embedded && html`<${Header} title="Starta ett samtal" back />`}
     <form class="form forum-new" onSubmit=${submit}>
+      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} allowAsGroup=${false} /></div>
+      ${a.step === 2 && html`
       <label>Namn
         <span class="slug-field"><span class="muted">n/</span><input required autofocus value=${slug} maxlength="40" onInput=${(e) => setSlug(forumSlug(e.target.value) + (/[\s-]$/.test(e.target.value) ? '-' : ''))} placeholder="t.ex. solceller" /></span></label>
       <label>Vad handlar det om? <small class="muted">(valfritt)</small>
         <${MentionField} rows="3" maxlength="500" value=${desc} onChange=${setDesc} placeholder="En mening om vad som hör hemma här." /></label>
-      <div class="settings-block-c"><${AudienceFields} a=${a} allowAsGroup=${false} /></div>
       ${err && html`<p class="error">${err}</p>`}
       <p class="muted small">Den som ser samtalet kan skriva trådar, rösta och kommentera. Namnet går inte att ändra efteråt.</p>
-      <button class="btn primary" disabled=${busy || forumSlug(slug).length < 2}>${busy ? 'Startar…' : 'Starta n/' + (forumSlug(slug) || '…')}</button>
+      <button class="btn primary" disabled=${busy || forumSlug(slug).length < 2}>${busy ? 'Startar…' : 'Starta n/' + (forumSlug(slug) || '…')}</button>`}
     </form>
   </div>`;
 }
@@ -199,10 +200,12 @@ function NewThread({ forum, onDone, startNew }) {
     <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${32} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Starta en ny tråd i n/${forum.slug}…`}</span></button>`;
   return html`<form class="fb-compose" onSubmit=${submit} ref=${box}>
     <div class="fb-compose-title">${isFeedback ? 'Nytt förslag eller problem' : html`Ny tråd i <b>n/${forum.slug}</b>`}</div>
+    ${!forum.pinned && html`<div class="settings-block-c aud-block"><${AudienceSteps} a=${a} /></div>`}
+    ${(forum.pinned || a.step === 2) && html`
     <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder=${isFeedback ? 'Rubrik - en sak per inlägg' : 'Rubrik'} aria-label="Rubrik" />
     <${MentionField} rows="4" value=${body} onChange=${setBody} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
       placeholder=${(isFeedback ? 'Vad vill du kunna göra, eller vad hände?' : 'Text (valfritt)') + ' @någon · # tagga · / fler val'} />
-    ${!forum.pinned && html`<div class="settings-block-c"><${AudienceFields} a=${a} /></div>`}
+    `}
     ${err && html`<p class="error">${err}</p>`}
     <div class="fb-compose-actions">
       <button type="button" class="btn small" onClick=${() => setOpen(false)}>Avbryt</button>

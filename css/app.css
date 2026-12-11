@@ -1607,3 +1607,54 @@ button.ed-banner { border: 0; font: inherit; text-align: left; cursor: pointer; 
 .inline-icon { display: inline-flex; vertical-align: -3px; margin: 0 1px; }
 .move-notice a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 main.wide .move-notice { margin-inline: 20px; }
+
+/* ---------- Lägg upp: din bild med + först bland grupperna ---------- */
+.story-ring.me { position: relative; background: none; }
+.story-ring.me .avatar { border: 0; }
+.story-plus { position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff;
+  border: 2.5px solid var(--bg); display: grid; place-items: center; box-sizing: border-box; }
+.story-plus svg { display: block; }
+.story-me .story-name { min-height: 1em; }
+
+/* Grön + bredvid sökfälten (Forum, Kalender, Finansiering, Commons, Marknad) - samma storlek som filterknappen. */
+.add-btn { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; background: var(--accent); color: #fff; text-decoration: none; }
+.add-btn svg { display: block; }
+.forum-top { margin: 4px 16px 10px; }
+.forum-top .forum-search { height: 38px; padding: 0 12px; border-radius: 10px; box-sizing: border-box; }
+.forum-new-btn { width: 38px; height: 38px; padding: 0; border-radius: 10px; display: grid; place-items: center; }
+.forum-new-btn svg { display: block; width: 18px; height: 18px; }
+
+/* Karta: rund + (ny grupp) uppe till höger på kartan. */
+.map-wrap { position: relative; }
+.map-add { position: absolute; top: 12px; right: 16px; z-index: 500; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #fff;
+  display: grid; place-items: center; box-shadow: 0 2px 8px rgb(0 0 0 / .2); }
+.map-add svg { display: block; }
+
+/* Nytt inlägg: först bild eller bara text. */
+.start-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 4px; }
+.start-opt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 132px; padding: 12px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--text); font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; text-align: center; }
+.start-opt .icon { color: var(--accent); }
+.start-opt:hover, .start-opt:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+
+/* Relaterar till och Välj vem som kan se det: två egna block, ett öppet i taget. */
+.aud-block { border: 0 !important; background: none !important; padding: 0 !important; }
+.aud-steps { display: flex; flex-direction: column; gap: 10px; }
+.aud-step { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 2px 12px; min-width: 0; }
+.aud-step.open { padding-bottom: 12px; }
+.aud-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.aud-head:disabled { cursor: default; }
+.aud-head.later .aud-label { color: var(--muted); opacity: .6; }
+.aud-label { flex: none; font-size: 14px; font-weight: 600; }
+.aud-val { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-weight: 500; color: var(--text); }
+.aud-val > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aud-val .avatar { flex: none; }
+.aud-chev { flex: none; margin-left: auto; color: var(--muted); }
+.aud-val + .aud-chev { margin-left: 0; }
+.aud-step .rel-choice { margin-top: 2px; }
+.aud-step .aud-check { margin-top: 10px; }
+.aud-step > small.muted { display: block; margin-top: 8px; }
+.form .start-choice .start-opt { font-size: 15px; font-weight: 600; color: var(--text); margin: 0; }
+.aud-step .rel-choice ~ :not(.aud-check):not(small) { margin-top: 14px; }
+.aud-step:has(.aud-check) { padding-bottom: 12px; }
+.aud-step .aud-check { margin-top: 4px; }

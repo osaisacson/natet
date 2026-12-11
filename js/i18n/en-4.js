@@ -246,4 +246,7 @@ export default {
   'och spara till hemskärmen (leta efter ”Dela”, vanligtvis': 'and save it to your home screen (look for “Share”, usually',
   'och skrolla ner, där hittar man det valet).': 'then scroll down - that’s where you’ll find the option).',
   'Inga personer i': 'No people in',
+  'Välj vem som kan se det': 'Choose who can see it',
+  'Sök i finansiering': 'Search funding',
+  'Sök i kalendern': 'Search the calendar',
 };
