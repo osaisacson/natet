@@ -1,6 +1,5 @@
 // Startpunkt: enkel hash-router (#/sökväg) + bottenmenyn.
 import './i18n.js';   // först: på engelska laddas ordlistan innan något visas
-import { openMediaPicker } from './picker.js';
 import { html, render, useState, useEffect, Component } from './lib.js';
 import { api } from './api/index.js';
 import { useStore, refreshMe, refreshBadges, refreshAll, toast, go } from './store.js';
@@ -82,7 +81,6 @@ function newHere(e) {
   if (stance) q.set('stance', stance);
   if (group) q.set('grupp', group);
   q.set('typer', '1');   // bara + längst ner låter en byta typ av inlägg
-  openMediaPicker();   // bildväljaren öppnas direkt, i samma tryck (js/picker.js)
   go('/ny?' + q);
 }
 

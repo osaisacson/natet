@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-11 17:12', 'Lägg upp: först Relaterar till och vem som kan se det, sedan bild eller video (bildbiblioteket, kameran eller filer) eller bara text.', '1.145'],
   ['2026-12-11 17:11', 'Lägg upp: tydligare steg med nummer, och bilderna för sig ovanför. Typ av inlägg går bara att byta när du lägger upp via + längst ner.', '1.144'],
   ['2026-12-11 17:03', 'Lägg upp: + öppnar bildväljaren direkt (bildbiblioteket eller kameran). Vill du hellre skriva väljer du Bara text. Stegen ser enklare ut, utan kort.', '1.143'],
   ['2026-12-11 17:01', 'Lägg upp via din bild först bland grupperna (med ett litet +). Först väljer du bild eller bara text, sedan Relaterar till och vem som kan se det - ett steg i taget som fälls ihop. Sökfält och grön + på Forum, Kalender, Finansiering, Commons och Marknad. Ny grupp finns under + på Karta.', '1.142'],

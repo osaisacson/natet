@@ -1,4 +1,4 @@
-// Lägg upp: + öppnar telefonens bildväljare direkt (bildbiblioteket eller kameran), i samma tryck.
+// Lägg upp: rutan Bild eller video öppnar telefonens bildväljare (bildbiblioteket, kameran eller filer).
 // Webbläsaren tillåter bara att väljaren öppnas direkt när man trycker, så det här anropas i klick-hanteraren.
 // Valda filer sparas här tills formuläret (Compose) hämtar dem - eller kommer som händelsen 'media-picked'.
 let input = null;

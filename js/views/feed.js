@@ -140,7 +140,7 @@ function AddBtn({ tab }) {
   const q = new URLSearchParams({ flik: tab });
   if (stance && stance !== 'alla') q.set('stance', stance);
   return html`<a class="add-btn" href=${'#/ny?' + q} aria-label="Lägg upp" title="Lägg upp"
-    onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); else openMediaPicker(); }}><${PlusMark} size=${18} /></a>`;
+    onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}><${PlusMark} size=${18} /></a>`;
 }
 // Ett reglage med två handtag (lägst och högst).
 function RangeSlider({ min, max, value: [lo, hi], onChange }) {
@@ -409,7 +409,7 @@ export function Home({ tab: startTab }) {
     <${MoveNotice} />
     ${!s.me.home && html`<a class="nudge home-nudge" href="#/redigera-profil"><strong>Var håller du till?</strong> Ange din plats, så kan du välja att se det som finns nära dig.</a>`}
     <div class="stories">
-      <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); else openMediaPicker(); }}>
+      <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}>
         <span class="story-ring me"><${Avatar} src=${s.me.avatar_url} name=${s.me.visitor ? "?" : s.me.name} size=${60} /><span class="story-plus"><${PlusMark} size=${11} /></span></span>
         <span class="story-name"></span></a>
       ${localGroups.map((g) => html`<a class="story" href=${'#/grupp/' + g.id} key=${g.id}>
@@ -781,7 +781,9 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
         </div>`}
       </div>
       ${err && html`<p class="error">${err}</p>`}
-      <div class="publish-bar"><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>` : !started ? html`
+      <div class="publish-bar"><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>` : html`
+      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} /></div>
+      ${a.step === 2 && (!started ? html`
       <div class="start-choice">
         <button type="button" class="start-pick" onClick=${openMediaPicker}><${Icon} name="image" size=${30} /><span>Bild eller video</span></button>
         <button type="button" class="link start-text" onClick=${() => { setMode('text'); setStarted(true); }}>Bara text</button>
@@ -808,8 +810,6 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           onCancel=${() => setCropping(null)}
           onDone=${(file) => { update(cropping, { file, preview: URL.createObjectURL(file), media_type: 'image' }); setCropping(null); }} />`}
 
-      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} /></div>
-      ${a.step === 2 && html`
       ${!fixedType && html`<div class="type-pills" role="radiogroup" aria-label="Typ av inlägg">
         ${Object.entries(TYPE_SHORT).map(([k, label]) => html`<button type="button" role="radio" aria-checked=${type === k} key=${k}
           class=${type === k ? 'on' : ''} onClick=${() => setType(k)}>${label}</button>`)}
@@ -899,7 +899,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
         </div>`}
       </div>`}
       ${err && html`<p class="error">${err}</p>`}
-      <div class="publish-bar"><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>`}`}
+      <div class="publish-bar"><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>`)}`}
     </form>
   </div>`;
 }
