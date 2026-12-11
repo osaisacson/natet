@@ -1697,3 +1697,10 @@ main.wide .move-notice { margin-inline: 20px; }
 .aud-steps + * { margin-top: 18px; }
 .aud-block + * { margin-top: 18px; }
 .aud-steps { border-top: 0; margin-top: 4px; }
+
+/* Filter: flytande ruta under filterknappen, bara när den är öppen. */
+.search-wrap { position: relative; }
+.space-filter-panel.pop { position: absolute; top: calc(100% - 4px); left: 16px; right: 16px; z-index: 40; margin: 0;
+  padding: 12px 14px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
+.space-filter-panel.pop .label:first-child { margin-top: 0; }
+main.wide .space-filter-panel.pop { left: 20px; right: 20px; margin-inline: 0; }

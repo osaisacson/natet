@@ -123,14 +123,22 @@ const fmtNum = (n) => new Intl.NumberFormat('sv-SE').format(n);
 const chipList = (list, value, set) => list.map(([v, label]) => html`<button type="button" key=${v || 'alla'} class=${'chip' + (value === v ? ' on' : '')}
   aria-pressed=${value === v} onClick=${() => set(v)}>${label}</button>`);
 function SearchFilter({ q, setQ, label, open, setOpen, active, children, addTab }) {
-  return html`<div class="space-search">
+  // Filtren är en flytande ruta under filterknappen: syns bara när den är öppen, stängs med ett tryck utanför.
+  const box = useRef();
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+  return html`<div class="search-wrap" ref=${box}><div class="space-search">
       <label class="search-field"><${Icon} name="search" size=${18} />
         <input type="search" value=${q} placeholder=${label} aria-label=${label} onInput=${(e) => setQ(e.target.value)} /></label>
       ${children && html`<button type="button" class=${'filter-btn' + (active ? ' on' : '')} aria-expanded=${open} aria-label="Filter"
         onClick=${() => setOpen((x) => !x)}><${Icon} name="sliders" size=${20} />${active && html`<span class="dot" />`}</button>`}
       ${addTab && html`<${AddBtn} tab=${addTab} />`}
     </div>
-    ${open && children && html`<div class="space-filter-panel">${children}</div>`}`;
+    ${open && children && html`<div class="space-filter-panel pop">${children}</div>`}</div>`;
 }
 // Grön + bredvid sökfältet: lägg upp något i den här fliken (samma som + i menyn längst ner).
 export const PlusMark = ({ size = 14 }) => html`<svg viewBox="0 0 20 20" width=${size} height=${size} aria-hidden="true"><path d="M10 3.5v13M3.5 10h13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;

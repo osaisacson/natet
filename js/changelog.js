@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-11 17:25', 'Filtren öppnas som en liten ruta under filterknappen och stängs när du trycker utanför - annars syns bara sökfältet.', '1.148'],
   ['2026-12-11 17:21', 'Marknad: nytt val Bortbytes, för det du vill byta mot något annat (inget pris).', '1.147'],
   ['2026-12-11 17:18', 'Lägg upp: inget är förvalt i Relaterar till eller vem som kan se det - du väljer själv och går vidare direkt. Ingen extra linje överst.', '1.146'],
   ['2026-12-11 17:12', 'Lägg upp: först Relaterar till och vem som kan se det, sedan bild eller video (bildbiblioteket, kameran eller filer) eller bara text.', '1.145'],

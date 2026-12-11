@@ -147,4 +147,5 @@ export default {
   'Lägg upp: först Relaterar till och vem som kan se det, sedan bild eller video (bildbiblioteket, kameran eller filer) eller bara text.': 'Post: first Related to and who can see it, then image or video (photo library, camera or files) or text only.',
   'Lägg upp: inget är förvalt i Relaterar till eller vem som kan se det - du väljer själv och går vidare direkt. Ingen extra linje överst.': 'Post: nothing is preselected in Related to or who can see it - you choose and move straight on. No extra line at the top.',
   'Marknad: nytt val Bortbytes, för det du vill byta mot något annat (inget pris).': 'Market: new option For swap, for things you want to swap for something else (no price).',
+  'Filtren öppnas som en liten ruta under filterknappen och stängs när du trycker utanför - annars syns bara sökfältet.': 'Filters open as a small panel under the filter button and close when you tap outside - otherwise only the search field shows.',
 };
