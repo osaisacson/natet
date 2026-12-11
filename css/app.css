@@ -70,8 +70,8 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .logo { flex: 1; font-size: 24px; font-weight: 700; letter-spacing: -.02em; color: var(--accent); }
 .logo.big { font-size: 30px; line-height: 1.1; text-align: center; margin-bottom: 8px; letter-spacing: .02em; }
 .logo-sub { display: block; margin-top: 4px; font-size: 11px; font-weight: 400; font-style: italic; letter-spacing: .01em; color: var(--muted); }
-/* Samma gröna gradient som jordgloben och NÄTET. */
-.login-logo .logo-sub { padding-right: 2px; background: linear-gradient(90deg, #2f6b4f, #8fcf6a 55%, #e6b84a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* Samma gröna gradient som jordgloben och NÄTET, men mörkare (mindre guld i slutet) så att den liten text går att läsa. */
+.login-logo .logo-sub { padding-right: 2px; background: linear-gradient(90deg, #2f6b4f, #4f9640 55%, #8a7f22); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .iconbtn { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
 .iconbtn:hover { background: var(--bg-soft); }
 .icon { display: block; }
