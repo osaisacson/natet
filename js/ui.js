@@ -1209,5 +1209,5 @@ export function MoveNotice() {
   if (!FROM_OLD) return null;
   return html`<div class="nudge move-notice"><strong>Nätet har flyttat till natet.org</strong>
     <p>Gör så här:</p>
-    <ol><li>Klicka <a href="https://natet.org/" target="_blank" rel="noopener">natet.org</a> och spara till hemskärmen (leta efter ”Dela”, vanligtvis <span class="inline-icon" role="img" aria-label="Dela"><${Icon} name="iosShare" size=${17} /></span> eller <span class="inline-icon" role="img" aria-label="Fler val"><${Icon} name="dots" size=${17} /></span>, och skrolla ner, där hittar man det valet).</li><li>Radera den gamla ikonen på hemskärmen.</li></ol></div>`;
+    <ol><li>Klicka <a href="https://natet.org/" target="_blank" rel="noopener">natet.org</a> och spara till hemskärmen (leta efter ”Dela”, vanligtvis <span class="inline-icon" role="img" aria-label="Dela"><${Icon} name="iosShare" size=${17} /></span> eller <span class="inline-icon" role="img" aria-label="Fler val"><${Icon} name="dots" size=${17} /></span> och skrolla ner, där hittar man det valet).</li><li>Radera den gamla ikonen på hemskärmen.</li></ol></div>`;
 }
