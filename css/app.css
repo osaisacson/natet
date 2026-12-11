@@ -1442,7 +1442,7 @@ div.fb-body { margin: 0 0 .6em; }
 .rt-translate:hover { color: var(--text); text-decoration: underline; }
 
 /* Flödets topp utan ikoner till vänster: reglaget får hela bredden fram till klockan och sitter lite lägre. */
-.topbar.brand.feed-top { height: 66px; padding-left: 16px; }
+.topbar.brand.feed-top { height: 74px; padding-left: 16px; }
 .topbar.brand.feed-top .zoomer { max-width: none; margin: 0 10px 0 0; padding-top: 8px; }
 
 .map-tab .map-box { height: 52dvh; }
@@ -1519,11 +1519,20 @@ fieldset.self-type .check:has(input:checked) { border-color: var(--accent); back
 @keyframes zoom-hint-fade { 0%, 55%, 100% { opacity: .4; } 75% { opacity: .85; } }
 @media (prefers-reduced-motion: reduce) { .zoom-hint { -webkit-animation: zoom-hint-fade 4.5s ease-in-out infinite; animation: zoom-hint-fade 4.5s ease-in-out infinite; } }
 /* Nålen lika hög som ikonerna uppe till höger och i linje med dem (topp mot topp, botten mot botten). */
-.zoom-track input[type=range]::-webkit-slider-thumb { background-size: 22px 26.5px; background-position: center calc(100% + 1px); }
-.zoom-track input[type=range]::-moz-range-thumb { background-size: 22px 26.5px; background-position: center calc(100% + 1px); }
-.topbar.brand.feed-top .zoomer { padding-top: 9px; }
+.topbar.brand.feed-top .zoomer { padding-top: 23px; }
+/* Nålen lika stor som ikonerna uppe till höger (klockan är ca 22 px hög) och i höjd med dem. Spetsen står på linjen,
+   och linjen ligger i höjd med ikonernas nederkant. */
+.zoom-track { height: 25px; }
+.zoom-track input[type=range]::-webkit-slider-runnable-track { height: 25px; }
+.zoom-track input[type=range]::-moz-range-track { height: 25px; }
+.zoom-track input[type=range]::-webkit-slider-thumb { width: 20px; height: 25px; background-size: 20px 24.5px; background-position: center bottom; }
+.zoom-track input[type=range]::-moz-range-thumb { width: 20px; height: 25px; background-size: 20px 24.5px; background-position: center bottom; }
+.zoom-line { bottom: 0; }
+.zoom-tick { bottom: -1px; }
+.zoom-tick.open { bottom: -3.5px; }
+.zoom-hint { bottom: 6px; }
 /* Nya inlägg (som på Instagram): en bubbla högst upp när nya inlägg kommit medan man scrollat ner. */
-.fresh-pill { position: fixed; z-index: 30; top: 78px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px;
+.fresh-pill { position: fixed; z-index: 30; top: 86px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px;
   height: 36px; padding: 0 14px 0 12px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit; font-size: 14px; font-weight: 600;
   box-shadow: 0 4px 14px rgba(0,0,0,.18); cursor: pointer; animation: fresh-in .3s ease-out; -webkit-tap-highlight-color: transparent; }
 .fresh-faces { display: inline-flex; }
