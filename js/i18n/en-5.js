@@ -136,4 +136,5 @@ export default {
   'Jordgloben i loggan är grön: från mörkgrönt via ljusgrönt till guld, samma färger som ringen runt verifierade grupper.': 'The globe in the logo is green: from dark green through light green to gold, the same colours as the ring around verified groups.',
   'NÄTET-texten på inloggningssidan är hälften så stor och i samma gröna gradient som jordgloben.': 'The NÄTET wordmark on the login page is half the size and in the same green gradient as the globe.',
   'Flyttrutan har två nya steg med en länk till natet.org. Undertiteln på inloggningssidan är kursiv och grön. Appen startar nu även om en översättning skulle vara trasig.': 'The moving notice has two new steps with a link to natet.org. The tagline on the login page is italic and green. The app now starts even if a translation file is broken.',
+  'Ny ikon på hemskärmen: mörk bakgrund med en större, grön jordglob.': 'New home-screen icon: dark background with a bigger, green globe.',
 };

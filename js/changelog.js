@@ -3,6 +3,7 @@
 // publicerades (svensk tid) – aldrig en tid i framtiden, då syns raden för alla tills dess – och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-11 11:38', 'Ny ikon på hemskärmen: mörk bakgrund med en större, grön jordglob.', '1.137'],
   ['2026-12-11 11:32', 'Flyttrutan har två nya steg med en länk till natet.org. Undertiteln på inloggningssidan är kursiv och grön. Appen startar nu även om en översättning skulle vara trasig.', '1.136'],
   ['2026-12-11 11:28', 'NÄTET-texten på inloggningssidan är hälften så stor och i samma gröna gradient som jordgloben.', '1.135'],
   ['2026-12-11 11:27', 'Jordgloben i loggan är grön: från mörkgrönt via ljusgrönt till guld, samma färger som ringen runt verifierade grupper.', '1.134'],
