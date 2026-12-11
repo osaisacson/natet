@@ -1208,5 +1208,5 @@ export function MoveNotice() {
   if (!FROM_OLD) return null;
   return html`<div class="nudge move-notice"><strong>Nätet har flyttat till natet.org</strong>
     <p>Gör så här:</p>
-    <ol><li>Radera appen från hemskärmen.</li><li>Gå till natet.org och spara ner den nya till hemskärmen.</li><li>Voilà!</li></ol></div>`;
+    <ol><li>Klicka <a href="https://natet.org/" target="_blank" rel="noopener">natet.org</a> och spara till hemskärmen (leta efter ”Dela”-ikonen, där hittar man det valet).</li><li>Radera den gamla ikonen på hemskärmen.</li></ol></div>`;
 }

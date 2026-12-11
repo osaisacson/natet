@@ -239,9 +239,9 @@ export default {
   '– fältet högst upp i webbläsaren där webbadressen (natet.org) står': '– the field at the top of the browser where the web address (natet.org) is',
   'Nätet har flyttat till natet.org': 'Nätet has moved to natet.org',
   'Gör så här:': 'Here’s how:',
-  'Radera appen från hemskärmen.': 'Delete the app from your home screen.',
-  'Gå till natet.org och spara ner den nya till hemskärmen.': 'Go to natet.org and save the new one to your home screen.',
-  'Voilà!': 'Voilà!',
   'Okej': 'Got it',
   'Nätet har flyttat hit. Logga in med samma konto som förut.': 'Nätet has moved here. Log in with the same account as before.',
+  'Klicka': 'Tap',
+  'och spara till hemskärmen (leta efter ”Dela”-ikonen, där hittar man det valet).': 'and save it to your home screen (look for the “Share” icon – that’s where you’ll find the option).',
+  'Radera den gamla ikonen på hemskärmen.': 'Delete the old icon from your home screen.',
 };

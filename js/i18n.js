@@ -119,7 +119,7 @@ export function hkey(s) {
 }
 
 if (lang !== 'sv') {
-  let parts = await Promise.all([1, 2, 3, 4, 5].map((i) => import(`./i18n/en-${i}.js`).then((m) => m.default)));
+  let parts = await Promise.all([1, 2, 3, 4, 5].map((i) => import(`./i18n/en-${i}.js`).then((m) => m.default, (e) => { console.error(e); return {}; })));
   if (lang === 'uk') {
     const uk = Object.assign({}, ...await Promise.all([1, 2, 3, 4].map((i) => import(`./i18n/uk-${i}.js`).then((m) => m.default, () => ({})))));
     parts = parts.map((p) => Object.fromEntries(Object.entries(p).map(([sv, en]) => [sv, uk[hkey(sv)] ?? en])));
