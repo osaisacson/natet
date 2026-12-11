@@ -164,12 +164,12 @@ export function AudienceSteps({ a, allowAsGroup = true }) {
     <section class=${'aud-step' + (relOpen ? ' open' : '')}>
       ${head(0, 'Relaterar till', relName, isPersonal ? html`<${Avatar} src=${me.avatar_url} name=${me.name} size=${22} />` : a.group && html`<${Avatar} src=${a.group.avatar_url} name=${a.group.name} size=${22} />`)}
       ${relOpen && html`<div class="rel-choice" role="radiogroup" aria-label="Relaterar till">
-        <button type="button" role="radio" aria-checked=${relPicked && isPersonal} class=${'rel-opt' + (relPicked && isPersonal ? ' on' : '')} onClick=${() => pickRel(true)}>
-          <${Avatar} src=${me.avatar_url} name=${me.name} size=${28} /><strong>${me.name}</strong><span class="rel-dot"></span></button>
         ${myGroups.map((g) => html`<button type="button" role="radio" key=${g.id} aria-checked=${relPicked && !isPersonal && groupId === g.id}
           class=${'rel-opt' + (relPicked && !isPersonal && groupId === g.id ? ' on' : '')} onClick=${() => pickRel(false, g.id)}>
           <${Avatar} src=${g.avatar_url} name=${g.name} size=${28} /><strong>${g.name}</strong><span class="rel-dot"></span></button>`)}
         ${noGroups && html`<a class="rel-opt" href="#/sok?flik=grupper"><span class="rel-icon">+</span><strong>Gå med i en grupp för att posta där</strong></a>`}
+        <button type="button" role="radio" aria-checked=${relPicked && isPersonal} class=${'rel-opt' + (relPicked && isPersonal ? ' on' : '')} onClick=${() => pickRel(true)}>
+          <${Avatar} src=${me.avatar_url} name=${me.name} size=${28} /><strong>${me.name} <span class="muted bara-mig">(bara mig)</span></strong><span class="rel-dot"></span></button>
       </div>
       ${relPicked && isPersonal && a.placeMissing && html`<${HomePlaceFields} value=${a.where} onChange=${a.setWhere} groups=${a.placeGroups.data} legend=${`Var gäller ${a.noun}?`} chooseLevel=${false} />`}`}
       ${relPicked && allowAsGroup && a.isAdmin && html`<label class="check aud-check">

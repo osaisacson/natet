@@ -1704,3 +1704,4 @@ main.wide .move-notice { margin-inline: 20px; }
   padding: 12px 14px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
 .space-filter-panel.pop .label:first-child { margin-top: 0; }
 main.wide .space-filter-panel.pop { left: 20px; right: 20px; margin-inline: 0; }
+.bara-mig { font-weight: 400; }
