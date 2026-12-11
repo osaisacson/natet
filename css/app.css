@@ -1705,3 +1705,29 @@ main.wide .move-notice { margin-inline: 20px; }
 .space-filter-panel.pop .label:first-child { margin-top: 0; }
 main.wide .space-filter-panel.pop { left: 20px; right: 20px; margin-inline: 0; }
 .bara-mig { font-weight: 400; }
+
+/* Steg 3 och framåt i samma stil som 1 och 2. */
+.more-steps { margin-top: 0; }
+.aud-steps.more-steps { border-top: 0; }
+.step-body { margin-left: 36px; padding-bottom: 4px; min-width: 0; }
+.step-body .start-choice { margin: 4px 0 6px; align-items: stretch; }
+.step-body .start-pick { max-width: none; aspect-ratio: auto; height: 140px; }
+.step-body .start-text { align-self: center; }
+.step-body .media-strip { padding: 2px 0 6px; margin: 0; }
+.step-body .settings-block-c { border: 0; border-radius: 0; margin: 0; }
+.step-body .settings-block-c .set-row { padding: 10px 0; }
+.step-body .field, .step-body .stance-switch, .step-body .title-input { margin-left: 0; margin-right: 0; }
+.step-body > * + * { margin-top: 12px; }
+.step-thumbs { display: inline-flex; gap: 3px; }
+.step-thumbs img { width: 24px; height: 24px; border-radius: 5px; object-fit: cover; }
+.stance-switch button { white-space: nowrap; font-size: 14px; padding-inline: 6px; }
+.form.forum-new { padding: 0 16px 16px; }
+.step-body .event-form, .step-body .fin-form { padding: 0; border: 0; border-radius: 0; background: none; }
+.step-body .event-form .inline3 { grid-template-columns: 1.6fr 1fr 1fr; }
+.step-body .set-row { grid-template-columns: 1fr; gap: 6px; }
+.step-body .set-label { padding-top: 0; }
+.step-body .settings-block-c .set-row + .set-row { border-top: 0; }
+.step-body .rel-choice, .step-body .rel-choice ~ * { margin-left: 0 !important; }
+.step-body .stance-switch button { font-size: 13px; padding-inline: 4px; min-width: 0; }
+.step-body .stance-switch { display: flex; }
+.step-body .stance-switch button { flex: 1 1 auto; }

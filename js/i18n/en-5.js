@@ -149,4 +149,5 @@ export default {
   'Marknad: nytt val Bortbytes, för det du vill byta mot något annat (inget pris).': 'Market: new option For swap, for things you want to swap for something else (no price).',
   'Filtren öppnas som en liten ruta under filterknappen och stängs när du trycker utanför - annars syns bara sökfältet.': 'Filters open as a small panel under the filter button and close when you tap outside - otherwise only the search field shows.',
   'Relaterar till: du själv står sist i listan, med (bara mig) efter namnet.': 'Related to: you\'re last in the list, with (just me) after your name.',
+  'Lägg upp: alla steg är numrerade och syns från början - Bild eller video, Detaljer och Text följer på Relaterar till och vem som kan se det. Starta ett samtal har samma steg.': 'Post: all steps are numbered and visible from the start - Image or video, Details and Text follow Related to and who can see it. Starting a conversation has the same steps.',
 };

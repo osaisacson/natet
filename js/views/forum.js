@@ -5,7 +5,7 @@ import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
 import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, OnlyFor } from '../ui.js';
 import { timeAgo, plainText, forumSlug, postVisibleAt } from '../util.js';
-import { useAudience, AudienceFields, AudienceSteps } from '../audience.js';
+import { useAudience, AudienceFields, AudienceSteps, StepSection } from '../audience.js';
 import { Votes, Reply, Comment } from './help.js';
 import { needAccount } from '../visitor.js';
 
@@ -112,12 +112,16 @@ export function NewForum({ name, embedded = false }) {
   return html`<div class=${embedded ? '' : 'page'}>
     ${!embedded && html`<${Header} title="Starta ett samtal" back />`}
     <form class="form forum-new" onSubmit=${submit}>
-      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} allowAsGroup=${false} /></div>
+      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} allowAsGroup=${false} />
+      <div class="aud-steps more-steps">
+        <${StepSection} n=${3} label="Namn" state=${a.step < 2 ? 'later' : 'open'}>
+          <span class="slug-field"><span class="muted">n/</span><input required autofocus aria-label="Namn" value=${slug} maxlength="40" onInput=${(e) => setSlug(forumSlug(e.target.value) + (/[\s-]$/.test(e.target.value) ? '-' : ''))} placeholder="t.ex. solceller" /></span>
+        <//>
+        <${StepSection} n=${4} label=${html`Vad handlar det om? <small class="muted">(valfritt)</small>`} state=${a.step < 2 ? 'later' : 'open'}>
+          <${MentionField} rows="3" maxlength="500" value=${desc} onChange=${setDesc} placeholder="En mening om vad som hör hemma här." />
+        <//>
+      </div></div>
       ${a.step === 2 && html`
-      <label>Namn
-        <span class="slug-field"><span class="muted">n/</span><input required autofocus value=${slug} maxlength="40" onInput=${(e) => setSlug(forumSlug(e.target.value) + (/[\s-]$/.test(e.target.value) ? '-' : ''))} placeholder="t.ex. solceller" /></span></label>
-      <label>Vad handlar det om? <small class="muted">(valfritt)</small>
-        <${MentionField} rows="3" maxlength="500" value=${desc} onChange=${setDesc} placeholder="En mening om vad som hör hemma här." /></label>
       ${err && html`<p class="error">${err}</p>`}
       <p class="muted small">Den som ser samtalet kan skriva trådar, rösta och kommentera. Namnet går inte att ändra efteråt.</p>
       <button class="btn primary" disabled=${busy || forumSlug(slug).length < 2}>${busy ? 'Startar…' : 'Starta n/' + (forumSlug(slug) || '…')}</button>`}

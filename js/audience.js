@@ -194,3 +194,18 @@ export function AudienceSteps({ a, allowAsGroup = true }) {
   </div>`;
 }
 const Chevron = ({ up }) => html`<svg class="aud-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d=${up ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+// Fler steg i samma stil som Relaterar till / vem som kan se det: en numrerad rubrik, och innehållet under när steget är öppet.
+// state: 'later' (inte än, grå), 'open' eller 'done' (bock, och value visas till höger). onHead: tryck på rubriken.
+export function StepSection({ n, label, state, value, onHead, children }) {
+  return html`<section class=${'aud-step' + (state === 'open' ? ' open' : '')}>
+    <button type="button" class=${'aud-head' + (state === 'open' ? ' open' : '') + (state === 'later' ? ' later' : '')}
+      aria-expanded=${state === 'open'} disabled=${state === 'later' || !onHead} onClick=${onHead}>
+      <span class="aud-num" aria-hidden="true">${state === 'done' ? html`<svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : n}</span>
+      <span class="aud-label">${label}</span>
+      ${state === 'done' && value && html`<span class="aud-val">${value}</span>`}
+      ${state !== 'later' && onHead && html`<${Chevron} up=${state === 'open'} />`}
+    </button>
+    ${state === 'open' && html`<div class="step-body">${children}</div>`}
+  </section>`;
+}
