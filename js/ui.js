@@ -1201,7 +1201,8 @@ export function MoveNotice() {
   const [hidden, setHidden] = useState(() => { try { return !!localStorage.getItem(MOVE_SEEN); } catch { return false; } });
   if (!MOVED || hidden) return null;
   const close = () => { try { localStorage.setItem(MOVE_SEEN, '1'); } catch {} setHidden(true); };
-  return html`<div class="nudge move-notice"><strong>Nätet har flyttat till natet.org!</strong>
-    <p>Slå på notiserna igen under kugghjulet på din profil. Hade du appen på hemskärmen? Ta bort den och lägg till den igen härifrån.</p>
+  return html`<div class="nudge move-notice"><strong>Nätet har flyttat till natet.org</strong>
+    <p>Gör så här:</p>
+    <ol><li>Radera appen från hemskärmen.</li><li>Gå till natet.org och spara ner den nya till hemskärmen.</li><li>Voilà!</li></ol>
     <button class="btn small" onClick=${close}>Okej</button></div>`;
 }

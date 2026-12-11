@@ -131,4 +131,5 @@ export default {
   'Nätet har en ny logga: en svart jordglob med tunna linjer.': 'Nätet has a new logo: a black globe with thin lines.',
   'Ny kontaktadress: hello@natet.org. Mejl från appen kommer nu från Nätet <hello@natet.org>.': 'New contact address: hello@natet.org. Emails from the app now come from Nätet <hello@natet.org>.',
   'Flödet startar i ditt land i stället för hela världen. Nätet-loggan är borta ovanför platsreglaget och i sidomenyn.': 'The feed starts in your country instead of the whole world. The Nätet logo is gone above the place slider and in the side menu.',
+  'Rutan om flytten säger nu bara hur man byter appen på hemskärmen, i tre steg. Appen heter Nätet på iPhones hemskärm.': 'The moving notice now just explains how to swap the home-screen app, in three steps. The app is called Nätet on the iPhone home screen.',
 };

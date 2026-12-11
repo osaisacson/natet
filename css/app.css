@@ -1588,5 +1588,7 @@ button.ed-banner { border: 0; font: inherit; text-align: left; cursor: pointer; 
 .privacy ul { padding-left: 18px; margin: 4px 0; }
 .privacy li { margin: 3px 0; }
 .move-notice { margin: 0 16px 10px; }
-.move-notice p { margin: 4px 0 8px; }
+.move-notice p { margin: 4px 0 2px; }
+.move-notice ol { margin: 0 0 10px; padding-left: 22px; }
+.move-notice li { margin: 2px 0; }
 main.wide .move-notice { margin-inline: 20px; }
