@@ -1658,3 +1658,24 @@ main.wide .move-notice { margin-inline: 20px; }
 .aud-step .rel-choice ~ :not(.aud-check):not(small) { margin-top: 14px; }
 .aud-step:has(.aud-check) { padding-bottom: 12px; }
 .aud-step .aud-check { margin-top: 4px; }
+
+/* ---------- Lägg upp, minimalt: inga kort, bara tunna linjer ---------- */
+.start-choice { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 18px 0 8px; }
+.start-pick { width: 100%; max-width: 360px; aspect-ratio: 4 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  border: 1.5px dashed var(--line); border-radius: 16px; background: var(--bg-soft); color: var(--muted); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.start-pick .icon { color: var(--accent); }
+.start-pick:hover, .start-pick:focus-visible { border-color: var(--accent); }
+.start-text { font-size: 15px; font-weight: 600; padding: 8px 16px; }
+
+.aud-steps { gap: 0; }
+.aud-step, .aud-step.open { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 0 0 2px; }
+.aud-step.open { padding-bottom: 10px; }
+.aud-step:has(.aud-check) { padding-bottom: 10px; }
+.aud-head { min-height: 50px; }
+.aud-label { font-size: 13px; font-weight: 500; color: var(--muted); }
+.aud-head.open .aud-label { color: var(--text); font-weight: 600; font-size: 14px; }
+.aud-val { font-size: 14px; }
+.aud-step .rel-choice { gap: 0; margin-top: 0; }
+.aud-step .rel-opt, .aud-step .rel-opt.on { border: 0; border-radius: 0; background: none; padding: 9px 2px; }
+.aud-step .rel-opt.on strong { font-weight: 600; }
+.aud-step .rel-dot { width: 20px; height: 20px; }

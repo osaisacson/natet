@@ -17,6 +17,7 @@ export { PlaceSwitcher } from './place.js';
 import { PlaceSwitcher, PlaceDropdown, usePlaceExtras } from './place.js';
 import { EventsList } from './calendar.js';
 import { needAccount } from '../visitor.js';
+import { openMediaPicker, takePicked } from '../picker.js';
 
 // Flödet hämtas 30 inlägg i taget; nästa omgång hämtas när man närmar sig slutet (eller när den valda
 // platsen eller fliken har för lite att visa), så att appen håller farten även med väldigt många inlägg.
@@ -139,7 +140,7 @@ function AddBtn({ tab }) {
   const q = new URLSearchParams({ flik: tab });
   if (stance && stance !== 'alla') q.set('stance', stance);
   return html`<a class="add-btn" href=${'#/ny?' + q} aria-label="Lägg upp" title="Lägg upp"
-    onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}><${PlusMark} size=${18} /></a>`;
+    onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); else openMediaPicker(); }}><${PlusMark} size=${18} /></a>`;
 }
 // Ett reglage med två handtag (lägst och högst).
 function RangeSlider({ min, max, value: [lo, hi], onChange }) {
@@ -408,7 +409,7 @@ export function Home({ tab: startTab }) {
     <${MoveNotice} />
     ${!s.me.home && html`<a class="nudge home-nudge" href="#/redigera-profil"><strong>Var håller du till?</strong> Ange din plats, så kan du välja att se det som finns nära dig.</a>`}
     <div class="stories">
-      <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}>
+      <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); else openMediaPicker(); }}>
         <span class="story-ring me"><${Avatar} src=${s.me.avatar_url} name=${s.me.visitor ? "?" : s.me.name} size=${60} /><span class="story-plus"><${PlusMark} size=${11} /></span></span>
         <span class="story-name"></span></a>
       ${localGroups.map((g) => html`<a class="story" href=${'#/grupp/' + g.id} key=${g.id}>
@@ -616,15 +617,24 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   const remove = (i) => setSlides((xs) => xs.filter((_, j) => j !== i));
   const move = (i, d) => setSlides((xs) => { const a = [...xs]; [a[i], a[i + d]] = [a[i + d], a[i]]; return a; });
   function addFiles(e) {
-    const files = [...e.target.files];
+    const files = [...(e.files || e.target.files)];
     const big = files.find((f) => f.type.startsWith('video/') && f.size > 50 * 1024 * 1024);
     if (big) setErr(`${big.name} är för stor - videor får vara högst 50 MB.`);
     setSlides((xs) => [...xs, ...files.filter((f) => f !== big).map((file) => ({ key: crypto.randomUUID(), file, media_type: file.type.startsWith('video/') ? 'video' : 'image', preview: URL.createObjectURL(file), text: '' }))]);
     // En enda bild: beskärningen öppnas direkt (som på Instagram). Flera bilder beskärs en i taget med knappen.
     if (files.length === 1 && files[0].type.startsWith('image/')) setCropping(slides.length);
     if (files.length) setSel(null);
-    e.target.value = '';
+    if (e.target) e.target.value = '';
   }
+  // Bilder valda direkt när man tryckte på + (js/picker.js).
+  const usePicked = (files) => { if (!files?.length) return; addFiles({ files }); setMode('media'); setStarted(true); };
+  useEffect(() => {
+    if (!stepped) return;
+    usePicked(takePicked());
+    const on = () => usePicked(takePicked());
+    addEventListener('media-picked', on);
+    return () => removeEventListener('media-picked', on);
+  }, []);
 
   async function submit(e) {
     e.preventDefault(); setErr('');
@@ -773,10 +783,8 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       ${err && html`<p class="error">${err}</p>`}
       <div class="publish-bar"><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>` : !started ? html`
       <div class="start-choice">
-        <label class="start-opt"><input type="file" accept="image/*,video/*" multiple hidden onChange=${(e) => { if (e.target.files?.length) { addFiles(e); setMode('media'); setStarted(true); } }} />
-          <${Icon} name="image" size=${28} /><span>Bild eller video</span></label>
-        <button type="button" class="start-opt" onClick=${() => { setMode('text'); setStarted(true); }}>
-          <${Icon} name="text" size=${28} /><span>Bara text</span></button>
+        <button type="button" class="start-pick" onClick=${openMediaPicker}><${Icon} name="image" size=${30} /><span>Bild eller video</span></button>
+        <button type="button" class="link start-text" onClick=${() => { setMode('text'); setStarted(true); }}>Bara text</button>
       </div>` : html`
       ${mode === 'media' && html`<div class="media-strip">
         ${slides.map((sl, i) => html`<div class=${'media-tile' + (sel === i ? ' sel' : '')} key=${sl.key} onClick=${() => setSel(sel === i ? null : i)}>
