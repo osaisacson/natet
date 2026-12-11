@@ -1696,3 +1696,4 @@ main.wide .move-notice { margin-inline: 20px; }
 .aud-step .rel-choice ~ :not(.aud-check):not(small) { margin-left: 36px; }
 .aud-steps + * { margin-top: 18px; }
 .aud-block + * { margin-top: 18px; }
+.aud-steps { border-top: 0; margin-top: 4px; }

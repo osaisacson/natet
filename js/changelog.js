@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-11 17:18', 'Lägg upp: inget är förvalt i Relaterar till eller vem som kan se det - du väljer själv och går vidare direkt. Ingen extra linje överst.', '1.146'],
   ['2026-12-11 17:12', 'Lägg upp: först Relaterar till och vem som kan se det, sedan bild eller video (bildbiblioteket, kameran eller filer) eller bara text.', '1.145'],
   ['2026-12-11 17:11', 'Lägg upp: tydligare steg med nummer, och bilderna för sig ovanför. Typ av inlägg går bara att byta när du lägger upp via + längst ner.', '1.144'],
   ['2026-12-11 17:03', 'Lägg upp: + öppnar bildväljaren direkt (bildbiblioteket eller kameran). Vill du hellre skriva väljer du Bara text. Stegen ser enklare ut, utan kort.', '1.143'],

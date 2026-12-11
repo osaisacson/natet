@@ -145,4 +145,5 @@ export default {
   'Lägg upp: + öppnar bildväljaren direkt (bildbiblioteket eller kameran). Vill du hellre skriva väljer du Bara text. Stegen ser enklare ut, utan kort.': 'Post: + opens the photo picker right away (library or camera). If you\'d rather write, choose Text only. The steps look simpler, without cards.',
   'Lägg upp: tydligare steg med nummer, och bilderna för sig ovanför. Typ av inlägg går bara att byta när du lägger upp via + längst ner.': 'Post: clearer numbered steps, with the pictures on their own above. The type of post can only be changed when you post via the + at the bottom.',
   'Lägg upp: först Relaterar till och vem som kan se det, sedan bild eller video (bildbiblioteket, kameran eller filer) eller bara text.': 'Post: first Related to and who can see it, then image or video (photo library, camera or files) or text only.',
+  'Lägg upp: inget är förvalt i Relaterar till eller vem som kan se det - du väljer själv och går vidare direkt. Ingen extra linje överst.': 'Post: nothing is preselected in Related to or who can see it - you choose and move straight on. No extra line at the top.',
 };
