@@ -1,7 +1,7 @@
 // Demoläge: samma funktioner som supabase.js men allt sparas i webbläsarens localStorage.
 // Reglerna här speglar reglerna i supabase/setup.sql.
 
-import { MENTION_RE, postThemes, MEMORY_THEMES, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, blobToDataURL, forumSlug, eventColumns } from '../util.js';
+import { MENTION_RE, postThemes, MEMORY_THEMES, slugify, RESERVED_NAMES, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, blobToDataURL, forumSlug, eventColumns } from '../util.js';
 import { materializeSeed } from '../seed.js';
 
 const KEY = 'natet-demo-v7';
@@ -116,6 +116,19 @@ function needAdmin(gid) {
   return me;
 }
 
+// Adresser (natet.org/namn) i demoläget: räknas fram ur namnen, äldst först, med -2, -3 … vid krockar.
+function handles() {
+  const taken = new Set(RESERVED_NAMES), out = new Map();
+  const all = [...db.groups.map((g) => ({ id: g.id, name: g.name, at: g.created_at || '' })), ...db.profiles.map((p) => ({ id: p.id, name: p.name, at: p.created_at || '' }))]
+    .sort((a, b) => a.at.localeCompare(b.at));
+  for (const x of all) {
+    const base = slugify(x.name) || 'namn';
+    let h = base, i = 2;
+    while (taken.has(h)) h = `${base}-${i++}`;
+    taken.add(h); out.set(x.id, h);
+  }
+  return out;
+}
 const profileOf = (id) => {
   const p = db.profiles.find((x) => x.id === id);
   return p ? { id: p.id, name: p.name, avatar_url: p.avatar_url } : { id, name: 'Borttagen användare', avatar_url: null };
@@ -311,7 +324,7 @@ export const api = {
   async getUser(id) {
     const p = db.profiles.find((x) => x.id === id);
     if (!p) throw new Error('Användaren finns inte.');
-    return clone({ ...profileOf(id), nickname: p.nickname || null, bio: p.bio || null, created_at: p.created_at, is_editor: db.editors.includes(id),
+    return clone({ ...profileOf(id), handle: handles().get(id), nickname: p.nickname || null, bio: p.bio || null, created_at: p.created_at, is_editor: db.editors.includes(id),
       groups: db.members.filter((m) => m.user_id === id).map((m) => { const g = db.groups.find((x) => x.id === m.group_id); return { ...groupOf(m.group_id), verified_at: g?.verified_at || null, locked: !!g?.locked, role: m.role, member_verified: !!m.verified }; }),
       verified_in: db.members.filter((m) => m.user_id === id && m.verified).map((m) => groupOf(m.group_id)?.name).filter(Boolean) });
   },
@@ -341,6 +354,11 @@ export const api = {
     return db.members.filter((m) => m.user_id === me).map((m) => ({ ...groupOf(m.group_id), role: m.role }))
       .sort((a, b) => a.name.localeCompare(b.name, 'sv'));
   },
+  // natet.org/namn: vem eller vilken grupp namnet hör till.
+  async resolveHandle(h) {
+    for (const [id, x] of handles()) if (x === h) return { type: db.groups.some((g) => g.id === id) ? 'group' : 'user', id };
+    return null;
+  },
   async getGroup(id) {
     const g = db.groups.find((x) => x.id === id);
     if (!g) throw new Error('Gruppen finns inte.');
@@ -351,7 +369,7 @@ export const api = {
     const gf = db.groupFriends || [];
     const friends = gf.filter((f) => f.group_id === id).map((f) => groupOf(f.friend_id) && { ...groupOf(f.friend_id), verified: gf.some((x) => x.group_id === f.friend_id && x.friend_id === id) }).filter(Boolean);
     const friendRequests = gf.filter((f) => f.friend_id === id && !gf.some((x) => x.group_id === id && x.friend_id === f.group_id)).map((f) => groupOf(f.group_id) && { ...groupOf(f.group_id), requested_at: f.created_at || null }).filter(Boolean);
-    return clone({ friends_enabled: true, ...g, members, highlights, friends, friendRequests });
+    return clone({ friends_enabled: true, ...g, handle: handles().get(id), members, highlights, friends, friendRequests });
   },
   async createGroup({ name, description, homepage, country, region, city, address, postcode, lat, lng, selfType = null, adminTerms = false, avatarFile }) {
     if (!adminTerms) throw new Error('Bekräfta att du blir gruppens admin.');

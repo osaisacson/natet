@@ -2,7 +2,7 @@
 import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { AUTH_PROVIDERS, VAPID_PUBLIC_KEY } from '../config.js';
-import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state } from '../store.js';
+import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state, showNamedUrl } from '../store.js';
 import { setVisitor } from '../visitor.js';
 import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, Logo, MOVED, MoveNotice } from '../ui.js';
 import { Terms } from './help.js';
@@ -205,6 +205,7 @@ export function Profile({ id, showFollows = false }) {
   const u = useAsync(() => api.getUser(id), [id]);
   const posts = useAsync(() => api.listPosts({ authorId: id }), [id]);
   const isMe = id === s.me.id;
+  useEffect(() => showNamedUrl(u.data?.handle, /^#\/profil\/[^/?]+$/), [u.data?.handle]);
   const [reporting, setReporting] = useState(false);
   const [inviting, setInviting] = useState(false);
   // Tillbakapil alltid när man kommit hit från en annan sida i appen (även till sin egen profil).

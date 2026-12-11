@@ -210,13 +210,13 @@ export const api = {
   async signOut() {
     try { localStorage.removeItem('feed-cache-' + this.mode); } catch { /* ok */ } await sb.auth.signOut(); meId = null; },
   async signInWithProvider(provider) {
-    ok(await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } }));
+    ok(await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + '/' } }));
   },
   isRecovering() { return recovering; },
   takeLinkError() { const e = linkError; linkError = null; return e; },
   async requestPasswordReset(email) {
     if (!/^\S+@\S+\.\S+$/.test((email || '').trim())) throw new Error('Ange din e-postadress.');
-    ok(await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname }));
+    ok(await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + '/' }));
   },
   async setNewPassword(password) {
     if ((password || '').length < 6) throw new Error('Lösenordet måste vara minst 6 tecken.');
@@ -243,7 +243,7 @@ export const api = {
     return ok(await query);
   },
   async getUser(id) {
-    const p = ok(await sb.from('profiles').select(`${PROFILE}, nickname, bio, created_at, group_members!group_members_user_id_fkey(role, verified, group:groups(id,name,avatar_url,verified_at,locked,actor))`).eq('id', id).single());
+    const p = ok(await sb.from('profiles').select(`${PROFILE}, handle, nickname, bio, created_at, group_members!group_members_user_id_fkey(role, verified, group:groups(id,name,avatar_url,verified_at,locked,actor))`).eq('id', id).single());
     const { group_members, ...rest } = p;
     const ed = ok(await sb.from('editors').select('accepted_at').eq('user_id', id))[0];
     const editor = !!ed?.accepted_at;
@@ -263,6 +263,13 @@ export const api = {
   async myGroups() {
     const rows = ok(await sb.from('group_members').select('role, group:groups(id,name,avatar_url,city,region,country,postcode,locked)').eq('user_id', needMe()));
     return rows.map((r) => ({ ...r.group, role: r.role })).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+  },
+  // natet.org/namn: vem eller vilken grupp namnet hör till (personer och grupper delar namnen).
+  async resolveHandle(h) {
+    const g = ok(await sb.from('groups').select('id').eq('handle', h).maybeSingle());
+    if (g) return { type: 'group', id: g.id };
+    const u = ok(await sb.from('profiles').select('id').eq('handle', h).maybeSingle());
+    return u ? { type: 'user', id: u.id } : null;
   },
   async getGroup(id) {
     const g = ok(await sb.from('groups').select(`*, group_members(role, joined_at, verified, user:profiles!group_members_user_id_fkey(${PROFILE})), highlights(*), friends:group_friends!group_friends_group_id_fkey(created_at, friend:groups!group_friends_friend_id_fkey(id,name,avatar_url,actor,self_type,verified_at,locked)), fans:group_friends!group_friends_friend_id_fkey(created_at, group:groups!group_friends_group_id_fkey(id,name,avatar_url,actor,self_type,verified_at,locked))`).eq('id', id).single());

@@ -47,6 +47,10 @@ export function useStore() {
 }
 
 export const go = (path) => { location.hash = '#' + path; };
+// På en persons eller grupps sida visar adressfältet natet.org/namn (går att dela och öppna direkt).
+export function showNamedUrl(handle, route) {
+  if (handle && route.test(location.hash)) history.replaceState(history.state, '', '/' + handle + location.search);
+}
 
 // Varje sida i appen får ett löpnummer i webbläsarens historik. Bakåtpilen går bara bakåt om föregående sida
 // också är en sida i appen - annars kunde den hamna utanför appen (t.ex. hos Google efter inloggning) och visa en vit sida.

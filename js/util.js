@@ -540,3 +540,15 @@ export function postThemes(p, votes = []) {
 
 // "Gråvattengruppens panel" - svensk genitiv: inget extra s efter s, x eller z.
 export const panelTitle = (name) => (/[sxz]$/i.test(name) ? `${name} panel` : `${name}s panel`);
+
+// Egen adress för personer, grupper och aktörer: natet.org/namn. Samma regel som i databasen (064-adresser.sql).
+// Mappar och sidor som redan finns på natet.org kan inte bli någons namn.
+export const RESERVED_NAMES = ['js', 'css', 'icons', 'tools', 'scripts', 'supabase', 'om', 'ny', 'sok', 'grupp', 'profil', 'post', 'karta', 'natverk',
+  'kalender', 'meddelanden', 'samtal', 'notiser', 'hjalp', 'admin', 'redaktion', 'installningar', 'integritet', 'index', 'api', 'ap', 'well-known'];
+export function slugify(name) {
+  const from = 'åäàáâãæçèéêëìíîïñòóôõöøùúûüýÿ', to = 'aaaaaaaceeeeiiiinoooooouuuuyy';
+  let s = String(name || '').toLowerCase().split('').map((c) => (from.includes(c) ? to[from.indexOf(c)] : c)).join('');
+  s = s.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/g, '');
+  return s.length >= 2 ? s : '';
+}
+export const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;

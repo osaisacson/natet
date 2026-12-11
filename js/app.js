@@ -2,8 +2,8 @@
 import './i18n.js';   // först: på engelska laddas ordlistan innan något visas
 import { html, render, useState, useEffect, Component } from './lib.js';
 import { api } from './api/index.js';
-import { useStore, refreshMe, refreshBadges, refreshAll, toast, go } from './store.js';
-import { Icon, Avatar, Count } from './ui.js';
+import { useStore, useAsync, refreshMe, refreshBadges, refreshAll, toast, go } from './store.js';
+import { Icon, Avatar, Count, Loading } from './ui.js';
 import { Home, PostView, Compose, NewPost, tabForType, feedScroll, AlgoPage } from './views/feed.js';
 import { GroupView, GroupAdminPage, GroupSettingsPage, NewGroup, Welcome } from './views/groups.js';
 import { AuthView, Search, Profile, EditProfile, NewPassword } from './views/people.js';
@@ -18,8 +18,23 @@ import { needAccount, ACCOUNT_PAGES } from './visitor.js';
 
 startVisits();
 
+// natet.org/namn: GitHub Pages har bara index.html, så 404.html sparar adressen och skickar hit. Här läggs den tillbaka.
+try {
+  const saved = sessionStorage.getItem('natet-path');
+  if (saved) { sessionStorage.removeItem('natet-path'); history.replaceState(history.state, '', saved); }
+} catch { /* ok */ }
+// Klickar man vidare från natet.org/namn (till #/något) blir adressen natet.org/#/något - inte natet.org/namn#/något.
+function cleanPath() {
+  if (location.pathname !== '/' && location.hash.length > 1) history.replaceState(history.state, '', '/' + location.search + location.hash);
+}
+cleanPath();
+// En adress som inte kan vara ett namn (t.ex. natet.org/a/b) blir bara natet.org.
+if (location.pathname !== '/' && !/^\/[a-z0-9-]{2,40}\/?$/.test(location.pathname) && !/\.html$/.test(location.pathname)) history.replaceState(history.state, '', '/' + location.search + location.hash);
+
 function parse() {
   let h = location.hash.slice(1);
+  const named = location.pathname.match(/^\/([a-z0-9-]{2,40})\/?$/);
+  if (named && (!h || h === '/')) return { path: '/namn/' + named[1], parts: ['namn', named[1]], query: new URLSearchParams() };
   // Länkar från inloggningsmejl (#access_token=…, #error=…) är inga sidor i appen.
   if (/(^|&)(access_token|error|error_description)=/.test(h)) h = '/';
   const [path, qs] = (h || '/').split('?');
@@ -44,6 +59,7 @@ function route({ parts: [a, b, c], query }, visitor) {
     case 'karta': return html`<${Home} tab="karta" key="karta" />`;
     case 'natverk': return html`<${Home} tab="natverk" key="natverk" />`;
     case 'kalender': return html`<${Home} tab="evenemang" />`;   // gamla länkar
+    case 'namn': return html`<${NamedPage} handle=${b} key=${b} />`;
     case 'profil': return html`<${Profile} id=${b} showFollows=${query.get('folj') === '1'} />`;
     case 'redigera-profil': return html`<${EditProfile} section=${query.get('del')} />`;
     case 'installningar': return html`<${EditProfile} section=${query.get('del')} />`;   // gamla länkar
@@ -58,6 +74,14 @@ function route({ parts: [a, b, c], query }, visitor) {
     case 'redaktion': return html`<${EditorList} kind=${b} id=${c} key=${b + '/' + c} />`;
     default: return html`<p class="empty">Sidan finns inte. <a href="#/">Till flödet</a></p>`;
   }
+}
+
+// natet.org/namn: en persons, grupps eller aktörs egen sida.
+function NamedPage({ handle }) {
+  const who = useAsync(() => api.resolveHandle(handle), [handle]);
+  if (who.loading && !who.data) return html`<${Loading} />`;
+  if (!who.data) return html`<p class="empty">Sidan finns inte. <a href="#/">Till flödet</a></p>`;
+  return who.data.type === 'group' ? html`<${GroupView} id=${who.data.id} />` : html`<${Profile} id=${who.data.id} />`;
 }
 
 // + i mitten: lägg upp något - förvalt den sortens inlägg som hör till sidan/fliken man är på.
@@ -210,6 +234,7 @@ function App() {
   const pull = usePullToRefresh(() => Promise.all([refreshAll(), refreshMe().catch(() => {}), refreshBadges()]));
   useEffect(() => {
     const onHash = () => {
+      cleanPath();
       setR(parse()); window.scrollTo(0, 0); refreshBadges();
       document.body.classList.remove('locked');   // en meny som var öppen när man bytte sida ska inte låsa skärmen
     };
@@ -219,6 +244,7 @@ function App() {
       history.replaceState(null, '', location.pathname);
     }
     addEventListener('hashchange', onHash);
+    addEventListener('popstate', onHash);   // bakåt från natet.org/namn ändrar sökvägen, inte bara #
     refreshMe().catch(console.error).finally(() => setReady(true));
     const off = api.onAuthChange(() => refreshMe());
     const t = setInterval(() => { if (!document.hidden) refreshBadges(); }, 60000);
@@ -240,7 +266,7 @@ function App() {
     document.addEventListener('visibilitychange', onVisible);
     const onHome = () => { setEpoch((n) => n + 1); window.scrollTo(0, 0); };
     addEventListener('go-home', onHome);
-    return () => { removeEventListener('hashchange', onHash); off(); clearInterval(t); document.removeEventListener('visibilitychange', onVisible); removeEventListener('go-home', onHome); };
+    return () => { removeEventListener('hashchange', onHash); removeEventListener('popstate', onHash); off(); clearInterval(t); document.removeEventListener('visibilitychange', onVisible); removeEventListener('go-home', onHome); };
   }, []);
   if (!ready) return html`<${Splash} />`;
   return html`<div class="app">

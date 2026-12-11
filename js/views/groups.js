@@ -1,7 +1,7 @@
 // Gruppsida, projekt, gruppinställningar, ny grupp och välkomststeget.
-import { html, useState } from '../lib.js';
+import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
-import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, toast } from '../store.js';
+import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, toast, showNamedUrl } from '../store.js';
 import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, Count } from '../ui.js';
 import { prettyUrl, plainText, panelTitle } from '../util.js';
 import { Comment, LogEntry, BotThread, PanelTop, threadText } from './help.js';
@@ -40,6 +40,7 @@ export function GroupView({ id }) {
   const s = useStore();
   const g = useAsync(() => api.getGroup(id), [id]);
   const posts = useAsync(() => api.listPosts({ groupId: id }), [id]);
+  useEffect(() => showNamedUrl(g.data?.handle, /^#\/grupp\/[^/?]+$/), [g.data?.handle]);
   const [hl, setHl] = useState(null); // { highlight, edit }
   const [reporting, setReporting] = useState(false);
   const [asking, setAsking] = useState(false);

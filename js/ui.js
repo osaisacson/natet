@@ -469,7 +469,7 @@ function EventBox({ post: p }) {
   const [mine, setMine] = useState(p.rsvp_mine);
   const [counts, setCounts] = useState({ interested: p.rsvp_interested || 0, going: p.rsvp_going || 0 });
   const past = new Date(p.event_end || p.event_start) < new Date();
-  const url = `${location.origin}${location.pathname}#/post/${p.id}`;
+  const url = `${location.origin}/#/post/${p.id}`;
   async function rsvp(status) {
     const next = mine === status ? null : status;
     const c = { ...counts };
@@ -626,7 +626,7 @@ function LikeButton({ liked, count, onToggle, size = 22, label = 'inlägget', li
 
 // Dela: telefonens egna delningsmeny när den finns, annars kopieras länken.
 async function sharePost(p) {
-  const url = `${location.origin}${location.pathname}#/post/${p.id}`;
+  const url = `${location.origin}/#/post/${p.id}`;
   const title = plainText(p.caption || 'Inlägg').split('\n')[0].slice(0, 80);
   try {
     if (navigator.share) { await navigator.share({ title, text: title, url }); return; }

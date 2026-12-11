@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-11 18:39', 'Alla personer, grupper och aktörer har en egen adress: natet.org/namn (t.ex. natet.org/maja-ek). Den syns i adressfältet och går att dela.', '1.151'],
   ['2026-12-11 17:34', 'Lägg upp: alla steg är numrerade och syns från början - Bild eller video, Detaljer och Text följer på Relaterar till och vem som kan se det. Starta ett samtal har samma steg.', '1.150'],
   ['2026-12-11 17:26', 'Relaterar till: du själv står sist i listan, med (bara mig) efter namnet.', '1.149'],
   ['2026-12-11 17:25', 'Filtren öppnas som en liten ruta under filterknappen och stängs när du trycker utanför - annars syns bara sökfältet.', '1.148'],

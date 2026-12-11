@@ -1,0 +1,8 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Nätet</title>
+<script>
+  // natet.org/namn: GitHub Pages har ingen sådan fil, så vi sparar adressen och öppnar appen (js/app.js lägger tillbaka den).
+  try { sessionStorage.setItem('natet-path', location.pathname + location.search + location.hash); } catch (e) {}
+  location.replace('/' + location.search + location.hash);
+</script>
