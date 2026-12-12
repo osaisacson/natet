@@ -21,7 +21,7 @@ startVisits();
 // natet.org/namn: GitHub Pages har bara index.html, så 404.html sparar adressen och skickar hit. Här läggs den tillbaka.
 try {
   const saved = sessionStorage.getItem('natet-path');
-  if (saved) { sessionStorage.removeItem('natet-path'); history.replaceState(history.state, '', saved); }
+  if (saved) { sessionStorage.removeItem('natet-path'); history.replaceState(history.state, '', saved.replace(/^(\/[^/?#]+)\/(?=[?#]|$)/, '$1')); }
 } catch { /* ok */ }
 // Klickar man vidare från natet.org/namn (till #/något) blir adressen natet.org/#/något - inte natet.org/namn#/något.
 function cleanPath() {
@@ -282,4 +282,4 @@ root.textContent = '';   // den statiska laddningstexten från index.html ersät
 render(html`<${App} />`, root);
 
 // Service worker för push-notiser (och siffran på appikonen när appen är stängd)
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
