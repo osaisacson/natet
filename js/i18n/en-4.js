@@ -257,4 +257,8 @@ export default {
   'Den som vill byta hör av sig med ett meddelande. Sätt mängden till 0 när allt är borta.': 'Anyone who wants to swap gets in touch by message. Set the quantity to 0 when everything is gone.',
   '(bara mig)': '(just me)',
   'Detaljer': 'Details',
+  'Tidsbestämt?': 'Time-limited?',
+  'Slutdatum': 'End date',
+  'Ja': 'Yes',
+  'Nej': 'No',
 };

@@ -791,8 +791,8 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
   // Märke uppe till höger på bilden för finansiering och resurser.
   const kind = postType(p);
   const badge = p.is_event ? 'Evenemang' : stanceBadge(p);
-  // Pengar behövs: hur lång tid insamlingen har kvar, uppe till vänster.
-  const timeLeft = kind === 'finansiering' && stanceOf(p) === 'behovs' && p.deadline && !p.pledge_state ? (() => {
+  // Pengar behövs och tidsbestämd marknad: hur lång tid som är kvar, uppe till vänster.
+  const timeLeft = ((kind === 'finansiering' && stanceOf(p) === 'behovs' && !p.pledge_state) || kind === 'marknad') && p.deadline ? (() => {
     const d = dayCount(String(p.deadline).slice(0, 10));
     return d < 0 ? 'Tiden är ute' : d === 0 ? 'Sista dagen' : d === 1 ? '1 dag kvar' : `${d} dagar kvar`;
   })() : null;

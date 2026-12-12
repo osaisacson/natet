@@ -501,7 +501,6 @@ const plusDays = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 
 const FORM_TYPES = { vanlig: 'Vanlig post', evenemang: 'Evenemang', finansiering: 'Tillgänglig finansiering', lokal: 'Resurs att låna eller hyra', marknad: 'Marknad' };
 // Korta namn i typväljaren överst i formuläret.
 const TYPE_SHORT = { vanlig: 'Inlägg', evenemang: 'Evenemang', finansiering: 'Finansiering', lokal: 'Resurs', marknad: 'Marknad' };
-const UNITS = ['st', 'kg', 'g', 'liter', 'låda', 'påse', 'knippe', 'burk', 'timme', 'dag', 'm²', 'meter'];
 const TYPE_TITLE = { vanlig: 'Nytt inlägg', evenemang: 'Nytt evenemang', finansiering: 'Finansiering', lokal: 'Resurs', marknad: 'Marknad' };
 
 // Chips att välja bland. Plus-chippen först öppnar ett litet fält: börja skriva för att välja ett befintligt eller lägga till ett nytt.
@@ -569,6 +568,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   // Byter man typ och valet saknas där (t.ex. Tips för resurser) blir det Finns.
   useEffect(() => { if (!STANCES[type]?.[stance]) setStance(STANCE_DEFAULT[type] || 'finns'); }, [type]);
   const [deadline, setDeadline] = useState('');
+  const [timed, setTimed] = useState(false);   // Marknad: tidsbestämt, med slutdatum
   // Pengar behövs = insamling: vart pengarna ska swishas (förifyllt med det man använde senast).
   const [swish, setSwish] = useState(() => { try { return localStorage.getItem('swish') || ''; } catch { return ''; } });
   const [swishName, setSwishName] = useState(() => { try { return localStorage.getItem('swish-name') || ''; } catch { return ''; } });
@@ -610,7 +610,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       }
       if (p.stance) setStance(p.stance);
       if (p.amount != null) setAmount(String(p.amount));
-      if (p.deadline) setDeadline(String(p.deadline).slice(0, 10));
+      if (p.deadline) { setDeadline(String(p.deadline).slice(0, 10)); setTimed(true); }
       if (p.swish) setSwish(p.swish);
       if (p.unit) setUnit(p.unit);
       if (p.quantity != null) setQuantity(String(p.quantity));
@@ -656,7 +656,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       const payload = {
         type: type === 'evenemang' ? 'vanlig' : type, ...a.payload(), caption, title: mode === 'text' ? title : null,
         slides: (mode === 'text' ? [] : slides).map(({ id, file, image_url, thumb_url, placeholder, media_type, text }) => ({ id, file, image_url, thumb_url: file ? null : thumb_url, placeholder: file ? null : placeholder, media_type, text })),
-        stance, amount, deadline, unit, quantity, swish, swishName,
+        stance, amount, deadline: type === 'marknad' && !timed ? '' : deadline, unit, quantity, swish, swishName,
         space: type === 'lokal' ? { functions, cost, price } : null,
         // Saknar adressen region tas den från gruppen (samma stad) eller från andra platser i appen.
         event: type === 'evenemang' ? (() => { const e2 = evPlace(); const pl = postPlace({ ...eventColumns(e2), group: a.group }); return { ...e2, region: e2.region || pl?.region || null, country: e2.country || pl?.country || null }; })() : null,
@@ -741,16 +741,12 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       </section>`}
 
       ${type === 'marknad' && html`<section class="field fin-form simple market-form">
-        <div class=${FREE_STANCES.includes(stance) ? 'inline2' : 'inline3'}>
-          ${!FREE_STANCES.includes(stance) && html`<label>${stance === 'kopes' ? 'Kan betala' : 'Pris'} <small class="muted">(kr, valfritt)</small>
-            <input inputmode="decimal" value=${amount} onInput=${(e) => setAmount(e.target.value)} placeholder="t.ex. 40" /></label>`}
-          <label>Per <small class="muted">(enhet)</small>
-            <input list="enheter" value=${unit} onInput=${(e) => setUnit(e.target.value)} placeholder="kg, st, liter…" maxlength="20" /></label>
-          <label>${stance === 'kopes' ? 'Hur mycket?' : 'Finns'} <small class="muted">(valfritt)</small>
-            <input inputmode="decimal" value=${quantity} onInput=${(e) => setQuantity(e.target.value)} placeholder="t.ex. 25" /></label>
-        </div>
-        <datalist id="enheter">${UNITS.map((u) => html`<option value=${u} />`)}</datalist>
-        <small class="muted">${stance === 'bytes' ? 'Den som vill byta hör av sig med ett meddelande. Sätt mängden till 0 när allt är borta.' : stance === 'skankes' ? 'Den som vill ha det hör av sig med ett meddelande. Sätt mängden till 0 när allt är borta.' : stance === 'kopes' ? 'Den som har något hör av sig i kommentarerna eller med ett meddelande.' : 'Köpare hör av sig med ett meddelande. Ändra mängden när något sålts - eller sätt 0 när allt är slut.'}</small>
+        ${stance === 'saljes' && html`<label>Pris <small class="muted">(kr, valfritt)</small>
+          <input inputmode="decimal" value=${amount} onInput=${(e) => setAmount(e.target.value)} placeholder="t.ex. 40" /></label>`}
+        <div class="label">Tidsbestämt?</div>
+        <div class="stance-switch" role="radiogroup" aria-label="Tidsbestämt?">${[[false, 'Nej'], [true, 'Ja']].map(([k, label]) => html`<button type="button" role="radio" key=${label}
+          aria-checked=${timed === k} class=${timed === k ? 'on' : ''} onClick=${() => { setTimed(k); if (!k) setDeadline(''); }}>${label}</button>`)}</div>
+        ${timed && html`<label>Slutdatum<input type="date" value=${deadline} min=${new Date().toLocaleDateString('sv-SE')} onInput=${(e) => setDeadline(e.target.value)} required /></label>`}
       </section>`}
 
       ${type === 'lokal' && html`<section class="field">
@@ -852,16 +848,12 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       </section>`}
 
       ${type === 'marknad' && html`<section class="field fin-form simple market-form">
-        <div class=${FREE_STANCES.includes(stance) ? 'inline2' : 'inline3'}>
-          ${!FREE_STANCES.includes(stance) && html`<label>${stance === 'kopes' ? 'Kan betala' : 'Pris'} <small class="muted">(kr, valfritt)</small>
-            <input inputmode="decimal" value=${amount} onInput=${(e) => setAmount(e.target.value)} placeholder="t.ex. 40" /></label>`}
-          <label>Per <small class="muted">(enhet)</small>
-            <input list="enheter" value=${unit} onInput=${(e) => setUnit(e.target.value)} placeholder="kg, st, liter…" maxlength="20" /></label>
-          <label>${stance === 'kopes' ? 'Hur mycket?' : 'Finns'} <small class="muted">(valfritt)</small>
-            <input inputmode="decimal" value=${quantity} onInput=${(e) => setQuantity(e.target.value)} placeholder="t.ex. 25" /></label>
-        </div>
-        <datalist id="enheter">${UNITS.map((u) => html`<option value=${u} />`)}</datalist>
-        <small class="muted">${stance === 'bytes' ? 'Den som vill byta hör av sig med ett meddelande. Sätt mängden till 0 när allt är borta.' : stance === 'skankes' ? 'Den som vill ha det hör av sig med ett meddelande. Sätt mängden till 0 när allt är borta.' : stance === 'kopes' ? 'Den som har något hör av sig i kommentarerna eller med ett meddelande.' : 'Köpare hör av sig med ett meddelande. Ändra mängden när något sålts - eller sätt 0 när allt är slut.'}</small>
+        ${stance === 'saljes' && html`<label>Pris <small class="muted">(kr, valfritt)</small>
+          <input inputmode="decimal" value=${amount} onInput=${(e) => setAmount(e.target.value)} placeholder="t.ex. 40" /></label>`}
+        <div class="label">Tidsbestämt?</div>
+        <div class="stance-switch" role="radiogroup" aria-label="Tidsbestämt?">${[[false, 'Nej'], [true, 'Ja']].map(([k, label]) => html`<button type="button" role="radio" key=${label}
+          aria-checked=${timed === k} class=${timed === k ? 'on' : ''} onClick=${() => { setTimed(k); if (!k) setDeadline(''); }}>${label}</button>`)}</div>
+        ${timed && html`<label>Slutdatum<input type="date" value=${deadline} min=${new Date().toLocaleDateString('sv-SE')} onInput=${(e) => setDeadline(e.target.value)} required /></label>`}
       </section>`}
 
       ${type === 'lokal' && html`<section class="field">

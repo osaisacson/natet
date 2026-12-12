@@ -400,14 +400,14 @@ export function normalizePostInput(input) {
   // Finansiering och resurser: behövs / finns (/ tips). Belopp och sista dag är valfria - resten i kommentarerna.
   const stance = STANCES[kind]?.[input.stance] ? input.stance : STANCE_DEFAULT[kind] || null;
   const amountNum = Number(String(input.amount ?? '').replace(/[\s kr]/g, '').replace(',', '.'));
-  const amount = (kind === 'finansiering' || (kind === 'marknad' && !FREE_STANCES.includes(input.stance))) && input.amount !== '' && input.amount != null && amountNum >= 0 ? amountNum : null;
+  const amount = (kind === 'finansiering' || (kind === 'marknad' && input.stance === 'saljes')) && input.amount !== '' && input.amount != null && amountNum >= 0 ? amountNum : null;
   // Marknad: enhet (kg, st, liter …) och hur mycket som finns (eller önskas).
   const qtyNum = Number(String(input.quantity ?? '').replace(',', '.').replace(/\s/g, ''));
   const quantity = kind === 'marknad' && input.quantity !== '' && input.quantity != null && qtyNum >= 0 ? qtyNum : null;
   const unit = kind === 'marknad' ? String(input.unit || '').trim().slice(0, 20) || null : null;
   if (kind === 'marknad' && !FREE_STANCES.includes(input.stance) && input.amount !== '' && input.amount != null && !(amountNum >= 0)) throw new Error('Priset ska vara en siffra (kr).');
   if (kind === 'marknad' && input.quantity !== '' && input.quantity != null && !(qtyNum >= 0)) throw new Error('Mängden ska vara en siffra.');
-  const deadline = kind === 'finansiering' || kind === 'lokal' ? (input.deadline || null) : null;
+  const deadline = kind === 'finansiering' || kind === 'lokal' || kind === 'marknad' ? (input.deadline || null) : null;
   // Pengar behövs = en insamling: mål, sista dag och vart pengarna ska swishas måste finnas.
   const fundraiser = kind === 'finansiering' && stance === 'behovs';
   const swish = fundraiser ? String(input.swish || '').trim() || null : null;
