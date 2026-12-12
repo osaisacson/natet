@@ -266,7 +266,7 @@ export function GroupPicker({ groups, others = [], value, onChange, placeholder 
 }
 
 // Välj flera grupper (t.ex. vilka som ser ett inlägg): valda visas som etiketter, egna grupper föreslås, andra går att söka.
-export function GroupsPicker({ groups, others = [], value, onChange }) {
+export function GroupsPicker({ groups, others = [], value, onChange, memberHint = true }) {
   const [q, setQ] = useState('');
   const [focus, setFocus] = useState(false);
   const mine = new Set(groups.map((g) => g.id));

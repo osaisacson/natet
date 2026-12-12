@@ -152,4 +152,5 @@ export default {
   'Lägg upp: alla steg är numrerade och syns från början - Bild eller video, Detaljer och Text följer på Relaterar till och vem som kan se det. Starta ett samtal har samma steg.': 'Post: all steps are numbered and visible from the start - Image or video, Details and Text follow Related to and who can see it. Starting a conversation has the same steps.',
   'Alla personer, grupper och aktörer har en egen adress: natet.org/namn (t.ex. natet.org/maja-ek). Den syns i adressfältet och går att dela.': 'Every person, group and actor has their own address: natet.org/name (e.g. natet.org/maja-ek). It shows in the address bar and can be shared.',
   'Marknad är enklare: Säljes har bara pris, och alla kan välja om det är tidsbestämt - med ett slutdatum.': 'Market is simpler: For sale only has a price, and everything can be time-limited, with an end date.',
+  'Rättat: felet när man valde fler grupper som ska kunna se ett inlägg.': 'Fixed: the error when choosing more groups that can see a post.',
 };
