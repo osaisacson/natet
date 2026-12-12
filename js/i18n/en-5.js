@@ -154,4 +154,5 @@ export default {
   'Marknad är enklare: Säljes har bara pris, och alla kan välja om det är tidsbestämt - med ett slutdatum.': 'Market is simpler: For sale only has a price, and everything can be time-limited, with an end date.',
   'Rättat: felet när man valde fler grupper som ska kunna se ett inlägg.': 'Fixed: the error when choosing more groups that can see a post.',
   'Välj vem som kan se det: nytt val Bara de jag följer, och Välj fritt bland alla grupper. Bild eller video är kvar öppet tills man trycker på nästa steg.': 'Choose who can see it: new option Only people I follow, and Choose freely among all groups. Image or video stays open until you tap the next step.',
+  'Nytt sen sist: en grön prick på flikar med något nytt, linjen Du är ikapp i flödet, antal nya kommentarer på inlägg och ljusgröna nya kommentarer. Bubblan överst säger hur många nya inlägg det är.': 'New since last time: a green dot on tabs with something new, a You are all caught up line in the feed, the number of new comments on posts and light green new comments. The bubble at the top says how many new posts there are.',
 };

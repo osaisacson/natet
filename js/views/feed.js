@@ -3,7 +3,8 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshBadges, onRefresh } from '../store.js';
 
-import { ForumHome } from './forum.js';
+import { ForumHome, forumHere } from './forum.js';
+import { tabSeen, markTab, postSeen, markPost } from '../seen.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields, AudienceSteps, StepSection } from '../audience.js';
@@ -93,7 +94,7 @@ function FreshPill({ posts }) {
   return html`<button type="button" class="fresh-pill" onClick=${posts.showFresh} aria-label="Visa nya inlägg">
     <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 10V2.5M2.5 6 6 2.5 9.5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
     ${faces.length > 0 && html`<span class="fresh-faces">${faces.map((a) => html`<${Avatar} key=${a.id} src=${a.avatar_url} name=${a.name} size=${22} />`)}</span>`}
-    <span>Nya inlägg</span></button>`;
+    <span>${list.length} ${list.length === 1 ? 'nytt inlägg' : 'nya inlägg'}</span></button>`;
 }
 
 // Grå platshållare medan de första inläggen hämtas (som i Instagram), i stället för en text.
@@ -160,9 +161,9 @@ function RangeSlider({ min, max, value: [lo, hi], onChange }) {
   </div>`;
 }
 
-// Överst i flödet: hur många nya inlägg det finns på platsen sen man var här sist (bara om det finns några),
-// och vad som ändrats i appen sen dess - fällbart till en kort punktlista.
-function SinceLast({ here, posts, where }) {
+// Överst i flödet: vad som ändrats i appen sen man var här sist - fällbart till en kort punktlista.
+// (Vilka inlägg som är nya syns i listan: linjen "Du är ikapp" skiljer nya från redan sedda.)
+function SinceLast() {
   const s = useStore();
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -170,16 +171,10 @@ function SinceLast({ here, posts, where }) {
   const [closedAt, setClosedAt] = useState(() => { try { return new Date(localStorage.getItem('changes-closed') || 0); } catch { return new Date(0); } });
   const since = s.lastVisit;
   if (!since) return null;
-  const isNew = (p) => new Date(p.created_at) > since && p.author_id !== s.me.id;
-  const fresh = here.filter(isNew).length;
-  // Är alla hämtade inlägg nya kan det finnas fler än så.
-  const more = !posts.done && (posts.data || []).length > 0 && (posts.data || []).every(isNew);
   const changes = CHANGES.filter((c) => c.at > since && c.at > closedAt);
-  if (!fresh && !changes.length) return null;
+  if (!changes.length) return null;
   const MAX = 8;
   return html`<div class="since">
-    ${fresh > 0 && html`<div class="since-new"><span class="since-dot" aria-hidden="true"></span>
-      <span><b>${fresh}${more ? '+' : ''} ${fresh === 1 ? 'nytt inlägg' : 'nya inlägg'}</b> i ${where} sen sist</span></div>`}
     ${changes.length > 0 && html`<div class="since-app">
       <button class="since-head" aria-expanded=${open} onClick=${() => setOpen((x) => !x)}>
         <span><b>${changes.length} ${changes.length === 1 ? 'uppdatering' : 'uppdateringar'}</b> av appen sen sist</span>
@@ -297,6 +292,16 @@ function FolkPanel({ place, groups, where, zoomOut }) {
   return html`<div class="list folk-list">${people.map((u) => html`<${UserRow} key=${u.id} user=${u} />`)}</div>`;
 }
 
+// "Sen sist" per flik under det här besöket: läses när man öppnar fliken första gången och står sedan kvar
+// (så att linjen Du är ikapp inte försvinner när man öppnat ett inlägg och kommer tillbaka). Börjar om vid nästa besök.
+let sinceMemo = { visit: null, tabs: {} };
+function sinceFor(tab, lastVisit) {
+  const visit = lastVisit ? lastVisit.toISOString() : '';
+  if (sinceMemo.visit !== visit) sinceMemo = { visit, tabs: {} };
+  if (!(tab in sinceMemo.tabs)) sinceMemo.tabs[tab] = tabSeen(tab) || lastVisit || null;
+  return sinceMemo.tabs[tab];
+}
+
 export function Home({ tab: startTab }) {
   const s = useStore();
   // Tillbaka till samma ställe i flödet. Sparas medan man scrollar, återställs när sidan visas igen.
@@ -370,7 +375,14 @@ export function Home({ tab: startTab }) {
   }, [view.level, view.postcode, view.district]);
   const place = view.level === 'world' ? { level: 'world' } : withRegion(view);
   const out = zoomOut(view);
-  const choose = (t) => { setTab(t); try { sessionStorage.setItem('tab', t); } catch {} };
+  const choose = (t) => { if (t !== tab) markTab(tab); setTab(t); try { sessionStorage.setItem('tab', t); } catch {} };
+  // Vad som är nytt i varje flik: sen man senast tittade där (på den här enheten), annars sen förra besöket.
+  // Fliken man står i räknas som sedd när man öppnar den och när man lämnar den.
+  const tabRef = useRef(tab); tabRef.current = tab;
+  useEffect(() => { markTab(tab); }, [tab]);
+  useEffect(() => () => markTab(tabRef.current), []);
+  const since = sinceFor(tab, s.lastVisit);
+  const forums = useAsync(() => api.listForums(), []);
   // Säljes / Köpes i Marknad - kommer ihåg valet under besöket.
   const [stances, setStances] = useState(() => { const d = { ...STANCE_DEFAULT, marknad: 'alla' }; try { return { ...d, ...JSON.parse(sessionStorage.getItem('stances') || '{}') }; } catch { return d; } });
   const setStance = (t, k) => setStances((x) => { const n = { ...x, [t]: k }; try { sessionStorage.setItem('stances', JSON.stringify(n)); } catch {} return n; });
@@ -395,6 +407,15 @@ export function Home({ tab: startTab }) {
     : tab === 'lokal' ? spaces.filter((p) => (!fn || (p.space_functions || []).includes(fn)) && (!cost || SPACE_COSTS[p.space_cost] === cost) && matches(p, p.space_functions || []))
     : [...plain];
   if (algo.sort === 'comments') shown.sort((a, b) => (b.comment_count || 0) - (a.comment_count || 0) || b.created_at.localeCompare(a.created_at));
+  // Grön prick på en flik när något nytt (från någon annan) kommit dit sen man tittade där sist.
+  const isFresh = (at, k) => { const t = tabSeen(k) || s.lastVisit; return !!t && !!at && new Date(at) > t; };
+  const byOthers = (list, k) => list.some((p) => p.author_id !== s.me.id && isFresh(p.created_at, k));
+  const tabHasNew = (k) => k === 'flode' ? byOthers(plain, k) : k === 'evenemang' ? byOthers(here.filter((p) => p.is_event), k)
+    : k === 'finansiering' ? byOthers(finance, k) : k === 'lokal' ? byOthers(spaces, k) : k === 'marknad' ? byOthers(here.filter((p) => postType(p) === 'marknad'), k)
+    : k === 'forum' ? (forums.data || []).some((f) => forumHere(f, place) && isFresh(f.last_activity_at, k)) : false;
+  // Linjen "Du är ikapp": före det första inlägget man redan sett, om det finns nya (från andra) ovanför.
+  const seenFrom = since && algo.sort !== 'comments' ? shown.findIndex((p) => new Date(p.created_at) <= since) : -1;
+  const caughtUp = seenFrom > 0 && shown.slice(0, seenFrom).some((p) => p.author_id !== s.me.id) ? seenFrom : -1;
   // Grupperna överst: de som senast lade upp något först.
   const localGroups = (groups.data || []).filter((g) => inPlace(g, place))
     .sort((a, b) => (b.last_post_at || b.last_activity_at || '').localeCompare(a.last_post_at || a.last_activity_at || ''));
@@ -427,9 +448,9 @@ export function Home({ tab: startTab }) {
 
     <div class="filterbar" role="tablist">
       ${TABS.map(([k, label]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => choose(k)}>
-        ${label}</button>`)}
+        ${label}${tab !== k && tabHasNew(k) && html`<span class="tab-dot" aria-label="Nytt"></span>`}</button>`)}
     </div>
-    ${tab === 'flode' && posts.data && html`<${SinceLast} here=${here} posts=${posts} where=${where} />`}
+    ${tab === 'flode' && posts.data && html`<${SinceLast} />`}
     ${tab === 'finansiering' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i finansiering" open=${showFilters} setOpen=${setShowFilters} active=${finStance !== 'alla'} addTab="finansiering">
       <div class="label">Visa</div>
       <div class="chips wrap">${chipList([['alla', 'Allt'], ...Object.entries(STANCES.finansiering)], finStance, setFinStance)}</div>
@@ -461,13 +482,16 @@ export function Home({ tab: startTab }) {
       : shown.length === 0 && !posts.done ? html`<${FeedSkeleton} n=${1} />`
       : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om pengar', lokal: 'Inga resurser', marknad: { kopes: 'Inget efterfrågat', saljes: 'Inget till salu', skankes: 'Inget som skänks bort', bytes: 'Inget som byts bort' }[stances.marknad] || 'Inget på marknaden' }[tab]} i ${where}${(fn || cost || q.trim() || (tab === 'marknad' && (priceOn || stances.marknad !== 'alla'))) ? ' som matchar' : ' än'}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
-      : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
+      : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`${i === caughtUp && html`<div class="caught-up" key="ikapp"><span>Du är ikapp</span></div>`}<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
     ${!['evenemang', 'forum', 'karta', 'natverk', 'folk'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
   </div>`;
 }
 
 export function PostView({ id }) {
   const post = useAsync(() => api.getPost(id), [id]);
+  // Senast man öppnade inlägget: nya kommentarer sen dess markeras. Sedan räknas de som sedda.
+  const [prev] = useState(() => postSeen(id));
+  useEffect(() => { if (post.data) markPost(id, post.data.comment_count ?? post.data.comments?.length ?? 0); }, [post.data]);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   async function send(e) {
@@ -484,7 +508,7 @@ export function PostView({ id }) {
         <div class="post-side">
           <section class="comments-section">
             <h2 class="section-title">Kommentarer${post.data.finance ? ' och ansökningar' : ''}</h2>
-            <${Comments} post=${post.data} onChange=${post.reload} />
+            <${Comments} post=${post.data} onChange=${post.reload} since=${prev?.at || null} />
           </section>
           <form class="comment-form" onSubmit=${send}>
             <${MentionField} as="input" value=${body} onChange=${setBody} placeholder="Kommentera… @ # /" aria-label="Kommentar" />

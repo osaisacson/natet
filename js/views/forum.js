@@ -17,7 +17,7 @@ const byVotes = (a, b) => b.score - a.score || b.created_at.localeCompare(a.crea
 const byActivity = (a, b) => (b.last_activity_at || b.created_at).localeCompare(a.last_activity_at || a.created_at);
 // Ett samtal utan grupp och plats gäller överallt; annars samma regel som för inlägg (platsväljaren överst).
 // Fästa samtal (n/feedback) syns alltid.
-const forumHere = (f, place) => f.pinned || (!f.group && !f.country && !f.city) || postVisibleAt(f, place || { level: 'world' });
+export const forumHere = (f, place) => f.pinned || (!f.group && !f.country && !f.city) || postVisibleAt(f, place || { level: 'world' });
 const threadHref = (t) => `#/n/${t.forum?.slug || 'feedback'}/${t.id}`;
 
 // ---------- Fliken Forum i flödet: sök överst, n/feedback fäst, sedan alla samtal efter senaste aktivitet ----------

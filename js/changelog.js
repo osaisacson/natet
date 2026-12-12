@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-12 13:25', 'Nytt sen sist: en grön prick på flikar med något nytt, linjen Du är ikapp i flödet, antal nya kommentarer på inlägg och ljusgröna nya kommentarer. Bubblan överst säger hur många nya inlägg det är.', '1.155'],
   ['2026-12-12 13:12', 'Välj vem som kan se det: nytt val Bara de jag följer, och Välj fritt bland alla grupper. Bild eller video är kvar öppet tills man trycker på nästa steg.', '1.154'],
   ['2026-12-12 13:05', 'Rättat: felet när man valde fler grupper som ska kunna se ett inlägg.', '1.153'],
   ['2026-12-12 13:02', 'Marknad är enklare: Säljes har bara pris, och alla kan välja om det är tidsbestämt - med ett slutdatum.', '1.152'],

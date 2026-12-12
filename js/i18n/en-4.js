@@ -266,4 +266,9 @@ export default {
   'Bara de du följer ser {} - personer, och verifierade medlemmar i grupper du följer.': 'Only those you follow see {} - people, and verified members of groups you follow.',
   'de du följer': 'people you follow',
   'de {} följer': 'people {} follows',
+  'Du är ikapp': 'You are all caught up',
+  'nytt inlägg': 'new post',
+  'nya inlägg': 'new posts',
+  'ny': 'new',
+  'nya': 'new',
 };

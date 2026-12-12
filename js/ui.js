@@ -4,6 +4,7 @@ import { api } from './api/index.js';
 
 import { state, go, goBack, toast, refreshBadges, refreshMe, attempt, useAsync, useStore, refreshFollows } from './store.js';
 import { FOLLOWING_ID, fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
+import { newComments } from './seen.js';
 import { Editor } from './editor.js';
 import { linkify, RichText } from './richtext.js';
 import { needAccount } from './visitor.js';
@@ -818,7 +819,7 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
       ${p.finance && html`<${FinanceBox} post=${p} onApply=${() => setApplying(true)} />`}
       <div class="post-actions">
         <${LikeButton} liked=${p.liked} count=${p.like_count || 0} likers=${{ kind: 'post', id: p.id }} onToggle=${(on) => api.likePost(p.id, on)} />
-        <a class="action" href=${'#/post/' + p.id} aria-label=${`${p.comment_count} kommentarer`}><${Icon} name="chat" size=${22} /><span>${p.comment_count}</span></a>
+        <a class="action" href=${'#/post/' + p.id} aria-label=${`${p.comment_count} kommentarer`}><${Icon} name="chat" size=${22} /><span>${p.comment_count}</span>${!full && newComments(p) > 0 && html`<span class="new-c">· ${newComments(p)} ${newComments(p) === 1 ? 'ny' : 'nya'}</span>`}</a>
         <button class="action" aria-label="Dela inlägget" onClick=${() => sharePost(p)}><${Icon} name="share" size=${22} /></button>
         <${MemoryButton} post=${p} onChange=${onChange} />
       </div>
@@ -834,14 +835,15 @@ const STATUS = { applied: 'Ansökt', granted: 'Beviljad', denied: 'Avslagen', pa
 const MAX_INDENT = 5; // djupare svar än så dras inte in mer
 
 // Kommentarer som trådar (som på Reddit). Ansökningar visas som gruppens, "via" personen.
-export function Comments({ post, onChange }) {
+// since: när man senast öppnade inlägget - kommentarer från andra efter det får en grön kant.
+export function Comments({ post, onChange, since = null }) {
   const children = {};
   for (const c of post.comments) (children[c.parent_id || 'root'] ||= []).push(c);
   if (!children.root?.length) return html`<p class="empty small">Inga kommentarer än.</p>`;
-  return html`<div class="comments">${children.root.map((c) => html`<${CommentNode} key=${c.id} c=${c} post=${post} children=${children} depth=${0} onChange=${onChange} />`)}</div>`;
+  return html`<div class="comments">${children.root.map((c) => html`<${CommentNode} key=${c.id} c=${c} post=${post} children=${children} depth=${0} onChange=${onChange} since=${since} />`)}</div>`;
 }
 
-function CommentNode({ c, post, children, depth, onChange }) {
+function CommentNode({ c, post, children, depth, onChange, since }) {
   const [collapsed, setCollapsed] = useState(false);
   const [replying, setReplying] = useState(false);
   const [text, setText] = useState('');
@@ -879,7 +881,7 @@ function CommentNode({ c, post, children, depth, onChange }) {
     ? html`<a href=${'#/grupp/' + c.group.id}><${Avatar} src=${c.group.avatar_url} name=${c.group.name} size=${32} /></a>`
     : html`<a href=${'#/profil/' + c.author.id}><${Avatar} src=${c.author.avatar_url} name=${c.author.name} size=${depth ? 26 : 32} /></a>`;
   return html`<div class=${'comment-node' + (depth ? ' reply' : '') + (depth >= MAX_INDENT ? ' flat' : '')}>
-    <div class="comment">
+    <div class=${'comment' + (since && c.created_at > since && c.author.id !== state.me.id ? ' new' : '')}>
       ${who}
       <div class="c-main">
         <div class="c-line">
@@ -911,7 +913,7 @@ function CommentNode({ c, post, children, depth, onChange }) {
           <button class="link strong" disabled=${!text.trim() || busy}>Skicka</button></form>`}
       </div>
     </div>
-    ${!collapsed && kids.length > 0 && html`<div class="thread">${kids.map((k) => html`<${CommentNode} key=${k.id} c=${k} post=${post} children=${children} depth=${depth + 1} onChange=${onChange} />`)}</div>`}
+    ${!collapsed && kids.length > 0 && html`<div class="thread">${kids.map((k) => html`<${CommentNode} key=${k.id} c=${k} post=${post} children=${children} depth=${depth + 1} onChange=${onChange} since=${since} />`)}</div>`}
   </div>`;
 }
 
