@@ -1731,3 +1731,6 @@ main.wide .space-filter-panel.pop { left: 20px; right: 20px; margin-inline: 0; }
 .step-body .stance-switch button { font-size: 13px; padding-inline: 4px; min-width: 0; }
 .step-body .stance-switch { display: flex; }
 .step-body .stance-switch button { flex: 1 1 auto; }
+
+/* Välj fritt: alla grupper i listan, den rullar */
+.groups-picker .ta-list { max-height: 280px; overflow-y: auto; }

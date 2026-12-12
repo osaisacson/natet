@@ -555,7 +555,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   // Nya inlägg steg för steg: först bild eller bara text, sedan Relaterar till och vem som kan se det, sedan resten.
   const stepped = !editing;
   const [started, setStarted] = useState(editing);
-  const [mediaOpen, setMediaOpen] = useState(false);   // steg 3 öppnat igen efter att man valt
+  const [mediaOpen, setMediaOpen] = useState(false);   // steg 3 är kvar öppet efter att man valt bilder, tills man trycker på nästa steg
   const hasDetails = ['evenemang', 'finansiering', 'marknad', 'lokal'].includes(type);
   const [functions, setFunctions] = useState([]);
   const [cost, setCost] = useState('gratis');
@@ -637,7 +637,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
     if (e.target) e.target.value = '';
   }
   // Bilder valda direkt när man tryckte på + (js/picker.js).
-  const usePicked = (files) => { if (!files?.length) return; addFiles({ files }); setMode('media'); setStarted(true); setMediaOpen(false); };
+  const usePicked = (files) => { if (!files?.length) return; addFiles({ files }); setMode('media'); setStarted(true); setMediaOpen(true); };
   useEffect(() => {
     if (!stepped) return;
     usePicked(takePicked());
@@ -820,7 +820,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           onCancel=${() => setCropping(null)}
           onDone=${(file) => { update(cropping, { file, preview: URL.createObjectURL(file), media_type: 'image' }); setCropping(null); }} />`}`}
       <//>
-      ${hasDetails && html`<${StepSection} n=${4} label="Detaljer" state=${a.step < 2 || !started || mediaOpen ? 'later' : 'open'}>
+      ${hasDetails && html`<${StepSection} n=${4} label="Detaljer" state=${a.step < 2 || !started ? 'later' : mediaOpen ? 'next' : 'open'} onHead=${mediaOpen ? () => setMediaOpen(false) : null}>
       ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Säljes, köpes eller bortskänkes' }[type]}>
         ${Object.entries(STANCES[type]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stance === k}
           class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, marknad: { saljes: 'Säljes', kopes: 'Köpes', skankes: 'Bortskänkes', bytes: 'Bortbytes' } }[type][k]}</button>`)}
@@ -893,7 +893,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
         </div>`}
       </div>`}
       <//>`}
-      <${StepSection} n=${hasDetails ? 5 : 4} label="Text" state=${a.step < 2 || !started || mediaOpen ? 'later' : 'open'}>
+      <${StepSection} n=${hasDetails ? 5 : 4} label="Text" state=${a.step < 2 || !started ? 'later' : mediaOpen ? 'next' : 'open'} onHead=${mediaOpen ? () => setMediaOpen(false) : null}>
       ${!fixedType && html`<div class="type-pills" role="radiogroup" aria-label="Typ av inlägg">
         ${Object.entries(TYPE_SHORT).map(([k, label]) => html`<button type="button" role="radio" aria-checked=${type === k} key=${k}
           class=${type === k ? 'on' : ''} onClick=${() => setType(k)}>${label}</button>`)}

@@ -1,7 +1,7 @@
 // Demoläge: samma funktioner som supabase.js men allt sparas i webbläsarens localStorage.
 // Reglerna här speglar reglerna i supabase/setup.sql.
 
-import { MENTION_RE, postThemes, MEMORY_THEMES, slugify, RESERVED_NAMES, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, blobToDataURL, forumSlug, eventColumns } from '../util.js';
+import { MENTION_RE, postThemes, MEMORY_THEMES, FOLLOWING_ID, slugify, RESERVED_NAMES, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, blobToDataURL, forumSlug, eventColumns } from '../util.js';
 import { materializeSeed } from '../seed.js';
 
 const KEY = 'natet-demo-v7';
@@ -68,7 +68,10 @@ function needMember(gid) { const me = needMe(); if (!membership(gid, me)) throw 
 function canSee(p) {
   const me = db.session;
   if (!p.visible_to?.length || p.author_id === me || db.editors.includes(me)) return true;
-  return db.members.some((m) => m.user_id === me && p.visible_to.includes(m.group_id) && (m.verified || m.role === 'admin'));
+  const verifiedIn = (g) => db.members.some((m) => m.user_id === me && m.group_id === g && (m.verified || m.role === 'admin'));
+  // Bara de jag följer: personer författaren följer, och verifierade medlemmar i grupper den följer.
+  if (p.visible_to.includes(FOLLOWING_ID) && db.follows.some((f) => f.follower_id === p.author_id && (f.user_id === me || (f.group_id && verifiedIn(f.group_id))))) return true;
+  return p.visible_to.some(verifiedIn);
 }
 // Samtal: med utvalda personer, eller med en hel grupp (bara verifierade medlemmar och admins).
 function inChat(c, me) { const m = c.group_id && membership(c.group_id, me); return c.group_id ? !!(m && (m.verified || m.role === 'admin')) : db.chatMembers.some((x) => x.chat_id === c.id && x.user_id === me); }

@@ -3,7 +3,7 @@ import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 
 import { state, go, goBack, toast, refreshBadges, refreshMe, attempt, useAsync, useStore, refreshFollows } from './store.js';
-import { fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
+import { FOLLOWING_ID, fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
 import { Editor } from './editor.js';
 import { linkify, RichText } from './richtext.js';
 import { needAccount } from './visitor.js';
@@ -275,7 +275,7 @@ export function GroupsPicker({ groups, others = [], value, onChange, memberHint 
   const n = q.trim().toLowerCase();
   const pool = all.filter((g) => !value.includes(g.id));
   const hits = n ? pool.filter((g) => g.name.toLowerCase().includes(n)).sort((a, b) => mine.has(b.id) - mine.has(a.id)).slice(0, 8)
-    : focus ? pool.filter((g) => mine.has(g.id)).slice(0, 12) : [];
+    : focus ? [...pool].sort((a, b) => mine.has(b.id) - mine.has(a.id) || a.name.localeCompare(b.name, 'sv')) : [];
   const add = (g) => { onChange([...value, g.id]); setQ(''); };
   return html`<div class="groups-picker">
     ${value.length > 0 && html`<div class="chips">${value.map((id) => html`<span class="chip" key=${id}>${byId.get(id)?.name || 'Grupp'}
@@ -567,7 +567,8 @@ function ThemePicker({ onPick, onClose, title = 'Lägg till i Biblioteket', hint
 // Har en admin valt att publicera som gruppen är det tvärtom: gruppen är avsändaren och "via Namn" står under.
 // Inlägg som bara vissa grupper ser får en liten markering.
 // Vilka grupper ett inlägg är begränsat till (tomt = alla ser det).
-const onlyNames = (p) => (p.visible_to?.length ? [p.group_id && p.visible_to.includes(p.group_id) ? p.group?.name : null, ...(p.visible_names || [])].filter(Boolean) : null);
+const onlyNames = (p) => (p.visible_to?.length ? [p.visible_to.includes(FOLLOWING_ID) ? (p.author_id === state.me?.id ? 'de du följer' : `de ${(p.author?.name || '').split(' ')[0]} följer`) : null,
+  p.group_id && p.visible_to.includes(p.group_id) ? p.group?.name : null, ...(p.visible_names || [])].filter(Boolean) : null);
 // Märkningen på allt som bara vissa grupper ser (inlägg, trådar, samtal): ett öga och gruppernas namn.
 export const OnlyFor = ({ names = [], short = false, cls = 'only-for' }) => html`<span class=${cls} title=${`Bara verifierade medlemmar i ${names.join(', ') || 'gruppen'} ser det här`}>
   <${Icon} name="eye" size=${13} /><span>Syns bara för ${short || !names.length ? 'gruppen' : names.join(', ')}</span></span>`;

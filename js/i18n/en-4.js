@@ -261,4 +261,9 @@ export default {
   'Slutdatum': 'End date',
   'Ja': 'Yes',
   'Nej': 'No',
+  'Bara de jag följer': 'Only people I follow',
+  'Välj fritt': 'Choose freely',
+  'Bara de du följer ser {} - personer, och verifierade medlemmar i grupper du följer.': 'Only those you follow see {} - people, and verified members of groups you follow.',
+  'de du följer': 'people you follow',
+  'de {} följer': 'people {} follows',
 };

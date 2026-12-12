@@ -10,6 +10,7 @@ import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 import { useStore, useAsync, attempt, refreshMe } from './store.js';
 import { Avatar, GroupPicker, GroupsPicker } from './ui.js';
+import { FOLLOWING_ID } from './util.js';
 import { HomePlaceFields, checkHome, emptyHome } from './views/place.js';
 
 export function useAudience({ initialGroup = null, editing = false, noun = 'posten' } = {}) {
@@ -19,7 +20,7 @@ export function useAudience({ initialGroup = null, editing = false, noun = 'post
   const [groupId, setGroupId] = useState(member ? initialGroup : myGroups[0]?.id || null);
   const [personal, setPersonal] = useState(!member);   // förvalt: från en själv
   const [asGroup, setAsGroup] = useState(false);       // admins kan publicera som gruppen
-  const [vis, setVis] = useState('all');               // Synlighet: 'all' (alla), 'group' (gruppen det relaterar till) eller 'pick' (valda grupper)
+  const [vis, setVis] = useState('all');               // Synlighet: 'all' (alla), 'group' (gruppen det relaterar till), 'following' (de jag följer) eller 'pick' (valda grupper)
   const [visibleTo, setVisibleTo] = useState([]);      // de valda grupperna (Välj)
   const [where, setWhere] = useState(() => (s.me.home ? { ...emptyHome(), ...s.me.home } : emptyHome()));
   const [joining, setJoining] = useState(false);
@@ -44,7 +45,7 @@ export function useAudience({ initialGroup = null, editing = false, noun = 'post
   const isAdmin = !isPersonal && s.adminOf.has(groupId);
   // Vilka grupper som ser det: gruppen det relaterar till, eller de man valt.
   const visNow = vis === 'group' && isPersonal ? 'all' : vis;
-  const shownTo = visNow === 'group' ? [groupId] : visNow === 'pick' ? visibleTo : [];
+  const shownTo = visNow === 'group' ? [groupId] : visNow === 'following' ? [FOLLOWING_ID] : visNow === 'pick' ? visibleTo : [];
   const onlyGroups = shownTo.map(groupById).filter(Boolean);
 
   return {
@@ -69,7 +70,7 @@ export function useAudience({ initialGroup = null, editing = false, noun = 'post
       groupTouched.current = true;
       setGroupId(p.group_id); setPersonal(!p.group_id); setAsGroup(!!p.as_group);
       const v = p.visible_to || [];
-      if (!v.length) setVis('all'); else if (p.group_id && v.length === 1 && v[0] === p.group_id) setVis('group'); else { setVis('pick'); setVisibleTo(v); }
+      if (!v.length) setVis('all'); else if (v.length === 1 && v[0] === FOLLOWING_ID) setVis('following'); else if (p.group_id && v.length === 1 && v[0] === p.group_id) setVis('group'); else { setVis('pick'); setVisibleTo(v); }
       if (!p.group_id && p.country) setWhere({ ...emptyHome(), country: p.country, region: p.region || '', city: p.city || '', postcode: p.postcode || null });
     },
   };
@@ -117,11 +118,13 @@ export function AudienceFields({ a, allowAsGroup = true }) {
           <label class="check"><input type="radio" name="synlighet" checked=${a.vis === 'all'} onChange=${() => a.setVis('all')} /><span>Alla</span></label>
           ${!isPersonal && a.group && html`<label class="check"><input type="radio" name="synlighet" checked=${a.vis === 'group'} onChange=${() => a.setVis('group')} />
             <span>Bara ${a.group.name}</span></label>`}
-          ${!noGroups && html`<label class="check"><input type="radio" name="synlighet" checked=${a.vis === 'pick'}
-            onChange=${() => { a.setVis('pick'); if (!a.visibleTo.length) a.setVisibleTo(!isPersonal && groupId ? [groupId] : myGroups[0] ? [myGroups[0].id] : []); }} /><span>Välj</span></label>`}
+          <label class="check"><input type="radio" name="synlighet" checked=${a.vis === 'following'} onChange=${() => a.setVis('following')} /><span>Bara de jag följer</span></label>
+          <label class="check"><input type="radio" name="synlighet" checked=${a.vis === 'pick'}
+            onChange=${() => { a.setVis('pick'); if (!a.visibleTo.length && !isPersonal && groupId) a.setVisibleTo([groupId]); }} /><span>Välj fritt</span></label>
         </div>
         ${a.vis === 'pick' && html`<${GroupsPicker} groups=${myGroups} others=${placeGroups.data || []} value=${a.visibleTo} onChange=${a.setVisibleTo} />`}
-        ${a.vis !== 'all' && names && html`<small class="muted">Bara verifierade medlemmar i ${names} ser ${a.noun}. Andra ser inte att ${a.noun === "samtalet" ? "det" : "den"} finns.</small>`}
+        ${a.vis === 'following' && html`<small class="muted">Bara de du följer ser ${a.noun} - personer, och verifierade medlemmar i grupper du följer.</small>`}
+        ${(a.vis === 'group' || a.vis === 'pick') && names && html`<small class="muted">Bara verifierade medlemmar i ${names} ser ${a.noun}. Andra ser inte att ${a.noun === "samtalet" ? "det" : "den"} finns.</small>`}
       </div>
     </div>`;
 }
@@ -150,7 +153,7 @@ export function AudienceSteps({ a, allowAsGroup = true }) {
   }, [needsPlace]);
   const relOpen = a.step === 0, visOpen = a.step === 1;
   const relName = isPersonal ? s.me.name : a.group?.name || '';
-  const visName = a.vis === 'all' ? 'Alla' : a.vis === 'group' ? `Bara ${a.group?.name || ''}` : a.onlyGroups.map((g) => g.name).join(', ') || 'Välj';
+  const visName = a.vis === 'all' ? 'Alla' : a.vis === 'group' ? `Bara ${a.group?.name || ''}` : a.vis === 'following' ? 'Bara de jag följer' : a.onlyGroups.map((g) => g.name).join(', ') || 'Välj fritt';
   const head = (n, label, value, avatar) => html`<button type="button" class=${'aud-head' + (a.step === n ? ' open' : '') + (a.step < n ? ' later' : '')}
       aria-expanded=${a.step === n} disabled=${a.step < n}
       onClick=${() => { if (a.step !== n) a.setStep(n); else if (n === 0 ? relPicked && !needsPlace : visPicked) a.setStep(n === 0 ? 1 : 2); }}>
@@ -184,19 +187,22 @@ export function AudienceSteps({ a, allowAsGroup = true }) {
           onClick=${() => { setVisPicked(true); a.setVis('all'); later(() => a.setStep(2)); }}><strong>Alla</strong><span class="rel-dot"></span></button>
         ${!isPersonal && a.group && html`<button type="button" role="radio" aria-checked=${visPicked && a.vis === 'group'} class=${'rel-opt' + (visPicked && a.vis === 'group' ? ' on' : '')}
           onClick=${() => { setVisPicked(true); a.setVis('group'); later(() => a.setStep(2)); }}><strong>Bara ${a.group.name}</strong><span class="rel-dot"></span></button>`}
-        ${!noGroups && html`<button type="button" role="radio" aria-checked=${visPicked && a.vis === 'pick'} class=${'rel-opt' + (visPicked && a.vis === 'pick' ? ' on' : '')}
-          onClick=${() => { setVisPicked(true); a.setVis('pick'); if (!a.visibleTo.length) a.setVisibleTo(!isPersonal && groupId ? [groupId] : myGroups[0] ? [myGroups[0].id] : []); }}>
-          <strong>Välj</strong><span class="rel-dot"></span></button>`}
+        <button type="button" role="radio" aria-checked=${visPicked && a.vis === 'following'} class=${'rel-opt' + (visPicked && a.vis === 'following' ? ' on' : '')}
+          onClick=${() => { setVisPicked(true); a.setVis('following'); later(() => a.setStep(2)); }}><strong>Bara de jag följer</strong><span class="rel-dot"></span></button>
+        <button type="button" role="radio" aria-checked=${visPicked && a.vis === 'pick'} class=${'rel-opt' + (visPicked && a.vis === 'pick' ? ' on' : '')}
+          onClick=${() => { setVisPicked(true); a.setVis('pick'); if (!a.visibleTo.length && !isPersonal && groupId) a.setVisibleTo([groupId]); }}>
+          <strong>Välj fritt</strong><span class="rel-dot"></span></button>
       </div>
       ${visPicked && a.vis === 'pick' && html`<${GroupsPicker} groups=${myGroups} others=${a.placeGroups.data || []} value=${a.visibleTo} onChange=${a.setVisibleTo} />`}
-      ${visPicked && a.vis !== 'all' && a.onlyGroups.length > 0 && html`<small class="muted">Bara verifierade medlemmar i ${a.onlyGroups.map((g) => g.name).join(', ')} ser ${a.noun}. Andra ser inte att ${a.noun === "samtalet" ? "det" : "den"} finns.</small>`}`}
+      ${visPicked && a.vis === 'following' && html`<small class="muted">Bara de du följer ser ${a.noun} - personer, och verifierade medlemmar i grupper du följer.</small>`}
+      ${visPicked && (a.vis === 'group' || a.vis === 'pick') && a.onlyGroups.length > 0 && html`<small class="muted">Bara verifierade medlemmar i ${a.onlyGroups.map((g) => g.name).join(', ')} ser ${a.noun}. Andra ser inte att ${a.noun === "samtalet" ? "det" : "den"} finns.</small>`}`}
     </section>
   </div>`;
 }
 const Chevron = ({ up }) => html`<svg class="aud-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d=${up ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 // Fler steg i samma stil som Relaterar till / vem som kan se det: en numrerad rubrik, och innehållet under när steget är öppet.
-// state: 'later' (inte än, grå), 'open' eller 'done' (bock, och value visas till höger). onHead: tryck på rubriken.
+// state: 'later' (inte än, grå), 'next' (nästa: stängd men går att trycka på), 'open' eller 'done' (bock, och value visas till höger). onHead: tryck på rubriken.
 export function StepSection({ n, label, state, value, onHead, children }) {
   return html`<section class=${'aud-step' + (state === 'open' ? ' open' : '')}>
     <button type="button" class=${'aud-head' + (state === 'open' ? ' open' : '') + (state === 'later' ? ' later' : '')}

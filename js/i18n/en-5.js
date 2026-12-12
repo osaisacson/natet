@@ -153,4 +153,5 @@ export default {
   'Alla personer, grupper och aktörer har en egen adress: natet.org/namn (t.ex. natet.org/maja-ek). Den syns i adressfältet och går att dela.': 'Every person, group and actor has their own address: natet.org/name (e.g. natet.org/maja-ek). It shows in the address bar and can be shared.',
   'Marknad är enklare: Säljes har bara pris, och alla kan välja om det är tidsbestämt - med ett slutdatum.': 'Market is simpler: For sale only has a price, and everything can be time-limited, with an end date.',
   'Rättat: felet när man valde fler grupper som ska kunna se ett inlägg.': 'Fixed: the error when choosing more groups that can see a post.',
+  'Välj vem som kan se det: nytt val Bara de jag följer, och Välj fritt bland alla grupper. Bild eller video är kvar öppet tills man trycker på nästa steg.': 'Choose who can see it: new option Only people I follow, and Choose freely among all groups. Image or video stays open until you tap the next step.',
 };

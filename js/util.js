@@ -552,3 +552,7 @@ export function slugify(name) {
   return s.length >= 2 ? s : '';
 }
 export const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+
+// "Bara de jag följer": ett särskilt id i visible_to (inlägg, trådar, samtal). Då ser de personer den som postar följer,
+// och verifierade medlemmar i grupper den följer. Samma id i databasen (065-bara-de-jag-foljer.sql).
+export const FOLLOWING_ID = '00000000-0000-4000-8000-00000000f011';
