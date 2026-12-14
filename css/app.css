@@ -1875,3 +1875,5 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .space-search { justify-content: flex-end; }
 .feed-search .search-field { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-radius: 10px; background: var(--bg-soft); color: var(--muted); }
 .feed-search .search-field input { flex: 1; min-width: 0; border: 0; background: none; padding: 0; box-shadow: none; outline: none; font-size: 15px; color: var(--text); }
+/* UX-test: liten Nätet-logga mitt i toppraden */
+.feed-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block; line-height: 0; opacity: .9; }

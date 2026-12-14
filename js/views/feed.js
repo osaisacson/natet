@@ -8,7 +8,7 @@ import { tabSeen, markTab, postSeen, markPost } from '../seen.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields, AudienceSteps, StepSection } from '../audience.js';
-import { useMyPledges, raiseState, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow } from '../ui.js';
+import { useMyPledges, Logo, raiseState, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow } from '../ui.js';
 import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, FREE_STANCES, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
@@ -461,6 +461,7 @@ export function Home({ tab: startTab }) {
     <header class=${'topbar brand feed-top zoom-moved' + (tucked && !picking ? ' tucked' : '')}>
       <div class="topbar-side left"><button type="button" class=${'iconbtn' + (searching ? ' on' : '')} aria-label="Sök" title="Sök" aria-expanded=${searching}
         onClick=${() => (searching ? closeSearch() : setSearching(true))}><${Icon} name="search" /></button></div>
+      <a class="feed-logo" href="#/" aria-label="Nätet"><${Logo} height=${11} /></a>
       <div class="topbar-side right">
         <a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${s.badges.notifications + s.badges.todos} /></a>
         <a class="iconbtn" href="#/meddelanden" aria-label="Meddelanden"><${Icon} name="chat" /><${Count} n=${s.badges.messages} /></a>
