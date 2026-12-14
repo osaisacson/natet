@@ -1743,3 +1743,41 @@ main.wide .space-filter-panel.pop { left: 20px; right: 20px; margin-inline: 0; }
 .caught-up { display: flex; align-items: center; gap: 10px; margin: 6px 16px; color: var(--muted); font-size: 12.5px; }
 .caught-up::before, .caught-up::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .feed .caught-up { grid-column: 1 / -1; }
+
+/* UX-test: + i berättelseraden - stor cirkel med + (lägg upp i valfri grupp), en själv liten nere till höger */
+.story-add { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.story-add svg { display: block; }
+.story-self { position: absolute; right: -2px; bottom: -2px; border-radius: 50%; border: 2.5px solid var(--bg); display: grid; }
+
+/* UX-test: stegen när man lägger upp - diskreta siffror, och innehållet vänsterställt (inget indrag) */
+.aud-num { width: auto; height: auto; min-width: 14px; border-radius: 0; background: none !important; border: 0 !important; color: var(--muted) !important;
+  font-size: 12px; font-weight: 500; opacity: .7; justify-content: start; }
+.aud-head.open .aud-num { color: var(--text) !important; opacity: 1; }
+.aud-head { gap: 8px; }
+.step-body, .aud-step .rel-choice, .aud-step .aud-check, .aud-step > small.muted, .aud-step .rel-choice ~ :not(.aud-check):not(small) { margin-left: 0; }
+
+/* UX-test: zoomen ligger precis ovanför flikarna - linjen i reglaget går ihop med linjen ovanför Flöde, Marknad … */
+.topbar.brand.feed-top.zoom-moved { height: 52px; justify-content: flex-end; }
+.zoom-row { padding: 6px 16px 0; }
+.zoom-row .zoomer { display: flex; flex-direction: row; align-items: flex-end; gap: 10px; }
+.zoom-row .zoom-track { flex: 1; min-width: 0; height: 27px; }
+.zoom-row .zoom-line { bottom: 0; height: 1px; border-radius: 0; }
+.zoom-row .zoom-line.more { border-top-width: 1px; }
+.zoom-row .zoom-tick { bottom: -1.5px; }
+.zoom-row .zoom-tick.open { bottom: -4px; }
+.zoom-row .zoom-name { order: -1; flex: none; margin: 0 0 6px; max-width: 45%; }
+.zoom-row + .zoom-tip, .zoom-row + .filterbar { margin-top: 0; }
+.zoom-row ~ .filterbar { border-top: 0; }
+.zoom-tip { position: relative; margin: 10px 16px 6px; padding: 10px 40px 10px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 13.5px; line-height: 1.4; }
+.zoom-tip .since-x { top: 3px; right: 3px; }
+/* UX-test: zoomen över hela bredden - platsnamnet ovanför, reglaget kant till kant */
+.zoom-row { padding: 6px 0 0; }
+.zoom-row .zoomer { flex-direction: column; align-items: stretch; gap: 2px; }
+.zoom-row .zoom-name { align-self: flex-start; margin: 0 0 2px 16px; max-width: calc(100% - 32px); }
+.zoom-row .zoom-track { flex: none; width: 100%; }
+body:has(.zoom-row) .dd { top: var(--dd-top, calc(env(safe-area-inset-top) + 52px)); }
+/* UX-test: platsnamnet ovanför zoomen - vanlig text uppe till vänster, i linje med innehållet, ingen bricka */
+.zoom-row .zoom-name { background: none; border: 0; border-radius: 0; height: auto; padding: 0; margin: 0 0 4px 16px; gap: 4px;
+  font-size: 15px; font-weight: 600; color: var(--text); }
+.zoom-row .zoom-name::after { inset: -10px -8px; }
+.zoom-row .zoom-name:active { background: none; opacity: .6; }

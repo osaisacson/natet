@@ -51,8 +51,7 @@ export function ForumHome({ place = null, sort = 'new' }) {
       ${!hits.forums.length && !hits.threads.length && html`<p class="empty">Inget samtal eller tråd matchar ”${q.trim()}”.
         <br /><a href=${'#/n-nytt?namn=' + encodeURIComponent(forumSlug(q))}>Starta n/${forumSlug(q) || 'ett-samtal'} ›</a></p>`}`)
     : list.loading && !list.data ? html`<${Loading} />` : list.error ? html`<${ErrorBox} error=${list.error} />`
-    : html`<div class="forum-list">${all.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>
-      ${all.length < 3 && html`<p class="muted small pad-x">Saknas ett samtal? Tryck på <b>+</b> och starta ett - t.ex. n/solceller eller n/odling.</p>`}`}
+    : html`<div class="forum-list">${all.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>`}
   </div>`;
 }
 
@@ -112,14 +111,15 @@ export function NewForum({ name, embedded = false }) {
   return html`<div class=${embedded ? '' : 'page'}>
     ${!embedded && html`<${Header} title="Starta ett samtal" back />`}
     <form class="form forum-new" onSubmit=${submit}>
-      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} allowAsGroup=${false} />
+      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} allowAsGroup=${false} only="rel" />
       <div class="aud-steps more-steps">
-        <${StepSection} n=${3} label="Namn" state=${a.step < 2 ? 'later' : 'open'}>
+        <${StepSection} n=${2} label="Namn" state=${a.step < 1 ? 'later' : 'open'}>
           <span class="slug-field"><span class="muted">n/</span><input required autofocus aria-label="Namn" value=${slug} maxlength="40" onInput=${(e) => setSlug(forumSlug(e.target.value) + (/[\s-]$/.test(e.target.value) ? '-' : ''))} placeholder="t.ex. solceller" /></span>
         <//>
-        <${StepSection} n=${4} label=${html`Vad handlar det om? <small class="muted">(valfritt)</small>`} state=${a.step < 2 ? 'later' : 'open'}>
+        <${StepSection} n=${3} label=${html`Vad handlar det om? <small class="muted">(valfritt)</small>`} state=${a.step < 1 ? 'later' : 'open'}>
           <${MentionField} rows="3" maxlength="500" value=${desc} onChange=${setDesc} placeholder="En mening om vad som hör hemma här." />
         <//>
+        <${AudienceSteps} a=${a} allowAsGroup=${false} only="vis" visN=${4} />
       </div></div>
       ${a.step === 2 && html`
       ${err && html`<p class="error">${err}</p>`}
@@ -204,12 +204,13 @@ function NewThread({ forum, onDone, startNew }) {
     <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${32} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Starta en ny tråd i n/${forum.slug}…`}</span></button>`;
   return html`<form class="fb-compose" onSubmit=${submit} ref=${box}>
     <div class="fb-compose-title">${isFeedback ? 'Nytt förslag eller problem' : html`Ny tråd i <b>n/${forum.slug}</b>`}</div>
-    ${!forum.pinned && html`<div class="settings-block-c aud-block"><${AudienceSteps} a=${a} /></div>`}
-    ${(forum.pinned || a.step === 2) && html`
+    ${!forum.pinned && html`<div class="settings-block-c aud-block"><${AudienceSteps} a=${a} only="rel" /></div>`}
+    ${(forum.pinned || a.step >= 1) && html`
     <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder=${isFeedback ? 'Rubrik - en sak per inlägg' : 'Rubrik'} aria-label="Rubrik" />
     <${MentionField} rows="4" value=${body} onChange=${setBody} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
       placeholder=${(isFeedback ? 'Vad vill du kunna göra, eller vad hände?' : 'Text (valfritt)') + ' @någon · # tagga · / fler val'} />
     `}
+    ${!forum.pinned && a.step >= 1 && html`<div class="settings-block-c aud-block"><${AudienceSteps} a=${a} only="vis" visN=${2} /></div>`}
     ${err && html`<p class="error">${err}</p>`}
     <div class="fb-compose-actions">
       <button type="button" class="btn small" onClick=${() => setOpen(false)}>Avbryt</button>

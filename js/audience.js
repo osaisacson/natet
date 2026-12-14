@@ -131,7 +131,9 @@ export function AudienceFields({ a, allowAsGroup = true }) {
 
 // Samma val som AudienceFields, men steg för steg: Relaterar till fälls ihop när man valt, sedan vem som kan se det,
 // sedan resten av formuläret (a.step === 2). Rubriken på ett ihopfällt steg öppnar det igen.
-export function AudienceSteps({ a, allowAsGroup = true }) {
+// only: 'rel' (bara Relaterar till) eller 'vis' (bara Välj vem som kan se det) - då kan formuläret lägga vem som ser det sist.
+// visN: numret på Välj vem som kan se det. visReady: false = steget är inte på tur än (grått), fast Relaterar till är klart.
+export function AudienceSteps({ a, allowAsGroup = true, only = null, visN = 2, visReady = true }) {
   const { s, myGroups, noGroups, isPersonal, groupId } = a;
   const later = (fn) => setTimeout(fn, 220);   // man hinner se valet innan steget fälls ihop
   // Inget är förvalt: man trycker själv på ett val, och då går man vidare (även om det råkar vara samma som standard).
@@ -151,20 +153,22 @@ export function AudienceSteps({ a, allowAsGroup = true }) {
     if (hadPlaceGap.current && !needsPlace && isPersonal && a.step === 0) later(() => a.setStep((x) => (x === 0 ? 1 : x)));
     hadPlaceGap.current = needsPlace;
   }, [needsPlace]);
-  const relOpen = a.step === 0, visOpen = a.step === 1;
+  // Steget som visas som "på tur": Välj vem som kan se det väntar tills formuläret säger att det är dags (visReady).
+  const cur = a.step === 1 && !visReady ? 0.5 : a.step;
+  const relOpen = a.step === 0, visOpen = cur === 1;
   const relName = isPersonal ? s.me.name : a.group?.name || '';
   const visName = a.vis === 'all' ? 'Alla' : a.vis === 'group' ? `Bara ${a.group?.name || ''}` : a.vis === 'following' ? 'Bara de jag följer' : a.onlyGroups.map((g) => g.name).join(', ') || 'Välj fritt';
-  const head = (n, label, value, avatar) => html`<button type="button" class=${'aud-head' + (a.step === n ? ' open' : '') + (a.step < n ? ' later' : '')}
-      aria-expanded=${a.step === n} disabled=${a.step < n}
+  const head = (n, label, value, avatar) => html`<button type="button" class=${'aud-head' + (cur === n ? ' open' : '') + (cur < n ? ' later' : '')}
+      aria-expanded=${cur === n} disabled=${cur < n}
       onClick=${() => { if (a.step !== n) a.setStep(n); else if (n === 0 ? relPicked && !needsPlace : visPicked) a.setStep(n === 0 ? 1 : 2); }}>
-      <span class="aud-num" aria-hidden="true">${a.step > n ? html`<svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : n + 1}</span>
+      <span class="aud-num" aria-hidden="true">${cur > n ? html`<svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : (n === 1 ? visN : n + 1)}</span>
       <span class="aud-label">${label}</span>
-      ${a.step > n && html`<span class="aud-val">${avatar}<span>${value}</span></span>`}
-      ${a.step >= n && html`<${Chevron} up=${a.step === n} />`}
+      ${cur > n && html`<span class="aud-val">${avatar}<span>${value}</span></span>`}
+      ${cur >= n && html`<${Chevron} up=${cur === n} />`}
     </button>`;
   const me = s.me;
   return html`<div class="aud-steps">
-    <section class=${'aud-step' + (relOpen ? ' open' : '')}>
+    ${only !== 'vis' && html`<section class=${'aud-step' + (relOpen ? ' open' : '')}>
       ${head(0, 'Relaterar till', relName, isPersonal ? html`<${Avatar} src=${me.avatar_url} name=${me.name} size=${22} />` : a.group && html`<${Avatar} src=${a.group.avatar_url} name=${a.group.name} size=${22} />`)}
       ${relOpen && html`<div class="rel-choice" role="radiogroup" aria-label="Relaterar till">
         ${myGroups.map((g) => html`<button type="button" role="radio" key=${g.id} aria-checked=${relPicked && !isPersonal && groupId === g.id}
@@ -178,9 +182,9 @@ export function AudienceSteps({ a, allowAsGroup = true }) {
       ${relPicked && allowAsGroup && a.isAdmin && html`<label class="check aud-check">
         <input type="checkbox" checked=${a.asGroup} onChange=${(e) => a.setAsGroup(e.target.checked)} />
         <span><b>Publicera som gruppen (bara admin)</b><small>Gruppen visas som huvudavsändare, inte du</small></span></label>`}
-    </section>
+    </section>`}
 
-    <section class=${'aud-step' + (visOpen ? ' open' : '')}>
+    ${only !== 'rel' && html`<section class=${'aud-step' + (visOpen ? ' open' : '')}>
       ${head(1, 'Välj vem som kan se det', visName)}
       ${visOpen && html`<div class="rel-choice" role="radiogroup" aria-label="Välj vem som kan se det">
         <button type="button" role="radio" aria-checked=${visPicked && a.vis === 'all'} class=${'rel-opt' + (visPicked && a.vis === 'all' ? ' on' : '')}
@@ -196,7 +200,7 @@ export function AudienceSteps({ a, allowAsGroup = true }) {
       ${visPicked && a.vis === 'pick' && html`<${GroupsPicker} groups=${myGroups} others=${a.placeGroups.data || []} value=${a.visibleTo} onChange=${a.setVisibleTo} />`}
       ${visPicked && a.vis === 'following' && html`<small class="muted">Bara de du följer ser ${a.noun} - personer, och verifierade medlemmar i grupper du följer.</small>`}
       ${visPicked && (a.vis === 'group' || a.vis === 'pick') && a.onlyGroups.length > 0 && html`<small class="muted">Bara verifierade medlemmar i ${a.onlyGroups.map((g) => g.name).join(', ')} ser ${a.noun}. Andra ser inte att ${a.noun === "samtalet" ? "det" : "den"} finns.</small>`}`}
-    </section>
+    </section>`}
   </div>`;
 }
 const Chevron = ({ up }) => html`<svg class="aud-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d=${up ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

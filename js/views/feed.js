@@ -186,7 +186,7 @@ function SinceLast() {
   </div>`;
 }
 
-const TABS = [['flode', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['marknad', 'Marknad'], ['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk']];
+const TABS = [['flode', 'Flöde'], ['marknad', 'Marknad'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk']];
 
 // Överst under Pengar behövs: hur mycket man själv har lovat, så att man inte lovar för mycket.
 function PledgeSummary() {
@@ -257,6 +257,21 @@ const zoomSteps = (v) => LEVELS.filter((l) => hasLevel(v, l));
 // tom ring längst till vänster på reglaget, efter en streckad bit: drar eller trycker man dit väljer man i listan.
 const nextLevel = (steps) => LEVELS[LEVELS.indexOf(steps[steps.length - 1]) + 1] || null;
 const LEVEL_WORD = { country: 'land', region: 'region', city: 'stad', district: 'stadsdel' };
+// Liten ruta för nybörjare: reglaget ovanför flikarna zoomar allt innehåll. Visas tills man stänger den eller drar i reglaget.
+function ZoomTip() {
+  const [gone, setGone] = useState(() => { try { return !!localStorage.getItem('tip-zoom'); } catch { return true; } });
+  useEffect(() => {
+    if (gone) return;
+    const done = (e) => { if (e.target.closest?.('.zoom-track')) close(); };
+    document.addEventListener('input', done);
+    return () => document.removeEventListener('input', done);
+  }, [gone]);
+  function close() { try { localStorage.setItem('tip-zoom', '1'); } catch {} setGone(true); }
+  if (gone) return null;
+  return html`<div class="zoom-tip"><span>Dra i reglaget för att zooma in allt innehåll - från hela världen ner till din stadsdel.</span>
+    <button type="button" class="since-x" aria-label="Stäng" onClick=${close}>×</button></div>`;
+}
+
 function ZoomSlider({ view, onChange, onPick }) {
   const steps = zoomSteps(view);
   const more = nextLevel(steps);
@@ -333,6 +348,12 @@ export function Home({ tab: startTab }) {
   // Algoritmen (under Profil och inställningar): startläge, vilka man ser och sortering. Platsen väljs med reglaget.
   const [algo] = useState(() => loadAlgo());
   const [picking, setPicking] = useState(null);   // nivån vars lista är öppen
+  // UX-test: listan med platser öppnas precis under zoomen (som nu ligger ovanför flikarna).
+  useEffect(() => {
+    if (!picking) return;
+    const r = document.querySelector('.zoom-row')?.getBoundingClientRect();
+    if (r) document.documentElement.style.setProperty('--dd-top', Math.max(8, Math.round(r.bottom + 6)) + 'px');
+  }, [picking]);
   // Som på Instagram: översta raden glider undan när man skrollar ner och kommer tillbaka när man skrollar upp.
   const [tucked, setTucked] = useState(false);
   useEffect(() => {
@@ -422,8 +443,7 @@ export function Home({ tab: startTab }) {
   const where = placeLabel(place);
 
   return html`<div class="page">
-    <header class=${'topbar brand feed-top' + (tucked && !picking ? ' tucked' : '')}>
-      <${ZoomSlider} view=${view} onChange=${setView} onPick=${setPicking} />
+    <header class=${'topbar brand feed-top zoom-moved' + (tucked && !picking ? ' tucked' : '')}>
       <div class="topbar-side right">
         <a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${s.badges.notifications + s.badges.todos} /></a>
         <a class="iconbtn" href="#/meddelanden" aria-label="Meddelanden"><${Icon} name="chat" /><${Count} n=${s.badges.messages} /></a>
@@ -439,13 +459,15 @@ export function Home({ tab: startTab }) {
     ${!s.me.home && html`<a class="nudge home-nudge" href="#/redigera-profil"><strong>Var håller du till?</strong> Ange din plats, så kan du välja att se det som finns nära dig.</a>`}
     <div class="stories">
       <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}>
-        <span class="story-ring me"><${Avatar} src=${s.me.avatar_url} name=${s.me.visitor ? "?" : s.me.name} size=${60} /><span class="story-plus"><${PlusMark} size=${11} /></span></span>
+        <span class="story-ring me"><span class="story-add"><${PlusMark} size=${22} /></span><span class="story-self"><${Avatar} src=${s.me.avatar_url} name=${s.me.visitor ? "?" : s.me.name} size=${28} /></span></span>
         <span class="story-name"></span></a>
       ${localGroups.map((g) => html`<a class="story" href=${'#/grupp/' + g.id} key=${g.id}>
         <span class=${'story-ring' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '') + (g.locked ? ' editorial' : '')} title=${g.verified_at ? (g.actor ? 'Verifierad aktör' : 'Verifierad grupp') : ''}><${Avatar} src=${g.avatar_url} name=${g.name} size=${60} /></span>
         <span class="story-name">${g.name}</span></a>`)}
     </div>
 
+    <${ZoomTip} />
+    <div class="zoom-row"><${ZoomSlider} view=${view} onChange=${setView} onPick=${setPicking} /></div>
     <div class="filterbar" role="tablist">
       ${TABS.map(([k, label]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => choose(k)}>
         ${label}${tab !== k && tabHasNew(k) && html`<span class="tab-dot" aria-label="Nytt"></span>`}</button>`)}
@@ -812,9 +834,9 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       </div>
       ${err && html`<p class="error">${err}</p>`}
       <div class="publish-bar"><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>` : html`
-      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} />
+      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} only="rel" />
       <div class="aud-steps more-steps">
-      <${StepSection} n=${3} label="Bild eller video" state=${a.step < 2 ? 'later' : !started || mediaOpen ? 'open' : 'done'}
+      <${StepSection} n=${2} label="Bild eller video" state=${a.step < 1 ? 'later' : !started || mediaOpen ? 'open' : 'done'}
         value=${mode === 'text' ? 'Bara text' : html`<span class="step-thumbs">${slides.slice(0, 4).map((sl) => html`<img src=${sl.preview} alt="" key=${sl.key} />`)}</span>`}
         onHead=${started ? () => setMediaOpen((x) => !x) : null}>
         ${!started || mode === 'text' ? html`
@@ -844,7 +866,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           onCancel=${() => setCropping(null)}
           onDone=${(file) => { update(cropping, { file, preview: URL.createObjectURL(file), media_type: 'image' }); setCropping(null); }} />`}`}
       <//>
-      ${hasDetails && html`<${StepSection} n=${4} label="Detaljer" state=${a.step < 2 || !started ? 'later' : mediaOpen ? 'next' : 'open'} onHead=${mediaOpen ? () => setMediaOpen(false) : null}>
+      ${hasDetails && html`<${StepSection} n=${3} label="Detaljer" state=${a.step < 1 || !started ? 'later' : mediaOpen ? 'next' : 'open'} onHead=${mediaOpen ? () => setMediaOpen(false) : null}>
       ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Säljes, köpes eller bortskänkes' }[type]}>
         ${Object.entries(STANCES[type]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stance === k}
           class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, marknad: { saljes: 'Säljes', kopes: 'Köpes', skankes: 'Bortskänkes', bytes: 'Bortbytes' } }[type][k]}</button>`)}
@@ -917,7 +939,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
         </div>`}
       </div>`}
       <//>`}
-      <${StepSection} n=${hasDetails ? 5 : 4} label="Text" state=${a.step < 2 || !started ? 'later' : mediaOpen ? 'next' : 'open'} onHead=${mediaOpen ? () => setMediaOpen(false) : null}>
+      <${StepSection} n=${hasDetails ? 4 : 3} label="Text" state=${a.step < 1 || !started ? 'later' : mediaOpen ? 'next' : 'open'} onHead=${mediaOpen ? () => setMediaOpen(false) : null}>
       ${!fixedType && html`<div class="type-pills" role="radiogroup" aria-label="Typ av inlägg">
         ${Object.entries(TYPE_SHORT).map(([k, label]) => html`<button type="button" role="radio" aria-checked=${type === k} key=${k}
           class=${type === k ? 'on' : ''} onClick=${() => setType(k)}>${label}</button>`)}
@@ -931,6 +953,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           : type === 'evenemang' ? 'Vad händer? Vem är välkommen?' : null) || 'Skriv något…') + ' @någon · # tagga · / fler val'} />
 
       <//>
+      <${AudienceSteps} a=${a} only="vis" visN=${hasDetails ? 5 : 4} visReady=${started && !mediaOpen} />
       </div></div>
       ${a.step === 2 && started && !mediaOpen && html`
       ${err && html`<p class="error">${err}</p>`}
