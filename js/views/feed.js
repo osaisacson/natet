@@ -445,7 +445,6 @@ export function Home({ tab: startTab }) {
       <button class="link" onClick=${async () => { if (confirm('Återställ demodatan? Allt du skapat försvinner.')) { await api.resetDemo(); location.hash = '#/'; location.reload(); } }}>Återställ</button></div>`}
 
     <${MoveNotice} />
-    ${!s.me.home && html`<a class="nudge home-nudge" href="#/redigera-profil"><strong>Var håller du till?</strong> Ange din plats, så kan du välja att se det som finns nära dig.</a>`}
     <div class="stories">
       <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}>
         <span class="story-ring me"><span class="story-add"><${PlusMark} size=${22} /></span><span class="story-self"><${Avatar} src=${s.me.avatar_url} name=${s.me.visitor ? "?" : s.me.name} size=${28} /></span></span>
