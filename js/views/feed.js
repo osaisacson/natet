@@ -264,8 +264,8 @@ function ZoomSlider({ view, onChange, onPick }) {
   const i = Math.max(0, steps.indexOf(view.level));
   const n = all.length - 1;
   const last = steps.length - 1;
-  // UX-test: hela världen till vänster (−), närmare till höger (+). Namnet följer nålen som en etikett.
-  const at = (k) => `calc(11px + (100% - 22px) * ${n ? k / n : 0})`;
+  // UX-test: hela världen till höger, närmare åt vänster. Namnet följer nålen som en etikett.
+  const at = (k) => `calc(11px + (100% - 22px) * ${n ? 1 - k / n : 1})`;   // hela världen längst till höger
   const go = (k) => { if (k < 0) return; if (k > last) { onPick(more); return; } if (k !== i) onChange({ ...view, level: steps[k] }); };
   // Valen (vilken region, stad …) öppnas när man släpper reglaget eller trycker på det - inte för hela världen.
   const choose = (k) => { if (k > last) onPick(more); else if (steps[k] !== 'world') onPick(steps[k]); };
@@ -275,7 +275,7 @@ function ZoomSlider({ view, onChange, onPick }) {
       ${more && html`<span class="zoom-line more" style=${`left: ${at(last)}; right: 11px`}></span>`}
       ${all.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '') + (k > last ? ' open' : '')} key=${l} style=${`left: ${at(k)}`}></span>`)}
       <span class="zoom-label" style=${`left: clamp(80px, ${at(i)}, calc(100% - 80px))`}>${placeLabel(view)}</span>
-      <input type="range" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel" aria-valuetext=${placeLabel(view)}
+      <input type="range" dir="rtl" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel" aria-valuetext=${placeLabel(view)}
         onInput=${(e) => { const k = Number(e.target.value); e.target.dataset.more = k > last ? '1' : ''; if (k > last) e.target.value = String(i); else go(k); }}
         onChange=${(e) => choose(e.target.dataset.more ? last + 1 : Number(e.target.value))}
         onClick=${(e) => choose(e.target.dataset.more ? last + 1 : Number(e.target.value))} />
