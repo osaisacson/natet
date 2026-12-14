@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-14 17:59', 'Zoomen: ett tryck eller en dragning går till nivån, ett tryck till på samma ställe öppnar listan med platser. Marknad: ingen extra ruta som upprepar Säljes eller Bortbytes. + och filter till vänster i flikarna.', '1.157'],
   ['2026-12-14 17:28', 'Ny topp: sök uppe till vänster fälls ut och söker i alla flikar med antal träffar vid varje flik, zoomen över hela bredden ovanför grupperna med platsen bredvid nålen, klockan och meddelanden i toppraden på alla sidor. Bibliotek och Meny längst ner, Lägg upp överst på datorn. + för att lägga upp i valfri grupp, Välj vem som kan se det sist, ny flikordning.', '1.156'],
   ['2026-12-12 13:25', 'Nytt sen sist: en grön prick på flikar med något nytt, linjen Du är ikapp i flödet, antal nya kommentarer på inlägg och ljusgröna nya kommentarer. Bubblan överst säger hur många nya inlägg det är.', '1.155'],
   ['2026-12-12 13:12', 'Välj vem som kan se det: nytt val Bara de jag följer, och Välj fritt bland alla grupper. Bild eller video är kvar öppet tills man trycker på nästa steg.', '1.154'],
