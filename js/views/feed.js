@@ -441,8 +441,6 @@ export function Home({ tab: startTab }) {
     </header>
     ${picking && html`<${PlaceDropdown} level=${picking} place=${view} groups=${groups.data || []} extras=${extras}
       countries=${s.countries} onPick=${setView} onClose=${() => setPicking(null)} />`}
-    ${api.mode === 'demo' && html`<div class="demo-banner">Demoläge - allt sparas bara i den här webbläsaren.
-      <button class="link" onClick=${async () => { if (confirm('Återställ demodatan? Allt du skapat försvinner.')) { await api.resetDemo(); location.hash = '#/'; location.reload(); } }}>Återställ</button></div>`}
 
     <${MoveNotice} />
     <div class="zoom-row"><${ZoomSlider} view=${view} onChange=${setView} onPick=${setPicking} /></div>
