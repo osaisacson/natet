@@ -6,7 +6,7 @@ import { useStore, useAsync, refreshMe, refreshBadges, refreshAll, toast, go } f
 import { Icon, Avatar, Count, Loading, AppMenu } from './ui.js';
 import { Home, PostView, Compose, NewPost, tabForType, feedScroll, AlgoPage } from './views/feed.js';
 import { GroupView, GroupAdminPage, GroupSettingsPage, NewGroup, Welcome } from './views/groups.js';
-import { AuthView, Search, Profile, EditProfile, NewPassword } from './views/people.js';
+import { AuthView, Profile, EditProfile, NewPassword } from './views/people.js';
 import { Notifications, FinancePage, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView } from './views/inbox.js';
 import { Help } from './views/help.js';
 import { ForumView, ThreadView, NewForum } from './views/forum.js';
@@ -51,7 +51,7 @@ function route({ parts: [a, b, c], query }, visitor) {
     case 'feedback': return b ? html`<${ThreadView} id=${b} key=${b} />` : html`<${ForumView} slug="feedback" />`;   // gamla länkar
     case 'n': case 'o': return c ? html`<${ThreadView} id=${c} key=${c} />` : html`<${ForumView} slug=${decodeURIComponent(b || 'feedback')} startNew=${query.get('ny')} key=${b} />`;
     case 'n-nytt': case 'o-nytt': return html`<${NewForum} name=${query.get('namn')} />`;
-    case 'sok': return html`<${Search} tab=${query.get('flik')} tags=${query.get('tagg')} />`;
+    case 'sok': return html`<${SokRedirect} tab=${query.get('flik')} tag=${query.get('tagg')} />`;   // UX-test: sök finns överst i flödet
     case 'bibliotek':
     case 'minne': return html`<${Memory} theme=${b ? decodeURIComponent(b) : null} />`;
     case 'ny': return html`<${NewPost} tab=${query.get('flik') || tabForType(query.get('typ')) || 'flode'} stance=${query.get('stance')} groupId=${query.get('grupp')} switchable=${query.get('typer') === '1'} key=${query.toString()} />`;
@@ -106,6 +106,19 @@ function newHere(e) {
   if (group) q.set('grupp', group);
   q.set('typer', '1');   // bara + längst ner låter en byta typ av inlägg
   go('/ny?' + q);
+}
+
+// UX-test: den gamla sök-sidan finns inte längre - länkar hit (t.ex. en #tagg) öppnar sökfältet i flödet.
+const SOK_TABS = { grupper: 'karta', folk: 'folk', poster: 'flode', forum: 'forum', marknad: 'marknad', finansiering: 'finansiering', lokaler: 'lokal', evenemang: 'evenemang' };
+function SokRedirect({ tab, tag }) {
+  useEffect(() => {
+    try {
+      if (tag) sessionStorage.setItem('feed-q', '#' + tag);
+      if (SOK_TABS[tab]) sessionStorage.setItem('tab', SOK_TABS[tab]);
+    } catch { /* ok */ }
+    location.replace('#/');
+  }, []);
+  return null;
 }
 
 function BottomNav({ r }) {

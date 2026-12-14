@@ -21,10 +21,11 @@ export const forumHere = (f, place) => f.pinned || (!f.group && !f.country && !f
 const threadHref = (t) => `#/n/${t.forum?.slug || 'feedback'}/${t.id}`;
 
 // ---------- Fliken Forum i flödet: sök överst, n/feedback fäst, sedan alla samtal efter senaste aktivitet ----------
-export function ForumHome({ place = null, sort = 'new' }) {
+export function ForumHome({ place = null, sort = 'new', q: outer = null }) {
   const s = useStore();
   const list = useAsync(() => api.listForums(), []);
-  const [q, setQ] = useState(() => { try { return sessionStorage.getItem('forum-q') || ''; } catch { return ''; } });
+  const [own, setQ] = useState(() => { try { return sessionStorage.getItem('forum-q') || ''; } catch { return ''; } });
+  const q = outer ?? own;   // UX-test: sökfältet överst i flödet
   const [hits, setHits] = useState(null);
   useEffect(() => {
     try { sessionStorage.setItem('forum-q', q); } catch {}
@@ -38,11 +39,11 @@ export function ForumHome({ place = null, sort = 'new' }) {
     .sort((a, b) => (b.pinned - a.pinned) || (sort === 'comments' ? (b.thread_count || 0) - (a.thread_count || 0) : 0) || (b.last_activity_at || '').localeCompare(a.last_activity_at || ''));
   return html`<div class="forum-home">
     <div class="forum-top">
-      <label class="forum-search">
+      ${outer == null && html`<label class="forum-search">
         <${Icon} name="search" size=${18} />
         <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök samtal och trådar" aria-label="Sök i forumet" />
         ${q && html`<button type="button" class="link subtle" aria-label="Rensa" onClick=${() => setQ('')}>✕</button>`}
-      </label>
+      </label>`}
       <a class="forum-new-btn" href="#/n-nytt" aria-label="Nytt samtal" title="Nytt samtal" onClick=${(e) => { if (needAccount('starta ett samtal')) e.preventDefault(); }}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></a>
     </div>
     ${q.trim() ? (!hits ? html`<${Loading} />` : html`

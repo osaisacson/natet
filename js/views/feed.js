@@ -133,8 +133,6 @@ function SearchFilter({ q, setQ, label, open, setOpen, active, children, addTab 
     return () => document.removeEventListener('pointerdown', close);
   }, [open]);
   return html`<div class="search-wrap" ref=${box}><div class="space-search">
-      <label class="search-field"><${Icon} name="search" size=${18} />
-        <input type="search" value=${q} placeholder=${label} aria-label=${label} onInput=${(e) => setQ(e.target.value)} /></label>
       ${children && html`<button type="button" class=${'filter-btn' + (active ? ' on' : '')} aria-expanded=${open} aria-label="Filter"
         onClick=${() => setOpen((x) => !x)}><${Icon} name="sliders" size=${20} />${active && html`<span class="dot" />`}</button>`}
       ${addTab && html`<${AddBtn} tab=${addTab} />`}
@@ -285,12 +283,12 @@ function ZoomSlider({ view, onChange, onPick }) {
 
 // Fliken Folk: personerna på platsen. Var man bor syns bara för en själv, så folk i ett område är de som är med i
 // grupperna där (samma som under Folk i Sök). För hela världen: alla.
-function FolkPanel({ place, groups, where, zoomOut }) {
+function FolkPanel({ place, groups, where, zoomOut, match = () => true }) {
   const users = useAsync(() => api.listUsers(), []);
   if (users.loading && !users.data) return html`<${Loading} />`;
   if (users.error) return html`<${ErrorBox} error=${users.error} />`;
   const ids = new Set(groups.filter((g) => inPlace(g, place)).flatMap((g) => g.member_ids || []));
-  const people = (users.data || []).filter((u) => place.level === 'world' || ids.has(u.id));
+  const people = (users.data || []).filter((u) => (place.level === 'world' || ids.has(u.id)) && match(u));
   if (!people.length) return html`<p class="empty">Inga personer i ${where}.${zoomOut && html`<br />${zoomOut}`}</p>`;
   return html`<div class="list folk-list">${people.map((u) => html`<${UserRow} key=${u.id} user=${u} />`)}</div>`;
 }
@@ -319,11 +317,24 @@ export function Home({ tab: startTab }) {
   const [tab, setTab] = useState(() => { let t; try { t = startTab || sessionStorage.getItem('tab'); } catch { t = startTab; } return TABS.some(([k]) => k === t) ? t : 'flode'; });
   const [fn, setFn] = useState('');        // Resurser: vad det är (ett av valen i filtret)
   const [cost, setCost] = useState('');    // Resurser: kostnad (Gratis, Mot gentjänst, Kostar)
-  const [q, setQ] = useState('');          // Resurser: sök i text och vad det är
+  // UX-test: ett sökfält för alla flikar (fälls ut under raden överst). Gamla sök-sidan skickar hit med texten.
+  const [q, setQ] = useState(() => { try { const t = sessionStorage.getItem('feed-q') || ''; sessionStorage.removeItem('feed-q'); return t; } catch { return ''; } });
+  const [searching, setSearching] = useState(() => !!q);
+  const closeSearch = () => { setQ(''); setSearching(false); };
+  // För siffrorna vid flikarna när man söker: evenemang, personer och träffar i forumet.
+  const allEvents = useAsync(() => api.listEvents(), []);
+  const allUsers = useAsync(() => api.listUsers(), []);
+  const [forumHits, setForumHits] = useState(null);
+  useEffect(() => {
+    if (!q.trim()) { setForumHits(null); return; }
+    let alive = true;
+    const t = setTimeout(() => api.searchForum(q).then((r) => alive && setForumHits(r), () => {}), 200);
+    return () => { alive = false; clearTimeout(t); };
+  }, [q]);
   const [showFilters, setShowFilters] = useState(false);
   const [priceRange, setPriceRange] = useState(null);
   const [finStance, setFinStance] = useState('alla');   // Finansiering: Allt, Behövs, Finns eller Tips   // Marknad: [lägst, högst] kr, null = alla priser
-  useEffect(() => { setQ(''); setShowFilters(false); }, [tab]);
+  useEffect(() => { setShowFilters(false); }, [tab]);   // UX-test: sökningen följer med mellan flikarna
   const groups = useAsync(() => api.listGroups(), []);
   const posts = usePagedPosts();
   // Insamlingar vars sista dag passerat avgörs varje timme - men direkt när man tittar under Finansiering.
@@ -411,11 +422,15 @@ export function Home({ tab: startTab }) {
   const priceOn = !!priceRange && (lo > priceMin || hi < priceMax);
   const functions = [...new Set(spaces.flatMap((p) => p.space_functions || []))].sort((a, b) => a.localeCompare(b, 'sv'));
   const has = (text, needle) => text.toLowerCase().includes(needle.trim().toLowerCase());
-  const matches = (p, extra = []) => !q.trim() || has([p.caption, p.title, p.body, ...extra, p.group?.name, p.author?.name].filter(Boolean).join(' '), q);
+  const matches = (p, extra = []) => !q.trim() || has([p.caption, p.title, p.body, ...extra, p.group?.name, p.author?.name, ...(p.categories || []).map((c) => '#' + c),
+    ...(p.slides || []).map((x) => x.text), p.event_title, p.event_address, p.event_city].filter(Boolean).join(' '), q);
+  const qOn = !!q.trim();
+  const groupMatch = (g) => !qOn || has([g.name, g.description, g.city, g.region, g.address, ...(g.tags || []).map((t) => '#' + t)].filter(Boolean).join(' '), q);
+  const userMatch = (u) => !qOn || has([u.name, ...(u.tags || []).map((t) => '#' + t)].filter(Boolean).join(' '), q);
   const shown = tab === 'finansiering' ? finance.filter((p) => (finStance === 'alla' || stanceOf(p) === finStance) && matches(p))
     : tab === 'marknad' ? market.filter((p) => matches(p, [p.unit]) && (!priceOn || (Number(p.amount) >= lo && Number(p.amount) <= hi)))
     : tab === 'lokal' ? spaces.filter((p) => (!fn || (p.space_functions || []).includes(fn)) && (!cost || SPACE_COSTS[p.space_cost] === cost) && matches(p, p.space_functions || []))
-    : [...plain];
+    : plain.filter((p) => matches(p));
   if (algo.sort === 'comments') shown.sort((a, b) => (b.comment_count || 0) - (a.comment_count || 0) || b.created_at.localeCompare(a.created_at));
   // Grön prick på en flik när något nytt (från någon annan) kommit dit sen man tittade där sist.
   const isFresh = (at, k) => { const t = tabSeen(k) || s.lastVisit; return !!t && !!at && new Date(at) > t; };
@@ -430,10 +445,22 @@ export function Home({ tab: startTab }) {
   const localGroups = (groups.data || []).filter((g) => inPlace(g, place))
     .sort((a, b) => (b.last_post_at || b.last_activity_at || '').localeCompare(a.last_post_at || a.last_activity_at || ''));
   const where = placeLabel(place);
+  const memberIds = new Set(localGroups.flatMap((g) => g.member_ids || []));
+  const counts = !qOn ? {} : {
+    flode: plain.filter((p) => matches(p)).length,
+    marknad: market.filter((p) => matches(p, [p.unit])).length,
+    forum: forumHits ? (forumHits.forums || []).filter((f) => forumHere(f, place)).length + (forumHits.threads || []).length : null,
+    evenemang: (allEvents.data || []).filter((p) => postVisibleAt(p, place) && matches(p)).length,
+    finansiering: finance.filter((p) => matches(p)).length,
+    lokal: spaces.filter((p) => matches(p, p.space_functions || [])).length,
+    karta: localGroups.filter(groupMatch).length,
+    folk: (allUsers.data || []).filter((u) => (place.level === 'world' || memberIds.has(u.id)) && userMatch(u)).length,
+  };
 
   return html`<div class="page">
     <header class=${'topbar brand feed-top zoom-moved' + (tucked && !picking ? ' tucked' : '')}>
-      <div class="topbar-side left"><a class="iconbtn" href="#/sok" aria-label="Sök" title="Sök"><${Icon} name="search" /></a></div>
+      <div class="topbar-side left"><button type="button" class=${'iconbtn' + (searching ? ' on' : '')} aria-label="Sök" title="Sök" aria-expanded=${searching}
+        onClick=${() => (searching ? closeSearch() : setSearching(true))}><${Icon} name="search" /></button></div>
       <div class="topbar-side right">
         <a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${s.badges.notifications + s.badges.todos} /></a>
         <a class="iconbtn" href="#/meddelanden" aria-label="Meddelanden"><${Icon} name="chat" /><${Count} n=${s.badges.messages} /></a>
@@ -443,6 +470,12 @@ export function Home({ tab: startTab }) {
       countries=${s.countries} onPick=${setView} onClose=${() => setPicking(null)} />`}
 
     <${MoveNotice} />
+    ${searching && html`<div class="feed-search">
+      <label class="search-field"><${Icon} name="search" size=${18} />
+        <input type="search" ref=${(el) => { if (el && !el.dataset.f) { el.dataset.f = 1; setTimeout(() => el.focus(), 0); } }} value=${q} onInput=${(e) => setQ(e.target.value)} placeholder=${`Sök i ${where}`} aria-label=${`Sök i ${where}`}
+          onKeyDown=${(e) => e.key === 'Escape' && closeSearch()} /></label>
+      <button type="button" class="link" onClick=${closeSearch}>Avbryt</button>
+    </div>`}
     <div class="zoom-row"><${ZoomSlider} view=${view} onChange=${setView} onPick=${setPicking} /></div>
     <div class="stories">
       <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}>
@@ -455,7 +488,7 @@ export function Home({ tab: startTab }) {
 
     <div class="filterbar" role="tablist">
       ${TABS.map(([k, label]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => choose(k)}>
-        ${label}${tab !== k && tabHasNew(k) && html`<span class="tab-dot" aria-label="Nytt"></span>`}</button>`)}
+        ${label}${qOn ? counts[k] != null && html`<span class=${'tab-count' + (counts[k] ? '' : ' zero')}>${counts[k]}</span>` : tab !== k && tabHasNew(k) && html`<span class="tab-dot" aria-label="Nytt"></span>`}</button>`)}
     </div>
     ${tab === 'flode' && posts.data && html`<${SinceLast} />`}
     ${tab === 'finansiering' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i finansiering" open=${showFilters} setOpen=${setShowFilters} active=${finStance !== 'alla'} addTab="finansiering">
@@ -477,12 +510,12 @@ export function Home({ tab: startTab }) {
       <${RangeSlider} min=${priceMin} max=${priceMax} value=${[lo, hi]} onChange=${setPriceRange} />`}
     <//>`}
 
-    ${tab === 'karta' ? html`<div class="map-wrap"><${MapPanel} place=${place} groups=${groups.data || []} />
+    ${tab === 'karta' ? html`<div class="map-wrap"><${MapPanel} place=${place} groups=${(groups.data || []).filter(groupMatch)} />
         <a class="map-add" href="#/ny-grupp" aria-label="Ny grupp" title="Ny grupp" onClick=${(e) => { if (needAccount('starta en grupp')) e.preventDefault(); }}><${PlusMark} size=${16} /></a></div>`
       : tab === 'natverk' ? html`<${NetworkPanel} place=${place} />`
-      : tab === 'folk' ? html`<${FolkPanel} place=${place} groups=${groups.data || []} where=${where}
+      : tab === 'folk' ? html`<${FolkPanel} place=${place} groups=${groups.data || []} where=${where} match=${userMatch}
           zoomOut=${place.level !== 'world' && html`<button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`} />`
-      : tab === 'forum' ? html`<${ForumHome} place=${place} sort=${algo.sort} />`
+      : tab === 'forum' ? html`<${ForumHome} place=${place} sort=${algo.sort} q=${q} />`
       : tab === 'evenemang' ? html`<${EventsList} place=${place} match=${(p) => matches(p)} empty=${html`<p class="empty">Inga kommande evenemang i ${where}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`} />`
       : posts.loading && !posts.data ? html`<${FeedSkeleton} />` : posts.error ? html`<${ErrorBox} error=${posts.error} />`
