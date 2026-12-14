@@ -270,7 +270,6 @@ function ZoomSlider({ view, onChange, onPick }) {
   // Valen (vilken region, stad …) öppnas när man släpper reglaget eller trycker på det - inte för hela världen.
   const choose = (k) => { if (k > last) onPick(more); else if (steps[k] !== 'world') onPick(steps[k]); };
   return html`<div class="zoomer zoomer2">
-    <button type="button" class="zoom-step" aria-label="Zooma ut" disabled=${i === 0} onClick=${() => go(i - 1)}>−</button>
     <div class="zoom-track">
       <span class="zoom-line" style=${`left: 11px; right: calc(100% - ${at(last)})`}></span>
       ${more && html`<span class="zoom-line more" style=${`left: ${at(last)}; right: 11px`}></span>`}
@@ -281,7 +280,6 @@ function ZoomSlider({ view, onChange, onPick }) {
         onChange=${(e) => choose(e.target.dataset.more ? last + 1 : Number(e.target.value))}
         onClick=${(e) => choose(e.target.dataset.more ? last + 1 : Number(e.target.value))} />
     </div>
-    <button type="button" class="zoom-step" aria-label="Zooma in" disabled=${i >= n} onClick=${() => go(i + 1)}>+</button>
   </div>`;
 }
 

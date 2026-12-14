@@ -1797,3 +1797,12 @@ body:has(.zoom-row) .dd { top: var(--dd-top, calc(env(safe-area-inset-top) + 52p
 .zoom-step:not(:disabled):active { background: var(--accent-soft); color: var(--accent); }
 .zoom-step:disabled { opacity: .3; }
 body:has(.zoom-row) .dd { top: auto; bottom: var(--dd-bottom, 80px); max-height: min(var(--dd-room, 70dvh), 560px); }
+/* UX-test 3: utan − och +; reglagets linje är skiljelinjen mot inläggen (ingen dubbel linje) */
+.zoom-row { padding: 8px 0 0; border-bottom: 0; }
+.zoom-row .zoomer2 { gap: 0; }
+.zoom-row .zoomer2 .zoom-track { height: 44px; }
+.zoom-row .zoomer2 .zoom-line { left: 0 !important; right: 0 !important; bottom: 0; height: 1px; border-radius: 0; background: var(--line); }
+.zoom-row .zoomer2 .zoom-line.more { display: none; }
+.zoom-row .zoomer2 .zoom-tick { bottom: -1.5px; }
+.zoom-row .zoomer2 .zoom-tick.open { bottom: -4px; }
+.zoom-row .zoomer2 input[type=range] { bottom: 0; }
