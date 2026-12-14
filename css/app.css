@@ -1880,3 +1880,5 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .topbar.brand .top-icons { flex: none; gap: 2px; }
 /* UX-test: toppraden med en mjuk, mycket svag grön ton i stället för en linje under */
 .topbar, .topbar.brand { background: color-mix(in srgb, var(--accent-soft) 45%, var(--bg)); border-bottom: 0; }
+/* UX-test: lägre topprad (smalare tonat band) */
+.topbar, .topbar.brand, .topbar.brand.feed-top.zoom-moved { height: 44px; }
