@@ -1815,3 +1815,13 @@ body:has(.zoom-row) .dd { top: auto; bottom: var(--dd-bottom, 80px); max-height:
 .zoom-row .zoomer2 input[type=range] { top: 0; bottom: auto; height: 27px; transform: scaleY(-1); }
 .zoom-row .zoom-label { top: auto; bottom: 0; }
 body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: min(var(--dd-room, 70dvh), 560px); }
+/* UX-test 5: tillbaka till nålen ovanför linjen, zoomen ovanför grupperna i hela bredden */
+.zoom-row { padding: 6px 0 0; border-bottom: 0; }
+.zoom-row .zoomer2 .zoom-track { height: 46px; }
+.zoom-row .zoomer2 .zoom-line { display: block; left: 0 !important; right: 0 !important; top: auto; bottom: 0; height: 1px; background: var(--line); }
+.zoom-row .zoomer2 .zoom-line.more { display: none; }
+.zoom-row .zoomer2 .zoom-tick { top: auto; bottom: -1.5px; }
+.zoom-row .zoomer2 .zoom-tick.open { top: auto; bottom: -4px; }
+.zoom-row .zoomer2 input[type=range] { top: auto; bottom: 0; height: 27px; transform: none; }
+.zoom-row .zoom-label { top: 0; bottom: auto; }
+.zoom-row + .stories { padding-top: 14px; }
