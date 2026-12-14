@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-14 18:24', 'Zoomen: punkterna flyttar bara mellan nivåerna, och man byter plats genom att trycka på namnet. Den som inte valt någon egen plats börjar med Stigberget i Göteborg.', '1.159'],
   ['2026-12-14 18:10', 'Grupper, aktörer och personer ser ut som egna webbsidor på datorn, med sidans adress att dela. Zoomen öppnar aldrig listan av misstag när man scrollar eller drar, och på datorn öppnas listan under steget man tryckte på.', '1.158'],
   ['2026-12-14 17:59', 'Zoomen: ett tryck eller en dragning går till nivån, ett tryck till på samma ställe öppnar listan med platser. Marknad: ingen extra ruta som upprepar Säljes eller Bortbytes. + och filter till vänster i flikarna.', '1.157'],
   ['2026-12-14 17:28', 'Ny topp: sök uppe till vänster fälls ut och söker i alla flikar med antal träffar vid varje flik, zoomen över hela bredden ovanför grupperna med platsen bredvid nålen, klockan och meddelanden i toppraden på alla sidor. Bibliotek och Meny längst ner, Lägg upp överst på datorn. + för att lägga upp i valfri grupp, Välj vem som kan se det sist, ny flikordning.', '1.156'],
