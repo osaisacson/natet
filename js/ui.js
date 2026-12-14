@@ -75,12 +75,21 @@ export function Avatar({ src, name = '', size = 32 }) {
 
 export const Count = ({ n }) => (n > 0 ? html`<span class="count">${n > 99 ? '99+' : n}</span>` : null);
 
+// UX-test: klockan och meddelanden finns i toppraden överallt (men inte på sina egna sidor).
+export function TopIcons() {
+  const s = useStore();
+  const page = location.hash.split('?')[0].split('/')[1] || '';
+  return html`${page !== 'notiser' && html`<a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${(s.badges?.notifications || 0) + (s.badges?.todos || 0)} /></a>`}
+    ${page !== 'meddelanden' && html`<a class="iconbtn" href="#/meddelanden" aria-label="Meddelanden" title="Meddelanden"><${Icon} name="chat" /><${Count} n=${s.badges?.messages || 0} /></a>`}`;
+}
+
 export function Header({ title, back = false, right = null }) {
   const onBack = () => goBack('/');
   return html`<header class="topbar">
     <div class="topbar-side">${back && html`<button class="iconbtn" aria-label="Tillbaka" onClick=${onBack}><${Icon} name="back" /></button>`}</div>
     <h1 class="topbar-title">${title}</h1>
-    <div class="topbar-side right">${right}</div>
+    <div class="topbar-side right">
+      <${TopIcons} />${right}</div>
   </header>`;
 }
 

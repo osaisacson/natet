@@ -5,7 +5,7 @@
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, goBack, attempt } from '../store.js';
-import { Icon, PostCard, Loading, ErrorBox, Sheet, Modal } from '../ui.js';
+import { Icon, PostCard, Loading, ErrorBox, Sheet, Modal, TopIcons } from '../ui.js';
 import { postVisibleAt, placeLabel, zoomOut, MEMORY_THEMES, canZoomOut } from '../util.js';
 import { PlaceSwitcher } from './place.js';
 
@@ -67,6 +67,7 @@ export function Memory({ theme }) {
       ${theme && html`<button class="iconbtn" aria-label="Tillbaka till kategorierna" onClick=${() => goBack('/minne')}><${Icon} name="back" /></button>`}
       <${PlaceSwitcher} groups=${groups.data || []} />
       ${theme && theme !== NONE && s.me.is_editor && html`<button class="iconbtn mem-menu" aria-label="Fler val för kategorin" onClick=${() => setMenu(theme)}><${Icon} name="dots" /></button>`}
+      <div class="topbar-side right top-icons"><${TopIcons} /></div>
     </header>
     ${menu && html`<${Sheet} onClose=${() => setMenu(null)}>
       <p class="sheet-title">${menu}</p>
