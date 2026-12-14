@@ -1887,3 +1887,7 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 /* UX-test: samma avstånd mellan ikonerna överallt som i flödet */
 .topbar .topbar-side.right { gap: 6px; }
 @media (max-width: 480px) { .topbar .iconbtn { width: 34px; } }   /* UX-test: lika breda ikoner i alla topprader som i flödet */
+.market-info:not(:has(> span)) { background: none; padding: 0; }   /* bara knappen */
+/* + och filter till vänster i flikarna (Karta har sina egna knappar på kartan) */
+.space-search { justify-content: flex-start; }
+.forum-top { justify-content: flex-start; }

@@ -790,8 +790,10 @@ function MarketInfo({ post: p }) {
     p.quantity != null && !soldOut && (buying ? `Vill ha ${fmtQty(p.quantity, p.unit)}` : `${fmtQty(p.quantity, p.unit)} kvar`),
   ].filter(Boolean);
   const mine = p.author_id === state.me?.id;
+  // Bara pris/mängd/slutsålt och knappen - Säljes, Köpes … står redan i märket på inlägget.
+  if (!soldOut && !parts.length && mine) return null;
   return html`<div class=${'market-info' + (soldOut ? ' sold-out' : '')}>
-    <span>${soldOut ? html`<b>${swapping ? 'Bortbytt' : giving ? 'Bortskänkt' : 'Slutsålt'}</b>` : parts.length ? parts.map((x, i) => html`${i > 0 && ' · '}${i === 0 ? html`<b>${x}</b>` : x}`) : html`<span class="muted">${buying ? 'Köpes' : swapping ? 'Bortbytes' : giving ? 'Bortskänkes' : 'Säljes'}</span>`}</span>
+    ${(soldOut || parts.length > 0) && html`<span>${soldOut ? html`<b>${swapping ? 'Bortbytt' : giving ? 'Bortskänkt' : 'Slutsålt'}</b>` : parts.map((x, i) => html`${i > 0 && ' · '}${i === 0 ? html`<b>${x}</b>` : x}`)}</span>`}
     ${!mine && !soldOut && html`<a class="btn small" href=${'#/meddelanden/' + p.author_id}>${buying ? 'Jag har' : swapping ? 'Jag vill byta' : giving ? 'Jag vill ha' : 'Köp'}</a>`}
   </div>`;
 }
