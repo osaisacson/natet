@@ -1884,3 +1884,6 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .topbar, .topbar.brand, .topbar.brand.feed-top.zoom-moved { height: 44px; }
 /* UX-test: ikonerna i toppraden lika långt från kanten på båda sidor (ikonen 16 px in, som innehållet) */
 .topbar, .topbar.brand, .topbar.brand.feed-top, .topbar.brand.feed-top.zoom-moved { padding-left: 11px; padding-right: 11px; }
+/* UX-test: samma avstånd mellan ikonerna överallt som i flödet */
+.topbar .topbar-side.right { gap: 6px; }
+@media (max-width: 480px) { .topbar .iconbtn { width: 34px; } }   /* UX-test: lika breda ikoner i alla topprader som i flödet */
