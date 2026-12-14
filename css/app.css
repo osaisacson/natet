@@ -1878,3 +1878,5 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 /* UX-test: liten Nätet-logga mitt i toppraden */
 .feed-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block; line-height: 0; opacity: .9; }
 .topbar.brand .top-icons { flex: none; gap: 2px; }
+/* UX-test: toppraden med en mjuk, mycket svag grön ton i stället för en linje under */
+.topbar, .topbar.brand { background: color-mix(in srgb, var(--accent-soft) 45%, var(--bg)); border-bottom: 0; }
