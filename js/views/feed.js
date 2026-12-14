@@ -336,12 +336,12 @@ export function Home({ tab: startTab }) {
   // Algoritmen (under Profil och inställningar): startläge, vilka man ser och sortering. Platsen väljs med reglaget.
   const [algo] = useState(() => loadAlgo());
   const [picking, setPicking] = useState(null);   // nivån vars lista är öppen
-  // UX-test: listan med platser öppnas ovanför zoomen (som ligger under flikarna).
+  // UX-test: listan med platser öppnas under zoomen.
   useEffect(() => {
     if (!picking) return;
     const r = document.querySelector('.zoom-row')?.getBoundingClientRect();
-    if (r) document.documentElement.style.setProperty('--dd-bottom', Math.round(innerHeight - r.top + 6) + 'px');
-    if (r) document.documentElement.style.setProperty('--dd-room', Math.round(r.top - 14) + 'px');
+    if (r) document.documentElement.style.setProperty('--dd-top', Math.round(r.bottom + 4) + 'px');
+    if (r) document.documentElement.style.setProperty('--dd-room', Math.max(220, Math.round(innerHeight - r.bottom - 80)) + 'px');
   }, [picking]);
   // Som på Instagram: översta raden glider undan när man skrollar ner och kommer tillbaka när man skrollar upp.
   const [tucked, setTucked] = useState(false);
