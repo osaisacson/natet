@@ -82,7 +82,6 @@ export function GroupView({ id }) {
   const adminTodo = grp.members.filter((m) => !m.verified && m.role !== 'admin').length + (grp.friendRequests || []).length;
   return html`<div class="page">
     <${Header} title=${grp.name} back right=${admin && html`<span class="group-tools">
-      <a class="iconbtn" href=${`#/grupp/${id}/admin`} aria-label="Notiser för gruppen" title="Notiser för gruppen"><${Icon} name="bell" /><${Count} n=${adminTodo} /></a>
       <a class="iconbtn" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a></span>`} />
     <div class="profile-head">
       <span class="profile-more"><${MoreMenu} items=${[
