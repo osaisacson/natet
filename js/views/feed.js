@@ -461,7 +461,7 @@ export function Home({ tab: startTab }) {
     <header class=${'topbar brand feed-top zoom-moved' + (tucked && !picking ? ' tucked' : '')}>
       <div class="topbar-side left"><button type="button" class=${'iconbtn' + (searching ? ' on' : '')} aria-label="Sök" title="Sök" aria-expanded=${searching}
         onClick=${() => (searching ? closeSearch() : setSearching(true))}><${Icon} name="search" /></button></div>
-      <a class="feed-logo" href="#/" aria-label="Nätet"><${Logo} height=${11} /></a>
+      <a class="feed-logo" href="#/" aria-label="Nätet"><${Logo} height=${8} /></a>
       <div class="topbar-side right">
         <a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${s.badges.notifications + s.badges.todos} /></a>
         <a class="iconbtn" href="#/meddelanden" aria-label="Meddelanden"><${Icon} name="chat" /><${Count} n=${s.badges.messages} /></a>
