@@ -257,41 +257,31 @@ const zoomSteps = (v) => LEVELS.filter((l) => hasLevel(v, l));
 // tom ring längst till vänster på reglaget, efter en streckad bit: drar eller trycker man dit väljer man i listan.
 const nextLevel = (steps) => LEVELS[LEVELS.indexOf(steps[steps.length - 1]) + 1] || null;
 const LEVEL_WORD = { country: 'land', region: 'region', city: 'stad', district: 'stadsdel' };
-// Liten ruta för nybörjare: reglaget ovanför flikarna zoomar allt innehåll. Visas tills man stänger den eller drar i reglaget.
-function ZoomTip() {
-  const [gone, setGone] = useState(() => { try { return !!localStorage.getItem('tip-zoom'); } catch { return true; } });
-  useEffect(() => {
-    if (gone) return;
-    const done = (e) => { if (e.target.closest?.('.zoom-track')) close(); };
-    document.addEventListener('input', done);
-    return () => document.removeEventListener('input', done);
-  }, [gone]);
-  function close() { try { localStorage.setItem('tip-zoom', '1'); } catch {} setGone(true); }
-  if (gone) return null;
-  return html`<div class="zoom-tip"><span>Dra i reglaget för att zooma in allt innehåll - från hela världen ner till din stadsdel.</span>
-    <button type="button" class="since-x" aria-label="Stäng" onClick=${close}>×</button></div>`;
-}
-
 function ZoomSlider({ view, onChange, onPick }) {
   const steps = zoomSteps(view);
   const more = nextLevel(steps);
   const all = more ? [...steps, more] : steps;
   const i = Math.max(0, steps.indexOf(view.level));
   const n = all.length - 1;
-  const at = (k) => `calc(11px + (100% - 22px) * ${n ? 1 - k / n : 1})`;   // speglat: k = 0 (hela världen) längst till höger
   const last = steps.length - 1;
-  return html`<div class="zoomer">
+  // UX-test: hela världen till vänster (−), närmare till höger (+). Namnet följer nålen som en etikett.
+  const at = (k) => `calc(11px + (100% - 22px) * ${n ? k / n : 0})`;
+  const go = (k) => { if (k < 0) return; if (k > last) { onPick(more); return; } if (k !== i) onChange({ ...view, level: steps[k] }); };
+  // Valen (vilken region, stad …) öppnas när man släpper reglaget eller trycker på det - inte för hela världen.
+  const choose = (k) => { if (k > last) onPick(more); else if (steps[k] !== 'world') onPick(steps[k]); };
+  return html`<div class="zoomer zoomer2">
+    <button type="button" class="zoom-step" aria-label="Zooma ut" disabled=${i === 0} onClick=${() => go(i - 1)}>−</button>
     <div class="zoom-track">
-      <span class="zoom-line" style=${`left: ${at(last)}; right: 11px`}></span>
-      ${more && html`<span class="zoom-line more" style=${`left: 11px; right: calc(100% - ${at(last)})`}></span>`}
-      ${i === 0 && n > 0 && html`<span class="zoom-hint" aria-hidden="true"><svg viewBox="0 0 10 10" width="12" height="12"><path d="M6.5 2 3.5 5 6.5 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`}
+      <span class="zoom-line" style=${`left: 11px; right: calc(100% - ${at(last)})`}></span>
+      ${more && html`<span class="zoom-line more" style=${`left: ${at(last)}; right: 11px`}></span>`}
       ${all.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '') + (k > last ? ' open' : '')} key=${l} style=${`left: ${at(k)}`}></span>`)}
-      <input type="range" dir="rtl" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel"
-        aria-valuetext=${placeLabel(view)} title=${more ? `Dra hela vägen till vänster för att välja ${LEVEL_WORD[more]}` : ''}
-        onInput=${(e) => { const k = Number(e.target.value); if (k > last) { e.target.value = String(i); onPick(more); } else onChange({ ...view, level: steps[k] }); }} />
+      <span class="zoom-label" style=${`left: clamp(80px, ${at(i)}, calc(100% - 80px))`}>${placeLabel(view)}</span>
+      <input type="range" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel" aria-valuetext=${placeLabel(view)}
+        onInput=${(e) => { const k = Number(e.target.value); e.target.dataset.more = k > last ? '1' : ''; if (k > last) e.target.value = String(i); else go(k); }}
+        onChange=${(e) => choose(e.target.dataset.more ? last + 1 : Number(e.target.value))}
+        onClick=${(e) => choose(e.target.dataset.more ? last + 1 : Number(e.target.value))} />
     </div>
-    <button type="button" class="zoom-name" onClick=${() => onPick(view.level === 'world' ? 'country' : view.level)} aria-label=${`${placeLabel(view)} - välj en annan plats`}>
-      <span>${placeLabel(view)}</span><svg class="zoom-caret" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="zoom-step" aria-label="Zooma in" disabled=${i >= n} onClick=${() => go(i + 1)}>+</button>
   </div>`;
 }
 
@@ -348,11 +338,12 @@ export function Home({ tab: startTab }) {
   // Algoritmen (under Profil och inställningar): startläge, vilka man ser och sortering. Platsen väljs med reglaget.
   const [algo] = useState(() => loadAlgo());
   const [picking, setPicking] = useState(null);   // nivån vars lista är öppen
-  // UX-test: listan med platser öppnas precis under zoomen (som nu ligger ovanför flikarna).
+  // UX-test: listan med platser öppnas ovanför zoomen (som ligger under flikarna).
   useEffect(() => {
     if (!picking) return;
     const r = document.querySelector('.zoom-row')?.getBoundingClientRect();
-    if (r) document.documentElement.style.setProperty('--dd-top', Math.max(8, Math.round(r.bottom + 6)) + 'px');
+    if (r) document.documentElement.style.setProperty('--dd-bottom', Math.round(innerHeight - r.top + 6) + 'px');
+    if (r) document.documentElement.style.setProperty('--dd-room', Math.round(r.top - 14) + 'px');
   }, [picking]);
   // Som på Instagram: översta raden glider undan när man skrollar ner och kommer tillbaka när man skrollar upp.
   const [tucked, setTucked] = useState(false);
@@ -466,12 +457,11 @@ export function Home({ tab: startTab }) {
         <span class="story-name">${g.name}</span></a>`)}
     </div>
 
-    <${ZoomTip} />
-    <div class="zoom-row"><${ZoomSlider} view=${view} onChange=${setView} onPick=${setPicking} /></div>
     <div class="filterbar" role="tablist">
       ${TABS.map(([k, label]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => choose(k)}>
         ${label}${tab !== k && tabHasNew(k) && html`<span class="tab-dot" aria-label="Nytt"></span>`}</button>`)}
     </div>
+    <div class="zoom-row"><${ZoomSlider} view=${view} onChange=${setView} onPick=${setPicking} /></div>
     ${tab === 'flode' && posts.data && html`<${SinceLast} />`}
     ${tab === 'finansiering' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i finansiering" open=${showFilters} setOpen=${setShowFilters} active=${finStance !== 'alla'} addTab="finansiering">
       <div class="label">Visa</div>
