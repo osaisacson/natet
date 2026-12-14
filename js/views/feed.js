@@ -264,9 +264,18 @@ function ZoomSlider({ view, onChange, onPick }) {
   const last = steps.length - 1;
   // UX-test: hela världen till höger, närmare åt vänster. Namnet följer nålen som en etikett.
   const at = (k) => `calc(11px + (100% - 22px) * ${n ? 1 - k / n : 1})`;   // hela världen längst till höger
-  const go = (k) => { if (k < 0) return; if (k > last) { onPick(more); return; } if (k !== i) onChange({ ...view, level: steps[k] }); };
-  // Valen (vilken region, stad …) öppnas när man släpper reglaget eller trycker på det - inte för hela världen.
-  const choose = (k) => { if (k > last) onPick(more); else if (steps[k] !== 'world') onPick(steps[k]); };
+  const go = (k) => { if (k >= 0 && k <= last && k !== i) onChange({ ...view, level: steps[k] }); };
+  // Listan med platser öppnas när man släpper - men bara om man inte flyttade sig: första trycket eller dragningen
+  // till en nivå som har en plats går dit, ett tryck till på samma ställe öppnar listan (för att byta plats).
+  // Dit där det inte finns någon plats än (det streckade steget) öppnas listan direkt. Hela världen har inget att välja.
+  const start = useRef(null);
+  const release = (el) => {
+    if (start.current == null) return;
+    const from = start.current; start.current = null;
+    if (el.dataset.more) { el.dataset.more = ''; onPick(more); return; }
+    const k = Number(el.value);
+    if (k === from && steps[k] !== 'world') onPick(steps[k]);
+  };
   return html`<div class="zoomer zoomer2">
     <div class="zoom-track">
       <span class="zoom-line" style=${`left: 11px; right: calc(100% - ${at(last)})`}></span>
@@ -274,9 +283,9 @@ function ZoomSlider({ view, onChange, onPick }) {
       ${all.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '') + (k > last ? ' open' : '')} key=${l} style=${`left: ${at(k)}`}></span>`)}
       <span class="zoom-label" style=${`left: ${at(i)}; transform: ${(n ? 1 - i / n : 1) >= 0.5 ? "translateX(calc(-100% - 15px))" : "translateX(15px)"}`}>${placeLabel(view)}</span>
       <input type="range" dir="rtl" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel" aria-valuetext=${placeLabel(view)}
-        onInput=${(e) => { const k = Number(e.target.value); e.target.dataset.more = k > last ? '1' : ''; if (k > last) e.target.value = String(i); else go(k); }}
-        onChange=${(e) => choose(e.target.dataset.more ? last + 1 : Number(e.target.value))}
-        onClick=${(e) => choose(e.target.dataset.more ? last + 1 : Number(e.target.value))} />
+        onPointerDown=${(e) => { start.current = i; e.target.dataset.more = ''; }}
+        onPointerUp=${(e) => release(e.target)} onPointerCancel=${(e) => release(e.target)}
+        onInput=${(e) => { const k = Number(e.target.value); e.target.dataset.more = k > last ? '1' : ''; if (k > last) e.target.value = String(i); else go(k); }} />
     </div>
   </div>`;
 }
