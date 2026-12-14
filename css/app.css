@@ -1948,3 +1948,4 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 }
 .pp-wide { display: none; }
 @media (min-width: 1000px) { .pp-wide { display: block; } }
+@media (min-width: 760px) { body:has(.zoom-row) .dd { left: var(--dd-left, calc(var(--rail) + 12px)); right: auto; width: 340px; } }

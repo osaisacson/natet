@@ -268,24 +268,29 @@ function ZoomSlider({ view, onChange, onPick }) {
   // Listan med platser öppnas när man släpper - men bara om man inte flyttade sig: första trycket eller dragningen
   // till en nivå som har en plats går dit, ett tryck till på samma ställe öppnar listan (för att byta plats).
   // Dit där det inte finns någon plats än (det streckade steget) öppnas listan direkt. Hela världen har inget att välja.
+  // Ett avbrutet tryck (t.ex. när fingret började scrolla sidan) öppnar aldrig listan, och inte heller en dragning
+  // som slutar där den började.
   const start = useRef(null);
-  const release = (el) => {
+  const moved = useRef(false);
+  const release = (el, cancel) => {
     if (start.current == null) return;
     const from = start.current; start.current = null;
-    if (el.dataset.more) { el.dataset.more = ''; onPick(more); return; }
+    const more2 = el.dataset.more; el.dataset.more = '';
+    if (cancel) return;
+    if (more2) { onPick(more); return; }
     const k = Number(el.value);
-    if (k === from && steps[k] !== 'world') onPick(steps[k]);
+    if (k === from && !moved.current && steps[k] !== 'world') onPick(steps[k]);
   };
   return html`<div class="zoomer zoomer2">
     <div class="zoom-track">
       <span class="zoom-line" style=${`left: 11px; right: calc(100% - ${at(last)})`}></span>
       ${more && html`<span class="zoom-line more" style=${`left: ${at(last)}; right: 11px`}></span>`}
-      ${all.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '') + (k > last ? ' open' : '')} key=${l} style=${`left: ${at(k)}`}></span>`)}
+      ${all.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '') + (k > last ? ' open' : '')} key=${l} data-level=${l} style=${`left: ${at(k)}`}></span>`)}
       <span class="zoom-label" style=${`left: ${at(i)}; transform: ${(n ? 1 - i / n : 1) >= 0.5 ? "translateX(calc(-100% - 15px))" : "translateX(15px)"}`}>${placeLabel(view)}</span>
       <input type="range" dir="rtl" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel" aria-valuetext=${placeLabel(view)}
-        onPointerDown=${(e) => { start.current = i; e.target.dataset.more = ''; }}
-        onPointerUp=${(e) => release(e.target)} onPointerCancel=${(e) => release(e.target)}
-        onInput=${(e) => { const k = Number(e.target.value); e.target.dataset.more = k > last ? '1' : ''; if (k > last) e.target.value = String(i); else go(k); }} />
+        onPointerDown=${(e) => { start.current = i; moved.current = false; e.target.dataset.more = ''; }}
+        onPointerUp=${(e) => release(e.target)} onPointerCancel=${(e) => release(e.target, true)}
+        onInput=${(e) => { const k = Number(e.target.value); e.target.dataset.more = k > last ? '1' : ''; if (k > last) e.target.value = String(i); else { if (k !== i) moved.current = true; go(k); } }} />
     </div>
   </div>`;
 }
@@ -362,6 +367,9 @@ export function Home({ tab: startTab }) {
     const r = document.querySelector('.zoom-row')?.getBoundingClientRect();
     if (r) document.documentElement.style.setProperty('--dd-top', Math.round(r.bottom + 4) + 'px');
     if (r) document.documentElement.style.setProperty('--dd-room', Math.max(220, Math.round(innerHeight - r.bottom - 80)) + 'px');
+    // På bred skärm öppnas listan under steget man tryckte på, inte längst till vänster.
+    const t = document.querySelector(`.zoom-row .zoom-tick[data-level="${picking}"]`)?.getBoundingClientRect();
+    if (r && t) document.documentElement.style.setProperty('--dd-left', Math.round(Math.min(Math.max(t.left + t.width / 2 - 170, r.left + 8), r.right - 348)) + 'px');
   }, [picking]);
   // Som på Instagram: översta raden glider undan när man skrollar ner och kommer tillbaka när man skrollar upp.
   const [tucked, setTucked] = useState(false);
