@@ -443,6 +443,7 @@ export function Home({ tab: startTab }) {
       countries=${s.countries} onPick=${setView} onClose=${() => setPicking(null)} />`}
 
     <${MoveNotice} />
+    <div class="zoom-row"><${ZoomSlider} view=${view} onChange=${setView} onPick=${setPicking} /></div>
     <div class="stories">
       <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}>
         <span class="story-ring me"><span class="story-add"><${PlusMark} size=${22} /></span><span class="story-self"><${Avatar} src=${s.me.avatar_url} name=${s.me.visitor ? "?" : s.me.name} size=${28} /></span></span>
@@ -452,7 +453,6 @@ export function Home({ tab: startTab }) {
         <span class="story-name">${g.name}</span></a>`)}
     </div>
 
-    <div class="zoom-row"><${ZoomSlider} view=${view} onChange=${setView} onPick=${setPicking} /></div>
     <div class="filterbar" role="tablist">
       ${TABS.map(([k, label]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => choose(k)}>
         ${label}${tab !== k && tabHasNew(k) && html`<span class="tab-dot" aria-label="Nytt"></span>`}</button>`)}
