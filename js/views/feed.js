@@ -274,7 +274,7 @@ function ZoomSlider({ view, onChange, onPick }) {
       <span class="zoom-line" style=${`left: 11px; right: calc(100% - ${at(last)})`}></span>
       ${more && html`<span class="zoom-line more" style=${`left: ${at(last)}; right: 11px`}></span>`}
       ${all.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '') + (k > last ? ' open' : '')} key=${l} style=${`left: ${at(k)}`}></span>`)}
-      <span class="zoom-label" style=${`left: ${at(i)}; transform: translateX(${-100 * (n ? 1 - i / n : 1)}%)`}>${placeLabel(view)}</span>
+      <span class="zoom-label" style=${`left: ${at(i)}; transform: ${(n ? 1 - i / n : 1) >= 0.5 ? "translateX(calc(-100% - 15px))" : "translateX(15px)"}`}>${placeLabel(view)}</span>
       <input type="range" dir="rtl" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel" aria-valuetext=${placeLabel(view)}
         onInput=${(e) => { const k = Number(e.target.value); e.target.dataset.more = k > last ? '1' : ''; if (k > last) e.target.value = String(i); else go(k); }}
         onChange=${(e) => choose(e.target.dataset.more ? last + 1 : Number(e.target.value))}

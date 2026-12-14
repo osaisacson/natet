@@ -1829,3 +1829,6 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 /* UX-test 6: zoomen mellan grupperna och flikarna */
 .stories:has(+ .zoom-row) { border-bottom: 0; }
 .zoom-row + .filterbar { padding-top: 4px; }
+/* UX-test 7: namnet bredvid nålen (vänster eller höger) i stället för ovanför - lägre rad */
+.zoom-row .zoomer2 .zoom-track { height: 32px; }
+.zoom-row .zoom-label { top: auto; bottom: 8px; line-height: 16px; max-width: 60%; }
