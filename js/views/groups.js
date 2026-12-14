@@ -80,12 +80,10 @@ export function GroupView({ id }) {
   const mapGroups = (all.data || []).filter((x) => linked.has(x.id) && x.lat != null && x.lng != null);
   const links = linked.size - 1;
   const adminTodo = grp.members.filter((m) => !m.verified && m.role !== 'admin').length + (grp.friendRequests || []).length;
-  // På bred skärm är sidan en egen webbsida: omslag (senaste bilden), stort huvud, inläggen och en sidokolumn.
-  const hero = list.find((p) => p.slides?.[0]?.image_url)?.slides[0];
+  // På bred skärm är sidan en egen webbsida: stort huvud, inläggen och en sidokolumn.
   return html`<div class="page">
     <${Header} title=${grp.name} back right=${admin && html`<a class="iconbtn" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a>`} />
     <div class="pp">
-    <div class=${'pp-cover' + (hero ? '' : ' plain')} style=${hero ? `background-image: url("${hero.image_url}")` : ''}></div>
     <div class="pp-top">
     <div class="profile-head">
       <span class="profile-more"><${MoreMenu} items=${[

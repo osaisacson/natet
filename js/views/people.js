@@ -214,11 +214,9 @@ export function Profile({ id, showFollows = false }) {
   if (u.error) return html`<div class="page"><${Header} title="" back /><${ErrorBox} error=${u.error} /></div>`;
   const user = u.data;
   const editorAct = async (fn, msg) => { if (await attempt(fn, msg)) { await refreshMe(); u.reload(); } };
-  const hero = (posts.data || []).find((p) => p.slides?.[0]?.image_url)?.slides[0];
   return html`<div class="page">
     <${Header} title=${user.name} back=${canBack} right=${isMe && html`<a class="iconbtn" href="#/redigera-profil" aria-label="Redigera profil" title="Redigera profil"><${Icon} name="gear" /></a>`} />
     <div class="pp person">
-    <div class=${'pp-cover' + (hero ? '' : ' plain')} style=${hero ? `background-image: url("${hero.image_url}")` : ''}></div>
     <div class="pp-top">
     <div class="profile-head">
       <span class="profile-more"><${MoreMenu} items=${isMe ? [] : [
