@@ -75,9 +75,10 @@ export function GroupView({ id }) {
     }
   }
 
-  // Karta: gruppen och de den hänger ihop med (de som har en plats). Nätverk: om gruppen har kopplingar.
+  // Karta: bara gruppen själv, om den har en plats. Nätverk: om gruppen har kopplingar.
   const linked = new Set([id, ...grp.friends.map((f) => f.id), ...(grp.friendRequests || []).map((f) => f.id)]);
-  const mapGroups = (all.data || []).filter((x) => linked.has(x.id) && x.lat != null && x.lng != null);
+  // Kartan visar bara gruppen själv (vännerna finns under Vänner och Nätverk).
+  const mapGroups = grp.lat != null && grp.lng != null ? [grp] : [];
   const links = linked.size - 1;
   const adminTodo = grp.members.filter((m) => !m.verified && m.role !== 'admin').length + (grp.friendRequests || []).length;
   // På bred skärm är sidan en egen webbsida: stort huvud, inläggen och en sidokolumn.
@@ -150,7 +151,7 @@ export function GroupView({ id }) {
     <div class="pp-main">
     <div class="grid-sep"></div>
     <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab}
-      extra=${[...(mapGroups.length ? [['karta', 'Karta', mapGroups.length, () => html`<${MapPanel} groups=${mapGroups} compact />`]] : []),
+      extra=${[...(mapGroups.length ? [['karta', 'Karta', mapGroups.length, () => html`<${MapPanel} groups=${mapGroups} zoom=${14} compact />`]] : []),
         ...(links > 0 ? [['natverk', 'Nätverk', links, () => html`<${NetworkPanel} focus=${id} />`]] : []),
         ['medlemmar', 'Folk', grp.members.length, () => admin ? html`<${MembersEditor} id=${id} grp=${grp} reload=${g.reload} />` : html`<div class="list members-list">
         ${[...grp.members].sort((a, b) => (b.role === 'admin') - (a.role === 'admin')).map((m) => html`<a class="row" href=${'#/profil/' + m.user.id} key=${m.user.id}>

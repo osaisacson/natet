@@ -1958,3 +1958,9 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .zoom-row .zoom-label { display: inline-flex; align-items: center; gap: 3px; width: max-content; }
 .zoom-row .zoom-label .zoom-label-text { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zoom-row .zoom-label { pointer-events: auto; z-index: 2; }
+/* Grupp-, aktörs- och personsidor tar hela bredden bredvid menyn på datorn */
+@media (min-width: 1000px) {
+  main.wide:has(.pp) { max-width: none; margin-left: 0; margin-right: 0; }
+  .pp { max-width: none; margin: 0; padding: 0 40px 48px; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 44px; }
+  .pp-main .grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+}

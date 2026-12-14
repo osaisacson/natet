@@ -27,7 +27,7 @@ const where = (g) => (g.address ? (g.city && !g.address.toLowerCase().includes(g
 const esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Fliken Karta i flödet: grupperna på den plats reglaget överst står på. + Ny grupp eller aktör överst.
-export function MapPanel({ place = { level: 'world' }, groups = [], fit = null, compact = false }) {
+export function MapPanel({ place = { level: 'world' }, groups = [], fit = null, compact = false, zoom = null }) {
   const box = useRef();
   const map = useRef();
   const layer = useRef();
@@ -58,7 +58,7 @@ export function MapPanel({ place = { level: 'world' }, groups = [], fit = null, 
       // Zooma till vald plats - finns inga grupper där (än) zoomas det ändå dit, kartan är bara tom.
       if (fit) map.current.fitBounds(L.latLngBounds(fit), { padding: [30, 30] });
       else if (placed.length > 1) map.current.fitBounds(L.latLngBounds(placed.map((g) => [g.lat, g.lng])), { padding: [40, 40], maxZoom: ZOOM[place.level] + 2 });
-      else if (placed.length === 1) map.current.setView([placed[0].lat, placed[0].lng], ZOOM[place.level] + (place.level === 'city' ? 1 : 0));
+      else if (placed.length === 1) map.current.setView([placed[0].lat, placed[0].lng], zoom ?? ZOOM[place.level] + (place.level === 'city' ? 1 : 0));
       else if (place.level !== 'world') placeBounds(place).then((b) => { if (!cancelled && b && map.current) map.current.fitBounds(b); else if (!cancelled) map.current?.setView([20, 10], 2); });
       else map.current.setView([20, 10], 2);
       setTimeout(() => map.current?.invalidateSize(), 50);
