@@ -2,7 +2,7 @@
 import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, toast, showNamedUrl } from '../store.js';
-import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, Count } from '../ui.js';
+import { Icon, Avatar, Header, PageAddress, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, Count } from '../ui.js';
 import { prettyUrl, plainText, panelTitle } from '../util.js';
 import { Comment, LogEntry, BotThread, PanelTop, threadText } from './help.js';
 import { AdminRequestForm } from './roles.js';
@@ -80,8 +80,13 @@ export function GroupView({ id }) {
   const mapGroups = (all.data || []).filter((x) => linked.has(x.id) && x.lat != null && x.lng != null);
   const links = linked.size - 1;
   const adminTodo = grp.members.filter((m) => !m.verified && m.role !== 'admin').length + (grp.friendRequests || []).length;
+  // På bred skärm är sidan en egen webbsida: omslag (senaste bilden), stort huvud, inläggen och en sidokolumn.
+  const hero = list.find((p) => p.slides?.[0]?.image_url)?.slides[0];
   return html`<div class="page">
     <${Header} title=${grp.name} back right=${admin && html`<a class="iconbtn" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a>`} />
+    <div class="pp">
+    <div class=${'pp-cover' + (hero ? '' : ' plain')} style=${hero ? `background-image: url("${hero.image_url}")` : ''}></div>
+    <div class="pp-top">
     <div class="profile-head">
       <span class="profile-more"><${MoreMenu} items=${[
         !admin && !s.me.is_editor && ['Anmäl gruppen', () => setReporting(true)],
@@ -113,6 +118,9 @@ export function GroupView({ id }) {
       ${!admin && hasAdmin && !grp.members.some((m) => m.user.id === s.me.id && m.verified) && html`<button type="button" class="pbtn" onClick=${() => chatWithAdmins(grp)}>Skriv till admins</button>`}
     </div>
 
+    </div>
+    <aside class="pp-side">
+    <${PageAddress} handle=${grp.handle} />
     ${asking && html`<${AdminRequestForm} group=${grp} onClose=${() => setAsking(false)} onDone=${() => { setAsking(false); mine.reload(); }} />`}
     ${grp.friends_enabled !== false && (admin || grp.friends.length > 0) && html`<div class="label pad-x label-info">Vänner
       <button type="button" class="info-i" aria-expanded=${friendInfo} aria-label="Vad betyder Vänner?" onClick=${() => setFriendInfo((x) => !x)}>i</button></div>
@@ -140,6 +148,8 @@ export function GroupView({ id }) {
         <span class="hl-cover">${coverUrl(h) ? html`<img src=${coverUrl(h)} alt="" loading="lazy" decoding="async" />` : h.title[0]}</span><span>${h.title}</span></button>`)}
     </div>`}
 
+    </aside>
+    <div class="pp-main">
     <div class="grid-sep"></div>
     <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab}
       extra=${[...(mapGroups.length ? [['karta', 'Karta', mapGroups.length, () => html`<${MapPanel} groups=${mapGroups} compact />`]] : []),
@@ -149,6 +159,8 @@ export function GroupView({ id }) {
           <span class="member-av"><${Avatar} src=${m.user.avatar_url} name=${m.user.name} size=${40} />${m.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Verifierad medlem" /></span>`}</span>
           <span class="row-main"><strong>${m.user.name}</strong>${m.role === 'admin' && !grp.locked && html`<small class="muted">Admin</small>`}</span></a>`)}
       </div>`]]} />
+    </div>
+    </div>
 
     ${reporting && html`<${ReportForm} kind="group" id=${id} name=${grp.name} onClose=${() => setReporting(false)} />`}
 

@@ -4,7 +4,7 @@ import { api } from '../api/index.js';
 import { AUTH_PROVIDERS, VAPID_PUBLIC_KEY } from '../config.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state, showNamedUrl } from '../store.js';
 import { setVisitor } from '../visitor.js';
-import { Icon, Avatar, Header, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, Logo, MOVED, MoveNotice } from '../ui.js';
+import { Icon, Avatar, Header, PageAddress, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, Logo, MOVED, MoveNotice } from '../ui.js';
 import { Terms } from './help.js';
 import { ForumResults } from './forum.js';
 import { AddEditorConfirm } from './roles.js';
@@ -214,8 +214,12 @@ export function Profile({ id, showFollows = false }) {
   if (u.error) return html`<div class="page"><${Header} title="" back /><${ErrorBox} error=${u.error} /></div>`;
   const user = u.data;
   const editorAct = async (fn, msg) => { if (await attempt(fn, msg)) { await refreshMe(); u.reload(); } };
+  const hero = (posts.data || []).find((p) => p.slides?.[0]?.image_url)?.slides[0];
   return html`<div class="page">
     <${Header} title=${user.name} back=${canBack} right=${isMe && html`<a class="iconbtn" href="#/redigera-profil" aria-label="Redigera profil" title="Redigera profil"><${Icon} name="gear" /></a>`} />
+    <div class="pp person">
+    <div class=${'pp-cover' + (hero ? '' : ' plain')} style=${hero ? `background-image: url("${hero.image_url}")` : ''}></div>
+    <div class="pp-top">
     <div class="profile-head">
       <span class="profile-more"><${MoreMenu} items=${isMe ? [] : [
         !s.me.is_editor && ['Anmäl användaren', () => setReporting(true)],
@@ -234,16 +238,23 @@ export function Profile({ id, showFollows = false }) {
     </div>
     <div class="profile-info"><strong>${user.name}</strong>${user.bio && html`<${ClampText} text=${user.bio} lines=${2} className="bio" more="läs mer" tagTab="folk" />`}
       ${user.is_editor && html`<a class="role-badge" href="#/om" title="Redaktionen modererar plattformen">Redaktionen</a>`}</div>
-    ${(isMe || user.groups.length > 0) && html`<${GroupIcons} groups=${user.groups} canAdd=${isMe} />`}
     ${!isMe && html`<div class="profile-buttons">
       <${FollowButton} userId=${id} />
       <a class="pbtn" href=${'#/meddelanden/' + id}>Skicka meddelande</a>
     </div>`}
+    </div>
+    <aside class="pp-side">
+    <${PageAddress} handle=${user.handle} />
+    ${(isMe || user.groups.length > 0) && html`<div class="label pp-wide">Grupper</div><${GroupIcons} groups=${user.groups} canAdd=${isMe} />`}
     ${follows && html`<${FollowsSheet} onClose=${() => setFollows(false)} />`}
     ${isMe && html`<${PushSetting} />`}
     ${isMe && user.groups.length === 0 && html`<p class="muted small pad-x">Du är inte med i någon grupp än - tryck på <b>+</b> för att gå med i en eller skapa en ny.</p>`}
+    </aside>
+    <div class="pp-main">
     <div class="grid-sep"></div>
     ${posts.data ? html`<${TypedPostGrid} posts=${posts.data} />` : html`<${Loading} />`}
+    </div>
+    </div>
     ${inviting && html`<${AddEditorConfirm} user=${user} onClose=${() => setInviting(false)} onDone=${() => { setInviting(false); u.reload(); }} />`}
     ${reporting && html`<${ReportForm} kind="user" id=${id} name=${user.name} onClose=${() => setReporting(false)} />`}
   </div>`;

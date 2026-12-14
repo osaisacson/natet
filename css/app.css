@@ -1891,3 +1891,65 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 /* + och filter till vänster i flikarna (Karta har sina egna knappar på kartan) */
 .space-search { justify-content: flex-start; }
 .forum-top { justify-content: flex-start; }
+
+/* Grupper, aktörer och personer som egna webbsidor på bred skärm: omslag, stort huvud, inläggen och en sidokolumn.
+   På mobilen är allt som förut (omslaget och adressrutan syns inte där). */
+.pp-cover, .page-address { display: none; }
+@media (min-width: 1000px) {
+  .pp { max-width: 1120px; margin: 0 auto; padding: 0 28px 48px; display: grid; grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-areas: "cover cover" "top top" "main side"; column-gap: 36px; }
+  .pp-cover { grid-area: cover; display: block; height: 230px; margin-top: 12px; border-radius: 22px; background: var(--bg-soft) center / cover no-repeat; position: relative; overflow: hidden; }
+  .pp-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0) 55%, rgb(0 0 0 / .18)); }
+  .pp-cover.plain { background: linear-gradient(125deg, var(--accent-soft) 0%, color-mix(in srgb, var(--accent) 28%, var(--accent-soft)) 60%, color-mix(in srgb, #e6b84a 30%, var(--accent-soft)) 100%); }
+  .pp-cover.plain::after { display: none; }
+
+  /* Huvudet: stor bild som går upp i omslaget, namn och text i mitten, knapparna till höger */
+  .pp-top { grid-area: top; position: relative; display: grid; grid-template-columns: 156px minmax(0, 1fr) minmax(200px, 260px);
+    column-gap: 28px; align-items: start; padding: 0 12px 22px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+  .pp-top .profile-head { display: contents; }
+  .pp-top .profile-head > .group-ring, .pp-top .profile-head > .avatar { grid-column: 1; grid-row: 1 / span 6; justify-self: start; margin-top: -70px; position: relative; z-index: 1; }
+  .pp-top .profile-head .avatar { width: 148px !important; height: 148px !important; font-size: 46px !important; }
+  .pp-top .profile-head > .avatar { border: 5px solid var(--bg); box-sizing: content-box; width: 140px !important; height: 140px !important; }
+  .pp-top .group-ring { padding: 4px; }
+  .pp-top .group-ring .avatar { border-width: 4px; width: 140px !important; height: 140px !important; }
+  .pp-top .profile-more { position: absolute; top: 12px; right: 0; }
+  .pp-top .profile-info { grid-column: 2; grid-row: 1; padding: 18px 0 0; }
+  .pp-top .profile-info strong { display: block; font-size: 30px; line-height: 1.15; letter-spacing: -.02em; }
+  .pp-top .profile-info .group-place { display: block; margin-top: 4px; font-size: 15px; color: var(--muted); }
+  .pp-top .profile-info p, .pp-top .profile-info .bio { margin-top: 12px; font-size: 15.5px; line-height: 1.55; max-width: 62ch; }
+  .pp-top .profile-info .homepage { display: inline-block; margin-top: 10px; font-size: 14.5px; }
+  .pp-top .stats { grid-column: 2; grid-row: 2; justify-content: flex-start; gap: 28px; margin-top: 14px; text-align: left; flex: none; }
+  .pp-top .stats div, .pp-top .stats .stat-btn { flex-direction: row; align-items: baseline; gap: 5px; display: flex; }
+  .pp-top .stats b { font-size: 16px; }
+  .pp-top .stats span { font-size: 14px; }
+  .pp-top .post-here, .pp-top .profile-buttons { grid-column: 3; }
+  .pp-top .post-here { grid-row: 1; margin: 22px 0 8px; height: 40px; border-radius: 10px; }
+  .pp-top .profile-buttons { grid-row: 2; flex-direction: column; padding: 0; gap: 8px; }
+  .pp-top .post-here + .profile-buttons { margin-top: 0; }
+  .pp-top .profile-info + .profile-buttons, .pp-top .profile-info ~ .nudge + .profile-buttons { grid-row: 1; margin-top: 22px; }
+  .pp-top .profile-buttons .pbtn, .pp-top .profile-buttons > * { height: 40px; border-radius: 10px; flex: none; width: 100%; }
+  .pp-top .nudge { grid-column: 2 / span 2; grid-row: 3; margin: 16px 0 0; }
+
+  /* Sidokolumnen: adressen att dela, vänner, projekt, grupper */
+  .pp-side { grid-area: side; padding-top: 14px; }
+  .pp-side .label { padding: 0; margin: 20px 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .pp-side .row-scroll, .pp-side .group-icons { flex-wrap: wrap; overflow: visible; padding: 0; gap: 14px; }
+  .pp-side .friend-info { padding: 0; }
+  .page-address { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--bg-soft); font-size: 14px; }
+  .page-address a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); text-decoration: none; }
+  .page-address a b { color: var(--accent); }
+  .page-address .link { flex: none; font-size: 13.5px; }
+
+  /* Inläggen */
+  .pp-main { grid-area: main; min-width: 0; }
+  .pp-main .grid-sep { border-top: 0; margin-top: 0; }
+  .pp-main .grid { gap: 6px; }
+  .pp-main .grid > * { border-radius: 10px; overflow: hidden; }
+}
+@media (min-width: 1000px) {
+  .pp-top .post-here ~ .profile-buttons { grid-row: 1 / span 3; margin-top: 70px; }
+  .pp-top .profile-more { top: -50px; right: 24px; z-index: 2; }
+  .pp-top .profile-more > button, .pp-top .profile-more .iconbtn { background: rgb(255 255 255 / .85); border-radius: 50%; }
+}
+.pp-wide { display: none; }
+@media (min-width: 1000px) { .pp-wide { display: block; } }

@@ -83,6 +83,15 @@ export function TopIcons() {
     ${page !== 'meddelanden' && html`<a class="iconbtn" href="#/meddelanden" aria-label="Meddelanden" title="Meddelanden"><${Icon} name="chat" /><${Count} n=${s.badges?.messages || 0} /></a>`}`;
 }
 
+// Sidans egen adress (natet.org/namn) - på bred skärm i sidokolumnen på grupper, aktörer och personer, att dela.
+export function PageAddress({ handle }) {
+  if (!handle) return null;
+  const url = 'https://natet.org/' + handle;
+  const copy = async () => { try { await navigator.clipboard.writeText(url); toast('Länken är kopierad'); } catch { prompt('Kopiera länken:', url); } };
+  return html`<div class="page-address"><a href=${url} translate="no">natet.org/<b>${handle}</b></a>
+    <button type="button" class="link" onClick=${copy}>Kopiera länk</button></div>`;
+}
+
 export function Header({ title, back = false, right = null }) {
   const onBack = () => goBack('/');
   return html`<header class="topbar">
