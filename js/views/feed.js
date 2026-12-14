@@ -245,6 +245,7 @@ function FeedSettings() {
 
 // Platsreglaget överst i flödet: hela världen längst till höger, ens stadsdel längst till vänster (drar man åt vänster kommer man närmare).
 // Handtaget är en platsnål med en person. Under står var man är; trycker man där väljer man en annan plats (som i Sök).
+const DEFAULT_HOME = { level: 'district', country: 'Sverige', region: 'Västra Götalands län', city: 'Göteborg', postcode: '414 62', district: 'Stigberget' };
 const homeChain = (h) => (h?.country ? { country: h.country, region: h.region || null, city: h.city || null, postcode: h.postcode || null, district: h.district || null } : {});
 function startView(scope, home) {
   try { const v = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); if (v?.level) return v; } catch { /* ok */ }
@@ -265,32 +266,24 @@ function ZoomSlider({ view, onChange, onPick }) {
   // UX-test: hela världen till höger, närmare åt vänster. Namnet följer nålen som en etikett.
   const at = (k) => `calc(11px + (100% - 22px) * ${n ? 1 - k / n : 1})`;   // hela världen längst till höger
   const go = (k) => { if (k >= 0 && k <= last && k !== i) onChange({ ...view, level: steps[k] }); };
-  // Listan med platser öppnas när man släpper - men bara om man inte flyttade sig: första trycket eller dragningen
-  // till en nivå som har en plats går dit, ett tryck till på samma ställe öppnar listan (för att byta plats).
-  // Dit där det inte finns någon plats än (det streckade steget) öppnas listan direkt. Hela världen har inget att välja.
-  // Ett avbrutet tryck (t.ex. när fingret började scrolla sidan) öppnar aldrig listan, och inte heller en dragning
-  // som slutar där den började.
-  const start = useRef(null);
-  const moved = useRef(false);
-  const release = (el, cancel) => {
-    if (start.current == null) return;
-    const from = start.current; start.current = null;
-    const more2 = el.dataset.more; el.dataset.more = '';
-    if (cancel) return;
-    if (more2) { onPick(more); return; }
-    const k = Number(el.value);
-    if (k === from && !moved.current && steps[k] !== 'world') onPick(steps[k]);
-  };
+  // Att dra eller trycka på punkterna flyttar bara mellan nivåerna. Listan med platser öppnas bara när man trycker
+  // på namnet (för att byta plats), eller på den tomma ringen längst till vänster (för att välja en plats på nästa nivå).
+  // Reglaget täcker bara punkterna med en plats - den streckade biten efter är en egen knapp.
+  const pick = steps[i] !== 'world';
+  // Namnet står på den sida om nålen där det finns mest plats, och kortas med … om det ändå inte får plats.
+  const toLeft = (n ? 1 - i / n : 1) >= 0.5;
   return html`<div class="zoomer zoomer2">
     <div class="zoom-track">
       <span class="zoom-line" style=${`left: 11px; right: calc(100% - ${at(last)})`}></span>
       ${more && html`<span class="zoom-line more" style=${`left: ${at(last)}; right: 11px`}></span>`}
       ${all.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '') + (k > last ? ' open' : '')} key=${l} data-level=${l} style=${`left: ${at(k)}`}></span>`)}
-      <span class="zoom-label" style=${`left: ${at(i)}; transform: ${(n ? 1 - i / n : 1) >= 0.5 ? "translateX(calc(-100% - 15px))" : "translateX(15px)"}`}>${placeLabel(view)}</span>
-      <input type="range" dir="rtl" min="0" max=${n} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel" aria-valuetext=${placeLabel(view)}
-        onPointerDown=${(e) => { start.current = i; moved.current = false; e.target.dataset.more = ''; }}
-        onPointerUp=${(e) => release(e.target)} onPointerCancel=${(e) => release(e.target, true)}
-        onInput=${(e) => { const k = Number(e.target.value); e.target.dataset.more = k > last ? '1' : ''; if (k > last) e.target.value = String(i); else { if (k !== i) moved.current = true; go(k); } }} />
+      <input type="range" dir="rtl" min="0" max=${last} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel" aria-valuetext=${placeLabel(view)}
+        style=${more ? `left: calc(${at(last)} - 11px); width: auto; right: 0` : ''}
+        onInput=${(e) => go(Number(e.target.value))} />
+      ${more && html`<button type="button" class="zoom-more" style=${`left: ${at(n)}`} aria-label=${`Välj ${LEVEL_WORD[more]}`} title=${`Välj ${LEVEL_WORD[more]}`} onClick=${() => onPick(more)}></button>`}
+      <${pick ? 'button' : 'span'} type=${pick ? 'button' : undefined} class=${'zoom-label' + (pick ? ' pickable' : '')}
+        style=${`left: ${at(i)}; transform: ${toLeft ? 'translateX(calc(-100% - 15px))' : 'translateX(15px)'}; max-width: ${toLeft ? `calc(${at(i)} - 17px)` : `calc(100% - ${at(i)} - 17px)`}`}
+        aria-label=${pick ? `Byt ${LEVEL_WORD[steps[i]]}: ${placeLabel(view)}` : undefined} onClick=${pick ? () => onPick(steps[i]) : undefined}><span class="zoom-label-text">${placeLabel(view)}</span>${pick && html`<svg class="caret" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}<//>
     </div>
   </div>`;
 }
@@ -399,7 +392,8 @@ export function Home({ tab: startTab }) {
     lookupPostcode(h.postcode, h.city || '').then((r) => { if (alive && r?.district) setDistName(r.district); }, () => {});
     return () => { alive = false; };
   }, [s.me.home?.postcode]);
-  const home = s.me.home ? { ...s.me.home, district: s.me.home.district || distName } : null;
+  // Den som inte satt någon egen plats börjar på Stigberget i Göteborg.
+  const home = s.me.home?.country ? { ...s.me.home, district: s.me.home.district || distName } : DEFAULT_HOME;
   const [view, setViewState] = useState(() => startView(algo.scope, home));
   const setView = (v) => { setViewState(v); try { sessionStorage.setItem(VIEW_KEY, JSON.stringify(v)); } catch { /* ok */ } };
   // Stadsdelens namn när det har slagits upp.

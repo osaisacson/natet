@@ -1949,3 +1949,12 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .pp-wide { display: none; }
 @media (min-width: 1000px) { .pp-wide { display: block; } }
 @media (min-width: 760px) { body:has(.zoom-row) .dd { left: var(--dd-left, calc(var(--rail) + 12px)); right: auto; width: 340px; } }
+/* Zoomen: bara namnet (och den tomma ringen) öppnar listan med platser */
+.zoom-row .zoom-label.pickable { pointer-events: auto; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text); cursor: pointer; border-radius: 6px; }
+.zoom-row .zoom-label.pickable .caret { flex: none; opacity: .6; }
+.zoom-row .zoom-label.pickable:active { background: var(--accent-soft); }
+.zoom-more { position: absolute; bottom: -14px; width: 30px; height: 30px; margin-left: -15px; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; z-index: 2; }
+.zoom-more:active { background: var(--accent-soft); }
+.zoom-row .zoom-label { display: inline-flex; align-items: center; gap: 3px; width: max-content; }
+.zoom-row .zoom-label .zoom-label-text { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zoom-row .zoom-label { pointer-events: auto; z-index: 2; }
