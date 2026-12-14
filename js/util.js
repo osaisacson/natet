@@ -440,6 +440,34 @@ export function normalizePostInput(input) {
   return { title, stance, amount, deadline, unit, quantity, swish, swishName, visibleTo, place, groupId: input.groupId || null, asGroup: !!(input.asGroup && input.groupId), caption, slides, kind, categories, isResource: kind !== 'vanlig' || categories.length > 0, finance, space, event };
 }
 
+// En bild ur en video (en halv sekund in, eller mitten på en kortare video) som JPEG - blir videons miniatyrbild.
+// Går det inte att läsa videon (t.ex. ett format webbläsaren inte kan spela) blir det null, och då visas videon själv.
+export async function videoFrame(file, max = 1280, quality = 0.82) {
+  const url = URL.createObjectURL(file);
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+  const once = (ev) => new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error('timeout')), 10000);
+    v.addEventListener(ev, () => { clearTimeout(t); res(); }, { once: true });
+    v.addEventListener('error', () => { clearTimeout(t); rej(new Error('video')); }, { once: true });
+  });
+  try {
+    await once('loadeddata');
+    const at = Math.min(0.5, (v.duration || 1) / 2);
+    if (Math.abs(v.currentTime - at) > 0.01) { const seek = once('seeked'); v.currentTime = at; await seek; }
+    if (!v.videoWidth) return null;
+    const scale = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * scale);
+    c.height = Math.round(v.videoHeight * scale);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    return await new Promise((res) => c.toBlob(res, 'image/jpeg', quality));
+  } catch { return null; } finally {
+    v.removeAttribute('src'); v.load();
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function resizeImage(file, max = 1280, quality = 0.82) {
   const url = URL.createObjectURL(file);
   try {

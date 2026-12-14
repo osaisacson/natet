@@ -1,7 +1,7 @@
 // Demoläge: samma funktioner som supabase.js men allt sparas i webbläsarens localStorage.
 // Reglerna här speglar reglerna i supabase/setup.sql.
 
-import { MENTION_RE, postThemes, MEMORY_THEMES, FOLLOWING_ID, slugify, RESERVED_NAMES, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, blobToDataURL, forumSlug, eventColumns } from '../util.js';
+import { MENTION_RE, postThemes, MEMORY_THEMES, FOLLOWING_ID, slugify, RESERVED_NAMES, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, blobToDataURL, videoFrame, forumSlug, eventColumns } from '../util.js';
 import { materializeSeed } from '../seed.js';
 
 const KEY = 'natet-demo-v7';
@@ -239,7 +239,9 @@ async function buildSlides(slides) {
   for (const [i, s] of slides.entries()) {
     const video = s.file ? s.file.type.startsWith('video/') : s.media_type === 'video';
     // Demoläge: en video sparas bara tills sidan laddas om (den ryms inte i webbläsarens lagring).
-    out.push({ id: s.id || uuid(), position: i, media_type: video ? 'video' : 'image', image_url: s.file ? (video ? URL.createObjectURL(s.file) : await storeImage(s.file)) : s.image_url, text: (s.text || '').trim() });
+    const frame = s.file && video ? await videoFrame(s.file, 640, 0.74) : null;
+    out.push({ id: s.id || uuid(), position: i, media_type: video ? 'video' : 'image', image_url: s.file ? (video ? URL.createObjectURL(s.file) : await storeImage(s.file)) : s.image_url,
+      ...(frame ? { thumb_url: await blobToDataURL(frame) } : {}), text: (s.text || '').trim() });
   }
   return out;
 }

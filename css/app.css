@@ -1895,7 +1895,7 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 /* Grupper, aktörer och personer som egna webbsidor på bred skärm: stort huvud, inläggen och en sidokolumn.
    På mobilen är allt som förut (adressrutan syns inte där). */
 .page-address { display: none; }
-@media (min-width: 1000px) {
+@media (min-width: 760px) {
   .pp { max-width: 1120px; margin: 0 auto; padding: 0 28px 48px; display: grid; grid-template-columns: minmax(0, 1fr) 300px;
     grid-template-areas: "top top" "main side"; column-gap: 36px; }
 
@@ -1942,12 +1942,12 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
   .pp-main .grid { gap: 6px; }
   .pp-main .grid > * { border-radius: 10px; overflow: hidden; }
 }
-@media (min-width: 1000px) {
+@media (min-width: 760px) {
   .pp-top .post-here ~ .profile-buttons { grid-row: 1 / span 3; margin-top: 70px; }
   .pp-top .profile-more { top: 8px; right: 0; }
 }
 .pp-wide { display: none; }
-@media (min-width: 1000px) { .pp-wide { display: block; } }
+@media (min-width: 760px) { .pp-wide { display: block; } }
 @media (min-width: 760px) { body:has(.zoom-row) .dd { left: var(--dd-left, calc(var(--rail) + 12px)); right: auto; width: 340px; } }
 /* Zoomen: bara namnet (och den tomma ringen) öppnar listan med platser */
 .zoom-row .zoom-label.pickable { pointer-events: auto; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text); cursor: pointer; border-radius: 6px; }
@@ -1959,7 +1959,7 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .zoom-row .zoom-label .zoom-label-text { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zoom-row .zoom-label { pointer-events: auto; z-index: 2; }
 /* Grupp-, aktörs- och personsidor tar hela bredden bredvid menyn på datorn */
-@media (min-width: 1000px) {
+@media (min-width: 760px) {
   main.wide:has(.pp) { max-width: none; margin-left: 0; margin-right: 0; }
   .pp { max-width: none; margin: 0; padding: 0 40px 48px; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 44px; }
   .pp-main .grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
@@ -1967,3 +1967,25 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 /* Video i rutnätet: första bilden med en play-ikon */
 .tile .thumb-video { width: 100%; height: 100%; object-fit: cover; display: block; background: var(--bg-soft); pointer-events: none; }
 .tile-play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: rgb(0 0 0 / .45); color: #fff; }
+/* Profilsidor: huvudet hålls ihop (knapparna intill texten, inte längst bort på breda skärmar) */
+@media (min-width: 760px) {
+  .pp-top { grid-template-columns: 156px minmax(0, 620px) minmax(200px, 260px); justify-content: start; }
+}
+/* Smalare datorfönster (760-1099 px): sidokolumnen hamnar under huvudet, och huvudet blir två kolumner */
+@media (min-width: 760px) and (max-width: 1099px) {
+  .pp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "side" "main"; padding: 0 24px 40px; }
+  .pp-top { grid-template-columns: 120px minmax(0, 1fr); column-gap: 24px; padding: 28px 0 22px; }
+  .pp-top .profile-head > .group-ring, .pp-top .profile-head > .avatar { grid-row: 1 / span 3; }
+  .pp-top .profile-head .avatar, .pp-top .group-ring .avatar { width: 108px !important; height: 108px !important; font-size: 36px !important; }
+  .pp-top .profile-head > .avatar { width: 104px !important; height: 104px !important; }
+  .pp-top .profile-info { padding-top: 6px; }
+  .pp-top .profile-info strong { font-size: 26px; }
+  .pp-top .post-here, .pp-top .profile-buttons, .pp-top .post-here ~ .profile-buttons, .pp-top .profile-info + .profile-buttons { grid-column: 2; grid-row: auto; margin: 14px 0 0; }
+  .pp-top .profile-buttons { flex-direction: row; max-width: 520px; }
+  .pp-top .profile-buttons > * { flex: 1; width: auto; }
+  .pp-top .post-here { max-width: 520px; }
+  .pp-top .stats { grid-row: auto; }
+  .pp-top .nudge { grid-column: 1 / span 2; grid-row: auto; }
+}
+@media (min-width: 760px) and (max-width: 1099px) { .pp-side { padding-top: 6px; } .pp-side .page-address { max-width: 520px; } }
+@media (min-width: 760px) and (max-width: 1099px) { .pp-top .profile-buttons > .pbtn, .pp-top .profile-buttons > * { flex: 1 1 0; width: auto; min-width: 0; } }

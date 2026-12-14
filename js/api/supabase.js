@@ -2,7 +2,7 @@
 // Biblioteket laddas av api/index.js som en enda fil (window.supabase).
 const { createClient } = window.supabase;
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
-import { postThemes, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, tinyPlaceholder, forumSlug, eventColumns } from '../util.js';
+import { postThemes, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, tinyPlaceholder, videoFrame, forumSlug, eventColumns } from '../util.js';
 
 // Kommer man hit via länken i ett "återställ lösenord"-mejl står det type=recovery i adressen.
 // Läses av innan Supabase hinner ta bort det.
@@ -87,6 +87,21 @@ async function uploadPostImage(file) {
   return { image_url, thumb_url, placeholder };
 }
 
+// Videons miniatyrbild: en bild ur videon, 640 px, plus den suddiga förhandsbilden. Misslyckas det får videon ingen
+// miniatyr (då visas videons första bild i rutnätet i stället).
+async function uploadVideoThumb(file) {
+  const frame = await videoFrame(file, 640, 0.74);
+  if (!frame) return { thumb_url: null, placeholder: null };
+  try {
+    const path = `${needMe()}/${crypto.randomUUID()}-640.jpg`;
+    ok(await sb.storage.from('media').upload(path, frame, { contentType: 'image/jpeg', cacheControl: FOREVER }));
+    const local = URL.createObjectURL(frame);
+    const placeholder = await tinyPlaceholder(local).catch(() => null);
+    URL.revokeObjectURL(local);
+    return { thumb_url: sb.storage.from('media').getPublicUrl(path).data.publicUrl, placeholder };
+  } catch { return { thumb_url: null, placeholder: null }; }
+}
+
 const PROFILE = 'id,name,avatar_url';
 const POST_SELECT = `*, author:profiles!posts_author_id_fkey(${PROFILE}), group:groups(id,name,avatar_url,city,region,country,postcode), slides:post_slides(id,position,image_url,thumb_url,placeholder,text,media_type), post_likes(user_id), comments(id,applied_amount,status,body,created_at,parent_id,author:profiles!comments_author_id_fkey(id,name),group:groups(id,name)), memory_votes(user_id,theme,themes,created_at), event_rsvps(user_id,status)`;
 
@@ -140,7 +155,7 @@ async function writeSlides(postId, slides) {
   for (const [i, s] of slides.entries()) {
     const video = s.file ? s.file.type.startsWith('video/') : s.media_type === 'video';
     const media = !s.file ? { image_url: s.image_url, thumb_url: s.thumb_url ?? null, placeholder: s.placeholder ?? null }
-      : video ? { image_url: await uploadVideo(s.file), thumb_url: null, placeholder: null } : await uploadPostImage(s.file);
+      : video ? { image_url: await uploadVideo(s.file), ...(await uploadVideoThumb(s.file)) } : await uploadPostImage(s.file);
     const row = { post_id: postId, position: i, text: (s.text || '').trim(), media_type: video ? 'video' : 'image', ...media };
     if (s.id) ok(await sb.from('post_slides').update(row).eq('id', s.id));
     else ok(await sb.from('post_slides').insert(row));
