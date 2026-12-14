@@ -1161,7 +1161,7 @@ export function Logo({ height = 9, className = '' }) {
 
 // ··· uppe till höger i flödet: en liten meny som fälls ut därifrån - Språk, Algoritm, Om, Feedback och Logga ut.
 // Kalender och notiser ställer man in under kugghjulet på sin profil.
-export function AppMenu() {
+export function AppMenu({ nav = false } = {}) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -1173,8 +1173,8 @@ export function AppMenu() {
   const [langs, setLangs] = useState(false);   // Språk fälls ut i menyn
   useEffect(() => { if (!open) setLangs(false); }, [open]);
   const item = (href, label) => html`<a class="app-menu-item" role="menuitem" href=${href} onClick=${() => setOpen(false)}>${label}</a>`;
-  return html`<span class="app-menu">
-    <button type="button" class="iconbtn" aria-label="Meny" title="Meny" aria-haspopup="menu" aria-expanded=${open} onClick=${() => setOpen((x) => !x)}><${Icon} name="dots" /></button>
+  return html`<span class=${'app-menu' + (nav ? ' in-nav' : '')}>
+    <button type="button" class=${nav ? 'nav-menu-btn' + (open ? ' on' : '') : 'iconbtn'} aria-label="Meny" title="Meny" aria-haspopup="menu" aria-expanded=${open} onClick=${() => setOpen((x) => !x)}><${Icon} name="dots" size=${nav ? 26 : undefined} />${nav && html`<span class="nav-label">Meny</span>`}</button>
     ${open && html`<div class="app-menu-pop" role="menu">
       <button type="button" class="app-menu-item app-menu-lang" role="menuitem" aria-expanded=${langs} onClick=${() => setLangs((x) => !x)}>
         <span>Språk</span><small translate="no">${LANGS.find(([k]) => k === lang)?.[1]} ${langs ? '▾' : '›'}</small></button>

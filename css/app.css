@@ -1832,3 +1832,32 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 /* UX-test 7: namnet bredvid nålen (vänster eller höger) i stället för ovanför - lägre rad */
 .zoom-row .zoomer2 .zoom-track { height: 32px; }
 .zoom-row .zoom-label { top: auto; bottom: 8px; line-height: 16px; max-width: 60%; }
+
+/* UX-test: Sök uppe till vänster i flödet; ··· i menyn längst ner (där Bibliotek var) */
+.topbar.brand.feed-top.zoom-moved { justify-content: space-between; }
+.bottomnav .app-menu.in-nav { display: grid; place-items: center; }
+.nav-menu-btn { position: relative; display: grid; place-items: center; width: 52px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.nav-menu-btn.on { color: var(--text); }
+.bottomnav .app-menu-pop { top: auto; bottom: calc(100% + 10px); right: -50px; }
+@media (min-width: 760px) {
+  .nav-menu-btn { width: 52px; height: 48px; border-radius: 12px; }
+  .nav-menu-btn:hover { background: var(--bg-soft); color: var(--text); }
+  .bottomnav .app-menu-pop { bottom: 0; right: auto; left: calc(100% + 8px); }
+}
+@media (min-width: 1180px) {
+  .bottomnav .app-menu.in-nav { display: block; }
+  .nav-menu-btn { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 14px; padding: 0 12px; }
+  .nav-menu-btn .nav-label { display: inline; font-size: 15px; color: var(--text); }
+}
+.bottomnav .app-menu-pop a.app-menu-item { display: block; width: auto; height: auto; place-items: initial; color: var(--text); white-space: nowrap; }
+.bottomnav .app-menu-pop { min-width: 200px; }
+@media (min-width: 760px) {
+  /* Raden till vänster skrollar (overflow) och skulle klippa menyn - den ligger fast bredvid i stället */
+  .bottomnav .app-menu-pop { position: fixed; left: calc(var(--rail) + 8px); right: auto; top: auto; bottom: auto; margin-top: -48px; }
+  .bottomnav .app-menu.in-nav { flex-direction: column; }
+}
+@media (min-width: 760px) {
+  /* UX-test: Lägg upp överst, ovanför Hem, i menyn till vänster */
+  .bottomnav a.nav-new { order: -1; margin-bottom: 8px; }
+}
+.bottomnav .app-menu-pop a.app-menu-item { padding: 10px 12px; gap: 0; }

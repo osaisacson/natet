@@ -3,7 +3,7 @@ import './i18n.js';   // först: på engelska laddas ordlistan innan något visa
 import { html, render, useState, useEffect, Component } from './lib.js';
 import { api } from './api/index.js';
 import { useStore, useAsync, refreshMe, refreshBadges, refreshAll, toast, go } from './store.js';
-import { Icon, Avatar, Count, Loading } from './ui.js';
+import { Icon, Avatar, Count, Loading, AppMenu } from './ui.js';
 import { Home, PostView, Compose, NewPost, tabForType, feedScroll, AlgoPage } from './views/feed.js';
 import { GroupView, GroupAdminPage, GroupSettingsPage, NewGroup, Welcome } from './views/groups.js';
 import { AuthView, Search, Profile, EditProfile, NewPassword } from './views/people.js';
@@ -113,12 +113,12 @@ function BottomNav({ r }) {
   const [a, b] = r.parts;
   // På mobilen en meny längst ner; på surfplatta och dator en meny till vänster med text (se app.css).
   const item = (href, label, on, icon, n, cls = '', onClick = null) => html`<a href=${href} aria-label=${label} title=${label} class=${(on ? 'on ' : '') + cls} onClick=${onClick}>${icon}<${Count} n=${n} /><span class="nav-label">${label}</span></a>`;
-  // Mobilen: Hem, Sök, + (lägg upp), Bibliotek, Profil. Notiser, meddelanden och ··· (språk, Om) finns överst i flödet.
+  // UX-test: Hem, Bibliotek, + (lägg upp), ··· (språk, Om …), Profil. Sök finns uppe till vänster i flödet.
   return html`<nav class="bottomnav">
     ${item('#/', 'Hem', !a, html`<${Icon} name="home" size=${26} />`, 0, '', goHome)}
-    ${item('#/sok', 'Sök', a === 'sok', html`<${Icon} name="search" size=${26} />`)}
-    ${item('#/ny', 'Lägg upp', a === 'ny', html`<span class="nav-new-btn"><${Icon} name="add" size=${26} /></span>`, 0, 'nav-new', newHere)}
     ${item('#/minne', 'Bibliotek', a === 'minne' || a === 'bibliotek', html`<${Icon} name="memory" size=${26} />`)}
+    ${item('#/ny', 'Lägg upp', a === 'ny', html`<span class="nav-new-btn"><${Icon} name="add" size=${26} /></span>`, 0, 'nav-new', newHere)}
+    <${AppMenu} nav=${true} />
     ${s.me.visitor
       ? item('#/', 'Logga in', false, html`<span class="nav-avatar"><${Avatar} name="?" size=${26} /></span>`, 0, '', (e) => { e.preventDefault(); needAccount('ha en profil'); })
       : item('#/profil/' + s.me.id, 'Profil', a === 'profil' && b === s.me.id, html`<span class="nav-avatar"><${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${26} /></span>`)}

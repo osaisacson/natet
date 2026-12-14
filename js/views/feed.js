@@ -433,10 +433,10 @@ export function Home({ tab: startTab }) {
 
   return html`<div class="page">
     <header class=${'topbar brand feed-top zoom-moved' + (tucked && !picking ? ' tucked' : '')}>
+      <div class="topbar-side left"><a class="iconbtn" href="#/sok" aria-label="Sök" title="Sök"><${Icon} name="search" /></a></div>
       <div class="topbar-side right">
         <a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${s.badges.notifications + s.badges.todos} /></a>
         <a class="iconbtn" href="#/meddelanden" aria-label="Meddelanden"><${Icon} name="chat" /><${Count} n=${s.badges.messages} /></a>
-        <${AppMenu} />
       </div>
     </header>
     ${picking && html`<${PlaceDropdown} level=${picking} place=${view} groups=${groups.data || []} extras=${extras}
