@@ -2,7 +2,7 @@
 import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, toast, showNamedUrl } from '../store.js';
-import { Icon, Avatar, Header, PageAddress, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, Count } from '../ui.js';
+import { Icon, Avatar, Header, PageAddress, SlideThumb, slideImage, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, Count } from '../ui.js';
 import { prettyUrl, plainText, panelTitle } from '../util.js';
 import { Comment, LogEntry, BotThread, PanelTop, threadText } from './help.js';
 import { AdminRequestForm } from './roles.js';
@@ -63,7 +63,7 @@ export function GroupView({ id }) {
   const admin = s.adminOf.has(id) || (!hasAdmin && s.me.is_editor && !grp.locked);
   const list = posts.data || [];
   const cover = (h) => list.find((p) => p.id === h.post_ids[0] && p.slides[0])?.slides[0];
-  const coverUrl = (h) => { const s = cover(h); return s ? s.thumb_url || s.image_url : null; };
+  const coverUrl = (h) => slideImage(cover(h));
   const reload = () => { g.reload(); posts.reload(); };
   // Grupp utan admin (t.ex. hämtad från byggemenskaper.se): en ruta överst om var den kommer ifrån och hur man blir admin.
   const pending = (mine.data || []).some((r) => r.group_id === id && r.status === 'pending');
@@ -361,7 +361,7 @@ function HighlightEditor({ groupId, highlight, posts, onClose, onSaved }) {
       <div class="label small">Välj inlägg (${ids.length} valda)</div>
       ${posts.length === 0 ? html`<p class="muted">Gruppen har inga inlägg än.</p>` : html`<div class="grid pick">
         ${posts.map((p) => html`<button type="button" key=${p.id} class=${'tile' + (ids.includes(p.id) ? ' picked' : '')} onClick=${() => toggle(p.id)}>
-          ${p.slides[0] ? html`<img src=${p.slides[0].thumb_url || p.slides[0].image_url} alt="" loading="lazy" decoding="async" />` : html`<span class="tile-text">${plainText(p.caption)}</span>`}
+          ${p.slides[0] ? html`<${SlideThumb} slide=${p.slides[0]} />` : html`<span class="tile-text">${plainText(p.caption)}</span>`}
           ${ids.includes(p.id) && html`<span class="tick">${ids.indexOf(p.id) + 1}</span>`}</button>`)}</div>`}
       <button class="btn primary block">Spara</button>
       ${highlight.id && html`<button type="button" class="link danger center" onClick=${del}>Ta bort projektet</button>`}

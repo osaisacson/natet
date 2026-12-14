@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-14 19:03', 'Videor i rutnätet på grupp- och personsidor visar sin första bild med en play-ikon i stället för en trasig bild.', '1.161'],
   ['2026-12-14 19:02', 'Kartan på grupp- och aktörssidor visar bara gruppen själv, inzoomad på platsen. På datorn tar grupp-, aktörs- och personsidor hela bredden.', '1.160'],
   ['2026-12-14 18:24', 'Zoomen: punkterna flyttar bara mellan nivåerna, och man byter plats genom att trycka på namnet. Den som inte valt någon egen plats börjar med Stigberget i Göteborg.', '1.159'],
   ['2026-12-14 18:10', 'Grupper, aktörer och personer ser ut som egna webbsidor på datorn, med sidans adress att dela. Zoomen öppnar aldrig listan av misstag när man scrollar eller drar, och på datorn öppnas listan under steget man tryckte på.', '1.158'],

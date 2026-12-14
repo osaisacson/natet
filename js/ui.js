@@ -84,6 +84,15 @@ export function TopIcons() {
 }
 
 // Sidans egen adress (natet.org/namn) - på bred skärm i sidokolumnen på grupper, aktörer och personer, att dela.
+// Första bilden i ett inlägg som miniatyr. En video har ingen miniatyrbild - då visas videons första bild med en play-ikon.
+export function SlideThumb({ slide }) {
+  if (slide.media_type === 'video' && !slide.thumb_url) return html`<video class="thumb-video" src=${slide.image_url + '#t=0.1'} muted playsinline preload="metadata" aria-hidden="true"></video>
+    <span class="tile-play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M4 2.5v9l7.5-4.5z" fill="currentColor"/></svg></span>`;
+  return html`<img src=${slide.thumb_url || slide.image_url} alt="" loading="lazy" decoding="async" />`;
+}
+// Bild-URL för små miniatyrer (inte för videor utan miniatyrbild).
+export const slideImage = (sl) => (sl && !(sl.media_type === 'video' && !sl.thumb_url) ? sl.thumb_url || sl.image_url : null);
+
 export function PageAddress({ handle }) {
   if (!handle) return null;
   const url = 'https://natet.org/' + handle;
@@ -959,7 +968,7 @@ export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg
 export function PostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.' }) {
   if (!posts.length) return html`<p class="empty">${empty}</p>`;
   return html`<div class="grid">${posts.map((p) => html`<a class="tile" href=${'#/post/' + p.id} key=${p.id}>
-    ${p.slides[0] ? html`<img src=${p.slides[0].thumb_url || p.slides[0].image_url} alt="" loading="lazy" decoding="async" />` : html`<span class="tile-text">${p.title && html`<b class="tile-title">${p.title}</b>`}${plainText(p.caption)}</span>`}
+    ${p.slides[0] ? html`<${SlideThumb} slide=${p.slides[0]} />` : html`<span class="tile-text">${p.title && html`<b class="tile-title">${p.title}</b>`}${plainText(p.caption)}</span>`}
     ${p.slides.length > 1 && html`<span class="tile-icon"><${Icon} name="layers" size=${18} /></span>`}
     ${(p.is_event || postType(p) !== 'vanlig') && html`<span class="tile-kind">${p.is_event ? 'Evenemang' : { finansiering: 'Finansiering', lokal: 'Resurs', marknad: stanceBadge(p) }[postType(p)]}</span>`}
     ${showAuthor && html`<span class="tile-author"><${Avatar} src=${p.author.avatar_url} name=${p.author.name} size=${20} /></span>`}

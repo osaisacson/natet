@@ -92,7 +92,7 @@ async function mentionItems(query) {
     ...us.filter((u) => u.id !== state.me?.id).slice(0, 4).map((u) => ({ id: u.id, label: u.name, avatar: u.avatar_url, section: 'Personer' })),
     ...gs.filter((g) => !isActor(g)).slice(0, 3).map((g) => ({ id: 'g:' + g.id, label: g.name, avatar: g.avatar_url, section: 'Grupper' })),
     ...gs.filter(isActor).slice(0, 3).map((g) => ({ id: 'g:' + g.id, label: g.name, avatar: g.avatar_url, section: 'Aktörer' })),
-    ...ps.slice(0, 3).map((p) => ({ id: 'p:' + p.id, label: short(p.title || p.caption) || 'Inlägg', thumb: p.slides?.[0]?.thumb_url || p.slides?.[0]?.image_url || null, section: 'Inlägg' })),
+    ...ps.slice(0, 3).map((p) => ({ id: 'p:' + p.id, label: short(p.title || p.caption) || 'Inlägg', thumb: p.slides?.[0] && p.slides[0].media_type !== 'video' ? p.slides[0].thumb_url || p.slides[0].image_url : null, section: 'Inlägg' })),
     ...ts.slice(0, 3).map((t) => ({ id: 't:' + t.id, label: short(t.title) || 'Tråd', section: 'Trådar' })),
   ];
 }
@@ -237,7 +237,7 @@ function PostsEdit({ attrs, setAttrs, remove }) {
   return html`<div class="ed-posts">
     ${(list || attrs.items).map((x) => {
       const r = x.ref;
-      const thumb = r && !r.missing && x.kind === 'post' ? r.slides?.[0]?.thumb_url || r.slides?.[0]?.image_url : null;
+      const thumb = r && !r.missing && x.kind === 'post' ? (r.slides?.[0] && r.slides[0].media_type !== 'video' ? r.slides[0].thumb_url || r.slides[0].image_url : null) : null;
       const title = !r ? '…' : r.missing ? 'Inte tillgängligt' : x.kind === 'thread' ? r.title : plainText(r.title || r.caption) || 'Inlägg';
       return html`<span class="ed-post" key=${x.kind + x.id}>${thumb ? html`<img src=${thumb} alt="" />` : html`<span class="ed-post-text">${title.slice(0, 60)}</span>`}
         <button type="button" class="ed-x" aria-label="Ta bort" onClick=${() => { const items = attrs.items.filter((y) => !(y.kind === x.kind && y.id === x.id)); items.length ? setAttrs({ items }) : remove(); }}>×</button></span>`;
