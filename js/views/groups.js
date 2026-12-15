@@ -156,10 +156,10 @@ export function GroupView({ id }) {
         placeholder="Skriv namnet på en grupp eller aktör…" onChange=${async (fid) => { setAddingFriend(false); if (await attempt(() => api.setFriend(id, fid, true), 'Tillagd som vän')) g.reload(); }} /></div>
     <//>`;
   const showProjects = member || grp.highlights.length > 0;
-  // Admins: Vänner överst (ovanför Projekt), hopfällt - där lägger man till och ser gruppens vänner.
+  // Admins: Nätverk (gruppens vänner) överst (ovanför Projekt), hopfällt - där lägger man till och ser gruppens vänner.
   const adminFriends = admin && grp.friends_enabled !== false && html`<details class="gs-fold admin-friends">
-      <summary><span>Vänner</span><span class="gs-n">${grp.friends.length}</span>${friendInfoBtn}</summary>
-      ${friendInfoText}
+      <summary><span>Nätverk</span><span class="gs-n">${grp.friends.length}</span>${friendInfoBtn}</summary>
+      ${friendInfo && html`<p class="hint small friend-info">Kopplingar ${grp.name} har till andra grupper. Syns sen under 'Nätverk' nedan. <b>Med bock</b> är kopplingen bekräftad från båda hållen.</p>`}
       ${friendRow}
     </details>`;
   const projectRow = html`<div class="row-scroll highlights">
@@ -239,7 +239,7 @@ export function GroupView({ id }) {
     <div class="profile-buttons">${buttons}</div>
     <${PageAddress} handle=${grp.handle} />
     ${askForm}
-    ${adminFriends && html`<div class="pad-x">${adminFriends}</div>`}
+    ${adminFriends}
     ${showProjects && html`<div class="label pad-x">Projekt</div>${projectRow}`}
     <div class="grid-sep"></div>
     <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab} ownGroup=${id}

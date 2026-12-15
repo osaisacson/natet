@@ -2373,10 +2373,16 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .check-box { cursor: default; }
 .check-auto { margin: 22px 0 10px; }
 .check-close { color: var(--muted); }
-/* Vänner (för admins) ovanför Projekt, hopfällt - även på mobilen */
-.admin-friends { margin: 4px 0 6px; }
-.admin-friends summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 0; cursor: pointer; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+/* Nätverk (gruppens vänner, för admins) ovanför Projekt, hopfällt */
+.admin-friends { margin: 0; }
+.admin-friends summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 16px; cursor: pointer; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.admin-friends summary .info-i { text-transform: none; }
 .admin-friends summary::-webkit-details-marker { display: none; }
 .admin-friends summary::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: translateY(-2px) rotate(45deg); }
 .admin-friends[open] summary::after { transform: translateY(2px) rotate(-135deg); }
-.gs-main .admin-friends { border-top: 0; margin-bottom: 18px; }
+.admin-friends .friend-info { margin: 0 16px 10px; }
+.admin-friends .row-scroll { padding: 2px 16px 12px; }
+.gs-main .admin-friends { border-top: 0; margin: 0 0 14px; }
+.gs-main .admin-friends summary { padding: 0 0 10px; }
+.gs-main .admin-friends .friend-info { margin: 0 0 10px; padding: 0; }
+.gs-main .admin-friends .row-scroll { padding: 2px 0 6px; }
