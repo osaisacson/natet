@@ -200,4 +200,5 @@ export default {
   'Kalendern som lista med bilden fyrkantig till vänster och gruppen infälld i hörnet. Gruppsidor: Publikt/Privat för admins och verifierade medlemmar - Privat visar det som bara gruppen ser': 'Calendar as a list with a square image on the left and the group inset in the corner. Group pages: Public/Private for admins and verified members - Private shows what only the group sees',
   'Kalenderlistan med bild även på datorn, i sidospalterna och bland tidigare evenemang': 'The calendar list with images on desktop too, in the side columns and among past events',
   'Gruppsidan på mobilen: Vänner ligger under Nätverk, med Lägg till uppe till höger. Bara en Avbryt när man lägger till en vän': 'Group page on mobile: Friends sit under Network, with Add at the top right. Only one Cancel when adding a friend',
+  'Starta en ny tråd ser ut som på Reddit: en rak ruta med din bild, ett fält och genvägar för bild och länk': 'Starting a new thread looks like on Reddit: a straight box with your picture, a field and shortcuts for image and link',
 };

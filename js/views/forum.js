@@ -203,8 +203,11 @@ function NewThread({ forum, onDone, startNew }) {
     setBusy(false);
     if (id) { setTitle(''); setBody(''); setOpen(false); onDone(); }
   }
-  if (!open) return html`<button class="fb-compose-closed" onClick=${() => !needAccount('skriva i forumet') && setOpen(true)}>
-    <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${32} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Starta en ny tråd i n/${forum.slug}…`}</span></button>`;
+  // Som "Create Post" på Reddit: en rak rad med ens bild, ett fält och genvägar för bild och länk.
+  if (!open) return html`<div class="fb-compose-closed" role="button" tabindex="0" onClick=${() => !needAccount('skriva i forumet') && setOpen(true)}
+    onKeyDown=${(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), !needAccount('skriva i forumet') && setOpen(true))}>
+    <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${32} /><span class="fb-compose-field">${isFeedback ? 'Skriv ett förslag eller problem…' : `Starta en ny tråd i n/${forum.slug}…`}</span>
+    <span class="fb-compose-ico" aria-hidden="true"><${Icon} name="image" size=${20} /></span><span class="fb-compose-ico" aria-hidden="true"><${Icon} name="link" size=${20} /></span></div>`;
   return html`<form class="fb-compose" onSubmit=${submit} ref=${box}>
     <div class="fb-compose-title">${isFeedback ? 'Nytt förslag eller problem' : html`Ny tråd i <b>n/${forum.slug}</b>`}</div>
     <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder=${isFeedback ? 'Rubrik - en sak per inlägg' : 'Rubrik'} aria-label="Rubrik" />

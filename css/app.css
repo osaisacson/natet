@@ -2292,3 +2292,10 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .net-sec-head { display: flex; justify-content: flex-end; padding: 10px 16px 0; }
 .net-sec .friend-new { display: none; }
 .net-sec .label-info { margin-top: 14px; }
+/* Ny tråd som på Reddit: rak ruta med bild, ett fält och genvägar - ingen rund pillerform */
+.fb-compose-closed { border-radius: 6px; background: var(--bg); padding: 8px 8px 8px 10px; cursor: text; }
+.fb-compose-field { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-soft); color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fb-compose-closed:hover .fb-compose-field { border-color: var(--muted); }
+.fb-compose-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 4px; color: var(--muted); }
+.fb-compose-closed:hover .fb-compose-ico { color: var(--text); }
