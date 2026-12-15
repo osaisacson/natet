@@ -193,4 +193,5 @@ export default {
   'Biblioteket på mobilen: en kategori per rad': 'Library on mobile: one category per row',
   'Projekt: välj vilken bild som är omslagsbild (första är standard)': 'Projects: choose which image is the cover (the first is the default)',
   'Nätverket: grupperna på platsen centreras, de utanför området är halvgenomskinliga i en ring runt om - zooma ut för att se dem': 'Network: groups in the place are centred, those outside are faded in a ring around them - zoom out to see them',
+  'Nätverket visar bara kopplingar där båda finns på platsen - nätet växer fram när man zoomar ut. På grupp- och aktörssidor syns alla deras kopplingar i hela världen': 'The network only shows connections where both are in the place - the net grows as you zoom out. Group and actor pages show all their connections worldwide',
 };

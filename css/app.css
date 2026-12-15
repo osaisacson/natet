@@ -1450,7 +1450,6 @@ div.fb-body { margin: 0 0 .6em; }
 @media (min-width: 900px) { .map-tab .map-split { height: 70dvh; } }
 .network-tab .net-box { height: 62dvh; min-height: 340px; touch-action: none; }
 .network-tab .net-box.none { display: none; }
-.net-node.outside { opacity: .45; }
 .conn-form { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; }
 .conn-form .label { padding: 6px 0 0; }
 .conn-from { display: flex; align-items: center; gap: 8px; }
@@ -2264,5 +2263,4 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .cover-opt { flex: none; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--bg-soft); cursor: pointer; opacity: .6; outline: 2px solid transparent; outline-offset: 2px; }
 .cover-opt img, .cover-opt video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cover-opt.on { opacity: 1; outline-color: var(--accent); }
-.net-link.outside { opacity: .4; }
 .net-box { overflow: hidden; }
