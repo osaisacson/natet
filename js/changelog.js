@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-15 10:46', 'Mer minimalistiskt överallt: inga skiljelinjer eller ramar runt rutor. På datorn ligger raden med grupper i vänsterkolumnen', '1.178'],
   ['2026-12-15 10:45', 'Nätverket zoomar så att alla grupper får plats i rutan', '1.177'],
   ['2026-12-15 10:43', 'Grupp- och personsidorna på datorn: knappraden överst går kant till kant i grönt. Inläggen i flödet har ingen ram längre', '1.176'],
   ['2026-12-15 10:40', 'Startsidan på datorn: fälten överst går kant till kant, och zoomlinjen har ett litet - och + i ändarna', '1.175'],

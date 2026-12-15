@@ -495,6 +495,7 @@ export function Home({ tab: startTab }) {
       <button type="button" class="link" onClick=${closeSearch}>Avbryt</button>
     </div>`}
     <div class="zoom-row"><${ZoomSlider} view=${view} onChange=${setView} onPick=${setPicking} /></div>
+    <div class="home-cols"><div class="home-main">
     <div class="stories">
       <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}>
         <span class="story-ring me"><span class="story-add"><${PlusMark} size=${22} /></span><span class="story-self"><${Avatar} src=${s.me.avatar_url} name=${s.me.visitor ? "?" : s.me.name} size=${28} /></span></span>
@@ -503,8 +504,6 @@ export function Home({ tab: startTab }) {
         <span class=${'story-ring' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '') + (g.locked ? ' editorial' : '')} title=${g.verified_at ? (g.actor ? 'Verifierad aktör' : 'Verifierad grupp') : ''}><${Avatar} src=${g.avatar_url} name=${g.name} size=${60} /></span>
         <span class="story-name">${g.name}</span></a>`)}
     </div>
-
-    <div class="home-cols"><div class="home-main">
     <div class="filterbar" role="tablist">
       ${TABS.filter(([k]) => !wide || !SIDE_TABS.includes(k) || k === tab).map(([k, label]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => choose(k)}>
         ${label}${qOn ? counts[k] != null && html`<span class=${'tab-count' + (counts[k] ? '' : ' zero')}>${counts[k]}</span>` : tab !== k && tabHasNew(k) && html`<span class="tab-dot" aria-label="Nytt"></span>`}</button>`)}

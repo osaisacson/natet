@@ -2167,3 +2167,22 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 @media (min-width: 760px) {
   .feed .post { border: 0; border-radius: 0; background: none; overflow: visible; }
 }
+
+/* Minimalistiskt överallt (mobil och dator): inga skiljelinjer mellan rader och sektioner, inga ramar runt rutor.
+   Luft skiljer saker åt i stället. Kvar: fält att skriva i, knappar och val man trycker på, aktiv flik, bubblor i chatten. */
+.app, .topbar, .bottomnav, .stories, .filterbar, .zoom-row, .post, .comment-form, .fin-form, .grid-sep, .todo,
+.modal-head, .sheet-item, .ta-item, .cal-item, .scale, .help-sec, .help-sec:last-of-type, .fb-card, .fb-post, .history li,
+.dd-zoom, .set-row + .set-row, .raise-list li, .forum-row, .picker-bar, .attached, .help-lang, .type-line,
+.app-menu-langs, .app-menu-out, .aud-steps, .gs-bar, .gs-fold, .gs-projects, .gs-posts, .gs-push, .pp-top,
+.map-split .map-list, .post-main, .bottomnav, .feed .post { border-top: 0 !important; border-bottom: 0 !important; border-inline: 0 !important; }
+.divider::before, .divider::after, .auth-or::before, .auth-or::after { border-top: 0 !important; }
+/* Rutor: ingen ram, en ljus bakgrund håller ihop innehållet */
+.fin, .event, .event-form, .auth .card, .setting-row, .theme, .since-app, .settings-block-c, .raise, .ed-poll, .file-card,
+.set-section, .ta-list, .emb-tile { border: 0 !important; background: var(--bg-soft); }
+.aud-step { border: 0 !important; }
+/* Menyer och rutor som svävar: skuggan räcker */
+.app-menu-pop, .dd, .drop-menu, .sg-pop, .react-picker, .chip-hits, .combo-list, .space-filter-panel.pop { border: 0 !important; }
+/* Lite mer luft där linjerna försvann */
+.post { padding-bottom: 14px; }
+.forum-row, .cal-item, .todo, .fb-card, .fb-post { padding-block: 12px; }
+.home-main > .stories:first-child { padding-top: 14px; }
