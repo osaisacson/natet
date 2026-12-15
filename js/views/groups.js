@@ -144,7 +144,6 @@ export function GroupView({ id }) {
       <p class="sheet-title">Lägg till en vän</p>
       <div class="pad-x friend-pick"><${GroupPicker} groups=${[]} memberHint=${false} allowLocked others=${(all.data || []).filter((x) => x.id !== id && !grp.friends.some((f) => f.id === x.id))} value=${null}
         placeholder="Skriv namnet på en grupp eller aktör…" onChange=${async (fid) => { setAddingFriend(false); if (await attempt(() => api.setFriend(id, fid, true), 'Tillagd som vän')) g.reload(); }} /></div>
-      <button class="sheet-item muted" onClick=${() => setAddingFriend(false)}>Avbryt</button>
     <//>`;
   const showProjects = member || grp.highlights.length > 0;
   const projectRow = html`<div class="row-scroll highlights">
@@ -223,14 +222,15 @@ export function GroupView({ id }) {
     <div class="profile-buttons">${buttons}</div>
     <${PageAddress} handle=${grp.handle} />
     ${askForm}
-    ${showFriends && html`<div class="label pad-x label-info">Vänner ${friendInfoBtn}</div>
-    ${friendInfoText}
-    ${friendRow}`}
     ${showProjects && html`<div class="label pad-x">Projekt</div>${projectRow}`}
     <div class="grid-sep"></div>
     <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab} ownGroup=${id}
       extra=${[...(mapGroups.length ? [['karta', 'Karta', mapGroups.length, () => html`<${MapPanel} groups=${mapGroups} zoom=${14} compact />`]] : []),
-        ...(links > 0 ? [['natverk', 'Nätverk', links, () => html`<${NetworkPanel} focus=${id} />`]] : []),
+        // Nätverket och under det Vännerna; att lägga till en vän görs uppe till höger i fliken.
+        ...(links > 0 || showFriends ? [['natverk', 'Nätverk', links, () => html`<div class="net-sec">
+          ${admin && grp.friends_enabled !== false && html`<div class="net-sec-head"><button type="button" class="link small hs-add" onClick=${() => setAddingFriend(true)}>+ Lägg till</button></div>`}
+          ${links > 0 && html`<${NetworkPanel} focus=${id} />`}
+          ${showFriends && html`<div class="label pad-x label-info">Vänner ${friendInfoBtn}</div>${friendInfoText}${friendRow}`}</div>`]] : []),
         ['medlemmar', 'Folk', grp.members.length, members]]} />
     </div>`}
     ${friendSheet}

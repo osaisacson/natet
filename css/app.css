@@ -2287,3 +2287,8 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .priv-switch button { padding: 4px 12px; }
 .profile-more { display: inline-flex; align-items: center; gap: 4px; }
 .gs-bar-end .priv-switch { margin-right: 10px; }
+/* Gruppsidan på mobilen: Nätverk-fliken med vännerna under, och Lägg till uppe till höger */
+.net-sec { position: relative; }
+.net-sec-head { display: flex; justify-content: flex-end; padding: 10px 16px 0; }
+.net-sec .friend-new { display: none; }
+.net-sec .label-info { margin-top: 14px; }
