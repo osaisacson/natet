@@ -104,5 +104,5 @@ export default {
   'Justera nuvarande bild': 'Adjust the current image', 'Välj en ny bild': 'Choose a new image', 'Justera bilden': 'Adjust the image', 'Placera bilden': 'Position the image',
   'Bilden gick inte att öppna för beskärning.': 'The image couldn’t be opened for cropping.', 'Zooma': 'Zoom',
   'Dra för att flytta. Nyp eller dra i reglaget för att zooma.': 'Drag to move. Pinch or use the slider to zoom.', 'Använd': 'Use',
-  'Bara titta lite': 'Just loiter a little', 'Utan konto - du kan skapa ett när du vill': 'No account needed - create one whenever you like', 'eller': 'or',
+  'Bara titta lite': 'Just lurk around', 'Utan konto - du kan skapa ett när du vill': 'No account needed - create one whenever you like', 'eller': 'or',
 };

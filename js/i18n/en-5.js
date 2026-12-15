@@ -204,7 +204,7 @@ export default {
   'Ny ikon: ett knutet nät som bildar ett klot, vitt på svart. På datorn sitter den överst i menyn som Hem. Feedback har en bugg som ikon, och Starta en ny tråd är bara en rad med ett plus.': 'New icon: a knotted net forming a globe, white on black. On desktop it sits at the top of the menu as Home. Feedback has a bug icon, and Start a new thread is just a line with a plus.',
   'Feedback har en space invader som ikon.': 'Feedback has a space invader icon.',
   'Inloggningssidan och laddningen visar nätet utan bakgrund: svart i ljust läge, vitt i mörkt. Under står NÄTET i kapitäler, lika brett som loggan.': 'The sign-in page and loading screen show the net without a background: black in light mode, white in dark mode. Below it NÄTET in small caps, as wide as the logo.',
-  'Bara titta lite har en liten pil till höger. Den gamla gröna loggan är borttagen överallt.': 'Just loiter a little has a small arrow on the right. The old green logo is gone everywhere.',
+  'Bara titta lite har en liten pil till höger. Den gamla gröna loggan är borttagen överallt.': 'Just lurk around has a small arrow on the right. The old green logo is gone everywhere.',
   'Efter en uppdatering visas inte längre den gamla laddningsbilden en stund innan den nya.': 'After an update, the old loading picture no longer shows for a moment before the new one.',
   'Klotet i appikonen är lite större. Ny laddningstext: Knyter ihop.': 'The globe in the app icon is a little bigger. New loading text: Knyter ihop (tying together).',
   'Texten när appen laddar står i små kapitäler, som NÄTET.': 'The loading text is in small caps, like NÄTET.',
