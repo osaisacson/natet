@@ -165,7 +165,7 @@ function GroupsBanner() {
   if (!s.me || s.me.visitor || closed || (s.myGroups || []).length) return null;
   const close = () => { try { localStorage.setItem(key, '1'); } catch { /* ok */ } setClosed(true); };
   return html`<div class="since"><div class="since-app groups-banner">
-    <p>Nätet är gruppbaserat - <a class="link" href="#/valkommen">hitta och gå med i dina grupper</a>, eller <a class="link" href="#/ny-grupp">skapa en ny grupp</a> om din inte redan finns.</p>
+    <p>Nätet är gruppbaserat - <a class="link" href="#/valkommen">hitta och gå med i dina grupper</a>, eller <a class="link" href="#/ny-grupp">skapa en ny</a> om din inte redan finns.</p>
     <button class="since-x" aria-label="Stäng" onClick=${close}>×</button>
   </div></div>`;
 }
