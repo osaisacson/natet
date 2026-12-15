@@ -2021,8 +2021,10 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
   .gs-bar .drop { flex: none; }
   .gs-bar-end { margin-left: auto; display: flex; align-items: center; gap: 2px; }
 
-  /* Huvudet: bild, text och en spalt med karta, nätverk, vänner och folk */
-  .gs-head { display: grid; grid-template-columns: 156px minmax(0, 1fr) 340px; column-gap: 44px; align-items: start; padding: 44px 0 40px; }
+  /* Två kolumner: bild, text, projekt och inlägg till vänster; kalender, karta, nätverk, vänner och folk till höger */
+  .gs-cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 56px; align-items: start; padding-top: 40px; }
+  .gs-main { min-width: 0; }
+  .gs-head { display: grid; grid-template-columns: 148px minmax(0, 1fr); column-gap: 36px; align-items: start; padding: 0 0 36px; }
   .gs-av .group-ring { display: grid; width: max-content; padding: 4px; }
   .gs-av .group-ring .avatar { border-width: 4px; }
   .gs-av .avatar { width: 140px !important; height: 140px !important; font-size: 46px !important; }
@@ -2063,19 +2065,32 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
   .gs-fold .empty { padding: 4px 0 14px; text-align: left; }
 
   /* Projekten i en egen rad */
-  .gs-projects { padding: 26px 0 30px; border-top: 1px solid var(--line); }
+  .gs-projects { padding: 24px 0 28px; border-top: 1px solid var(--line); }
   .gs-projects .row-scroll { padding: 0; gap: 20px; flex-wrap: wrap; overflow: visible; }
 
   /* Inläggen (4/5) och kalendern (1/5) */
-  .gs-body { display: grid; grid-template-columns: minmax(0, 4fr) minmax(240px, 1fr); column-gap: 44px; border-top: 1px solid var(--line); }
+  .gs-posts { border-top: 1px solid var(--line); }
   main.wide .gs-posts .filterbar { margin-inline: 0; padding-inline: 0; justify-content: flex-start; gap: 8px; border-top: 0; }
   main.wide .gs-posts .grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; padding: 0; margin-top: 12px; }
   .gs-posts .grid > * { border-radius: 10px; overflow: hidden; }
   .gs-posts .empty { text-align: left; padding: 28px 0; }
-  .gs-cal { padding-top: 18px; min-width: 0; }
+  .gs-cal { min-width: 0; padding-bottom: 6px; }
+  .gs-cal .events { padding: 0; }
   .gs-cal .cal-day { margin: 0 0 6px; }
   .gs-cal .cal-date { padding: 10px 0 4px; font-size: 12.5px; }
   .gs-cal .cal-item { padding: 10px 0; gap: 12px; }
   .gs-cal .cal-item .avatar { display: none; }
   .gs-quiet { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+}
+/* Gruppens webbsida: smalare datorfönster får en smalare högerspalt, stora skärmar en bredare */
+@media (min-width: 1100px) and (max-width: 1279px) {
+  .gsite { padding: 0 32px 64px; }
+  .gs-cols { grid-template-columns: minmax(0, 1fr) 290px; column-gap: 36px; padding-top: 32px; }
+  .gs-head { grid-template-columns: 116px minmax(0, 1fr); column-gap: 26px; }
+  .gs-av .avatar { width: 108px !important; height: 108px !important; font-size: 36px !important; }
+  .gs-info strong { font-size: 30px; }
+  main.wide .gs-posts .grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+}
+@media (min-width: 1700px) {
+  .gs-cols { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 72px; }
 }

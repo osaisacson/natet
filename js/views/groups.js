@@ -162,8 +162,8 @@ export function GroupView({ id }) {
           <span class="row-main"><strong>${m.user.name}</strong>${m.role === 'admin' && !grp.locked && html`<small class="muted">Admin</small>`}</span></a>`)}
       </div>` : html`<p class="empty">Inga medlemmar än.</p>`;
 
-  // Datorn: en egen webbsida. Knapparna i en rad överst, sedan bild, text och en spalt med karta, nätverk, vänner
-  // och folk. Under det projekten, och längst ner inläggen (4/5) bredvid gruppens kalender (1/5).
+  // Datorn: en egen webbsida. Knapparna i en rad överst. Till vänster bild och text, projekten och inläggen;
+  // till höger en spalt med kalendern, kartan, nätverket, vänner och folk.
   const site = wide && html`<div class="gsite">
     <div class="gs-bar">
       ${postHere}${buttons}
@@ -172,12 +172,26 @@ export function GroupView({ id }) {
         ${moreMenu}
       </span>
     </div>
-    <div class="gs-head">
-      <div class="gs-av">${avatar(148)}</div>
-      <div class="gs-info profile-info">${info}
-        ${nudge}${askForm}
+    <div class="gs-cols">
+      <div class="gs-main">
+        <div class="gs-head">
+          <div class="gs-av">${avatar(148)}</div>
+          <div class="gs-info profile-info">${info}
+            ${nudge}${askForm}
+          </div>
+        </div>
+        ${showProjects && html`<section class="gs-projects"><div class="gs-label">Projekt</div>${projectRow}</section>`}
+        <div class="gs-posts">
+          <${TypedPostGrid} posts=${list} showAuthor skip=${['evenemang']} tab=${tab} onTab=${setTab}
+            empty=${member ? 'Inga inlägg än - lägg upp det första.' : 'Gruppen har inga inlägg än.'} />
+        </div>
       </div>
       <aside class="gs-side">
+        <section class="gs-cal">
+          <div class="gs-label">Kalender</div>
+          <${EventsList} place=${{ level: 'world' }} subscribe=${false} match=${(p) => (p.group_id || p.group?.id) === id}
+            empty=${html`<p class="gs-quiet">Inga kommande evenemang.${member ? html` <a class="link" href=${'#/ny?flik=evenemang&grupp=' + id}>Lägg upp ett</a>` : ''}</p>`} />
+        </section>
         ${mapGroups.length ? html`<div class="gs-map"><${MapPanel} groups=${mapGroups} zoom=${14} compact /></div>`
           : admin && html`<a class="gs-empty" href=${`#/grupp/${id}/installningar`}><${Icon} name="map" size=${18} /> Lägg till en adress så syns gruppen på kartan</a>`}
         ${placeText(grp) && html`<div class="gs-place">${placeText(grp)}</div>`}
@@ -191,18 +205,6 @@ export function GroupView({ id }) {
           <summary><span>Folk</span><span class="gs-n">${grp.members.length}</span></summary>
           ${members()}
         </details>
-      </aside>
-    </div>
-    ${showProjects && html`<section class="gs-projects"><div class="gs-label">Projekt</div>${projectRow}</section>`}
-    <div class="gs-body">
-      <div class="gs-posts">
-        <${TypedPostGrid} posts=${list} showAuthor skip=${['evenemang']} tab=${tab} onTab=${setTab}
-          empty=${member ? 'Inga inlägg än - lägg upp det första.' : 'Gruppen har inga inlägg än.'} />
-      </div>
-      <aside class="gs-cal">
-        <div class="gs-label">Kalender</div>
-        <${EventsList} place=${{ level: 'world' }} subscribe=${false} match=${(p) => (p.group_id || p.group?.id) === id}
-          empty=${html`<p class="gs-quiet">Inga kommande evenemang.${member ? html` <a class="link" href=${'#/ny?flik=evenemang&grupp=' + id}>Lägg upp ett</a>` : ''}</p>`} />
       </aside>
     </div>
   </div>`;
