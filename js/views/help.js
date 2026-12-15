@@ -194,7 +194,7 @@ export function LogEntry({ l, chip = null, onUndo = null }) {
 }
 
 // En kommentar med svar i trådar. Används i forumet och i admintrådarna (då med egna "ops").
-export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null }) {
+export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null, since = null }) {
   const [replying, setReplying] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -207,7 +207,8 @@ export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null })
   const author = c.author || { id: '', name: 'Borttagen' };
   const children = kids[c.id] || [];
   async function del() { if (confirm('Ta bort kommentaren och svaren under den?') && await attempt(() => o.remove(c.id))) reload(); }
-  return html`<div class="fb-c">
+  const fresh = since && c.created_at > since && author.id !== me;
+  return html`<div class=${'fb-c' + (fresh ? ' new' : '')}>
     <div class="fb-c-head">
       <a href=${'#/profil/' + author.id}><${Avatar} src=${author.avatar_url} name=${author.name} size=${24} /></a>
       <a href=${'#/profil/' + author.id}><strong>${author.name}</strong></a> <span class="muted">· ${timeAgo(c.created_at)}</span>
@@ -226,7 +227,7 @@ export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null })
           </div>
           ${replying && html`<${Reply} autofocus placeholder=${'Svara ' + author.name.split(' ')[0]}
             onSend=${async (b) => { const ok = await attempt(() => o.reply(b, c.id)); if (ok) reload(); return ok; }} onCancel=${() => setReplying(false)} />`}
-          ${children.map((k) => html`<${Comment} key=${k.id} c=${k} kids=${kids} me=${me} editor=${editor} feedbackId=${feedbackId} reload=${reload} ops=${ops} />`)}`}
+          ${children.map((k) => html`<${Comment} key=${k.id} c=${k} kids=${kids} me=${me} editor=${editor} feedbackId=${feedbackId} reload=${reload} ops=${ops} since=${since} />`)}`}
       </div>
     </div>
   </div>`;

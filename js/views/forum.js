@@ -8,6 +8,23 @@ import { timeAgo, plainText, forumSlug, postVisibleAt } from '../util.js';
 import { useAudience, AudienceFields, AudienceSteps, StepSection } from '../audience.js';
 import { Votes, Reply, Comment } from './help.js';
 import { needAccount } from '../visitor.js';
+import { tabSeen, markTab, postSeen, markPost } from '../seen.js';
+
+// Vad som är nytt i forumet (sparas i webbläsaren, som flikarna i flödet):
+// - ett samtal med aktivitet sen man senast öppnade det får en grön prick
+// - i samtalet: nya trådar och trådar med nya svar får en grön prick och "Ny" / "2 nya"
+// - i tråden: nya svar från andra har grön bakgrund
+const forumKey = (slug) => 'n:' + slug, threadKey = (id) => 't:' + id;
+// Senast man tittade på forumfliken när sidan laddades - så prickarna inte försvinner bara för att man öppnat fliken.
+const forumTabAt = tabSeen('forum'); const forumTabSeen = () => forumTabAt;
+const isAfter = (at, ref) => !!at && !!ref && new Date(at) > new Date(ref);
+// Hur en tråd står sig mot när man såg den/samtalet senast: null, 'ny' eller antal nya svar (true = okänt antal).
+function threadNews(t, ref, meId) {
+  const seen = postSeen(threadKey(t.id));
+  if (seen) return (t.comment_count || 0) > seen.n ? (t.comment_count - seen.n) : null;
+  if (t.author_id !== meId && isAfter(t.created_at, ref)) return 'ny';
+  return isAfter(t.last_activity_at, ref) ? true : null;
+}
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const STATUS_TABS = [['forslag', 'Förslag', null], ['planerad', 'Planerade', 'planerad'], ['klar', 'Klara', 'klar'], ['stangd', 'Stängda', 'stangd']];
@@ -62,9 +79,11 @@ export function ForumResults({ data }) {
 }
 
 function ForumRow({ f }) {
-  return html`<a class=${'forum-row' + (f.pinned ? ' pinned' : '')} href=${'#/n/' + f.slug}>
+  const s = useStore();
+  const fresh = isAfter(f.last_activity_at, tabSeen(forumKey(f.slug)) || forumTabSeen() || s.lastVisit);
+  return html`<a class=${'forum-row' + (f.pinned ? ' pinned' : '') + (fresh ? ' fresh' : '')} href=${'#/n/' + f.slug}>
     <span class="forum-main">
-      <strong>n/${f.slug}${f.pinned && html` <span class="pin-tag">Fäst</span>`}</strong>
+      <strong>${fresh && html`<span class="new-dot" aria-label="Nytt"></span>`}n/${f.slug}${f.pinned && html` <span class="pin-tag">Fäst</span>`}</strong>
       <small class="muted">${f.group ? html`om <b>${f.group.name}</b> · ` : ''}${f.city ? f.city + ' · ' : ''}${f.thread_count != null ? plural(f.thread_count, 'tråd', 'trådar') + ' · ' : ''}aktiv ${timeAgo(f.last_activity_at || f.created_at)}
         ${f.visible_to?.length ? html` <${OnlyFor} short />` : ''}</small>
     </span>
@@ -72,14 +91,14 @@ function ForumRow({ f }) {
   </a>`;
 }
 
-function ThreadRow({ t, showForum = false, onChange }) {
-  return html`<a class="fb-card" href=${threadHref(t)}>
+function ThreadRow({ t, showForum = false, onChange, news = null }) {
+  return html`<a class=${'fb-card' + (news ? ' fresh' : '')} href=${threadHref(t)}>
     <span class="fb-meta">${showForum && html`<b>n/${t.forum?.slug}</b> · `}<${Sender} t=${t} size=${20} link=${false} /> · ${timeAgo(t.last_activity_at || t.created_at)} <${StatusChip} status=${t.status} />
       ${t.visible_to?.length ? html`<${OnlyFor} short />` : ''}</span>
-    <strong class="fb-title">${t.title}</strong>
+    <strong class="fb-title">${news && html`<span class="new-dot" aria-hidden="true"></span>`}${t.title}</strong>
     ${t.body && html`<span class="fb-excerpt">${plainText(t.body)}</span>`}
     <span class="fb-bar"><${Votes} f=${t} onChange=${onChange} />
-      <span class="pill"><${Icon} name="chat" size=${16} /> ${t.comment_count}</span></span>
+      <span class="pill"><${Icon} name="chat" size=${16} /> ${t.comment_count}</span>${news && html`<span class="new-c">${news === 'ny' ? 'Ny' : news === true ? 'Nya svar' : news + (news === 1 ? ' nytt svar' : ' nya svar')}</span>`}</span>
   </a>`;
 }
 
@@ -133,6 +152,8 @@ export function ForumView({ slug, startNew }) {
   const s = useStore();
   const forum = useAsync(() => api.getForum(slug), [slug]);
   const f = forum.data;
+  const [ref] = useState(() => tabSeen(forumKey(forumSlug(slug))) || forumTabSeen() || s.lastVisit);
+  useEffect(() => { const k = forumKey(forumSlug(slug)); markTab(k); return () => markTab(k); }, [slug]);
   const threads = useAsync(() => (f ? api.listFeedback(f.id) : Promise.resolve(null)), [f?.id]);
   const isFeedback = f?.slug === 'feedback';
   const [tab, setTab] = useState(() => { try { return sessionStorage.getItem('fb-tab') || 'forslag'; } catch { return 'forslag'; } });
@@ -179,7 +200,7 @@ export function ForumView({ slug, startNew }) {
             ${[['nytt', 'Senaste'], ['topp', 'Mest röster']].map(([k, label]) => html`<button type="button" role="radio" aria-checked=${sort === k} class=${sort === k ? 'on' : ''} onClick=${() => setSort(k)}>${label}</button>`)}</div></div>`}
       ${threads.loading && !threads.data ? html`<${Loading} />` : threads.error ? html`<${ErrorBox} error=${threads.error} />`
         : !items.length ? html`<p class="empty">${isFeedback ? { forslag: 'Inga förslag än - bli först!', planerad: 'Inget är planerat just nu.', klar: 'Inget är klart än.', stangd: 'Inget är stängt.' }[tab] : 'Inga trådar än - skriv den första!'}</p>`
-        : html`<div class="fb-list">${items.map((t) => html`<${ThreadRow} key=${t.id} t=${{ ...t, forum: t.forum || f }} onChange=${threads.reload} />`)}</div>`}`}
+        : html`<div class="fb-list">${items.map((t) => html`<${ThreadRow} key=${t.id} t=${{ ...t, forum: t.forum || f }} onChange=${threads.reload} news=${threadNews(t, ref, s.me.id)} />`)}</div>`}`}
   </div>`;
 }
 
@@ -227,6 +248,8 @@ export function ThreadView({ id }) {
   const [draft, setDraft] = useState({ title: '', body: '' });
   const x = f.data;
   const mine = !!x && x.author_id === s.me.id;
+  const [since] = useState(() => postSeen(threadKey(id))?.at || null);
+  useEffect(() => { if (x) markPost(threadKey(id), x.comments.length); }, [x?.comments.length]);
   async function saveEdit(e) {
     e.preventDefault();
     if (await attempt(() => api.updateThread(id, draft), 'Ändrat')) { setEditing(false); f.reload(); }
@@ -273,7 +296,7 @@ export function ThreadView({ id }) {
       <div class="fb-comments">
         <${Reply} onSend=${async (b) => { const ok = await attempt(() => api.commentFeedback(id, b)); if (ok) f.reload(); return ok; }} />
         ${!x.comments.length && html`<p class="muted small fb-none">Inga kommentarer än. Vad tycker du?</p>`}
-        ${(kids.root || []).map((c) => html`<${Comment} key=${c.id} c=${c} kids=${kids} me=${s.me.id} editor=${s.me.is_editor} feedbackId=${id} reload=${f.reload} />`)}
+        ${(kids.root || []).map((c) => html`<${Comment} key=${c.id} c=${c} kids=${kids} me=${s.me.id} editor=${s.me.is_editor} feedbackId=${id} reload=${f.reload} since=${since} />`)}
       </div>
       ${reporting && html`<${ReportForm} kind="feedback" id=${id} name=${x.title.slice(0, 60)} onClose=${() => setReporting(false)} />`}`}
   </div>`;

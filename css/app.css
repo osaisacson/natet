@@ -2340,3 +2340,7 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
   .nav-new-btn .icon { width: 24px; height: 24px; }
   .rail-open .bottomnav a.nav-new .nav-new-btn { width: 40px; height: 40px; border-radius: 50%; }
 }
+/* Nytt i forumet: grön prick framför samtal och trådar med något nytt, grön bakgrund på nya svar. */
+.new-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 7px; vertical-align: 2px; }
+.fb-c.new { background: var(--accent-soft); border-radius: 10px; padding: 8px; margin-inline: -8px; }
+.fb-card.fresh .new-c { margin-left: 8px; }

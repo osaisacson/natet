@@ -214,4 +214,9 @@ export default {
   'Ikonen i webbläsarfliken är ett nät utan bakgrund: svart i ljust läge, vitt i mörkt.': 'The browser tab icon is a net without a background: black in light mode, white in dark mode.',
   'Loggan i menyn på datorn är det täta nätet utan bakgrund, svart eller vitt efter läge. Cirklarna i nätverket blir inte jättestora när det finns få grupper.': 'The logo in the desktop menu is the dense net without a background, black or white by mode. The circles in the network no longer get huge when there are few groups.',
   'Plustecknet i menyn är runt, och lite större på mobilen.': 'The plus button in the menu is round, and a bit bigger on mobile.',
+  'Ny': 'New',
+  'Nya svar': 'New replies',
+  '{n} nytt svar': '{n} new reply',
+  '{n} nya svar': '{n} new replies',
+  'Forumet visar vad som är nytt: en grön prick på samtal och trådar med något nytt sen du var där, "Ny" eller "2 nya svar" på trådarna, och nya svar har grön bakgrund.': 'The forum shows what is new: a green dot on conversations and threads with something new since you were there, "New" or "2 new replies" on threads, and new replies have a green background.',
 };
