@@ -250,7 +250,7 @@ function Combo({ label, value, options, onInput, onCommit, placeholder, autoFocu
   const exact = options.find((o) => lc(o.name) === needle);
   const commit = (name) => { picked.current = true; setOpen(false); onCommit(name); };
   return html`<label>${label}<div class="typeahead">
-    <input value=${value || ''} placeholder=${placeholder} autocomplete="off" autoFocus=${autoFocus}
+    <input value=${value || ''} placeholder=${placeholder} autocomplete="off" autocorrect="off" spellcheck="false" aria-autocomplete="list" data-1p-ignore data-lpignore="true" autoFocus=${autoFocus}
       onFocus=${() => { picked.current = false; setOpen(true); }}
       onInput=${(e) => { picked.current = false; setOpen(true); onInput(e.target.value); }}
       onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); if (needle) commit(exact?.name || hits[0]?.name || value.trim()); } }}

@@ -259,7 +259,7 @@ export function Profile({ id, showFollows = false }) {
       : ['Lägg till i Redaktionen', () => setInviting(true)]),
     s.me.is_editor && ['Ta bort användaren', async () => { if (await editorDelete('user', id, `användaren ${user.name} och allt hen lagt upp`)) go('/'); }, 'danger'],
   ]} />`;
-  const gear = isMe && html`<a class="iconbtn" href="#/redigera-profil" aria-label="Redigera profil" title="Redigera profil"><${Icon} name="gear" /></a>`;
+  const gear = isMe && html`<a class="iconbtn group-gear" href="#/redigera-profil" aria-label="Redigera profil" title="Redigera profil"><${Icon} name="gear" /></a>`;
   const badge = user.is_editor && html`<a class="role-badge" href="#/om" title="Redaktionen modererar plattformen">Redaktionen</a>`;
   const noGroups = isMe && user.groups.length === 0 && html`<p class="muted small pad-x">Du är inte med i någon grupp än - tryck på <b>+</b> för att gå med i en eller skapa en ny.</p>`;
   const showGroups = isMe || user.groups.length > 0;
@@ -274,11 +274,12 @@ export function Profile({ id, showFollows = false }) {
         ${!isMe && html`<${FollowButton} userId=${id} /><a class="pbtn" href=${'#/meddelanden/' + id}>Skicka meddelande</a>`}
         ${isMe && html`<a class="pbtn post-here" href="#/ny"><${Icon} name="add" size=${18} /> Lägg upp</a>
           <button type="button" class="pbtn" onClick=${() => setFollows(true)}>Följer ${s.follows.list.length}</button>`}
-        <span class="gs-bar-end">${gear}${moreMenu}<span class="gs-top"><${TopIcons} /><${AppMenu} /></span></span>
+        <span class="gs-bar-end">${moreMenu}<span class="gs-top"><${TopIcons} /><${AppMenu} /></span></span>
       </div>
       <div class="gs-cols">
         <div class="gs-main">
           <div class="gs-head">
+            ${gear}
             <div class="gs-av"><${Avatar} src=${user.avatar_url} name=${user.name} size=${140} /></div>
             <div class="gs-info profile-info"><strong>${user.name}</strong>
               ${user.bio && html`<${ClampText} text=${user.bio} lines=${12} className="bio" more="läs mer" tagTab="folk" />`}
@@ -303,10 +304,10 @@ export function Profile({ id, showFollows = false }) {
     ${reporting && html`<${ReportForm} kind="user" id=${id} name=${user.name} onClose=${() => setReporting(false)} />`}
   </div>`;
   return html`<div class="page">
-    <${Header} title=${user.name} back=${canBack} right=${gear} />
+    <${Header} title=${user.name} back=${canBack} />
     <div class="gp-narrow">
     <div class="profile-head">
-      <span class="profile-more">${moreMenu}</span>
+      <span class="profile-more">${moreMenu}${gear}</span>
       <${Avatar} src=${user.avatar_url} name=${user.name} size=${84} />
       <div class="stats">
         <div><b>${posts.data?.length ?? '-'}</b><span>inlägg</span></div>

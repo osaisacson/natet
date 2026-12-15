@@ -234,4 +234,5 @@ export default {
   'Frågan om din plats är en liten rad under platsreglaget i stället för en ruta.': 'The question about your place is a small line under the place slider instead of a popup.',
   'Föreslå mer': 'Suggest more',
   '"Föreslå mer" ligger till höger på raden med uppdateringarna sen sist.': '"Suggest more" sits on the right of the line with updates since last time.',
+  'Alla kan välja Till gruppens admins under Meddelande. Kugghjulet på din egen profil ligger på raden under, som på grupper. Plustecknet först i grupp-raden skapar en ny grupp. "Kommer" på evenemang fungerar igen.': 'Everyone can choose To the group admins under Message. The cog on your own profile sits on the row below, as on groups. The plus at the start of the group row creates a new group. "Going" on events works again.',
 };

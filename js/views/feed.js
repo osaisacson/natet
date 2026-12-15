@@ -512,9 +512,9 @@ export function Home({ tab: startTab }) {
       <button type="button" class="link" onClick=${() => setAskHome(null)}>Nej</button></p>`}
     <div class="home-cols"><div class="home-main">
     <div class="stories">
-      <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}>
-        <span class="story-ring me"><span class="story-add"><${PlusMark} size=${22} /></span><span class="story-self"><${Avatar} src=${s.me.avatar_url} name=${s.me.visitor ? "?" : s.me.name} size=${28} /></span></span>
-        <span class="story-name"></span></a>
+      <a class="story story-me" href="#/ny-grupp" aria-label="Ny grupp" onClick=${(e) => { if (needAccount('skapa en grupp')) e.preventDefault(); }}>
+        <span class="story-ring me"><span class="story-add"><${PlusMark} size=${22} /></span></span>
+        <span class="story-name">Ny grupp</span></a>
       ${localGroups.map((g) => html`<a class="story" href=${'#/grupp/' + g.id} key=${g.id}>
         <span class=${'story-ring' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '') + (g.locked ? ' editorial' : '')} title=${g.verified_at ? (g.actor ? 'Verifierad aktör' : 'Verifierad grupp') : ''}><${Avatar} src=${g.avatar_url} name=${g.name} size=${60} /></span>
         <span class="story-name">${g.name}</span></a>`)}

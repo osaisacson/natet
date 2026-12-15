@@ -102,8 +102,8 @@ export function GroupView({ id }) {
   const otherAdmins = grp.members.some((m) => m.role === 'admin' && m.user.id !== s.me.id);
   const messageItems = [
     knownMember && ['Till verifierade medlemmar och admins', openChat(() => api.groupChat(id))],
-    hasAdmin && !admin && ['Till gruppens admins', () => chatWithAdmins(grp)],
-    admin && otherAdmins && ['Bara gruppens admins', openChat(() => api.groupAdminChat(id))],
+    // Alla kan skriva till gruppens admins som sig själva (admins: samtalet med de andra admins).
+    hasAdmin && (!admin || otherAdmins) && ['Till gruppens admins', admin ? openChat(() => api.groupAdminChat(id)) : () => chatWithAdmins(grp)],
     s.me.is_editor && hasAdmin && ['Till gruppens admins som Redaktionen', () => chatAsEditorsWithAdmins(grp)],
     // Redaktionen sköter kategori och borttagning i sin gemensamma tråd om gruppen - samma ställe för allt.
     s.me.is_editor && !grp.locked && ['Redaktionens tråd om gruppen', () => go('/redaktion/grupper/' + id)],

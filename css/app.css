@@ -2356,3 +2356,5 @@ button.gs-empty { width: 100%; background: none; font: inherit; cursor: pointer;
 /* "Föreslå nya" till höger på raden med uppdateringarna, före × */
 .since-app .since-suggest { position: absolute; top: 10px; right: 40px; font-size: 13px; }
 .since-app .since-head { padding-right: 130px; }
+/* Platslistan när man skapar profil: ingen mörk tryckmarkering på telefonen över namnet man väljer. */
+.ta-list, .ta-item { -webkit-tap-highlight-color: transparent; }
