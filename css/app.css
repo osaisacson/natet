@@ -2198,6 +2198,6 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
   main.wide .home-main > .filterbar { padding-left: calc(var(--bleed) + 20px - 14px); }
 }
 /* Punkterna på zoomen syns bättre */
-.zoom-row .zoomer2 .zoom-tick:not(.open) { width: 8px; height: 8px; margin-left: -4px; bottom: -3.5px; background: color-mix(in srgb, var(--muted) 70%, var(--bg)); opacity: 1; }
+.zoom-row .zoomer2 .zoom-tick:not(.open) { width: 6px; height: 6px; margin-left: -3px; bottom: -2.5px; background: color-mix(in srgb, var(--muted) 70%, var(--bg)); opacity: 1; }
 .zoom-row .zoomer2 .zoom-tick.on { background: var(--accent); opacity: 1; }
 .zoom-row .zoomer2 .zoom-tick.open { border-color: var(--text); opacity: .7; }
