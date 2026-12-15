@@ -236,7 +236,7 @@ function GroupIcons({ groups, canAdd }) {
   };
   return html`<div class="group-icons" onScroll=${more} aria-label="Grupper">
     ${canAdd && (groups.length ? html`<a class="group-add" href="#/valkommen" title="Gå med i eller skapa en grupp" aria-label="Gå med i eller skapa en grupp">+</a>`
-      : html`<a class="gi gi-add" href="#/valkommen"><span class="group-add">+</span><span class="gi-label">Gå med</span></a>`)}
+      : html`<a class="gi gi-add" href="#/valkommen"><span class="group-add">+</span><span class="gi-label">Grupper</span></a>`)}
     ${groups.slice(0, shown).map((g) => html`<a class="gi" href=${'#/grupp/' + g.id} key=${g.id}
       title=${g.name + (g.member_verified ? ' - verifierad medlem' : '') + (g.role === 'admin' && !g.locked ? ' - admin' : '')}>
       <span class=${'group-ring small' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '') + (g.locked ? ' editorial' : '')}><${Avatar} src=${g.avatar_url} name=${g.name} size=${40} /></span>
