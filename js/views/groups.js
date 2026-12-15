@@ -62,6 +62,8 @@ export function GroupView({ id }) {
   const grp = g.data;
   const member = s.memberOf.has(id);
   const hasAdmin = grp.members.some((m) => m.role === 'admin');
+  // Den som bett om att gå med syns inte i gruppen förrän en admin godkänt (verifierat) en.
+  const approved = grp.members.filter((m) => m.verified || m.role === 'admin');
   // En grupp utan admin sköts av Redaktionen.
   const admin = s.adminOf.has(id) || (!hasAdmin && s.me.is_editor && !grp.locked);
   // Publikt / Privat: admins och verifierade medlemmar kan växla till det som bara gruppens verifierade medlemmar
@@ -116,7 +118,7 @@ export function GroupView({ id }) {
   };
   const stats = html`<div class="stats">
     <div><b>${allPosts.length}</b><span>inlägg</span></div>
-    <button type="button" class="stat-btn" onClick=${showMembers}><b>${grp.members.length}</b><span>medlemmar</span></button>
+    <button type="button" class="stat-btn" onClick=${showMembers}><b>${approved.length}</b><span>medlemmar</span></button>
     <div><b>${grp.highlights.length}</b><span>projekt</span></div>
   </div>`;
   const info = html`<strong>${grp.name}</strong>${!wide && placeText(grp) && html`<span class="group-place">${placeText(grp)}</span>`}${grp.description && html`<p><${RichText} text=${grp.description} tagTab="grupper" /></p>`}
@@ -160,8 +162,8 @@ export function GroupView({ id }) {
       ${grp.highlights.map((h) => html`<button class="mini" key=${h.id} onClick=${() => setHl({ highlight: h, edit: false })}>
         <span class="hl-cover">${coverUrl(h) ? html`<img src=${coverUrl(h)} alt="" loading="lazy" decoding="async" />` : h.title[0]}</span><span>${h.title}</span></button>`)}
     </div>`;
-  const members = () => admin ? html`<${MembersEditor} id=${id} grp=${grp} reload=${g.reload} />` : grp.members.length ? html`<div class="list members-list">
-        ${[...grp.members].sort((a, b) => (b.role === 'admin') - (a.role === 'admin')).map((m) => html`<a class="row" href=${'#/profil/' + m.user.id} key=${m.user.id}>
+  const members = () => admin ? html`<${MembersEditor} id=${id} grp=${grp} reload=${g.reload} />` : approved.length ? html`<div class="list members-list">
+        ${[...approved].sort((a, b) => (b.role === 'admin') - (a.role === 'admin')).map((m) => html`<a class="row" href=${'#/profil/' + m.user.id} key=${m.user.id}>
           <span class="member-av"><${Avatar} src=${m.user.avatar_url} name=${m.user.name} size=${40} />${m.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Verifierad medlem" /></span>`}</span>
           <span class="row-main"><strong>${m.user.name}</strong>${m.role === 'admin' && !grp.locked && html`<small class="muted">Admin</small>`}</span></a>`)}
       </div>` : html`<p class="empty">Inga medlemmar än.</p>`;
@@ -208,7 +210,7 @@ export function GroupView({ id }) {
           ${friendRow}
         </details>`}
         <details class="gs-fold gs-folk" open=${folkOpen} onToggle=${(e) => setFolkOpen(e.currentTarget.open)}>
-          <summary><span>Folk</span><span class="gs-n">${grp.members.length}</span></summary>
+          <summary><span>Folk</span><span class="gs-n">${approved.length}</span></summary>
           ${members()}
         </details>
       </aside>
@@ -239,7 +241,7 @@ export function GroupView({ id }) {
           ${admin && grp.friends_enabled !== false && html`<div class="net-sec-head"><button type="button" class="link small hs-add" onClick=${() => setAddingFriend(true)}>+ Lägg till</button></div>`}
           ${links > 0 && html`<${NetworkPanel} focus=${id} />`}
           ${showFriends && html`<div class="label pad-x label-info">Vänner ${friendInfoBtn}</div>${friendInfoText}${friendRow}`}</div>`]] : []),
-        ['medlemmar', 'Folk', grp.members.length, members]]} />
+        ['medlemmar', 'Folk', approved.length, members]]} />
     </div>`}
     ${friendSheet}
 
@@ -586,10 +588,10 @@ export function Welcome() {
       <p>Gå med i de grupper du är med i. Det går att ändra senare.</p>
     </div>
     <div class="list">
-      ${!s.memberOf.size && html`<button class="row skip-row" onClick=${skip}><span class="avatar plus">→</span>
+      ${!s.myGroups.length && html`<button class="row skip-row" onClick=${skip}><span class="avatar plus">→</span>
         <span class="row-main"><strong>Skippa för nu</strong><small class="muted">Gå med i grupper senare via + på din profil</small></span></button>`}
       ${groups.loading && !groups.data ? html`<${Loading} />` : (groups.data || []).filter((g) => !g.locked).map((g) => html`<${GroupRow} key=${g.id} group=${g} onChange=${groups.reload} />`)}
     </div>
-    ${s.memberOf.size > 0 && html`<div class="pad"><button class="btn block primary" onClick=${skip}>Klar - till flödet</button></div>`}
+    ${s.myGroups.length > 0 && html`<div class="pad"><button class="btn block primary" onClick=${skip}>Klar - till flödet</button></div>`}
   </div>`;
 }

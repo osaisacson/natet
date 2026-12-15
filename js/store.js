@@ -28,7 +28,7 @@ function defaultPlace(groups) {
 export const state = {
   place: loadPlace(),
   countries: [], onlyCountry: null,
-  me: null, myGroups: [], memberOf: new Set(), adminOf: new Set(),
+  me: null, myGroups: [], memberOf: new Set(), pendingOf: new Set(), adminOf: new Set(),
   follows: { list: [], users: new Set(), groups: new Set() },   // vilka man följer
   badges: { notifications: 0, messages: 0, todos: 0 }, toast: null,
 };
@@ -118,7 +118,9 @@ export async function refreshMe() {
   else if (only && state.place.level === 'world') setPlace(state.place);
   setState({
     me, myGroups,
-    memberOf: new Set(myGroups.map((g) => g.id)),
+    // Medlem på riktigt först när en admin godkänt (verifierat) en; innan dess står man bara i kön.
+    memberOf: new Set(myGroups.filter((g) => g.role === 'admin' || g.verified || g.locked).map((g) => g.id)),
+    pendingOf: new Set(myGroups.filter((g) => g.role !== 'admin' && !g.verified && !g.locked).map((g) => g.id)),
     adminOf: new Set(myGroups.filter((g) => g.role === 'admin').map((g) => g.id)),
   });
   beginVisit();

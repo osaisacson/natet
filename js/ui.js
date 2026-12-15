@@ -1111,13 +1111,15 @@ export function MemberButton({ group, onChange }) {
   const member = s.memberOf.has(group.id);
   if (group.locked) return member ? html`<span class="pbtn static">Medlem</span>` : null;
   async function join() {
-    if (await attempt(() => api.joinGroup(group.id), `Välkommen till ${group.name}!`)) { await refreshMe(); onChange?.('join'); }
+    if (await attempt(() => api.joinGroup(group.id), 'Förfrågan skickad till gruppens admins')) { await refreshMe(); onChange?.('join'); }
   }
   async function leave() {
-    if (!confirm(`Gå ur ${group.name}?`)) return;
+    if (!confirm(s.pendingOf?.has(group.id) ? `Ta tillbaka förfrågan till ${group.name}?` : `Gå ur ${group.name}?`)) return;
     if (await attempt(() => api.leaveGroup(group.id), `Du har gått ur ${group.name}`)) { await refreshMe(); onChange?.('leave'); }
   }
   if (member) return html`<${DropButton} label="Medlem" items=${[['Gå ur gruppen', leave]]} />`;
+  // Gå med = en förfrågan. Man syns i gruppen först när en admin godkänt den.
+  if (s.pendingOf?.has(group.id)) return html`<${DropButton} label="Förfrågan skickad" items=${[['Ta tillbaka förfrågan', leave]]} />`;
   return html`<button type="button" class="pbtn" onClick=${join}>Gå med</button>`;
 }
 // Vilka man följer (från profilens ··· och från algoritmen).
@@ -1138,10 +1140,11 @@ export function FollowsSheet({ onClose }) {
 
 function JoinButton({ group, onChange }) {
   if (state.memberOf.has(group.id)) return html`<span class="member-label">Med ✓</span>`;
+  if (state.pendingOf?.has(group.id)) return html`<span class="member-label">Förfrågan skickad</span>`;
   if (group.locked) return html`<span class="member-label" title="Medlemmarna är Redaktionen">Låst</span>`;
   async function join(e) {
     e.preventDefault(); e.stopPropagation();
-    if (await attempt(() => api.joinGroup(group.id), `Du är med i ${group.name}`)) { await refreshMe(); onChange?.(); }
+    if (await attempt(() => api.joinGroup(group.id), 'Förfrågan skickad till gruppens admins')) { await refreshMe(); onChange?.(); }
   }
   return html`<button class="btn small primary" onClick=${join}>Gå med</button>`;
 }

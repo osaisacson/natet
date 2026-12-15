@@ -357,7 +357,7 @@ export const api = {
   },
   async myGroups() {
     const me = needMe();
-    return db.members.filter((m) => m.user_id === me).map((m) => ({ ...groupOf(m.group_id), role: m.role }))
+    return db.members.filter((m) => m.user_id === me).map((m) => ({ ...groupOf(m.group_id), role: m.role, verified: !!m.verified }))
       .sort((a, b) => a.name.localeCompare(b.name, 'sv'));
   },
   // natet.org/namn: vem eller vilken grupp namnet hör till.

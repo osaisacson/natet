@@ -265,4 +265,9 @@ export default {
   'Klar': 'Done',
   'Gå med i de grupper du är med i. Det går att ändra senare.': 'Join the groups you are part of. You can change this later.',
   'Nya konton får en startchecklista överst i Notiser. När man skapar konto väljer man bara språk och land - resten av platsen väljer man sedan. Ingen mörk ruta när man trycker på saker i telefonen.': 'New accounts get a getting-started checklist at the top of Notifications. When you create an account you only choose language and country - you set the rest of your place later. No dark box when you tap things on the phone.',
+  'Förfrågan skickad': 'Request sent',
+  'Förfrågan skickad till gruppens admins': 'Request sent to the group admins',
+  'Ta tillbaka förfrågan': 'Withdraw request',
+  'Ta tillbaka förfrågan till {}?': 'Withdraw your request to {}?',
+  'Gå med i en grupp är en förfrågan: knappen visar Förfrågan skickad, och man syns bland medlemmarna först när en admin godkänt en.': 'Joining a group is a request: the button shows Request sent, and you appear among the members only once an admin has approved you.',
 };

@@ -167,9 +167,10 @@ insert into public.categories (name) values ('Energi'), ('Byggmetod'), ('Off-gri
 
 -- ---------- Hjälpfunktioner -------------------------------------------
 
+-- Medlem = godkänd (verifierad) av en admin, eller admin. "Gå med" utan godkännande är bara en förfrågan.
 create or replace function public.is_member(g uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from group_members where group_id = g and user_id = auth.uid());
+  select exists (select 1 from group_members where group_id = g and user_id = auth.uid() and (verified or role = 'admin'));
 $$;
 
 create or replace function public.is_admin(g uuid) returns boolean
