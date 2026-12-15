@@ -2234,3 +2234,5 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .filterbar { padding-left: 4px; }
 /* Platsväljaren: platserna börjar i samma kant som texten i sökfältet ovanför */
 .dd-item, .dd-empty { padding-left: 23px; }
+/* Fliklinjen tunnare och närmare ordet (avståndet till grupperna ovanför är detsamma) */
+.filterbar button::before { top: 5px; height: 1.5px; border-radius: 1px; }
