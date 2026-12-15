@@ -174,4 +174,5 @@ export default {
   'Synlighet och relation väljs för hela samtalet, inte för varje tråd - trådarna följer samtalet': 'Visibility and relation are set for the whole conversation, not for each thread - the threads follow the conversation',
   'Startsidan på datorn har två kolumner: inläggen till vänster och kalender, karta, nätverk och folk till höger, med Visa fler när listorna är långa': 'The home page on a computer has two columns: posts on the left and calendar, map, network and people on the right, with Show more when the lists are long',
   'Högerspalten på startsidan: Ny grupp och Lägg till koppling uppe till höger, och en ikon i kartan och nätverket som öppnar dem i full storlek': 'The right column on the home page: New group and Add connection at the top right, and an icon in the map and network that opens them full size',
+  'Startsidan på datorn: fälten överst går kant till kant, och zoomlinjen har ett litet - och + i ändarna': 'The home page on a computer: the bars at the top go edge to edge, and the zoom line has a small - and + at its ends',
 };

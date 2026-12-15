@@ -2143,3 +2143,16 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
   .hs-expand:hover { background: var(--bg-soft); }
   .hs-net .net-add { display: none; }
 }
+/* Startsidan på datorn: de gröna fälten överst (sök/notiser och zoomen) går kant till kant, och zoomlinjen
+   får ett litet − till vänster och + till höger som markerar början och slut, med samma linjetjocklek som linjen */
+@media (min-width: 760px) {
+  .app { container-type: inline-size; }
+  main:has(.feed-top) .feed-top, main:has(.feed-top) .zoom-row { margin-inline: calc((100% - 100cqw) / 2); }
+  main:has(.feed-top) .feed-top { padding-inline: 20px; }
+  main:has(.feed-top) .zoom-row { padding-inline: 20px; }
+  .zoom-row .zoomer2::before, .zoom-row .zoomer2::after { content: ''; flex: none; width: 9px; height: 9px; margin-bottom: -4px; color: var(--muted);
+    background: linear-gradient(currentColor, currentColor) center / 9px 1px no-repeat; }
+  .zoom-row .zoomer2::before { margin-right: 10px; }
+  .zoom-row .zoomer2::after { margin-left: 10px;
+    background: linear-gradient(currentColor, currentColor) center / 9px 1px no-repeat, linear-gradient(currentColor, currentColor) center / 1px 9px no-repeat; }
+}
