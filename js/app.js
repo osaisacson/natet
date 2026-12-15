@@ -224,7 +224,7 @@ function Splash() {
   const list = window.LADDNING || ['Laddar…'];
   const [i, setI] = useState(() => Math.floor(Math.random() * list.length));
   useEffect(() => { const t = setInterval(() => setI((x) => x + 1), 1500); return () => clearInterval(t); }, []);
-  return html`<div class="splash"><img src="icon.svg" alt="" width="56" height="56" /><p key=${i}>${list[i % list.length]}</p></div>`;
+  return html`<div class="splash"><span class="net-logo" aria-hidden="true"></span><p key=${i}>${list[i % list.length]}</p></div>`;
 }
 
 // Fångar fel på en sida så att appen inte blir en vit, fryst skärm.

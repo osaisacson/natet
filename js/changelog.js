@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['15 december', 'Inloggningssidan och laddningen visar nätet utan bakgrund: svart i ljust läge, vitt i mörkt. Under står NÄTET i kapitäler, lika brett som loggan.', '1.204'],
   ['15 december', 'Feedback har en space invader som ikon.', '1.203'],
   ['15 december', 'Ny ikon: ett knutet nät som bildar ett klot, vitt på svart. På datorn sitter den överst i menyn som Hem. Feedback har en bugg som ikon, och Starta en ny tråd är bara en rad med ett plus.', '1.202'],
   ['2026-12-15 13:39', 'Starta en ny tråd ser ut som på Reddit: en rak ruta med din bild, ett fält och genvägar för bild och länk', '1.201'],

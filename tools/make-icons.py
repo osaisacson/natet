@@ -69,17 +69,19 @@ def net(n, rows, sw, R, lump, knot=0.12, mix=0.95, ymax=2.5, rim=0.45, seed=5):
     return segs, knots
 
 
-def svg(spec, rounded=True):
+def svg(spec, rounded=True, ink=None, bg=True):
     segs, knots = net(**spec)
     by_w = {}
     for pts, w in segs: by_w.setdefault(round(w, 2), []).append(pts)
-    o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">',
-         f'<rect width="512" height="512" rx="{113 if rounded else 0}" fill="{BG}"/>']
+    ink = ink or INK
+    pad = 256 - spec['R'] - 4
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{pad} {pad} {512 - 2 * pad} {512 - 2 * pad}">'] if not bg else \
+        ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">', f'<rect width="512" height="512" rx="{113 if rounded else 0}" fill="{BG}"/>']
     for w, ps in sorted(by_w.items()):
         d = ' '.join('M' + ' L'.join(f'{x:.1f} {y:.1f}' for x, y in p) for p in ps)
-        o.append(f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>')
+        o.append(f'<path d="{d}" fill="none" stroke="{ink}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>')
     for x, y, rx, ry, a in knots:
-        o.append(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rx:.2f}" ry="{ry:.2f}" transform="rotate({a:.0f} {x:.1f} {y:.1f})" fill="{INK}"/>')
+        o.append(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rx:.2f}" ry="{ry:.2f}" transform="rotate({a:.0f} {x:.1f} {y:.1f})" fill="{ink}"/>')
     o.append('</svg>')
     return ''.join(o)
 
@@ -106,6 +108,8 @@ def png(size, spec, rounded):
 
 
 (ROOT / 'icon.svg').write_text(svg(SMALL))
+# Svart nät utan bakgrund, beskuret till klotet: loggan överst på inloggningssidan
+(ROOT / 'icons/logo.svg').write_text(svg(dict(BIG, sw=4.2, lump=0.9), ink='#000', bg=False))
 png(512, BIG, True).save(ROOT / 'icons/icon-512.png')
 png(192, MID, True).save(ROOT / 'icons/icon-192.png')
 png(512, BIG, False).save(ROOT / 'icons/maskable-512.png')                     # Android beskär själv

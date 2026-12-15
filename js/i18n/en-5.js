@@ -203,4 +203,5 @@ export default {
   'Starta en ny tråd ser ut som på Reddit: en rak ruta med din bild, ett fält och genvägar för bild och länk': 'Starting a new thread looks like on Reddit: a straight box with your picture, a field and shortcuts for image and link',
   'Ny ikon: ett knutet nät som bildar ett klot, vitt på svart. På datorn sitter den överst i menyn som Hem. Feedback har en bugg som ikon, och Starta en ny tråd är bara en rad med ett plus.': 'New icon: a knotted net forming a globe, white on black. On desktop it sits at the top of the menu as Home. Feedback has a bug icon, and Start a new thread is just a line with a plus.',
   'Feedback har en space invader som ikon.': 'Feedback has a space invader icon.',
+  'Inloggningssidan och laddningen visar nätet utan bakgrund: svart i ljust läge, vitt i mörkt. Under står NÄTET i kapitäler, lika brett som loggan.': 'The sign-in page and loading screen show the net without a background: black in light mode, white in dark mode. Below it NÄTET in small caps, as wide as the logo.',
 };

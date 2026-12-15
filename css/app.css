@@ -2314,3 +2314,13 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .fb-compose-closed { display: inline-flex; align-items: center; gap: 8px; width: auto; padding: 6px 0; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
 .fb-compose-closed:hover { color: var(--text); }
 .fb-compose-new { border: 0; padding: 0; border-radius: 0; }
+
+/* Inloggningssidan: svart nät utan bakgrund, och Nätet i svarta kapitäler lika bred som loggan. */
+/* Loggan: nätet i textens färg på genomskinlig botten - svart i ljust läge, vitt i mörkt. */
+.net-logo { display: block; width: 56px; height: 56px; background: var(--text);
+  -webkit-mask: url(../icons/logo.svg) center / contain no-repeat; mask: url(../icons/logo.svg) center / contain no-repeat; }
+.splash .net-logo { animation: splash-breathe 1.8s ease-in-out infinite; }
+.net-logo.auth-net { width: 96px; height: 96px; margin: 0 auto 8px; }
+.login-logo .wordmark { display: block; width: 96px; height: 22px; overflow: visible; }
+.login-logo .wordmark text { font: 600 26px var(--font); font-variant: small-caps; fill: var(--text); }
+.login-logo .logo-sub { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--text); }

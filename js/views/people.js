@@ -69,8 +69,8 @@ export function AuthView() {
   return html`<div class="auth">
     <${LangSwitch} className="auth-lang" />
     <${MoveNotice} />
-    <img class="auth-logo" src="icon.svg" alt="" width="72" height="72" />
-    <h1 class="logo big login-logo"><${Logo} height=${15} /><small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
+    <span class="net-logo auth-net" aria-hidden="true"></span>
+    <h1 class="logo big login-logo"><svg class="wordmark" viewBox="0 0 96 22" width="96" height="22" role="img" aria-label="Nätet"><text x="0" y="19" textLength="96" lengthAdjust="spacing">nätet</text></svg><small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
     ${!reset && html`<button type="button" class="btn block browse" onClick=${browse}>Bara titta lite<small>Utan konto - du kan skapa ett när du vill</small></button>
       <p class="auth-or muted"><span>eller</span></p>`}
     <form class="form card" onSubmit=${submit}>
@@ -311,8 +311,8 @@ export function NewPassword() {
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   }
   return html`<div class="auth">
-    <img class="auth-logo" src="icon.svg" alt="" width="72" height="72" />
-    <h1 class="logo big login-logo"><${Logo} height=${15} /><small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
+    <span class="net-logo auth-net" aria-hidden="true"></span>
+    <h1 class="logo big login-logo"><svg class="wordmark" viewBox="0 0 96 22" width="96" height="22" role="img" aria-label="Nätet"><text x="0" y="19" textLength="96" lengthAdjust="spacing">nätet</text></svg><small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
     <form class="form card" onSubmit=${submit}>
       <p><strong>Välj ett nytt lösenord</strong></p>
       <label>Nytt lösenord<input required type="password" minlength="6" autocomplete="new-password" value=${pw} onInput=${(e) => setPw(e.target.value)} autofocus /></label>
