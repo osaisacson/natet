@@ -2094,3 +2094,10 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 @media (min-width: 1700px) {
   .gs-cols { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 72px; }
 }
+/* Personsidornas webbsida: grupper och märket i linje med texten */
+@media (min-width: 1100px) {
+  .gs-projects .group-icons { padding: 0; flex-wrap: wrap; overflow: visible; gap: 14px; }
+  .gs-info .role-badge { display: inline-block; margin: 10px 0 0; }
+  .gs-info .bio { margin-top: 14px; font-size: 16px; line-height: 1.6; max-width: 64ch; }
+  .gs-push { border-top: 1px solid var(--line); padding-top: 12px; }
+}

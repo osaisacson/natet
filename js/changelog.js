@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-15 10:15', 'Personsidor på datorn har samma layout som gruppsidorna: knapparna överst, bild, text, grupper och inlägg till vänster och kalendern till höger', '1.170'],
   ['2026-12-15 10:13', 'Gruppsidor på datorn i två kolumner: bild, text, projekt och inlägg till vänster, kalendern överst till höger ovanför kartan', '1.169'],
   ['2026-12-15 10:10', 'Gruppsidor på datorn: platsen står under kartan, nätverket och vänner syns bara när det finns vänner, utan länkruta och siffror. Ringen runt bilden sitter jämnt', '1.168'],
   ['2026-12-15 09:15', 'Sidor som öppnas med sin egen adress (natet.org/namn) tar också hela bredden', '1.167'],

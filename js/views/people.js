@@ -4,7 +4,7 @@ import { api } from '../api/index.js';
 import { AUTH_PROVIDERS, VAPID_PUBLIC_KEY } from '../config.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state, showNamedUrl } from '../store.js';
 import { setVisitor } from '../visitor.js';
-import { Icon, Avatar, Header, PageAddress, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, Logo, MOVED, MoveNotice } from '../ui.js';
+import { Icon, Avatar, Header, PageAddress, useWide, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, Logo, MOVED, MoveNotice } from '../ui.js';
 import { Terms } from './help.js';
 import { ForumResults } from './forum.js';
 import { AddEditorConfirm } from './roles.js';
@@ -208,25 +208,69 @@ export function Profile({ id, showFollows = false }) {
   useEffect(() => showNamedUrl(u.data?.handle, /^#\/profil\/[^/?]+$/), [u.data?.handle]);
   const [reporting, setReporting] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const wide = useWide();
   // Tillbakapil alltid när man kommit hit från en annan sida i appen (även till sin egen profil).
   const canBack = !isMe || (history.state?.idx ?? 0) > 0;
   if (u.loading && !u.data) return html`<div class="page"><${Header} title="" back=${canBack} /><${Loading} /></div>`;
   if (u.error) return html`<div class="page"><${Header} title="" back /><${ErrorBox} error=${u.error} /></div>`;
   const user = u.data;
   const editorAct = async (fn, msg) => { if (await attempt(fn, msg)) { await refreshMe(); u.reload(); } };
+  const moreMenu = html`<${MoreMenu} items=${isMe ? [] : [
+    !s.me.is_editor && ['Anmäl användaren', () => setReporting(true)],
+    s.me.is_editor && (user.is_editor
+      ? ['Ta bort ur Redaktionen', () => confirm(`Ta bort ${user.name} ur Redaktionen?`) && editorAct(() => api.setEditor(id, false), `${user.name} är inte längre med i Redaktionen`)]
+      : user.editor_invited ? ['Inbjuden till Redaktionen - väntar på svar', null]
+      : ['Lägg till i Redaktionen', () => setInviting(true)]),
+    s.me.is_editor && ['Ta bort användaren', async () => { if (await editorDelete('user', id, `användaren ${user.name} och allt hen lagt upp`)) go('/'); }, 'danger'],
+  ]} />`;
+  const gear = isMe && html`<a class="iconbtn" href="#/redigera-profil" aria-label="Redigera profil" title="Redigera profil"><${Icon} name="gear" /></a>`;
+  const badge = user.is_editor && html`<a class="role-badge" href="#/om" title="Redaktionen modererar plattformen">Redaktionen</a>`;
+  const noGroups = isMe && user.groups.length === 0 && html`<p class="muted small pad-x">Du är inte med i någon grupp än - tryck på <b>+</b> för att gå med i en eller skapa en ny.</p>`;
+  const showGroups = isMe || user.groups.length > 0;
+  const postList = posts.data ? html`<${TypedPostGrid} posts=${posts.data} skip=${wide ? ['evenemang'] : []}
+    empty=${isMe ? 'Inga inlägg än - lägg upp det första.' : 'Inga inlägg än.'} />` : html`<${Loading} />`;
+
+  // Datorn: samma upplägg som gruppernas webbsidor. Knapparna överst; bild, text, grupper och inlägg till vänster,
+  // kalendern (evenemang personen lagt upp) till höger.
+  if (wide) return html`<div class="page">
+    <div class="gsite psite">
+      <div class="gs-bar">
+        ${!isMe && html`<${FollowButton} userId=${id} /><a class="pbtn" href=${'#/meddelanden/' + id}>Skicka meddelande</a>`}
+        ${isMe && html`<a class="pbtn post-here" href="#/ny"><${Icon} name="add" size=${18} /> Lägg upp</a>
+          <button type="button" class="pbtn" onClick=${() => setFollows(true)}>Följer ${s.follows.list.length}</button>`}
+        <span class="gs-bar-end">${gear}${moreMenu}</span>
+      </div>
+      <div class="gs-cols">
+        <div class="gs-main">
+          <div class="gs-head">
+            <div class="gs-av"><${Avatar} src=${user.avatar_url} name=${user.name} size=${140} /></div>
+            <div class="gs-info profile-info"><strong>${user.name}</strong>
+              ${user.bio && html`<${ClampText} text=${user.bio} lines=${12} className="bio" more="läs mer" tagTab="folk" />`}
+              ${badge}
+            </div>
+          </div>
+          ${showGroups && html`<section class="gs-projects"><div class="gs-label">Grupper</div><${GroupIcons} groups=${user.groups} canAdd=${isMe} />${noGroups}</section>`}
+          <div class="gs-posts">${postList}</div>
+        </div>
+        <aside class="gs-side">
+          <section class="gs-cal">
+            <div class="gs-label">Kalender</div>
+            <${EventsList} place=${{ level: 'world' }} subscribe=${false} match=${(p) => (p.author_id || p.author?.id) === id}
+              empty=${html`<p class="gs-quiet">Inga kommande evenemang.${isMe ? html` <a class="link" href="#/ny?flik=evenemang">Lägg upp ett</a>` : ''}</p>`} />
+          </section>
+          ${isMe && html`<div class="gs-push"><${PushSetting} /></div>`}
+        </aside>
+      </div>
+    </div>
+    ${follows && html`<${FollowsSheet} onClose=${() => setFollows(false)} />`}
+    ${inviting && html`<${AddEditorConfirm} user=${user} onClose=${() => setInviting(false)} onDone=${() => { setInviting(false); u.reload(); }} />`}
+    ${reporting && html`<${ReportForm} kind="user" id=${id} name=${user.name} onClose=${() => setReporting(false)} />`}
+  </div>`;
   return html`<div class="page">
-    <${Header} title=${user.name} back=${canBack} right=${isMe && html`<a class="iconbtn" href="#/redigera-profil" aria-label="Redigera profil" title="Redigera profil"><${Icon} name="gear" /></a>`} />
-    <div class="pp person">
-    <div class="pp-top">
+    <${Header} title=${user.name} back=${canBack} right=${gear} />
+    <div class="gp-narrow">
     <div class="profile-head">
-      <span class="profile-more"><${MoreMenu} items=${isMe ? [] : [
-        !s.me.is_editor && ['Anmäl användaren', () => setReporting(true)],
-        s.me.is_editor && (user.is_editor
-          ? ['Ta bort ur Redaktionen', () => confirm(`Ta bort ${user.name} ur Redaktionen?`) && editorAct(() => api.setEditor(id, false), `${user.name} är inte längre med i Redaktionen`)]
-          : user.editor_invited ? ['Inbjuden till Redaktionen - väntar på svar', null]
-          : ['Lägg till i Redaktionen', () => setInviting(true)]),
-        s.me.is_editor && ['Ta bort användaren', async () => { if (await editorDelete('user', id, `användaren ${user.name} och allt hen lagt upp`)) go('/'); }, 'danger'],
-      ]} /></span>
+      <span class="profile-more">${moreMenu}</span>
       <${Avatar} src=${user.avatar_url} name=${user.name} size=${84} />
       <div class="stats">
         <div><b>${posts.data?.length ?? '-'}</b><span>inlägg</span></div>
@@ -235,23 +279,17 @@ export function Profile({ id, showFollows = false }) {
       </div>
     </div>
     <div class="profile-info"><strong>${user.name}</strong>${user.bio && html`<${ClampText} text=${user.bio} lines=${2} className="bio" more="läs mer" tagTab="folk" />`}
-      ${user.is_editor && html`<a class="role-badge" href="#/om" title="Redaktionen modererar plattformen">Redaktionen</a>`}</div>
+      ${badge}</div>
     ${!isMe && html`<div class="profile-buttons">
       <${FollowButton} userId=${id} />
       <a class="pbtn" href=${'#/meddelanden/' + id}>Skicka meddelande</a>
     </div>`}
-    </div>
-    <aside class="pp-side">
-    <${PageAddress} handle=${user.handle} />
-    ${(isMe || user.groups.length > 0) && html`<div class="label pp-wide">Grupper</div><${GroupIcons} groups=${user.groups} canAdd=${isMe} />`}
+    ${showGroups && html`<${GroupIcons} groups=${user.groups} canAdd=${isMe} />`}
     ${follows && html`<${FollowsSheet} onClose=${() => setFollows(false)} />`}
     ${isMe && html`<${PushSetting} />`}
-    ${isMe && user.groups.length === 0 && html`<p class="muted small pad-x">Du är inte med i någon grupp än - tryck på <b>+</b> för att gå med i en eller skapa en ny.</p>`}
-    </aside>
-    <div class="pp-main">
+    ${noGroups}
     <div class="grid-sep"></div>
-    ${posts.data ? html`<${TypedPostGrid} posts=${posts.data} />` : html`<${Loading} />`}
-    </div>
+    ${postList}
     </div>
     ${inviting && html`<${AddEditorConfirm} user=${user} onClose=${() => setInviting(false)} onDone=${() => { setInviting(false); u.reload(); }} />`}
     ${reporting && html`<${ReportForm} kind="user" id=${id} name=${user.name} onClose=${() => setReporting(false)} />`}
