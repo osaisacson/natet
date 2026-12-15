@@ -46,9 +46,12 @@ export function CalendarSetting({ prompt = false }) {
 }
 
 // Fliken Kalender i flödet: kommande evenemang i vald plats, dag för dag.
-export function EventsList({ place, empty, match = () => true, subscribe = true }) {
+export function EventsList({ place, empty, match = () => true, subscribe = true, limit = null }) {
   const events = useAsync(() => api.listEvents(), []);
-  const list = (events.data || []).filter((p) => postVisibleAt(p, place) && match(p));
+  // Med limit visas de första; "Visa fler" tar fram fler i taget (t.ex. i högerspalten på datorn).
+  const [shown, setShown] = useState(limit);
+  const all = (events.data || []).filter((p) => postVisibleAt(p, place) && match(p));
+  const list = shown ? all.slice(0, shown) : all;
 
   // Gruppera per dag
   const days = [];
@@ -85,6 +88,7 @@ export function EventsList({ place, empty, match = () => true, subscribe = true 
             ${p.group && html`<${Avatar} src=${p.group.avatar_url} name=${p.group.name} size=${36} />`}
           </a>`)}
         </section>`)}
+    ${shown && all.length > shown && html`<button type="button" class="link small show-more" onClick=${() => setShown((n) => n + limit * 2)}>${`Visa fler (${all.length - shown})`}</button>`}
   </div>`;
 }
 

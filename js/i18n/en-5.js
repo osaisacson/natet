@@ -172,4 +172,5 @@ export default {
   'Personsidor på datorn har samma layout som gruppsidorna: knapparna överst, bild, text, grupper och inlägg till vänster och kalendern till höger': 'Person pages on a computer have the same layout as group pages: buttons at the top, picture, text, groups and posts on the left and the calendar on the right',
   'Grupp- och personsidor på datorn visar tidigare evenemang i en hopfälld lista under kalendern': 'Group and person pages on a computer show past events in a collapsed list under the calendar',
   'Synlighet och relation väljs för hela samtalet, inte för varje tråd - trådarna följer samtalet': 'Visibility and relation are set for the whole conversation, not for each thread - the threads follow the conversation',
+  'Startsidan på datorn har två kolumner: inläggen till vänster och kalender, karta, nätverk och folk till höger, med Visa fler när listorna är långa': 'The home page on a computer has two columns: posts on the left and calendar, map, network and people on the right, with Show more when the lists are long',
 };

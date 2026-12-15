@@ -8,7 +8,7 @@ import { tabSeen, markTab, postSeen, markPost } from '../seen.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields, AudienceSteps, StepSection } from '../audience.js';
-import { useMyPledges, raiseState, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow } from '../ui.js';
+import { useMyPledges, raiseState, useWide, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow } from '../ui.js';
 import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, FREE_STANCES, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
@@ -184,6 +184,8 @@ function SinceLast() {
   </div>`;
 }
 
+// På datorn ligger kalendern, kartan, nätverket och folk i en spalt till höger i stället för som flikar.
+const SIDE_TABS = ['evenemang', 'karta', 'natverk', 'folk'];
 const TABS = [['flode', 'Flöde'], ['marknad', 'Marknad'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk']];
 
 // Överst under Pengar behövs: hur mycket man själv har lovat, så att man inte lovar för mycket.
@@ -290,14 +292,16 @@ function ZoomSlider({ view, onChange, onPick }) {
 
 // Fliken Folk: personerna på platsen. Var man bor syns bara för en själv, så folk i ett område är de som är med i
 // grupperna där (samma som under Folk i Sök). För hela världen: alla.
-function FolkPanel({ place, groups, where, zoomOut, match = () => true }) {
+function FolkPanel({ place, groups, where, zoomOut, match = () => true, limit = null }) {
   const users = useAsync(() => api.listUsers(), []);
+  const [shown, setShown] = useState(limit);
   if (users.loading && !users.data) return html`<${Loading} />`;
   if (users.error) return html`<${ErrorBox} error=${users.error} />`;
   const ids = new Set(groups.filter((g) => inPlace(g, place)).flatMap((g) => g.member_ids || []));
   const people = (users.data || []).filter((u) => (place.level === 'world' || ids.has(u.id)) && match(u));
   if (!people.length) return html`<p class="empty">Inga personer i ${where}.${zoomOut && html`<br />${zoomOut}`}</p>`;
-  return html`<div class="list folk-list">${people.map((u) => html`<${UserRow} key=${u.id} user=${u} />`)}</div>`;
+  return html`<div class="list folk-list">${(shown ? people.slice(0, shown) : people).map((u) => html`<${UserRow} key=${u.id} user=${u} />`)}</div>
+    ${shown && people.length > shown && html`<button type="button" class="link small show-more" onClick=${() => setShown((n) => n + limit * 2)}>${`Visa fler (${people.length - shown})`}</button>`}`;
 }
 
 // "Sen sist" per flik under det här besöket: läses när man öppnar fliken första gången och står sedan kvar
@@ -321,7 +325,10 @@ export function Home({ tab: startTab }) {
     addEventListener('scroll', save, { passive: true });
     return () => removeEventListener('scroll', save);
   }, []);
-  const [tab, setTab] = useState(() => { let t; try { t = startTab || sessionStorage.getItem('tab'); } catch { t = startTab; } return TABS.some(([k]) => k === t) ? t : 'flode'; });
+  const [tabState, setTab] = useState(() => { let t; try { t = startTab || sessionStorage.getItem('tab'); } catch { t = startTab; } return TABS.some(([k]) => k === t) ? t : 'flode'; });
+  const wide = useWide();
+  // På datorn visas kalender, karta, nätverk och folk i högerspalten - utom när man öppnat dem som egen sida (#/karta …).
+  const tab = wide && SIDE_TABS.includes(tabState) && !startTab ? 'flode' : tabState;
   const [fn, setFn] = useState('');        // Resurser: vad det är (ett av valen i filtret)
   const [cost, setCost] = useState('');    // Resurser: kostnad (Gratis, Mot gentjänst, Kostar)
   // UX-test: ett sökfält för alla flikar (fälls ut under raden överst). Gamla sök-sidan skickar hit med texten.
@@ -497,8 +504,9 @@ export function Home({ tab: startTab }) {
         <span class="story-name">${g.name}</span></a>`)}
     </div>
 
+    <div class="home-cols"><div class="home-main">
     <div class="filterbar" role="tablist">
-      ${TABS.map(([k, label]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => choose(k)}>
+      ${TABS.filter(([k]) => !wide || !SIDE_TABS.includes(k) || k === tab).map(([k, label]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => choose(k)}>
         ${label}${qOn ? counts[k] != null && html`<span class=${'tab-count' + (counts[k] ? '' : ' zero')}>${counts[k]}</span>` : tab !== k && tabHasNew(k) && html`<span class="tab-dot" aria-label="Nytt"></span>`}</button>`)}
     </div>
     ${tab === 'flode' && posts.data && html`<${SinceLast} />`}
@@ -535,6 +543,27 @@ export function Home({ tab: startTab }) {
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
       : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`${i === caughtUp && html`<div class="caught-up" key="ikapp"><span>Du är ikapp</span></div>`}<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
     ${!['evenemang', 'forum', 'karta', 'natverk', 'folk'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
+    </div>
+    ${wide && html`<aside class="home-side">
+      <section class="hs-block">
+        <div class="gs-label">Kalender</div>
+        <${EventsList} place=${place} match=${(p) => matches(p)} subscribe=${false} limit=${5}
+          empty=${html`<p class="gs-quiet">Inga kommande evenemang i ${where}.</p>`} />
+      </section>
+      ${tab !== 'karta' && html`<section class="hs-block">
+        <div class="hs-head"><span class="gs-label">Karta</span><a class="link small" href="#/karta">Öppna kartan</a></div>
+        <div class="gs-map"><${MapPanel} place=${place} groups=${(groups.data || []).filter(groupMatch)} compact /></div>
+      </section>`}
+      ${tab !== 'natverk' && html`<section class="hs-block">
+        <div class="hs-head"><span class="gs-label">Nätverk</span><a class="link small" href="#/natverk">Öppna nätverket</a></div>
+        <div class="hs-net"><${NetworkPanel} place=${place} /></div>
+      </section>`}
+      <section class="hs-block">
+        <div class="gs-label">Folk</div>
+        <${FolkPanel} place=${place} groups=${groups.data || []} where=${where} match=${userMatch} limit=${8} />
+      </section>
+    </aside>`}
+    </div>
   </div>`;
 }
 

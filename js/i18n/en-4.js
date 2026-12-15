@@ -279,4 +279,7 @@ export default {
   'Lägg upp ett': 'Post one',
   'Lägg till en adress så syns gruppen på kartan': 'Add an address so the group shows on the map',
   'Tidigare evenemang': 'Past events',
+  'Öppna kartan': 'Open the map',
+  'Öppna nätverket': 'Open the network',
+  'Visa fler ({n})': 'Show more ({n})',
 };
