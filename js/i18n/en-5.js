@@ -183,4 +183,5 @@ export default {
   'Bara toppfältet har färg, och den är svagare': 'Only the top bar has colour, and it is more subtle',
   'Mer luft under zoomen': 'More space under the zoom',
   'Marginalerna linjerar överallt. Vald flik markeras med en kort linje ovanför': 'Margins line up everywhere. The selected tab is marked with a short line above it',
+  'Linjen ovanför vald flik är lika bred som ordet. Flikarna och platsväljaren linjerar med resten': 'The line above the selected tab is as wide as the word. The tabs and the place picker line up with the rest',
 };

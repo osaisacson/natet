@@ -2227,3 +2227,10 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
   main.wide .mem-search { padding-inline: 0; }
   main.wide .mem-search .combo-list { left: 0; right: 0; }
 }
+/* Linjen ovanför vald flik är lika bred som ordet (knappens sidmarginal dras av) */
+.filterbar button::before { left: 12px; right: 12px; width: auto; transform: scaleX(0); transform-origin: center; }
+.filterbar button.on::before { transform: scaleX(1); }
+@media (min-width: 760px) { main.wide .filterbar button::before { left: 14px; right: 14px; } }
+.filterbar { padding-left: 4px; }
+/* Platsväljaren: platserna börjar i samma kant som texten i sökfältet ovanför */
+.dd-item, .dd-empty { padding-left: 23px; }
