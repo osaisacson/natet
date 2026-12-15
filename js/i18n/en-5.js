@@ -328,4 +328,5 @@ export default {
   'Raderar du kontot tas din profil, plats, dina inlägg, kommentarer, meddelanden och röster bort direkt. Bilder och filer du har laddat upp raderas också. Grupper du har skapat finns kvar för de andra medlemmarna.': 'If you delete your account, your profile, place, posts, comments, messages and votes are removed right away. Images and files you have uploaded are deleted too. Groups you created remain for the other members.',
   'Radera kontot': 'Delete account',
   'Du kan radera ditt konto under Inställningar. Allt tas bort, även bilder och filer du har laddat upp.': 'You can delete your account under Settings. Everything is removed, including images and files you have uploaded.',
+  'Välj adressen ur listan som kommer när du börjat skriva, då hamnar gruppen rätt på kartan.': 'Pick the address from the list that appears once you start typing, so the group ends up in the right place on the map.',
 };

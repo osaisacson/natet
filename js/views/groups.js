@@ -19,7 +19,7 @@ function PlaceFields({ value, onChange }) {
   return html`<fieldset class="field place-fields">
     <legend class="label">Var finns gruppen?</legend>
     <label>Adress<${AddressPicker} value=${value} onPick=${pick} placeholder="t.ex. Järnmalmsgatan 4, Göteborg" /></label>
-    <small class="muted">${value.city ? html`Stad: <b>${value.city}</b> - från adressen.` : 'Välj adressen ur listan - staden tas därifrån och gruppen hamnar rätt på kartan.'}</small>
+    <small class="muted">${value.city ? html`Stad: <b>${value.city}</b> - från adressen.` : 'Välj adressen ur listan som kommer när du börjat skriva, då hamnar gruppen rätt på kartan.'}</small>
   </fieldset>`;
 }
 const placeMissing = (w) => (!w.address || !w.city ? 'Välj gruppens adress ur listan, så att staden blir rätt.' : null);
@@ -518,7 +518,7 @@ function GroupSettings({ id }) {
     <form class="form pad" onSubmit=${save}>
       <${ImagePicker} current=${grp.avatar_url} name=${grp.name} onFile=${setFile} label="Byt gruppbild" />
       <label>Namn<input required value=${name ?? grp.name} onInput=${(e) => setName(e.target.value)} /></label>
-      <label>Beskrivning<${MentionField} rows="3" value=${desc ?? grp.description ?? ''} onChange=${setDesc} placeholder="Vad gör ni? Vilka är ni? Tagga vad ni vill ska fungera annorlunda i samhället: #kultur #boende #ekonomi …" /></label>
+      <label>Beskrivning<${MentionField} rows="3" value=${desc ?? grp.description ?? ''} onChange=${setDesc} /></label>
       <${SelfType} value=${selfType === undefined ? grp.self_type : selfType} onChange=${setSelfType} />
       <label>Hemsida <small>(valfri)</small><input inputmode="url" autocapitalize="off" value=${homepage ?? grp.homepage ?? ''} onInput=${(e) => setHomepage(e.target.value)} placeholder="https://…" /></label>
       <${PlaceFields} value=${where || { country: grp.country || 'Sverige', region: grp.region || '', city: grp.city || '', address: grp.address || '', postcode: grp.postcode || null, lat: grp.lat ?? null, lng: grp.lng ?? null }} onChange=${setWhere} />
@@ -572,8 +572,8 @@ export function NewGroup({ next }) {
     <${Header} title="Ny grupp" back />
     <form class="form pad" onSubmit=${submit}>
       <${ImagePicker} name=${name} onFile=${setFile} label="Välj gruppbild" />
-      <label>Namn<input required value=${name} onInput=${(e) => setName(e.target.value)} placeholder="t.ex. Gråvattengruppen Gottsunda" /></label>
-      <label>Beskrivning<${MentionField} rows="3" value=${desc} onChange=${setDesc} placeholder="Vad gör ni? Vilka är ni? Tagga vad ni vill ska fungera annorlunda i samhället: #kultur #boende #ekonomi …" /></label>
+      <label>Namn<input required value=${name} onInput=${(e) => setName(e.target.value)} /></label>
+      <label>Beskrivning<${MentionField} rows="3" value=${desc} onChange=${setDesc} /></label>
       <${SelfType} value=${selfType} onChange=${setSelfType} />
       <label>Hemsida <small>(valfri)</small><input inputmode="url" autocapitalize="off" value=${homepage} onInput=${(e) => setHomepage(e.target.value)} placeholder="https://…" /></label>
       <${PlaceFields} value=${where} onChange=${setWhere} />
