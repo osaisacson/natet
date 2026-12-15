@@ -2349,3 +2349,7 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 button.gs-empty { width: 100%; background: none; font: inherit; cursor: pointer; text-align: left; }
 /* Kalendern: tiden längst till vänster, sedan bilden och texten (inte tiden mitt emellan). */
 .cal-item .cal-time { order: -1; }
+/* Diskret fråga under platsreglaget: är det här din plats? */
+.home-ask { margin: 10px 16px 6px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.home-ask .link { font-size: 12px; padding: 0; }
+.home-ask .subtle { margin-left: auto; text-decoration: none; color: var(--muted); font-size: 15px; line-height: 1; }

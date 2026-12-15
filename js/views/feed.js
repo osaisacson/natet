@@ -8,7 +8,7 @@ import { tabSeen, markTab, postSeen, markPost } from '../seen.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields, AudienceSteps, StepSection } from '../audience.js';
-import { useMyPledges, raiseState, useWide, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow, Sheet } from '../ui.js';
+import { useMyPledges, raiseState, useWide, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow } from '../ui.js';
 import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, FREE_STANCES, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
@@ -506,11 +506,10 @@ export function Home({ tab: startTab }) {
       <button type="button" class="link" onClick=${closeSearch}>Avbryt</button>
     </div>`}
     <div class="zoom-row"><${ZoomSlider} view=${view} onChange=${changeView} onPick=${setPicking} /></div>
-    ${askHome && html`<${Sheet} onClose=${() => setAskHome(null)}>
-      <p class="sheet-title">Är ${placeLabel(askHome)} din plats?</p>
-      <button class="sheet-item" onClick=${() => saveHome(askHome)}>Ja, spara som min plats</button>
-      <button class="sheet-item" onClick=${() => { setAskHome(null); go('/redigera-profil'); }}>Nej, ange min plats</button>
-    <//>`}
+    ${askHome && html`<p class="home-ask">Är ${placeLabel(askHome)} din plats?
+      <button type="button" class="link" onClick=${() => saveHome(askHome)}>Ja, spara</button>
+      <button type="button" class="link" onClick=${() => { setAskHome(null); go('/redigera-profil'); }}>Ange en annan</button>
+      <button type="button" class="link subtle" aria-label="Stäng" onClick=${() => setAskHome(null)}>×</button></p>`}
     <div class="home-cols"><div class="home-main">
     <div class="stories">
       <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}>
