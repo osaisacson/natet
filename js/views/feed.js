@@ -157,6 +157,19 @@ function RangeSlider({ min, max, value: [lo, hi], onChange }) {
   </div>`;
 }
 
+// Överst i flödet för den som inte är med i någon grupp än: Nätet är gruppbaserat. Stängs med × (för gott, per konto).
+function GroupsBanner() {
+  const s = useStore();
+  const key = 'grupp-ruta-stangd:' + s.me?.id;
+  const [closed, setClosed] = useState(() => { try { return !!localStorage.getItem(key); } catch { return false; } });
+  if (!s.me || s.me.visitor || closed || (s.myGroups || []).length) return null;
+  const close = () => { try { localStorage.setItem(key, '1'); } catch { /* ok */ } setClosed(true); };
+  return html`<div class="since"><div class="since-app groups-banner">
+    <p>Nätet är gruppbaserat - <a class="link" href="#/valkommen">hitta och gå med i det du är med i</a>, eller <a class="link" href="#/ny-grupp">skapa en ny grupp</a> om din inte redan finns.</p>
+    <button class="since-x" aria-label="Stäng" onClick=${close}>×</button>
+  </div></div>`;
+}
+
 // Överst i flödet: vad som ändrats i appen sen man var här sist - fällbart till en kort punktlista.
 // (Vilka inlägg som är nya syns i listan: linjen "Du är ikapp" skiljer nya från redan sedda.)
 function SinceLast() {
@@ -525,6 +538,7 @@ export function Home({ tab: startTab }) {
       ${TABS.filter(([k]) => !wide || !SIDE_TABS.includes(k) || k === tab).map(([k, label]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => choose(k)}>
         ${label}${qOn ? counts[k] != null && html`<span class=${'tab-count' + (counts[k] ? '' : ' zero')}>${counts[k]}</span>` : tab !== k && tabHasNew(k) && html`<span class="tab-dot" aria-label="Nytt"></span>`}</button>`)}
     </div>
+    ${tab === 'flode' && html`<${GroupsBanner} />`}
     ${tab === 'flode' && posts.data && html`<${SinceLast} />`}
     ${tab === 'finansiering' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i finansiering" open=${showFilters} setOpen=${setShowFilters} active=${finStance !== 'alla'} addTab="finansiering">
       <div class="chips">${chipList([['alla', 'Allt'], ...Object.entries(STANCES.finansiering)], finStance, setFinStance)}</div>

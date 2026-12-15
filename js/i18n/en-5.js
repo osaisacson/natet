@@ -306,4 +306,13 @@ export default {
   'kopplingsförfrågan': 'connection request',
   'kopplingsförfrågningar': 'connection requests',
   'Grupper och aktörer har Kopplingar i stället för Vänner - och kopplingsförfrågningar i stället för vänförfrågningar.': 'Groups and actors have Connections instead of Friends - and connection requests instead of friend requests.',
+  'Välj språk': 'Choose language',
+  'Nätet är gruppbaserat -': 'Nätet is group-based -',
+  'hitta och gå med i det du är med i': 'find and join what you are part of',
+  'eller': 'or',
+  'skapa en ny grupp': 'create a new group',
+  'om din inte redan finns.': 'if yours is not here yet.',
+  ', eller': ', or',
+  'Stäng': 'Close',
+  'Nytt konto: först väljer man språk, sedan resten. Efteråt kommer man direkt till flödet, där en ruta överst förklarar att Nätet är gruppbaserat - hitta och gå med i det du är med i, eller skapa en ny grupp.': 'New account: first you choose a language, then the rest. Afterwards you go straight to the feed, where a box at the top explains that Nätet is group-based - find and join what you are part of, or create a new group.',
 };

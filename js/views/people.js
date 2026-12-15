@@ -4,7 +4,7 @@ import { api } from '../api/index.js';
 import { AUTH_PROVIDERS, VAPID_PUBLIC_KEY, GOOGLE_CLIENT_ID } from '../config.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state, showNamedUrl } from '../store.js';
 import { setVisitor } from '../visitor.js';
-import { lang } from '../i18n.js';
+import { lang, LANGS, setLang } from '../i18n.js';
 import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, MOVED, MoveNotice } from '../ui.js';
 import { Terms } from './help.js';
 import { ForumResults } from './forum.js';
@@ -66,7 +66,14 @@ function ProviderButtons() {
 }
 
 export function AuthView() {
-  const [mode, setMode] = useState(() => state.authMode || 'login');
+  // Efter att man valt språk laddas sidan om - då ska man hamna kvar i Skapa konto.
+  const [mode, setMode] = useState(() => { let m = null; try { m = sessionStorage.getItem('auth-mode'); sessionStorage.removeItem('auth-mode'); } catch { /* ok */ } return m || state.authMode || 'login'; });
+  // Skapa konto: först språk, sedan resten.
+  const [langDone, setLangDone] = useState(() => { try { return sessionStorage.getItem('sprak-valt') === '1'; } catch { return false; } });
+  const pickLang = (k) => {
+    try { sessionStorage.setItem('sprak-valt', '1'); sessionStorage.setItem('auth-mode', 'signup'); } catch { /* ok */ }
+    if (k === lang) { try { sessionStorage.removeItem('auth-mode'); } catch { /* ok */ } setLangDone(true); } else setLang(k);
+  };
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -89,7 +96,7 @@ export function AuthView() {
         if (!home.country) { setErr('Fyll i vilket land du håller till i.'); return; }
         const r = await api.signUp({ email, password, name, avatarFile: file, home });
         if (r.needsConfirmation) { setInfo('Nästan klart! Vi har skickat ett mejl - klicka på länken i det och logga sedan in här.'); setMode('login'); }
-        else go('/valkommen');
+        else go('/');
       }
       await refreshMe();
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
@@ -108,7 +115,10 @@ export function AuthView() {
     <h1 class="logo big login-logo"><svg class="wordmark" viewBox="0 0 96 22" width="96" height="22" role="img" aria-label="Nätet"><text x="0" y="19" textLength="96" lengthAdjust="spacing">nätet</text></svg><small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
     ${!reset && html`<button type="button" class="btn block browse" onClick=${browse}><span class="browse-text">Bara titta lite</span><span class="browse-caret" aria-hidden="true"><${Icon} name="back" size=${18} /></span></button>
       <p class="auth-or muted"><span>eller</span></p>`}
-    <form class="form card" onSubmit=${submit}>
+    ${signup && !langDone ? html`<div class="form card lang-step">
+      <p><strong>Välj språk</strong></p>
+      ${LANGS.map(([k, label]) => html`<button type="button" key=${k} translate="no" class=${'btn block' + (k === lang ? ' primary' : '')} onClick=${() => pickLang(k)}>${label}</button>`)}
+    </div>` : html`<form class="form card" onSubmit=${submit}>
       ${!reset && html`<${ProviderButtons} />`}
       ${reset && html`<p><strong>Glömt lösenordet?</strong><br /><span class="muted">Skriv din e-postadress så skickar vi en länk där du kan välja ett nytt.</span></p>`}
       ${signup && html`<${ImagePicker} name=${name} onFile=${setFile} label="Välj profilbild" />
@@ -123,7 +133,7 @@ export function AuthView() {
       ${info && html`<p class="info">${info}</p>`}
       ${err && html`<p class="error">${err}</p>`}
       <button class="btn primary block" disabled=${busy}>${busy ? 'Vänta…' : signup ? 'Skapa konto' : reset ? 'Skicka länk' : 'Logga in'}</button>
-    </form>
+    </form>`}
     ${reset
       ? html`<p class="center"><button class="link strong" onClick=${() => switchTo('login')}>Tillbaka till inloggningen</button></p>`
       : html`<p class="center">${signup ? 'Har du redan ett konto? ' : 'Ny här? '}

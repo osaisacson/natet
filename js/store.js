@@ -104,9 +104,7 @@ export async function refreshMe() {
   const only = countries.length === 1 ? countries[0] : countries.length ? null : 'Sverige';
   setOnlyCountry(only);
   setState({ countries, onlyCountry: only });
-  const isNew = Date.now() - new Date(me.created_at) < 10 * 60e3;
-  const skipped = (() => { try { return !!localStorage.getItem('valkommen-skippad'); } catch { return false; } })();
-  if (isNew && !skipped && !myGroups.length && (location.hash === '' || location.hash === '#/')) go('/valkommen');
+  // Nya konton hamnar direkt i flödet; där förklarar en ruta överst att Nätet bygger på grupper (GroupsBanner).
   // Den plats man angett som sin startar appen på - första gången man loggar in på en enhet, och när man ändrat den.
   // Reglagets plats under besöket gäller bara den som var inloggad då.
   try { if (sessionStorage.getItem('flodets-plats-for') !== me.id) { sessionStorage.removeItem('flodets-plats'); sessionStorage.setItem('flodets-plats-for', me.id); } } catch { /* ok */ }
