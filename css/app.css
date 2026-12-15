@@ -2023,7 +2023,8 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 
   /* Huvudet: bild, text och en spalt med karta, nätverk, vänner och folk */
   .gs-head { display: grid; grid-template-columns: 156px minmax(0, 1fr) 340px; column-gap: 44px; align-items: start; padding: 44px 0 40px; }
-  .gs-av .group-ring { display: inline-block; padding: 4px; }
+  .gs-av .group-ring { display: grid; width: max-content; padding: 4px; }
+  .gs-av .group-ring .avatar { border-width: 4px; }
   .gs-av .avatar { width: 140px !important; height: 140px !important; font-size: 46px !important; }
   .gs-info { padding: 10px 0 0; }
   .gs-info strong { display: block; font-size: 34px; line-height: 1.1; letter-spacing: -.02em; }
@@ -2041,7 +2042,8 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
   .gs-map .map-tab, .gs-map .map-split { display: block; height: auto; }
   .gs-map .map-list { display: none; }
   .gs-map .map-box { height: 220px; min-height: 0; border-radius: 14px; overflow: hidden; }
-  .gs-net .network-tab.focus .net-box { height: 240px; min-height: 0; border-radius: 14px; background: var(--bg-soft); }
+  .gs-net .network-tab.focus .net-box { height: 240px; min-height: 0; background: none; }
+  .gs-place { margin-top: -6px; font-size: 14px; line-height: 1.45; color: var(--muted); }
   .gs-empty { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); font-size: 14px; text-decoration: none; }
   .gs-empty:hover { color: var(--text); border-color: var(--muted); }
   .gs-label { margin: 0 0 10px; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }

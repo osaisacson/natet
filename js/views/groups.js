@@ -103,6 +103,8 @@ export function GroupView({ id }) {
     !admin && !s.me.is_editor && ['Anmäl gruppen', () => setReporting(true)],
     // Redaktionen sköter kategori och borttagning i sin gemensamma tråd om gruppen - samma ställe för allt.
     s.me.is_editor && !grp.locked && ['Redaktionens tråd om gruppen', () => go('/redaktion/grupper/' + id)],
+    // På datorn syns Vänner bara när det finns vänner - då lägger admins till den första härifrån.
+    wide && admin && grp.friends_enabled !== false && !grp.friends.length && ['Lägg till en vän', () => setAddingFriend(true)],
   ]} />`;
   const avatar = (size) => html`<span class=${'group-ring' + (grp.verified_at ? ' verified' : '') + (grp.actor ? ' actor' : '') + (grp.locked ? ' editorial' : '')} title=${grp.verified_at ? (grp.actor ? 'Verifierad aktör' : 'Verifierad av Redaktionen') : 'Inte verifierad'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${size} /></span>`;
   const showMembers = () => {
@@ -114,7 +116,7 @@ export function GroupView({ id }) {
     <button type="button" class="stat-btn" onClick=${showMembers}><b>${grp.members.length}</b><span>medlemmar</span></button>
     <div><b>${grp.highlights.length}</b><span>projekt</span></div>
   </div>`;
-  const info = html`<strong>${grp.name}</strong>${placeText(grp) && html`<span class="group-place">${placeText(grp)}</span>`}${grp.description && html`<p><${RichText} text=${grp.description} tagTab="grupper" /></p>`}
+  const info = html`<strong>${grp.name}</strong>${!wide && placeText(grp) && html`<span class="group-place">${placeText(grp)}</span>`}${grp.description && html`<p><${RichText} text=${grp.description} tagTab="grupper" /></p>`}
     ${grp.homepage && html`<a class="homepage" href=${grp.homepage} target="_blank" rel="noopener noreferrer">${prettyUrl(grp.homepage)}</a>`}`;
   const nudge = !hasAdmin && !grp.locked && html`<div class="nudge admin-nudge">
       <span>${grp.imported_from
@@ -173,18 +175,17 @@ export function GroupView({ id }) {
     <div class="gs-head">
       <div class="gs-av">${avatar(148)}</div>
       <div class="gs-info profile-info">${info}
-        ${stats}
-        <${PageAddress} handle=${grp.handle} />
         ${nudge}${askForm}
       </div>
       <aside class="gs-side">
         ${mapGroups.length ? html`<div class="gs-map"><${MapPanel} groups=${mapGroups} zoom=${14} compact /></div>`
           : admin && html`<a class="gs-empty" href=${`#/grupp/${id}/installningar`}><${Icon} name="map" size=${18} /> Lägg till en adress så syns gruppen på kartan</a>`}
-        ${links > 0 && html`<div class="gs-block"><div class="gs-label">Nätverk</div><div class="gs-net"><${NetworkPanel} focus=${id} /></div></div>`}
-        ${showFriends && html`<details class="gs-fold">
+        ${placeText(grp) && html`<div class="gs-place">${placeText(grp)}</div>`}
+        ${grp.friends.length > 0 && html`<div class="gs-block"><div class="gs-label">Nätverk</div><div class="gs-net"><${NetworkPanel} focus=${id} /></div></div>`}
+        ${showFriends && grp.friends.length > 0 && html`<details class="gs-fold">
           <summary><span>Vänner</span><span class="gs-n">${grp.friends.length}</span>${friendInfoBtn}</summary>
           ${friendInfoText}
-          ${grp.friends.length || admin ? friendRow : ''}
+          ${friendRow}
         </details>`}
         <details class="gs-fold gs-folk" open=${folkOpen} onToggle=${(e) => setFolkOpen(e.currentTarget.open)}>
           <summary><span>Folk</span><span class="gs-n">${grp.members.length}</span></summary>
