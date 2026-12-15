@@ -86,7 +86,7 @@ export default {
   // Biblioteket
   'Utan kategori': 'Uncategorised', 'Ämne': 'Topic', 'Användning': 'Use', 'Person': 'Person', 'Sparat innan man valde kategori': 'Saved before categories were chosen',
   'Tillbaka till kategorierna': 'Back to the categories', 'Fler val för kategorin': 'More options for the category', 'Byt namn på kategorin': 'Rename the category', 'Radera kategorin': 'Delete the category',
-  'Vill du ändra ett inläggs kategorier: tryck på ··· på inlägget.': 'To change a post’s categories: tap ··· on the post.', 'Vårt kurerade långtidsminne. Så här hamnar något här:': 'Our curated long-term memory. This is how something ends up here:',
+  'Vill du ändra ett inläggs kategorier: tryck på ··· på inlägget.': 'To change a post’s categories: tap ··· on the post.', 'Vårt långtidsminne. Så här hamnar något här:': 'Our long-term memory. This is how something ends up here:',
   'Lägg upp inlägget som vanligt.': 'Post as usual.', 'Tryck på biblioteksknappen': 'Tap the library button', 'på inlägget och välj en kategori.': 'on the post and choose a category.',
   'Sök i {}': 'Search {}', 'Sök i biblioteket': 'Search the library', 'Ändra eller radera': 'Edit or delete', 'Inget än': 'Nothing yet', '+ Ny kategori': '+ New category',
   'Bara Redaktionen': 'Editorial team only', 'under {}': 'under {}', 'som matchar ”{}”': 'matching “{}”', 'Tryck på': 'Tap', 'uppe till vänster för att söka i': 'at the top left to search',

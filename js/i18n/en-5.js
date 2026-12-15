@@ -189,4 +189,5 @@ export default {
   'Filtren står direkt under flikarna som knappar, utan rubriker eller filterknapp. Plusen i flikarna är borta (lägg upp med + i menyn). Linjen för vald flik ligger under ordet': 'Filters sit right under the tabs as buttons, with no headings or filter button. The pluses in the tabs are gone (post with + in the menu). The line for the selected tab sits under the word',
   'Rubrikerna Kalender och Karta i högerspalten är borta': 'The Calendar and Map headings in the right column are gone',
   'Bibliotek är en flik på startsidan i stället för en knapp i menyn. Menyn (···) sitter uppe till höger på alla sidor': 'Library is a tab on the home page instead of a button in the menu. The menu (···) sits at the top right on every page',
+  'Biblioteket: Vårt långtidsminne (utan kurerade)': 'Library: Our long-term memory (without curated)',
 };
