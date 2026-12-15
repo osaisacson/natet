@@ -1,9 +1,8 @@
-// Startchecklistan för nya användare: syns överst i Notiser (räknas som 1 på klockan tills allt är avbockat).
+// Startchecklistan (för alla konton, nya som gamla): syns överst i Notiser (räknas som 1 på klockan tills allt är avbockat).
 // Allt bockas av av sig självt när man gjort det. Zoom och klick på feedback-länken minns webbläsaren (per konto);
 // resten läses från det man faktiskt gjort. Listan kan stängas för gott.
 import { api } from './api/index.js';
 
-export const CHECK_DAYS = 60;   // hur länge efter att kontot skapats listan visas
 const key = (id) => 'checklista:' + id;
 const read = (id) => { try { return JSON.parse(localStorage.getItem(key(id)) || '{}'); } catch { return {}; } };
 export function markCheck(id, k, on = true) {
@@ -44,7 +43,7 @@ export async function checklistDone(st) {
 const closedKey = (id) => 'checklista-stangd:' + id;
 export function closeChecklist(id) { try { localStorage.setItem(closedKey(id), new Date().toISOString()); } catch { /* ok */ } }
 const isClosed = (id) => { try { return !!localStorage.getItem(closedKey(id)); } catch { return false; } };
-export const checklistShown = (me) => !!me && !me.visitor && !isClosed(me.id) && Date.now() - new Date(me.created_at) < CHECK_DAYS * 864e5;
+export const checklistShown = (me) => !!me && !me.visitor && !isClosed(me.id);
 // 1 så länge något är kvar (för klockan), annars 0.
 export async function checklistBadge(st) {
   if (!checklistShown(st.me)) return 0;
