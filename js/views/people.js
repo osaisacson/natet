@@ -54,18 +54,11 @@ function GoogleButton() {
   return html`<div class="gsi-btn" ref=${box}></div>`;
 }
 
-// Test: Googles egna knapp syns bara efter att man öppnat natet.org/?gsi (sparas i webbläsaren; ?gsi=0 stänger av).
-const gsiOn = (() => { try {
-  const q = new URLSearchParams(location.search).get('gsi');
-  if (q === '0') localStorage.removeItem('gsi-test'); else if (q != null) localStorage.setItem('gsi-test', '1');
-  return localStorage.getItem('gsi-test') === '1';
-} catch { return false; } })();
-
 function ProviderButtons() {
   const list = api.mode === 'supabase' ? AUTH_PROVIDERS.filter((p) => PROVIDERS[p]) : [];
   if (!list.length) return null;
   return html`<div class="providers">
-    ${list.map((p) => p === 'google' && GOOGLE_CLIENT_ID && gsiOn ? html`<${GoogleButton} key=${p} />` : html`<button type="button" class=${'btn block provider ' + p} key=${p}
+    ${list.map((p) => p === 'google' && GOOGLE_CLIENT_ID ? html`<${GoogleButton} key=${p} />` : html`<button type="button" class=${'btn block provider ' + p} key=${p}
       onClick=${() => attempt(() => api.signInWithProvider(p))}>
       <span dangerouslySetInnerHTML=${{ __html: PROVIDERS[p].icon }}></span>${PROVIDERS[p].label}</button>`)}
     <div class="divider"><span>eller med e-post och lösenord</span></div>

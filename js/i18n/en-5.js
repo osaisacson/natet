@@ -208,4 +208,5 @@ export default {
   'Efter en uppdatering visas inte längre den gamla laddningsbilden en stund innan den nya.': 'After an update, the old loading picture no longer shows for a moment before the new one.',
   'Klotet i appikonen är lite större. Ny laddningstext: Knyter ihop.': 'The globe in the app icon is a little bigger. New loading text: Knyter ihop (tying together).',
   'Texten när appen laddar står i små kapitäler, som NÄTET.': 'The loading text is in small caps, like NÄTET.',
+  'Logga in med Google direkt på natet.org: är man redan inloggad på Google räcker ett klick, och Googles ruta säger Nätet i stället för en konstig adress.': 'Sign in with Google right on natet.org: if you are already signed in to Google one click is enough, and Google\'s box says Nätet instead of an odd address.',
 };
