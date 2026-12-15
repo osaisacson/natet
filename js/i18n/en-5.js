@@ -162,4 +162,5 @@ export default {
   'Kartan på grupp- och aktörssidor visar bara gruppen själv, inzoomad på platsen. På datorn tar grupp-, aktörs- och personsidor hela bredden.': 'The map on group and actor pages shows only the group itself, zoomed in on its place. On a computer, group, actor and person pages use the full width.',
   'Videor i rutnätet på grupp- och personsidor visar sin första bild med en play-ikon i stället för en trasig bild.': 'Videos in the grid on group and person pages show their first frame with a play icon instead of a broken image.',
   'Videor får en riktig miniatyrbild när de laddas upp. Grupp-, aktörs- och personsidor ser rätt ut i alla fönsterbredder på datorn, och knapparna står intill texten även på stora skärmar.': 'Videos get a real thumbnail when uploaded. Group, actor and person pages look right at every window width on a computer, and the buttons sit next to the text even on large screens.',
+  'Zoomraden har en ljus grön ton, en ljusare variant av topraden': 'The zoom row has a light green shade, a lighter version of the top bar',
 };

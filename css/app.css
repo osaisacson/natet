@@ -1989,3 +1989,5 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 }
 @media (min-width: 760px) and (max-width: 1099px) { .pp-side { padding-top: 6px; } .pp-side .page-address { max-width: 520px; } }
 @media (min-width: 760px) and (max-width: 1099px) { .pp-top .profile-buttons > .pbtn, .pp-top .profile-buttons > * { flex: 1 1 0; width: auto; min-width: 0; } }
+/* Zoomraden får en ljusare variant av toppradens gröna ton */
+.zoom-row { background: color-mix(in srgb, var(--accent-soft) 20%, var(--bg)); }

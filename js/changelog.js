@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-15 08:46', 'Zoomraden har en ljus grön ton, en ljusare variant av topraden', '1.163'],
   ['2026-12-14 19:07', 'Videor får en riktig miniatyrbild när de laddas upp. Grupp-, aktörs- och personsidor ser rätt ut i alla fönsterbredder på datorn, och knapparna står intill texten även på stora skärmar.', '1.162'],
   ['2026-12-14 19:03', 'Videor i rutnätet på grupp- och personsidor visar sin första bild med en play-ikon i stället för en trasig bild.', '1.161'],
   ['2026-12-14 19:02', 'Kartan på grupp- och aktörssidor visar bara gruppen själv, inzoomad på platsen. På datorn tar grupp-, aktörs- och personsidor hela bredden.', '1.160'],
