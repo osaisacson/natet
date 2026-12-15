@@ -990,7 +990,7 @@ function EventRow({ p, ownGroup }) {
     ${p.group && html`<${Avatar} src=${p.group.avatar_url} name=${p.group.name} size=${36} />`}
   </a>`;
 }
-export function EventRows({ posts, ownGroup = null, past = true }) {
+export function EventRows({ posts, ownGroup = null, past = true, pastHead = true }) {
   const now = Date.now();
   const ends = (p) => new Date(p.event_end || p.event_start).getTime();
   const upcoming = posts.filter((p) => ends(p) >= now).sort((a, b) => a.event_start.localeCompare(b.event_start));
@@ -1005,7 +1005,7 @@ export function EventRows({ posts, ownGroup = null, past = true }) {
     return days.map((d) => html`<section class="cal-day" key=${d.key}><h2 class="cal-date">${evDayLabel(d.date)}</h2>
       ${d.items.map((p) => html`<${EventRow} key=${p.id} p=${p} ownGroup=${ownGroup} />`)}</section>`);
   };
-  return html`${byDay(upcoming)}${before.length > 0 && html`<h2 class="cal-past-head">Tidigare</h2>${byDay(before)}`}`;
+  return html`${byDay(upcoming)}${before.length > 0 && html`${pastHead && html`<h2 class="cal-past-head">Tidigare</h2>`}${byDay(before)}`}`;
 }
 
 export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.', extra = [], skip = [], tab: outerTab, onTab, ownGroup = null }) {

@@ -187,9 +187,9 @@ export function GroupView({ id }) {
       </div>
       <aside class="gs-side">
         <section class="gs-cal">
-          <${EventsList} place=${{ level: 'world' }} subscribe=${false} match=${(p) => (p.group_id || p.group?.id) === id && (!canPriv || priv === isPriv(p))}
+          <${EventsList} place=${{ level: 'world' }} subscribe=${false} ownGroup=${id} match=${(p) => (p.group_id || p.group?.id) === id && (!canPriv || priv === isPriv(p))}
             empty=${html`<p class="gs-quiet">Inga kommande evenemang.${member ? html` <a class="link" href=${'#/ny?flik=evenemang&grupp=' + id}>Lägg upp ett</a>` : ''}</p>`} />
-          <${PastEvents} posts=${list} />
+          <${PastEvents} posts=${list} ownGroup=${id} />
         </section>
         ${mapGroups.length ? html`<div class="gs-map"><${MapPanel} groups=${mapGroups} zoom=${14} compact /></div>`
           : admin && html`<a class="gs-empty" href=${`#/grupp/${id}/installningar`}><${Icon} name="map" size=${18} /> Lägg till en adress så syns gruppen på kartan</a>`}

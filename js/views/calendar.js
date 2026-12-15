@@ -46,7 +46,7 @@ export function CalendarSetting({ prompt = false }) {
 }
 
 // Fliken Kalender i flödet: kommande evenemang i vald plats, dag för dag.
-export function EventsList({ place, empty, match = () => true, subscribe = true, limit = null }) {
+export function EventsList({ place, empty, match = () => true, subscribe = true, limit = null, ownGroup = null }) {
   const events = useAsync(() => api.listEvents(), []);
   // Med limit visas de första; "Visa fler" tar fram fler i taget (t.ex. i högerspalten på datorn).
   const [shown, setShown] = useState(limit);
@@ -59,20 +59,19 @@ export function EventsList({ place, empty, match = () => true, subscribe = true,
       : html`<a class="cal-sub link" href="#/redigera-profil?del=kalender">Få dina evenemang i din kalender ›</a>`)}
     ${events.loading && !events.data ? html`<${Loading} />` : events.error ? html`<${ErrorBox} error=${events.error} />`
       : !list.length ? empty
-      : html`<${EventRows} posts=${list} past=${false} />`}
+      : html`<${EventRows} posts=${list} past=${false} ownGroup=${ownGroup} />`}
     ${shown && all.length > shown && html`<button type="button" class="link small show-more" onClick=${() => setShown((n) => n + limit * 2)}>${`Visa fler (${all.length - shown})`}</button>`}
   </div>`;
 }
 
 // Evenemang som redan har varit, på grupp- och personsidornas webbsida: en diskret, hopfälld lista under kalendern.
-export function PastEvents({ posts }) {
+export function PastEvents({ posts, ownGroup = null }) {
   const now = Date.now();
   const past = posts.filter((p) => p.is_event && p.event_start && new Date(p.event_end || p.event_start).getTime() < now)
     .sort((a, b) => b.event_start.localeCompare(a.event_start));
   if (!past.length) return null;
-  const date = (iso) => new Date(iso).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' });
   return html`<details class="past-events">
     <summary>Tidigare evenemang <span class="gs-n">${past.length}</span></summary>
-    ${past.map((p) => html`<a class="past-event" href=${'#/post/' + p.id} key=${p.id}><small>${date(p.event_start)}</small><span>${eventTitle(p)}</span></a>`)}
+    <div class="events"><${EventRows} posts=${past} ownGroup=${ownGroup} pastHead=${false} /></div>
   </details>`;
 }

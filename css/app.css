@@ -2278,8 +2278,10 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .cal-item > .avatar { display: none; }
 .cal-item .cal-time { width: 42px; }
 .cal-past-head { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 22px 16px 0; }
-/* I sidokolumnerna på datorn: kompakt, utan bild */
-.home-side .cal-thumb, .gs-cal .cal-thumb { display: none; }
+/* I sidokolumnerna på datorn: samma lista, lite mindre bild */
+.home-side .cal-thumb, .gs-cal .cal-thumb, .home-side .cal-thumb > img, .home-side .cal-thumb > .avatar, .gs-cal .cal-thumb > img, .gs-cal .cal-thumb > .avatar, .home-side .cal-thumb-day, .gs-cal .cal-thumb-day { width: 46px !important; height: 46px !important; }
+.home-side .cal-item .cal-inset .avatar, .gs-cal .cal-item .cal-inset .avatar, .home-side .cal-item .cal-thumb > .avatar, .gs-cal .cal-item .cal-thumb > .avatar { display: inline-grid; }
+.past-events .cal-date { padding-left: 0; }
 /* Publikt / Privat på gruppsidan (bara för admins och verifierade medlemmar) */
 .priv-switch { display: inline-flex; font-size: 13px; }
 .priv-switch button { padding: 4px 12px; }
