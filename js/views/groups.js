@@ -156,10 +156,11 @@ export function GroupView({ id }) {
         placeholder="Skriv namnet på en grupp eller aktör…" onChange=${async (fid) => { setAddingFriend(false); if (await attempt(() => api.setFriend(id, fid, true), 'Tillagd som vän')) g.reload(); }} /></div>
     <//>`;
   const showProjects = member || grp.highlights.length > 0;
+  const netText = html`<p class="hint small friend-info">Kopplingar ${grp.name} har till andra grupper. Syns sen under 'Nätverk' nedan. <b>Med bock</b> är kopplingen bekräftad från båda hållen.</p>`;
   // Admins: Nätverk (gruppens vänner) överst (ovanför Projekt), hopfällt - där lägger man till och ser gruppens vänner.
   const adminFriends = admin && grp.friends_enabled !== false && html`<details class="gs-fold admin-friends">
       <summary><span>Nätverk</span></summary>
-      ${html`<p class="hint small friend-info">Kopplingar ${grp.name} har till andra grupper. Syns sen under 'Nätverk' nedan. <b>Med bock</b> är kopplingen bekräftad från båda hållen.</p>`}
+      ${netText}
       ${friendRow}
     </details>`;
   const projectRow = html`<div class="row-scroll highlights">
@@ -247,8 +248,8 @@ export function GroupView({ id }) {
         // Nätverket och under det Vännerna; att lägga till en vän görs uppe till höger i fliken.
         ...(links > 0 || showFriends ? [['natverk', 'Nätverk', links, () => html`<div class="net-sec">
           ${admin && grp.friends_enabled !== false && html`<div class="net-sec-head"><button type="button" class="link small hs-add" onClick=${() => setAddingFriend(true)}>+ Lägg till</button></div>`}
-          ${links > 0 && html`<${NetworkPanel} focus=${id} />`}
-          ${showFriends && html`<div class="label pad-x label-info">Vänner ${friendInfoBtn}</div>${friendInfoText}${friendRow}`}</div>`]] : []),
+          ${links > 0 ? html`<${NetworkPanel} focus=${id} />` : html`<div class="pad-x net-empty">${netText}</div>`}
+          ${showFriends && grp.friends.length > 0 && html`<div class="label pad-x label-info">Vänner ${friendInfoBtn}</div>${friendInfoText}${friendRow}`}</div>`]] : []),
         ['medlemmar', 'Folk', approved.length, members]]} />
     </div>`}
     ${friendSheet}
