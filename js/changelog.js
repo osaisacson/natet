@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-15 12:51', 'Projekt: välj vilken bild som är omslagsbild (första är standard)', '1.192'],
   ['2026-12-15 12:48', 'Biblioteket på mobilen: en kategori per rad', '1.191'],
   ['2026-12-15 12:47', 'Biblioteket: Vårt långtidsminne (utan kurerade)', '1.190'],
   ['2026-12-15 12:41', 'Bibliotek är en flik på startsidan i stället för en knapp i menyn. Menyn (···) sitter uppe till höger på alla sidor', '1.189'],

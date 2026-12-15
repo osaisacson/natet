@@ -2259,3 +2259,8 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .memory-embed { padding-top: 4px; }
 /* Biblioteket på mobilen: en kategori per rad */
 @media (max-width: 759px) { .themes { grid-template-columns: minmax(0, 1fr); } }
+/* Välj omslagsbild i ett projekt */
+.cover-pick { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; }
+.cover-opt { flex: none; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--bg-soft); cursor: pointer; opacity: .6; outline: 2px solid transparent; outline-offset: 2px; }
+.cover-opt img, .cover-opt video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover-opt.on { opacity: 1; outline-color: var(--accent); }

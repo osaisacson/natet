@@ -191,4 +191,5 @@ export default {
   'Bibliotek är en flik på startsidan i stället för en knapp i menyn. Menyn (···) sitter uppe till höger på alla sidor': 'Library is a tab on the home page instead of a button in the menu. The menu (···) sits at the top right on every page',
   'Biblioteket: Vårt långtidsminne (utan kurerade)': 'Library: Our long-term memory (without curated)',
   'Biblioteket på mobilen: en kategori per rad': 'Library on mobile: one category per row',
+  'Projekt: välj vilken bild som är omslagsbild (första är standard)': 'Projects: choose which image is the cover (the first is the default)',
 };
