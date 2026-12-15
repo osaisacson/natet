@@ -220,18 +220,29 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
     onPick({ ...base, ...extra });
     onClose();
   }
+  // Något som inte finns i appen än: samma som "+ Lägg till" när man väljer sin egen plats.
+  const typed = q.trim().replace(/^./, (m) => m.toUpperCase());
+  async function pickNew() {
+    if (!typed) return;
+    if (level === 'district' && digits.length === 5) {
+      const hit = await lookupPostcode(digits, place.city || '').catch(() => null);
+      return pick({ postcode: fmtPostcode(digits, place.country), district: hit?.district || null });
+    }
+    pick({ [level]: level === 'region' ? regionKey(typed) : typed });
+  }
   const zoomHere = LEVELS.indexOf(level) < LEVELS.indexOf(place.level);
   const item = (o, sub) => html`<button class=${'dd-item' + (isOn(o) ? ' on' : '')} onClick=${() => pick({ ...o, fromList: true })}>
     <span>${label(o)}</span>${sub && html`<small>${sub}</small>`}${o.home && html`<small class="dd-home">Din plats</small>`}</button>`;
   return html`<div class="dd-bg" onClick=${(e) => e.target === e.currentTarget && onClose()}>
     <div class="dd" role="dialog" aria-label=${`Välj ${LEVEL_TITLE[level]}`}>
       <input class="dd-search" type="search" autofocus value=${q} onInput=${(e) => setQ(e.target.value)}
+        onKeyDown=${(e) => { if (e.key === 'Enter' && needle) { e.preventDefault(); if (hits?.length) pick({ ...(hits.find((o) => lc(label(o)) === needle) || hits[0]), fromList: true }); else pickNew(); } }}
         inputmode=${level === 'district' && /^\d/.test(q) ? 'numeric' : undefined} placeholder=${`Skriv ${SEARCH_WORD[level]}…`} aria-label=${`Sök ${LEVEL_TITLE[level]}`} />
       <div class="dd-list">
         ${zoomHere && !needle && html`<button class="dd-item dd-zoom" onClick=${() => { onPick({ ...place, level }); onClose(); }}>Visa hela ${crumbName(place, level)}</button>`}
         ${hits ? html`
           ${hits.map((o) => item(o, parentKey && !nearSet.has(o) && groupOf(o)))}
-          ${!hits.length && html`<p class="dd-empty">Inget sådant finns i appen än.</p>`}
+          ${!exact && html`<button class="dd-item dd-new" onClick=${pickNew}>+ Lägg till ”${typed}”</button>`}
 `
         : html`
           ${near.map((o) => item(o))}

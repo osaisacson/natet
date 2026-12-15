@@ -114,7 +114,10 @@ function SuggestList({ kind, props, active, setActive }) {
   const width = Math.min(300, innerWidth - 16);
   const left = Math.max(8, Math.min(r.left, innerWidth - width - 8));
   const below = vh - r.bottom > 230 || r.top < 230;
-  const pos = below ? `top:${r.bottom + 6}px` : `bottom:${innerHeight - r.top + 6}px`;
+  // Listan får aldrig sticka ut ovanför det synliga (på mobilen med tangentbordet uppe är det lite plats ovanför
+  // textfältet) - annars försvinner det som står överst, personerna, när listan växer med fler träffar.
+  const room = Math.floor(below ? vh - r.bottom - 12 : r.top - (vv ? vv.offsetTop : 0) - 12);
+  const pos = (below ? `top:${r.bottom + 6}px` : `bottom:${innerHeight - r.top + 6}px`) + `;max-height:${Math.max(110, Math.min(260, room))}px`;
   const items = props.items || [];
   if (!items.length) return kind === 'at' && props.query ? html`<div class="sg-pop" style=${`left:${left}px;${pos};width:${width}px`}><p class="sg-empty">Inga träffar</p></div>` : null;
   let lastSection = null;

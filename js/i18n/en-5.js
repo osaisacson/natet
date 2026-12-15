@@ -330,4 +330,5 @@ export default {
   'Du kan radera ditt konto under Inställningar. Allt tas bort, även bilder och filer du har laddat upp.': 'You can delete your account under Settings. Everything is removed, including images and files you have uploaded.',
   'Välj adressen ur listan som kommer när du börjat skriva, då hamnar gruppen rätt på kartan.': 'Pick the address from the list that appears once you start typing, so the group ends up in the right place on the map.',
   'Checklistan i Notiser syns nu för alla konton, med det du redan gjort avbockat.': 'The checklist in Notifications now shows for all accounts, with what you\'ve already done checked off.',
+  'Platsväljaren: skriv en plats som inte finns i appen och välj Lägg till. När du taggar någon syns personerna även när tangentbordet är uppe.': 'Place picker: type a place that isn\'t in the app yet and choose Add. When you tag someone, people show even with the keyboard open.',
 };

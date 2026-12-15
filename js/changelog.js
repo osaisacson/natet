@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['15 december', 'Platsväljaren: skriv en plats som inte finns i appen och välj Lägg till. När du taggar någon syns personerna även när tangentbordet är uppe.', '1.233'],
   ['15 december', 'Checklistan i Notiser syns nu för alla konton, med det du redan gjort avbockat.', '1.232'],
   ['15 december', 'Du kan radera ditt konto under Inställningar. Allt tas bort, även bilder och filer du har laddat upp.', '1.231'],
   ['15 december', 'Menyn till vänster på datorn: loggan i linje med toppraden, profilen längst ner, en diskret skiljelinje och ingen utfällning.', '1.230'],
