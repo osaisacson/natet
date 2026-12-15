@@ -131,7 +131,11 @@ export function inPlace(group, place) {
   if (place.level === 'region') return same('country') && same('region');
   if (place.level === 'city') return same('country') && same('city');
   const keys = place.postcodes?.length ? place.postcodes.map(pcKey) : [pcKey(place.postcode)];
-  return same('country') && !!pcKey(group.postcode) && keys.includes(pcKey(group.postcode));
+  if (!same('country')) return false;
+  if (pcKey(group.postcode) && keys.includes(pcKey(group.postcode))) return true;
+  // En stadsdel har ofta flera postnummer (Stigberget: 414 62, 414 65 …). Står stadsdelen i gruppens adress räknas den också dit.
+  const d = place.district && placeKey(place.district, place.country);
+  return !!d && same('city') && (group.address || '').split(',').some((part) => placeKey(part.trim(), group.country) === d);
 }
 // Var ett inlägg hör hemma: ett evenemang med egen plats räknas dit, annars gruppens plats.
 // Var ett inlägg hör hemma: i gruppens plats (även evenemang - adressen visas men styr inte var det syns).

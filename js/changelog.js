@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-15 13:07', 'Stadsdelar: grupper vars adress anger stadsdelen räknas dit även med ett annat postnummer (t.ex. Sambandscentralen på Stigberget)', '1.195'],
   ['2026-12-15 13:04', 'Nätverket visar bara kopplingar där båda finns på platsen - nätet växer fram när man zoomar ut. På grupp- och aktörssidor syns alla deras kopplingar i hela världen', '1.194'],
   ['2026-12-15 13:02', 'Nätverket: grupperna på platsen centreras, de utanför området är halvgenomskinliga i en ring runt om - zooma ut för att se dem', '1.193'],
   ['2026-12-15 12:51', 'Projekt: välj vilken bild som är omslagsbild (första är standard)', '1.192'],
