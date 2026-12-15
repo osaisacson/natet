@@ -331,4 +331,8 @@ export default {
   'Välj adressen ur listan som kommer när du börjat skriva, då hamnar gruppen rätt på kartan.': 'Pick the address from the list that appears once you start typing, so the group ends up in the right place on the map.',
   'Checklistan i Notiser syns nu för alla konton, med det du redan gjort avbockat.': 'The checklist in Notifications now shows for all accounts, with what you\'ve already done checked off.',
   'Platsväljaren: skriv en plats som inte finns i appen och välj Lägg till. När du taggar någon syns personerna även när tangentbordet är uppe.': 'Place picker: type a place that isn\'t in the app yet and choose Add. When you tag someone, people show even with the keyboard open.',
+  'Hittar ingen sådan plats.': 'Can’t find a place like that.',
+  'Söker…': 'Searching…',
+  'Skriv ett postnummer för att lägga till en stadsdel.': 'Type a postcode to add a district.',
+  'Nya platser måste finnas på riktigt: länder, landets egna regioner och städer, eller ett postnummer. Zoomlinjen är streckad mot nivån du inte valt än, och cirklarna skärs inte av.': 'New places must be real: countries, the country\'s own regions and cities, or a postcode. The zoom line is dashed toward the level you haven\'t picked yet, and the circles aren\'t cut off.',
 };

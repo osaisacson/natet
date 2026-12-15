@@ -2436,3 +2436,9 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
   .bottomnav .nav-profile .avatar { width: 34px !important; height: 34px !important; font-size: 12px !important; }
 }
 .bio-space { display: block; flex-basis: 100%; order: 5; height: 10px; }
+/* Zoomreglaget: cirklarna sitter på raden och sticker ut lite under den - raden ligger överst så att
+   grupperna under inte skär av dem */
+.zoom-row { position: relative; z-index: 2; }
+/* Linjen: hel från hela världen till den innersta valda platsen, streckad vidare mot nivån som inte är vald än */
+.zoom-row .zoomer2 .zoom-line { left: var(--from, 0) !important; right: var(--to, 0) !important; }
+.zoom-row .zoomer2 .zoom-line.more { display: block; height: 0; background: none; border-top: 1.5px dashed color-mix(in srgb, var(--muted) 55%, var(--bg)); bottom: -0.5px; }

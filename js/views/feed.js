@@ -287,8 +287,8 @@ function ZoomSlider({ view, onChange, onPick, fixed = false }) {
   const toLeft = (n ? 1 - i / n : 1) >= 0.5;
   return html`<div class="zoomer zoomer2">
     <div class="zoom-track">
-      <span class="zoom-line" style=${`left: 11px; right: calc(100% - ${at(last)})`}></span>
-      ${more && html`<span class="zoom-line more" style=${`left: ${at(last)}; right: 11px`}></span>`}
+      <span class="zoom-line" style=${`left: ${more ? at(last) : '11px'}; right: 11px; --from: ${more ? at(last) : '0px'}; --to: 0px`}></span>
+      ${more && html`<span class="zoom-line more" style=${`left: 11px; right: calc(100% - ${at(last)}); --from: 0px; --to: calc(100% - ${at(last)})`}></span>`}
       ${all.map((l, k) => html`<span class=${'zoom-tick' + (k <= i ? ' on' : '') + (k > last ? ' open' : '')} key=${l} data-level=${l} style=${`left: ${at(k)}`}></span>`)}
       <input type="range" dir="rtl" min="0" max=${last} step="1" value=${i} aria-label="Hur nära: från hela världen till din stadsdel" aria-valuetext=${placeLabel(view)}
         style=${more ? `left: calc(${at(last)} - 11px); width: auto; right: 0` : ''}

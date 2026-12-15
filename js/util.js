@@ -217,6 +217,49 @@ const nominatim = (path) => {
   nomQueue = job.catch(() => {}).then(() => new Promise((res) => setTimeout(res, 1100)));
   return job;
 };
+// Riktiga länder, regioner och städer som matchar det man skrivit. Bara sådant får läggas till som ny plats.
+// Länder: alla länder. Regioner: i Sverige länen, annars landets egna regioner (OpenStreetMap via Photon).
+// Städer: orter i det land man står i (Photon, som klarar halvskrivna ord). Ger [{ country, region, city, lat, lon }].
+const realCache = new Map();
+const fold = (x) => (x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export function realPlaces(level, text, country) {
+  const t = (text || '').trim(), n = fold(t);
+  if (t.length < 2) return Promise.resolve([]);
+  if (level === 'country') return Promise.resolve(countryNames().filter((c) => fold(c).startsWith(n)).slice(0, 6).map((c) => ({ country: c })));
+  if (level !== 'region' && level !== 'city') return Promise.resolve([]);
+  // Bara i det land man står i - utan ett riktigt land går det inte att lägga till regioner och städer.
+  const code = countryKey(country);
+  if (!/^[A-Z]{2}$/.test(code)) return Promise.resolve([]);
+  if (level === 'region' && code === 'SE') {
+    return Promise.resolve(SE_REGIONS.filter((r) => fold(regionName(r)).split(/[\s-]+/).some((w) => w.startsWith(n)) || fold(regionName(r)).startsWith(n) || fold(r).startsWith(n))
+      .map((r) => ({ country, region: r })));
+  }
+  const key = [level, code, n].join('|');
+  if (!realCache.has(key)) {
+    const layers = level === 'region' ? '&layer=state' : '&layer=city';
+    realCache.set(key, fetch(`https://photon.komoot.io/api/?limit=50&lang=default${layers}&q=${encodeURIComponent(t)}`).then((r) => r.json()).then((res) => {
+      const out = [], seen = new Set();
+      for (const f of res.features || []) {
+        const p = f.properties || {};
+        if (p.countrycode !== code || !p.name) continue;
+        if (level === 'city' && !['city', 'town', 'village', 'county'].includes(p.osm_value)) continue;
+        // Bara namn som börjar som det man skrivit (Photon gissar annars friskt).
+        if (!fold(p.name).split(/[\s-]+/).some((w) => w.startsWith(n.split(/\s+/)[0])) ) continue;
+        const [lon, lat] = f.geometry?.coordinates || [];
+        const x = level === 'region' ? { country, region: p.name } : { country, region: p.state || null, city: p.name, lat, lon };
+        const k = [x.region, x.city].join('|').toLowerCase();
+        if (!seen.has(k)) { seen.add(k); out.push(x); }
+      }
+      return out.slice(0, 6);
+    }).catch(() => { realCache.delete(key); return []; }));
+  }
+  return realCache.get(key);
+}
+// Regionen (länet) för en ort, när Photon inte vet den: OpenStreetMap på ortens koordinater.
+export async function regionAt(lat, lon) {
+  if (lat == null || lon == null) return null;
+  try { const a = (await nominatim(`reverse?lat=${lat}&lon=${lon}&zoom=8`))?.address; return a?.state || a?.county || null; } catch { return null; }
+}
 // En plats utbredning på kartan ([[syd, väst], [nord, öst]]) - så att kartan kan zooma dit även när inga grupper finns där.
 const boundsCache = new Map();
 export function placeBounds(place) {

@@ -4,7 +4,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, setPlace, onRefresh } from '../store.js';
 
-import { getOnlyCountry, withRegion, learnCityRegions, LEVELS, SE_REGIONS, placeLabel, regionName, regionKey, regionSortKey, zoomOut, zoomIn, placeFromHome, pcKey, fmtPostcode, placeKey, lookupPostcode, findDistrict, countryNames, countryKey, countryName } from '../util.js';
+import { getOnlyCountry, withRegion, learnCityRegions, LEVELS, SE_REGIONS, placeLabel, regionName, regionKey, regionSortKey, zoomOut, zoomIn, placeFromHome, pcKey, fmtPostcode, placeKey, lookupPostcode, findDistrict, realPlaces, regionAt, countryNames, countryKey, countryName } from '../util.js';
 
 const lc = (x) => (x || '').toLowerCase();
 // Samma plats oavsett språk (Poltava = Полтавська область), se placeKey.
@@ -220,15 +220,35 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
     onPick({ ...base, ...extra });
     onClose();
   }
-  // Något som inte finns i appen än: samma som "+ Lägg till" när man väljer sin egen plats.
-  const typed = q.trim().replace(/^./, (m) => m.toUpperCase());
-  async function pickNew() {
-    if (!typed) return;
-    if (level === 'district' && digits.length === 5) {
-      const hit = await lookupPostcode(digits, place.city || '').catch(() => null);
-      return pick({ postcode: fmtPostcode(digits, place.country), district: hit?.district || null });
-    }
-    pick({ [level]: level === 'region' ? regionKey(typed) : typed });
+  // Något som inte finns i appen än går att lägga till - men bara riktiga platser: länder, regioner och städer
+  // som finns på OpenStreetMap, och stadsdelar via ett postnummer som finns.
+  const [real, setReal] = useState({ q: '', list: null });
+  useEffect(() => {
+    if (!needle || exact || level === 'district' || needle.length < 2) { setReal({ q: '', list: null }); return; }
+    setReal({ q: needle, list: null });
+    const t = setTimeout(() => realPlaces(level, q, place.country).then((list) => setReal((r) => (r.q === needle ? { q: needle, list } : r))), 350);
+    return () => clearTimeout(t);
+  }, [needle, exact]);
+  const have = new Set((hits || []).map((o) => lc(label(o))));
+  const realName = (r) => (level === 'region' ? regionName(r.region) : level === 'country' ? countryName(r.country) : r[level]);
+  const newOnes = (real.list || []).filter((r) => !have.has(lc(realName(r))));
+  const [pcHit, setPcHit] = useState(null);
+  useEffect(() => {
+    setPcHit(null);
+    if (level !== 'district' || digits.length !== 5 || exact) return;
+    let on = true;
+    lookupPostcode(digits, place.city || '').then((hit) => on && hit && setPcHit({ postcode: fmtPostcode(digits, place.country), district: hit.district || null })).catch(() => {});
+    return () => { on = false; };
+  }, [digits, exact]);
+  // En ny stad tar med sig sin riktiga region (länet), så att den hamnar rätt.
+  async function pickReal(r) {
+    if (level === 'city' && !r.region) r = { ...r, region: await regionAt(r.lat, r.lon) };
+    const { lat, lon, ...rest } = r;
+    pick(rest);
+  }
+  function pickNew() {
+    if (pcHit) return pick(pcHit);
+    if (newOnes[0]) pickReal(newOnes[0]);
   }
   const zoomHere = LEVELS.indexOf(level) < LEVELS.indexOf(place.level);
   const item = (o, sub) => html`<button class=${'dd-item' + (isOn(o) ? ' on' : '')} onClick=${() => pick({ ...o, fromList: true })}>
@@ -242,7 +262,11 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
         ${zoomHere && !needle && html`<button class="dd-item dd-zoom" onClick=${() => { onPick({ ...place, level }); onClose(); }}>Visa hela ${crumbName(place, level)}</button>`}
         ${hits ? html`
           ${hits.map((o) => item(o, parentKey && !nearSet.has(o) && groupOf(o)))}
-          ${!exact && html`<button class="dd-item dd-new" onClick=${pickNew}>+ Lägg till ”${typed}”</button>`}
+          ${!exact && pcHit && html`<button class="dd-item dd-new" onClick=${() => pick(pcHit)}><span>+ ${pcHit.district || pcHit.postcode}</span><small>${pcHit.postcode}</small></button>`}
+          ${!exact && newOnes.map((r) => html`<button class="dd-item dd-new" onClick=${() => pickReal(r)}><span>+ ${realName(r)}</span>
+            ${level !== 'country' && html`<small>${[level === 'city' && regionName(r.region), countryName(r.country)].filter(Boolean).join(', ')}</small>`}</button>`)}
+          ${!exact && real.q && real.list === null && html`<p class="dd-empty">Söker…</p>`}
+          ${!hits.length && !pcHit && (level === 'district' ? digits.length !== 5 : real.list && !newOnes.length) && html`<p class="dd-empty">${level === 'district' ? 'Skriv ett postnummer för att lägga till en stadsdel.' : 'Hittar ingen sådan plats.'}</p>`}
 `
         : html`
           ${near.map((o) => item(o))}
@@ -253,21 +277,40 @@ export function PlaceDropdown({ level, place, groups, extras, countries = [], on
 }
 
 // Fält som föreslår det som redan finns medan man skriver, men där man också kan skriva något nytt.
-function Combo({ label, value, options, onInput, onCommit, placeholder, autoFocus, committed }) {
+// Nytt får bara vara riktiga platser: real = { level, country } letar upp dem (se realPlaces).
+function Combo({ label, value, options, onInput, onCommit, placeholder, autoFocus, committed, real = null, onReal = null }) {
   const [open, setOpen] = useState(false);
   const picked = useRef(false);
   const needle = lc((value || '').trim());
   const hits = (needle ? options.filter((o) => lc(o.name).includes(needle)).sort((a, b) => (lc(b.name).startsWith(needle) - lc(a.name).startsWith(needle))) : options).slice(0, 7);
   const exact = options.find((o) => lc(o.name) === needle);
   const commit = (name) => { picked.current = true; setOpen(false); onCommit(name); };
+  const [found, setFound] = useState({ q: '', list: null });
+  useEffect(() => {
+    if (!real || !needle || exact || needle.length < 2) { setFound({ q: '', list: null }); return; }
+    setFound({ q: needle, list: null });
+    const t = setTimeout(() => realPlaces(real.level, value, real.country).then((list) => setFound((f) => (f.q === needle ? { q: needle, list } : f))), 350);
+    return () => clearTimeout(t);
+  }, [needle, exact, real?.country]);
+  const nameOf = (r) => (real?.level === 'region' ? regionName(r.region) : r[real?.level]);
+  const shown = new Set(hits.map((o) => lc(o.name)));
+  const newOnes = (found.list || []).filter((r) => !shown.has(lc(nameOf(r))));
+  const commitReal = async (r) => { picked.current = true; setOpen(false); if (onReal) onReal(r); else onCommit(nameOf(r)); };
   return html`<label>${label}<div class="typeahead">
     <input value=${value || ''} placeholder=${placeholder} autocomplete="off" autocorrect="off" spellcheck="false" aria-autocomplete="list" data-1p-ignore data-lpignore="true" autoFocus=${autoFocus}
       onFocus=${() => { picked.current = false; setOpen(true); }}
       onInput=${(e) => { picked.current = false; setOpen(true); onInput(e.target.value); }}
-      onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); if (needle) commit(exact?.name || hits[0]?.name || value.trim()); } }}
+      onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); if (!needle) return; if (exact || hits[0]) commit(exact?.name || hits[0].name); else if (!real) commit(value.trim()); else if (newOnes[0]) commitReal(newOnes[0]); } }}
       onBlur=${() => setTimeout(() => { setOpen(false); if (!picked.current && exact) onCommit(exact.name); }, 180)} />
     ${!open && needle && !committed && html`<small class="pc-state">Välj i listan, eller skriv klart och välj ”Lägg till”.</small>`}
     ${open && (hits.length > 0 || (needle && !exact)) && html`<div class="ta-list" role="listbox">
+      ${real && hits.map((o) => html`<button type="button" role="option" class="ta-item" onPointerDown=${() => { picked.current = true; }} onClick=${() => commit(o.name)}>
+        <span class="ta-name">${o.name}</span>${o.sub && html`<small class="muted">${o.sub}</small>`}</button>`)}
+      ${real && needle && !exact && newOnes.map((r) => html`<button type="button" class="ta-item ta-new" onPointerDown=${() => { picked.current = true; }} onClick=${() => commitReal(r)}>+ Lägg till ”${nameOf(r)}”</button>`)}
+      ${real && needle && !exact && found.q && found.list === null && html`<p class="ta-item muted">Söker…</p>`}
+      ${real && needle && !exact && found.list && !newOnes.length && !hits.length && html`<p class="ta-item muted">Hittar ingen sådan plats.</p>`}
+    </div>`}
+    ${!real && open && (hits.length > 0 || (needle && !exact)) && html`<div class="ta-list" role="listbox">
       ${hits.map((o) => html`<button type="button" role="option" class="ta-item" onPointerDown=${() => { picked.current = true; }} onClick=${() => commit(o.name)}>
         <span class="ta-name">${o.name}</span>${o.sub && html`<small class="muted">${o.sub}</small>`}</button>`)}
       ${needle && !exact && html`<button type="button" class="ta-item ta-new" onPointerDown=${() => { picked.current = true; }}
@@ -317,6 +360,13 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
     set({ [k]: name, ...(region ? { region } : {}), ...Object.fromEntries(down.map((x) => [x, null])) });
     setPcState('');
   };
+  // En riktig stad som inte finns i appen än: tar med sig sitt län om den ligger i ett annat än det valda.
+  async function realCity(r) {
+    const region = r.region || await regionAt(r.lat, r.lon);
+    setDraft((d) => ({ ...d, city: r.city, ...(region ? { region: regionName(region) } : {}) }));
+    set({ city: r.city, ...(region ? { region } : {}), postcode: null, district: null });
+    setPcState('');
+  }
   async function postcode(text) {
     const d = text.replace(/\D/g, '').slice(0, 5);
     set({ postcode: d ? (d.length === 5 ? fmtPostcode(d, v.country) : text) : null, district: null });
@@ -328,11 +378,11 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
   }
   return html`<fieldset class="field place-fields home-place">
     ${legend && html`<legend class="label">${legend}</legend>`}
-    <${Combo} label="Land" value=${draft.country} options=${countries} placeholder="Börja skriva, t.ex. Sverige"
+    <${Combo} label="Land" value=${draft.country} options=${countries} placeholder="Börja skriva, t.ex. Sverige" real=${{ level: 'country' }}
       committed=${!!v.country} onInput=${(t) => typing('country', t)} onCommit=${(n) => commit('country', n)} />
-    ${v.country && only !== 'country' && html`<${Combo} label="Region" value=${draft.region} options=${regions} placeholder=${countryKey(v.country) === 'SE' ? 'Börja skriva, t.ex. Västra Götalandsregionen' : 'Börja skriva'}
+    ${v.country && only !== 'country' && html`<${Combo} label="Region" value=${draft.region} options=${regions} placeholder=${countryKey(v.country) === 'SE' ? 'Börja skriva, t.ex. Västra Götalandsregionen' : 'Börja skriva'} real=${{ level: 'region', country: v.country }}
       committed=${!!v.region} onInput=${(t) => typing('region', t)} onCommit=${(n) => commit('region', n)} />`}
-    ${v.country && v.region && html`<${Combo} label="Stad" value=${draft.city} options=${cities} placeholder="Börja skriva, t.ex. Göteborg"
+    ${v.country && v.region && html`<${Combo} label="Stad" value=${draft.city} options=${cities} placeholder="Börja skriva, t.ex. Göteborg" real=${{ level: 'city', country: v.country }} onReal=${realCity}
       committed=${!!v.city} onInput=${(t) => typing('city', t)} onCommit=${(n) => commit('city', n)} />`}
     ${v.city && html`<label>Stadsdel <small>(${chooseLevel ? 'ditt postnummer' : 'postnummer, valfritt'})</small>
       <input inputmode="numeric" autocomplete="postal-code" value=${v.postcode || ''} placeholder="t.ex. 414 51" onInput=${(e) => postcode(e.target.value)} />
