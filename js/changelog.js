@@ -3,7 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
-  ['15 december', '"Föreslå nya" ligger till höger på raden med uppdateringarna sen sist.', '1.219'],
+  ['15 december', '"Föreslå mer" ligger till höger på raden med uppdateringarna sen sist.', '1.219'],
   ['15 december', 'Frågan om din plats är en liten rad under platsreglaget i stället för en ruta.', '1.218'],
   ['15 december', 'Appen startar på Sverige om du inte valt något annat i Algoritm, också när du loggar in på nytt. Har du inte angett din plats frågar appen första gången du går närmare om det är din plats. I kalendern står tiden först, före bilden.', '1.217'],
   ['15 december', 'På gruppens sida ligger kugghjulet på raden under, uppe till höger. ··· är borta - under Meddelande väljer du nu vem du skriver till: verifierade medlemmar och admins, gruppens admins, eller (för Redaktionen) admins som Redaktionen och Redaktionens tråd om gruppen.', '1.216'],

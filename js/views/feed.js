@@ -174,7 +174,7 @@ function SinceLast() {
       <button class="since-head" aria-expanded=${open} onClick=${() => setOpen((x) => !x)}>
         <span><b>${changes.length} ${changes.length === 1 ? 'uppdatering' : 'uppdateringar'}</b> sen sist</span>
 </button>
-      <a class="since-suggest link" href="#/n/feedback?ny=1">Föreslå nya</a>
+      <a class="since-suggest link" href="#/n/feedback?ny=1">Föreslå mer</a>
       <button class="since-x" aria-label="Dölj" onClick=${() => { const at = new Date(); try { localStorage.setItem('changes-closed', at.toISOString()); } catch {} setClosedAt(at); }}>×</button>
       ${open && html`<ul>${(showAll ? changes : changes.slice(0, MAX)).map((c, i) => html`<li key=${i}>${c.v && html`<span class="since-v">v${c.v}</span> `}${c.text}</li>`)}
         ${!showAll && changes.length > MAX && html`<li class="more-li"><button class="link" onClick=${() => setShowAll(true)}>… och ${changes.length - MAX} till</button></li>`}</ul>`}
