@@ -277,7 +277,7 @@ export default {
   'Stegen bockas av av sig själva när du gjort dem.': 'The steps are checked off automatically when you have done them.',
   'Inte klar än': 'Not done yet',
   'Startchecklistan bockar av stegen av sig själv när du gjort dem, och kan stängas för gott.': 'The getting-started checklist checks off the steps by itself when you have done them, and can be closed for good.',
-  'Admins ser gruppens Vänner överst, hopfällt ovanför Projekt.': 'Admins see the group\'s Friends at the top, collapsed above Projects.',
+  'Admins ser gruppens Nätverk överst, hopfällt ovanför Projekt.': 'Admins see the group\'s Friends at the top, collapsed above Projects.',
   'Kopplingar {} har till andra grupper. Syns sen under \'Nätverk\' nedan.': 'Connections {} has to other groups. They then show under \'Network\' below.',
   'är kopplingen bekräftad från båda hållen.': 'the connection is confirmed from both sides.',
 };
