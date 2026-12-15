@@ -52,6 +52,7 @@ const ICONS = {
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.3-2.4 3.8"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
   add: '<path d="M12 5v14M5 12h14"/>',
+  expand: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
   up: '<path d="M12 5 5 13h4.5v6h5v-6H19z"/>',
   down: '<path d="M12 19l7-8h-4.5V5h-5v6H5z"/>',
   // Fil och gem: enkla linjeikoner i samma stil som de andra.

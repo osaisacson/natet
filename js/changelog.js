@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-15 10:37', 'Högerspalten på startsidan: Ny grupp och Lägg till koppling uppe till höger, och en ikon i kartan och nätverket som öppnar dem i full storlek', '1.174'],
   ['2026-12-15 10:29', 'Startsidan på datorn har två kolumner: inläggen till vänster och kalender, karta, nätverk och folk till höger, med Visa fler när listorna är långa', '1.173'],
   ['2026-12-15 10:25', 'Synlighet och relation väljs för hela samtalet, inte för varje tråd - trådarna följer samtalet', '1.172'],
   ['2026-12-15 10:18', 'Grupp- och personsidor på datorn visar tidigare evenemang i en hopfälld lista under kalendern', '1.171'],

@@ -551,12 +551,16 @@ export function Home({ tab: startTab }) {
           empty=${html`<p class="gs-quiet">Inga kommande evenemang i ${where}.</p>`} />
       </section>
       ${tab !== 'karta' && html`<section class="hs-block">
-        <div class="hs-head"><span class="gs-label">Karta</span><a class="link small" href="#/karta">Öppna kartan</a></div>
-        <div class="gs-map"><${MapPanel} place=${place} groups=${(groups.data || []).filter(groupMatch)} compact /></div>
+        <div class="hs-head"><span class="gs-label">Karta</span>
+          <a class="hs-add" href="#/ny-grupp" onClick=${(e) => { if (needAccount('starta en grupp')) e.preventDefault(); }}><${PlusMark} size=${12} /> Ny grupp</a></div>
+        <div class="gs-map hs-box"><${MapPanel} place=${place} groups=${(groups.data || []).filter(groupMatch)} compact />
+          <a class="hs-expand" href="#/karta" aria-label="Öppna kartan" title="Öppna kartan"><${Icon} name="expand" size=${16} /></a></div>
       </section>`}
       ${tab !== 'natverk' && html`<section class="hs-block">
-        <div class="hs-head"><span class="gs-label">Nätverk</span><a class="link small" href="#/natverk">Öppna nätverket</a></div>
-        <div class="hs-net"><${NetworkPanel} place=${place} /></div>
+        <div class="hs-head"><span class="gs-label">Nätverk</span>
+          <button type="button" class="hs-add" onClick=${() => dispatchEvent(new Event('ny-koppling'))}><${PlusMark} size=${12} /> Lägg till koppling</button></div>
+        <div class="hs-net hs-box"><${NetworkPanel} place=${place} />
+          <a class="hs-expand" href="#/natverk" aria-label="Öppna nätverket" title="Öppna nätverket"><${Icon} name="expand" size=${16} /></a></div>
       </section>`}
       <section class="hs-block">
         <div class="gs-label">Folk</div>

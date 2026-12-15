@@ -173,4 +173,5 @@ export default {
   'Grupp- och personsidor på datorn visar tidigare evenemang i en hopfälld lista under kalendern': 'Group and person pages on a computer show past events in a collapsed list under the calendar',
   'Synlighet och relation väljs för hela samtalet, inte för varje tråd - trådarna följer samtalet': 'Visibility and relation are set for the whole conversation, not for each thread - the threads follow the conversation',
   'Startsidan på datorn har två kolumner: inläggen till vänster och kalender, karta, nätverk och folk till höger, med Visa fler när listorna är långa': 'The home page on a computer has two columns: posts on the left and calendar, map, network and people on the right, with Show more when the lists are long',
+  'Högerspalten på startsidan: Ny grupp och Lägg till koppling uppe till höger, och en ikon i kartan och nätverket som öppnar dem i full storlek': 'The right column on the home page: New group and Add connection at the top right, and an icon in the map and network that opens them full size',
 };
