@@ -246,7 +246,7 @@ class Safe extends Component {
 
 // Sidor som använder hela bredden på större skärmar (flöden och rutnät). Övriga sidor (formulär, text, trådar)
 // får en läsbar spalt i mitten. Menyn har samma ordning som på mobilen: Hem, Sök, Lägg upp, Bibliotek, Profil.
-const WIDE = [undefined, 'karta', 'natverk', 'grupp', 'profil', 'minne', 'bibliotek', 'sok', 'post'];
+const WIDE = [undefined, 'karta', 'natverk', 'grupp', 'profil', 'namn', 'minne', 'bibliotek', 'sok', 'post'];
 const AWAY_MS = 30 * 60 * 1000;   // 30 minuter
 // Hemknappen leder alltid till flödet (fliken Flöde, överst) - även om man redan är på startsidan i en annan flik.
 function goHome() {

@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-15 09:15', 'Sidor som öppnas med sin egen adress (natet.org/namn) tar också hela bredden', '1.167'],
   ['2026-12-15 09:14', 'Grupp- och aktörssidor på datorn är en egen webbsida: knapparna i en rad överst, karta, nätverk, vänner och folk till höger, projekten under och inläggen bredvid gruppens kalender. Menyn till vänster är hopfälld tills man fäller ut den', '1.166'],
   ['2026-12-15 08:51', 'Forumets lista visar inte samtalens beskrivning - den syns när man öppnat samtalet', '1.165'],
   ['2026-12-15 08:47', 'Zoomradens gröna ton är ännu ljusare', '1.164'],

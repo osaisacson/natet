@@ -2005,12 +2005,13 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 /* ---- Gruppens sida ----
    Smalare än 1100 px: den vanliga layouten, i en mobilbred spalt. Bredare: en egen webbsida (.gsite). */
 @media (min-width: 760px) {
-  main.wide:has(.gp-narrow) { max-width: 640px; }
+  main:has(.gp-narrow) { max-width: 640px; }
   .gp-narrow .page-address { display: none; }
   .gp-narrow .grid { grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 0; }
 }
 @media (min-width: 1100px) {
-  main.wide:has(.gsite) { max-width: none; margin: 0; }
+  main:has(.gsite) { max-width: none; margin: 0; }
+  main:has(.gsite) > .page { max-width: none; }
   .gsite { padding: 0 48px 72px; }
 
   /* Knapparna i en rad överst */
