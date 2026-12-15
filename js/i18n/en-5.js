@@ -211,4 +211,5 @@ export default {
   'Logga in med Google direkt på natet.org: är man redan inloggad på Google räcker ett klick, och Googles ruta säger Nätet i stället för en konstig adress.': 'Sign in with Google right on natet.org: if you are already signed in to Google one click is enough, and Google\'s box says Nätet instead of an odd address.',
   'Loggar man ut kommer man till startsidan, inte till Bara titta lite.': 'When you sign out you come to the start page, not to Just lurk around.',
   'Logga ut fungerar igen och leder alltid till startsidan. Bara titta lite har ingen undertext.': 'Sign out works again and always leads to the start page. Just lurk around has no subtitle.',
+  'Ikonen i webbläsarfliken är ett nät utan bakgrund: svart i ljust läge, vitt i mörkt.': 'The browser tab icon is a net without a background: black in light mode, white in dark mode.',
 };

@@ -108,6 +108,10 @@ def png(size, spec, rounded):
 
 
 (ROOT / 'icon.svg').write_text(svg(SMALL))
+# Fliken i webbläsaren: glest nät utan bakgrund, svart i ljust läge och vitt i mörkt.
+fav = svg(dict(SMALL, R=230), ink='currentColor', bg=False)
+fav = fav.replace('">', '"><style>svg{color:#000}@media (prefers-color-scheme:dark){svg{color:#fff}}</style>', 1)
+(ROOT / 'icons/favicon.svg').write_text(fav)
 # Svart nät utan bakgrund, beskuret till klotet: loggan överst på inloggningssidan
 (ROOT / 'icons/logo.svg').write_text(svg(dict(BIG, R=154, sw=4.2, lump=0.9), ink='#000', bg=False))
 png(512, BIG, True).save(ROOT / 'icons/icon-512.png')
