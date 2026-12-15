@@ -201,4 +201,5 @@ export default {
   'Kalenderlistan med bild även på datorn, i sidospalterna och bland tidigare evenemang': 'The calendar list with images on desktop too, in the side columns and among past events',
   'Gruppsidan på mobilen: Vänner ligger under Nätverk, med Lägg till uppe till höger. Bara en Avbryt när man lägger till en vän': 'Group page on mobile: Friends sit under Network, with Add at the top right. Only one Cancel when adding a friend',
   'Starta en ny tråd ser ut som på Reddit: en rak ruta med din bild, ett fält och genvägar för bild och länk': 'Starting a new thread looks like on Reddit: a straight box with your picture, a field and shortcuts for image and link',
+  'Ny ikon: ett knutet nät som bildar ett klot, vitt på svart. På datorn sitter den överst i menyn som Hem. Feedback har en bugg som ikon, och Starta en ny tråd är bara en rad med ett plus.': 'New icon: a knotted net forming a globe, white on black. On desktop it sits at the top of the menu as Home. Feedback has a bug icon, and Start a new thread is just a line with a plus.',
 };

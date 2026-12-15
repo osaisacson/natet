@@ -2299,3 +2299,18 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .fb-compose-closed:hover .fb-compose-field { border-color: var(--muted); }
 .fb-compose-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 4px; color: var(--muted); }
 .fb-compose-closed:hover .fb-compose-ico { color: var(--text); }
+
+/* Hem: på mobilen ett hus, på datorn appens logga överst i menyn till vänster. */
+.nav-logo { display: none; }
+.nav-home-ico { display: contents; }
+@media (min-width: 760px) {
+  .bottomnav a.nav-home { order: -2; height: 52px; margin-bottom: 2px; }
+  .bottomnav .nav-home-ico { display: none; }
+  .bottomnav .nav-logo { display: block; width: 40px; height: 40px; border-radius: 10px; }
+  .rail-open .bottomnav a.nav-home { padding-left: 6px; }
+}
+
+/* Ny tråd: bara en rad med plus, och formuläret utan ram när den är öppen. */
+.fb-compose-closed { display: inline-flex; align-items: center; gap: 8px; width: auto; padding: 6px 0; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
+.fb-compose-closed:hover { color: var(--text); }
+.fb-compose-new { border: 0; padding: 0; border-radius: 0; }

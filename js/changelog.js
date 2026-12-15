@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['15 december', 'Ny ikon: ett knutet nät som bildar ett klot, vitt på svart. På datorn sitter den överst i menyn som Hem. Feedback har en bugg som ikon, och Starta en ny tråd är bara en rad med ett plus.', '1.202'],
   ['2026-12-15 13:39', 'Starta en ny tråd ser ut som på Reddit: en rak ruta med din bild, ett fält och genvägar för bild och länk', '1.201'],
   ['2026-12-15 13:34', 'Gruppsidan på mobilen: Vänner ligger under Nätverk, med Lägg till uppe till höger. Bara en Avbryt när man lägger till en vän', '1.200'],
   ['2026-12-15 13:31', 'Kalenderlistan med bild även på datorn, i sidospalterna och bland tidigare evenemang', '1.199'],
