@@ -136,6 +136,8 @@ export default {
   'Lägg till koppling': 'Add connection',
   'Commons': 'Commons',
   'Inget om pengar': 'Nothing about money',
+  'Inget om finansiering': 'Nothing about funding',
+  'Inget i Commons': 'Nothing in Commons',
   'Inget att göra': 'Nothing to do',
   'Att göra': 'To do',
   'Skriv till admins': 'Write to admins',

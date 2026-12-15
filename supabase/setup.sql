@@ -21,7 +21,6 @@ create table public.home_places (
   country text, region text, city text,
   postcode text,                     -- stadsdelen räknas från de tre första siffrorna
   district text,                     -- stadsdelens namn (från OpenStreetMap), om det hittades
-  level text not null default 'city' check (level in ('country', 'region', 'city', 'district')),
   updated_at timestamptz not null default now()
 );
 
@@ -193,10 +192,9 @@ begin
     coalesce(nullif(m->>'avatar_url', ''), nullif(m->>'picture', ''))   -- profilbild från Google
   );
   if jsonb_typeof(h) = 'object' and nullif(trim(h->>'country'), '') is not null then
-    insert into home_places (user_id, country, region, city, postcode, district, level)
+    insert into home_places (user_id, country, region, city, postcode, district)
     values (new.id, trim(h->>'country'), nullif(trim(h->>'region'), ''), nullif(trim(h->>'city'), ''),
-      nullif(trim(h->>'postcode'), ''), nullif(h->>'district', ''),
-      case when h->>'level' in ('country', 'region', 'city', 'district') then h->>'level' else 'city' end);
+      nullif(trim(h->>'postcode'), ''), nullif(h->>'district', ''));
   end if;
   return new;
 end $$;
@@ -3668,3 +3666,38 @@ begin
 end $$;
 
 select 'ok' as bara_de_jag_foljer;
+
+-- 066: omslagsbild i projekt
+alter table public.highlights add column if not exists cover_slide_id uuid references public.post_slides(id) on delete set null;
+
+
+-- 067: byta namn på samtal (utom fasta)
+create or replace function public.guard_forum() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return new; end if;
+  if old.pinned then new.slug := old.slug; end if;
+  new.created_by := old.created_by;
+  if not public.is_editor() then new.pinned := old.pinned; end if;
+  return new;
+end $$;
+
+-- 068: startnivån ligger inte längre i profilen
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare m jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb); h jsonb := m->'home';
+begin
+  insert into profiles (id, name, nickname, avatar_url)
+  values (
+    new.id,
+    coalesce(nullif(trim(m->>'name'), ''), nullif(trim(m->>'full_name'), ''), split_part(new.email, '@', 1)),
+    nullif(trim(m->>'nickname'), ''),
+    coalesce(nullif(m->>'avatar_url', ''), nullif(m->>'picture', ''))   -- profilbild från Google
+  );
+  if jsonb_typeof(h) = 'object' and nullif(trim(h->>'country'), '') is not null then
+    insert into home_places (user_id, country, region, city, postcode, district)
+    values (new.id, trim(h->>'country'), nullif(trim(h->>'region'), ''), nullif(trim(h->>'city'), ''),
+      nullif(trim(h->>'postcode'), ''), nullif(h->>'district', ''));
+  end if;
+  return new;
+end $$;

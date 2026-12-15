@@ -481,13 +481,13 @@ export const api = {
     db.members = db.members.filter((m) => !(m.group_id === gid && m.user_id === uid));
     ensureAdmin(gid); persist();
   },
-  async saveHighlight(gid, { id, title, description, post_ids }) {
+  async saveHighlight(gid, { id, title, description, post_ids, cover_slide_id = null }) {
     needMember(gid);
     if (!title?.trim()) throw new Error('Ge projektet ett namn.');
     const desc = (description || '').trim() || null;
     const h = id && db.highlights.find((x) => x.id === id);
-    if (h) { h.title = title.trim(); h.description = desc; h.post_ids = post_ids; adminLog(gid, 'settings', null, `ändrade projektet ${h.title}`); }
-    else { db.highlights.push({ id: uuid(), group_id: gid, title: title.trim(), description: desc, post_ids, created_at: now() }); adminLog(gid, 'settings', null, `lade till projektet ${title.trim()}`); }
+    if (h) { h.title = title.trim(); h.description = desc; h.post_ids = post_ids; h.cover_slide_id = cover_slide_id; adminLog(gid, 'settings', null, `ändrade projektet ${h.title}`); }
+    else { db.highlights.push({ id: uuid(), group_id: gid, title: title.trim(), description: desc, post_ids, cover_slide_id, created_at: now() }); adminLog(gid, 'settings', null, `lade till projektet ${title.trim()}`); }
     persist();
   },
   async deleteHighlight(id) {
@@ -1159,9 +1159,13 @@ export const api = {
     db.forums.push({ id: uuid(), slug: s, description: (description || '').trim() || null, pinned: false, created_by: me, created_at: now(), last_activity_at: now(), ...(audience ? threadAudienceLocal(audience) : {}) });
     persist(); return s;
   },
-  async updateForum(id, { description, audience = null }) {
+  async updateForum(id, { description, audience = null, slug = null }) {
     const me = needMe(); const f = db.forums.find((x) => x.id === id);
     if (!f || (f.created_by !== me && !db.editors.includes(me))) throw new Error('Bara den som startade samtalet kan ändra det.');
+    const s = slug != null ? forumSlug(slug) : null;
+    if (s != null && s.length < 2) throw new Error('Namnet behöver minst två tecken (bokstäver, siffror eller bindestreck).');
+    if (s && s !== f.slug && db.forums.some((x) => x.slug === s)) throw new Error(`n/${s} finns redan - välj ett annat namn.`);
+    if (s && !f.pinned) f.slug = s;
     f.description = (description || '').trim() || null;
     if (audience) Object.assign(f, threadAudienceLocal(audience));
     persist();

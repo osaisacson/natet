@@ -139,6 +139,7 @@ export function ForumView({ slug, startNew }) {
   const [sort, setSort] = useState('nytt');
   const [editing, setEditing] = useState(false);
   const [desc, setDesc] = useState('');
+  const [newSlug, setNewSlug] = useState('');   // samtalets namn (n/namn) - går att byta, utom för fasta samtal som n/feedback
   const [editErr, setEditErr] = useState('');
   const a = useAudience({ editing: true, noun: 'samtalet' });
   const chooseTab = (t) => { setTab(t); try { sessionStorage.setItem('fb-tab', t); } catch {} };
@@ -151,18 +152,23 @@ export function ForumView({ slug, startNew }) {
     e.preventDefault(); setEditErr('');
     const bad = f.pinned ? null : a.validate();
     if (bad) return setEditErr(bad);
-    if (await attempt(() => api.updateForum(f.id, { description: desc, audience: f.pinned ? null : a.payload() }), 'Sparat')) { setEditing(false); forum.reload(); }
+    const renamed = !f.pinned && forumSlug(newSlug) !== f.slug ? forumSlug(newSlug) : null;
+    if (await attempt(() => api.updateForum(f.id, { description: desc, audience: f.pinned ? null : a.payload(), slug: renamed }), 'Sparat')) {
+      setEditing(false);
+      if (renamed) location.replace('#/n/' + renamed); else forum.reload();
+    }
   }
   return html`<div class="page feedback forum">
     <${Header} title=${'n/' + forumSlug(slug)} back />
     ${forum.loading && !f ? html`<${Loading} />` : forum.error ? html`<${ErrorBox} error=${forum.error} />` : html`
       ${editing ? html`<form class="fb-compose" onSubmit=${saveDesc}>
+          ${!f.pinned && html`<label class="forum-name"><span class="muted">n/</span><input required maxlength="40" value=${newSlug} onInput=${(e) => setNewSlug(e.target.value)} aria-label="Namn" /></label>`}
           <${MentionField} rows="3" maxlength="500" value=${desc} onChange=${setDesc} aria-label="Beskrivning" />
           ${!f.pinned && html`<div class="settings-block-c"><${AudienceFields} a=${a} allowAsGroup=${false} /></div>`}
           ${editErr && html`<p class="error">${editErr}</p>`}
           <div class="fb-compose-actions"><button type="button" class="btn small" onClick=${() => setEditing(false)}>Avbryt</button><button class="btn small primary">Spara</button></div></form>`
         : (f.description || canEdit) && html`<p class="fb-intro">${f.description ? linkify(f.description) : html`<span class="muted">Ingen beskrivning än.</span>`}
-          ${canEdit && html` <button class="link small" onClick=${() => { setDesc(f.description || ''); a.load({ ...f, author_id: f.created_by }); setEditing(true); }}>Ändra</button>`}</p>`}
+          ${canEdit && html` <button class="link small" onClick=${() => { setDesc(f.description || ''); setNewSlug(f.slug); a.load({ ...f, author_id: f.created_by }); setEditing(true); }}>Ändra</button>`}</p>`}
       ${!editing && (f.group || f.city || f.visible_to?.length) && html`<p class="forum-meta muted small">${f.group ? html`om <a href=${'#/grupp/' + f.group.id}><b>${f.group.name}</b></a>` : ''}${f.group && f.city ? ' · ' : ''}${f.city || ''}
         ${f.visible_to?.length ? html` <${OnlyFor} names=${f.group ? [f.group.name] : []} />` : ''}</p>`}
       <div class="fb-compose-wrap"><${NewThread} forum=${f} startNew=${startNew} onDone=${() => { if (isFeedback) chooseTab('forslag'); setSort('nytt'); threads.reload(); }} /></div>

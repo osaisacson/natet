@@ -65,7 +65,9 @@ export function GroupView({ id }) {
   // En grupp utan admin sköts av Redaktionen.
   const admin = s.adminOf.has(id) || (!hasAdmin && s.me.is_editor && !grp.locked);
   const list = posts.data || [];
-  const cover = (h) => list.find((p) => p.id === h.post_ids[0] && p.slides[0])?.slides[0];
+  // Den valda bilden (om den finns kvar), annars första bilden i projektets första inlägg.
+  const cover = (h) => (h.cover_slide_id && list.flatMap((p) => (h.post_ids.includes(p.id) ? p.slides : [])).find((x) => x.id === h.cover_slide_id))
+    || list.find((p) => p.id === h.post_ids[0] && p.slides[0])?.slides[0];
   const coverUrl = (h) => slideImage(cover(h));
   const reload = () => { g.reload(); posts.reload(); };
   // Grupp utan admin (t.ex. hämtad från byggemenskaper.se): en ruta överst om var den kommer ifrån och hur man blir admin.
@@ -408,14 +410,15 @@ function HighlightEditor({ groupId, highlight, posts, onClose, onSaved }) {
   const [desc, setDesc] = useState(highlight.description || '');
   const [ids, setIds] = useState(highlight.post_ids);
   const toggle = (pid) => setIds((xs) => (xs.includes(pid) ? xs.filter((x) => x !== pid) : [...xs, pid]));
-  // Omslagsbilden är projektets första inlägg (post_ids[0]). Som standard det första man valde; man kan välja ett annat nedan.
-  const withImg = ids.map((pid) => posts.find((p) => p.id === pid)).filter((p) => p?.slides[0]);
-  const [coverId, setCoverId] = useState(highlight.post_ids[0] || null);
-  const cover = withImg.some((p) => p.id === coverId) ? coverId : withImg[0]?.id;
+  // Omslagsbild: vilken bild som helst i de valda inläggen. Som standard första bilden i det första man valde.
+  const imgs = ids.map((pid) => posts.find((p) => p.id === pid)).filter(Boolean).flatMap((p) => p.slides.filter((sl) => sl.image_url).map((sl) => ({ post: p.id, slide: sl })));
+  const [coverId, setCoverId] = useState(highlight.cover_slide_id || null);
+  const chosen = imgs.find((x) => x.slide.id === coverId) || imgs[0];
   async function save(e) {
     e.preventDefault();
-    const ordered = cover ? [cover, ...ids.filter((x) => x !== cover)] : ids;
-    if (await attempt(() => api.saveHighlight(groupId, { id: highlight.id, title, description: desc, post_ids: ordered }), 'Projektet sparades')) onSaved();
+    // Inlägget med omslaget läggs först, så att det blir rätt även där bara första inlägget räknas.
+    const ordered = chosen ? [chosen.post, ...ids.filter((x) => x !== chosen.post)] : ids;
+    if (await attempt(() => api.saveHighlight(groupId, { id: highlight.id, title, description: desc, post_ids: ordered, cover_slide_id: chosen?.slide.id || null }), 'Projektet sparades')) onSaved();
   }
   async function del() {
     if (!confirm(`Ta bort projektet "${highlight.title}"? Inläggen finns kvar.`)) return;
@@ -431,9 +434,9 @@ function HighlightEditor({ groupId, highlight, posts, onClose, onSaved }) {
         ${posts.map((p) => html`<button type="button" key=${p.id} class=${'tile' + (ids.includes(p.id) ? ' picked' : '')} onClick=${() => toggle(p.id)}>
           ${p.slides[0] ? html`<${SlideThumb} slide=${p.slides[0]} />` : html`<span class="tile-text">${plainText(p.caption)}</span>`}
           ${ids.includes(p.id) && html`<span class="tick">${ids.indexOf(p.id) + 1}</span>`}</button>`)}</div>`}
-      ${withImg.length > 1 && html`<div class="label small">Omslagsbild</div>
-        <div class="cover-pick" role="radiogroup" aria-label="Omslagsbild">${withImg.map((p) => html`<button type="button" key=${p.id} role="radio" aria-checked=${p.id === cover}
-          class=${'cover-opt' + (p.id === cover ? ' on' : '')} onClick=${() => setCoverId(p.id)}><${SlideThumb} slide=${p.slides[0]} /></button>`)}</div>`}
+      ${imgs.length > 1 && html`<div class="label small">Omslagsbild</div>
+        <div class="cover-pick" role="radiogroup" aria-label="Omslagsbild">${imgs.map(({ slide }) => html`<button type="button" key=${slide.id} role="radio" aria-checked=${slide === chosen?.slide}
+          class=${'cover-opt' + (slide === chosen?.slide ? ' on' : '')} onClick=${() => setCoverId(slide.id)}><${SlideThumb} slide=${slide} /></button>`)}</div>`}
       <button class="btn primary block">Spara</button>
       ${highlight.id && html`<button type="button" class="link danger center" onClick=${del}>Ta bort projektet</button>`}
     </form><//>`;

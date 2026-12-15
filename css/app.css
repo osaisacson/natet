@@ -2266,3 +2266,6 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .net-box { overflow: hidden; }
 /* Startläge i Algoritm: samma zoomreglage som överst i flödet, men inne i sidan */
 .zoom-row.algo-zoom { position: static; margin: 4px 0 10px; padding: 0; width: auto; background: none; }
+/* Byta namn på ett samtal: n/ framför fältet */
+.forum-name { display: flex; align-items: center; gap: 4px; }
+.forum-name input { flex: 1; min-width: 0; }

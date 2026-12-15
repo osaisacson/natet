@@ -136,7 +136,7 @@ const shapeFeedback = ({ feedback_votes: v = [], feedback_comments: c = [], ...f
 const place = ({ country, region, city }) => ({ country: (country || '').trim() || null, region: (region || '').trim() || null, city: (city || '').trim() || null });
 // Plats + adress + kartposition (slås upp automatiskt).
 const cleanHome = (h) => ({ country: (h.country || '').trim() || null, region: (h.region || '').trim() || null, city: (h.city || '').trim() || null,
-  postcode: (h.postcode || '').trim() || null, district: h.district || null, level: ['country', 'region', 'city', 'district'].includes(h.level) ? h.level : 'city' });
+  postcode: (h.postcode || '').trim() || null, district: h.district || null });
 async function located({ country, region, city, address, postcode, lat, lng }) {
   const p = { ...place({ country, region, city }), address: (address || '').trim() || null,
     // Postnumret (för stadsdelen) tas ur adressen om det inte valts ur adresslistan.
@@ -205,7 +205,7 @@ export const api = {
     if (!meId) return null;
     const [me, home, editor] = await Promise.all([
       sb.from('profiles').select('*').eq('id', meId).maybeSingle().then(ok),
-      sb.from('home_places').select('*').eq('user_id', meId).maybeSingle().then((r) => r.data ?? null, () => null),
+      sb.from('home_places').select('country, region, city, postcode, district').eq('user_id', meId).maybeSingle().then((r) => r.data ?? null, () => null),
       sb.from('editors').select('user_id, accepted_at').eq('user_id', meId).maybeSingle().then((r) => r.data, () => null),
     ]);
     meEditor = !!editor?.accepted_at;
@@ -375,9 +375,9 @@ export const api = {
   async setMemberRole(gid, uid, role) { ok(await sb.from('group_members').update({ role }).eq('group_id', gid).eq('user_id', uid)); },
   async addMember(gid, uid) { ok(await sb.rpc('add_member', { p_group: gid, p_user: uid })); },
   async removeMember(gid, uid) { ok(await sb.from('group_members').delete().eq('group_id', gid).eq('user_id', uid)); },
-  async saveHighlight(gid, { id, title, description, post_ids }) {
+  async saveHighlight(gid, { id, title, description, post_ids, cover_slide_id = null }) {
     if (!title?.trim()) throw new Error('Ge projektet ett namn.');
-    const row = { title: title.trim(), description: (description || '').trim() || null, post_ids };
+    const row = { title: title.trim(), description: (description || '').trim() || null, post_ids, cover_slide_id };
     if (id) ok(await sb.from('highlights').update(row).eq('id', id));
     else ok(await sb.from('highlights').insert({ group_id: gid, ...row }));
   },
@@ -719,7 +719,15 @@ export const api = {
     if (error) throw error;
     return s;
   },
-  async updateForum(id, { description, audience = null }) { ok(await sb.from('forums').update({ description: (description || '').trim() || null, ...(audience ? forumAudience(audience) : {}) }).eq('id', id)); },
+  // slug: nytt namn (n/namn), om man byter. Det gamla namnet slutar fungera som adress.
+  async updateForum(id, { description, audience = null, slug = null }) {
+    const s = slug != null ? forumSlug(slug) : null;
+    if (s != null && s.length < 2) throw new Error('Namnet behöver minst två tecken (bokstäver, siffror eller bindestreck).');
+    const { error } = await sb.from('forums').update({ description: (description || '').trim() || null, ...(s ? { slug: s } : {}), ...(audience ? forumAudience(audience) : {}) }).eq('id', id);
+    if (error?.code === '23505') throw new Error(`n/${s} finns redan - välj ett annat namn.`);
+    if (error) throw error;
+    return s;
+  },
   async searchForum(q) {
     const t = q.trim().replace(/[%,()]/g, ' ');
     if (!t) return { forums: [], threads: [] };

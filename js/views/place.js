@@ -292,7 +292,7 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
   // Skriver man om ett valt fält gäller valet inte längre - fälten under döljs tills man valt igen.
   const typing = (k, t) => {
     setDraft((d) => ({ ...d, [k]: t }));
-    if (v[k] && (k === 'region' ? regionKey(t) : t) !== v[k]) set({ [k]: null, ...Object.fromEntries(DOWN[k].map((x) => [x, null])), level: v.level === 'district' ? 'city' : v.level });
+    if (v[k] && (k === 'region' ? regionKey(t) : t) !== v[k]) set({ [k]: null, ...Object.fromEntries(DOWN[k].map((x) => [x, null])) });
   };
   // Ett nytt val längre upp tömmer fälten under.
   const commit = (k, name) => {
@@ -303,12 +303,12 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
     // En stad som redan finns i en annan region tar med sig sin region.
     const region = k === 'city' && regionOf.get(lc(name));
     if (region && lc(region) !== lc(v.region)) setDraft((d) => ({ ...d, region: regionName(region) }));
-    set({ [k]: name, ...(region ? { region } : {}), ...Object.fromEntries(down.map((x) => [x, null])), level: v.level === 'district' ? 'city' : v.level });
+    set({ [k]: name, ...(region ? { region } : {}), ...Object.fromEntries(down.map((x) => [x, null])) });
     setPcState('');
   };
   async function postcode(text) {
     const d = text.replace(/\D/g, '').slice(0, 5);
-    set({ postcode: d ? (d.length === 5 ? fmtPostcode(d, v.country) : text) : null, district: null, ...(d.length < 5 && v.level === 'district' ? { level: 'city' } : {}) });
+    set({ postcode: d ? (d.length === 5 ? fmtPostcode(d, v.country) : text) : null, district: null });
     if (d.length !== 5) { setPcState(''); return; }
     setPcState('…');
     const hit = await lookupPostcode(d, v.city || '');
@@ -336,4 +336,4 @@ export function checkHome(v) {
   if (!v.city) return 'Fyll i stad.';
   return null;
 }
-export const emptyHome = () => ({ country: '', region: '', city: '', postcode: null, district: null, level: 'city' });
+export const emptyHome = () => ({ country: '', region: '', city: '', postcode: null, district: null });
