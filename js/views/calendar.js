@@ -2,7 +2,7 @@
 import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { useAsync, toast } from '../store.js';
-import { Avatar, Loading, ErrorBox } from '../ui.js';
+import { Avatar, Loading, ErrorBox, EventRows } from '../ui.js';
 import { postVisibleAt, eventTitle, calendarSubscribed } from '../util.js';
 
 // Prenumerera: telefonens (eller datorns) kalender hämtar en egen hemlig länk regelbundet, så evenemang man är
@@ -53,41 +53,13 @@ export function EventsList({ place, empty, match = () => true, subscribe = true,
   const all = (events.data || []).filter((p) => postVisibleAt(p, place) && match(p));
   const list = shown ? all.slice(0, shown) : all;
 
-  // Gruppera per dag
-  const days = [];
-  for (const p of list) {
-    const d = new Date(p.event_start);
-    const key = d.toDateString();
-    if (!days.length || days[days.length - 1].key !== key) days.push({ key, date: d, items: [] });
-    days[days.length - 1].items.push(p);
-  }
-  const dayLabel = (d) => {
-    const t = new Date(); const tm = new Date(); tm.setDate(t.getDate() + 1);
-    if (d.toDateString() === t.toDateString()) return 'Idag';
-    if (d.toDateString() === tm.toDateString()) return 'Imorgon';
-    const s = d.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
-    return s.charAt(0).toUpperCase() + s.slice(1);
-  };
-  const time = (iso) => new Date(iso).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
-
   return html`<div class="events">
     ${subscribe && !calendarSubscribed() && (api.mode === 'supabase' && !flag(DISMISSED)
       ? html`<${CalendarSetting} prompt />`
       : html`<a class="cal-sub link" href="#/redigera-profil?del=kalender">Få dina evenemang i din kalender ›</a>`)}
     ${events.loading && !events.data ? html`<${Loading} />` : events.error ? html`<${ErrorBox} error=${events.error} />`
-      : !days.length ? empty
-      : days.map((d) => html`<section class="cal-day" key=${d.key}>
-          <h2 class="cal-date">${dayLabel(d.date)}</h2>
-          ${d.items.map((p) => html`<a class="cal-item" href=${'#/post/' + p.id} key=${p.id}>
-            <span class="cal-time">${time(p.event_start)}${p.event_end ? html`<small>${time(p.event_end)}</small>` : ''}</span>
-            <span class="cal-main">
-              <strong>${eventTitle(p)}</strong>
-              <small class="muted">${[p.event_address || p.event_city, p.group?.name].filter(Boolean).join(' · ')}</small>
-              ${p.event_rsvp && (p.rsvp_going || p.rsvp_interested) ? html`<small class="cal-count">${p.rsvp_going} kommer · ${p.rsvp_interested} intresserade</small>` : ''}
-            </span>
-            ${p.group && html`<${Avatar} src=${p.group.avatar_url} name=${p.group.name} size=${36} />`}
-          </a>`)}
-        </section>`)}
+      : !list.length ? empty
+      : html`<${EventRows} posts=${list} past=${false} />`}
     ${shown && all.length > shown && html`<button type="button" class="link small show-more" onClick=${() => setShown((n) => n + limit * 2)}>${`Visa fler (${all.length - shown})`}</button>`}
   </div>`;
 }

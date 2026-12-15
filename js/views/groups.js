@@ -64,10 +64,13 @@ export function GroupView({ id }) {
   const hasAdmin = grp.members.some((m) => m.role === 'admin');
   // En grupp utan admin sköts av Redaktionen.
   const admin = s.adminOf.has(id) || (!hasAdmin && s.me.is_editor && !grp.locked);
-  const list = posts.data || [];
+  // Publikt / Privat: admins och verifierade medlemmar kan växla till det som bara gruppens verifierade medlemmar
+  // och admins (och Redaktionen) ser. Publikt visar allt annat.
+  const [priv, setPriv] = useState(false);
+  const allPosts = posts.data || [];
   // Den valda bilden (om den finns kvar), annars första bilden i projektets första inlägg.
-  const cover = (h) => (h.cover_slide_id && list.flatMap((p) => (h.post_ids.includes(p.id) ? p.slides : [])).find((x) => x.id === h.cover_slide_id))
-    || list.find((p) => p.id === h.post_ids[0] && p.slides[0])?.slides[0];
+  const cover = (h) => (h.cover_slide_id && allPosts.flatMap((p) => (h.post_ids.includes(p.id) ? p.slides : [])).find((x) => x.id === h.cover_slide_id))
+    || allPosts.find((p) => p.id === h.post_ids[0] && p.slides[0])?.slides[0];
   const coverUrl = (h) => slideImage(cover(h));
   const reload = () => { g.reload(); posts.reload(); };
   // Grupp utan admin (t.ex. hämtad från byggemenskaper.se): en ruta överst om var den kommer ifrån och hur man blir admin.
@@ -88,6 +91,11 @@ export function GroupView({ id }) {
   const adminTodo = grp.members.filter((m) => !m.verified && m.role !== 'admin').length + (grp.friendRequests || []).length;
   // Samma delar på mobilen och datorn; på bred skärm (från 1100 px) blir sidan en egen webbsida (se nedan).
   const knownMember = grp.members.some((m) => m.user.id === s.me.id && (m.verified || m.role === 'admin'));
+  const canPriv = knownMember || admin;
+  const isPriv = (p) => (p.visible_to || []).includes(id);
+  const list = !canPriv ? allPosts : allPosts.filter((p) => priv === isPriv(p));
+  const privSwitch = canPriv && html`<div class="stance-switch priv-switch" role="radiogroup" aria-label="Visa">${[[false, 'Publikt'], [true, 'Privat']].map(([v, label]) => html`<button type="button" role="radio" key=${label}
+    aria-checked=${priv === v} class=${priv === v ? 'on' : ''} onClick=${() => { setPriv(v); setTab(undefined); }}>${label}</button>`)}</div>`;
   const moreMenu = html`<${MoreMenu} items=${[
     !admin && !s.me.is_editor && ['Anmäl gruppen', () => setReporting(true)],
     // Redaktionen sköter kategori och borttagning i sin gemensamma tråd om gruppen - samma ställe för allt.
@@ -101,7 +109,7 @@ export function GroupView({ id }) {
     setTab('medlemmar'); requestAnimationFrame(() => document.querySelector('.typed-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
   const stats = html`<div class="stats">
-    <div><b>${list.length}</b><span>inlägg</span></div>
+    <div><b>${allPosts.length}</b><span>inlägg</span></div>
     <button type="button" class="stat-btn" onClick=${showMembers}><b>${grp.members.length}</b><span>medlemmar</span></button>
     <div><b>${grp.highlights.length}</b><span>projekt</span></div>
   </div>`;
@@ -157,6 +165,7 @@ export function GroupView({ id }) {
     <div class="gs-bar">
       ${postHere}${buttons}
       <span class="gs-bar-end">
+        ${privSwitch}
         ${admin && html`<a class="iconbtn" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a>`}
         ${moreMenu}
         <span class="gs-top"><${TopIcons} /><${AppMenu} /></span>
@@ -178,7 +187,7 @@ export function GroupView({ id }) {
       </div>
       <aside class="gs-side">
         <section class="gs-cal">
-          <${EventsList} place=${{ level: 'world' }} subscribe=${false} match=${(p) => (p.group_id || p.group?.id) === id}
+          <${EventsList} place=${{ level: 'world' }} subscribe=${false} match=${(p) => (p.group_id || p.group?.id) === id && (!canPriv || priv === isPriv(p))}
             empty=${html`<p class="gs-quiet">Inga kommande evenemang.${member ? html` <a class="link" href=${'#/ny?flik=evenemang&grupp=' + id}>Lägg upp ett</a>` : ''}</p>`} />
           <${PastEvents} posts=${list} />
         </section>
@@ -204,7 +213,7 @@ export function GroupView({ id }) {
     <${Header} title=${grp.name} back right=${admin && html`<a class="iconbtn" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a>`} />
     <div class="gp-narrow">
     <div class="profile-head">
-      <span class="profile-more">${moreMenu}</span>
+      <span class="profile-more">${privSwitch}${moreMenu}</span>
       ${avatar(84)}
       ${stats}
     </div>
@@ -219,7 +228,7 @@ export function GroupView({ id }) {
     ${friendRow}`}
     ${showProjects && html`<div class="label pad-x">Projekt</div>${projectRow}`}
     <div class="grid-sep"></div>
-    <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab}
+    <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab} ownGroup=${id}
       extra=${[...(mapGroups.length ? [['karta', 'Karta', mapGroups.length, () => html`<${MapPanel} groups=${mapGroups} zoom=${14} compact />`]] : []),
         ...(links > 0 ? [['natverk', 'Nätverk', links, () => html`<${NetworkPanel} focus=${id} />`]] : []),
         ['medlemmar', 'Folk', grp.members.length, members]]} />
@@ -230,10 +239,10 @@ export function GroupView({ id }) {
 
     ${hl && !hl.edit && html`<${Modal} title=${hl.highlight.title} onClose=${() => setHl(null)}>
       ${hl.highlight.description && html`<p class="project-desc">${linkify(hl.highlight.description)}</p>`}
-      <${PostGrid} posts=${list.filter((p) => hl.highlight.post_ids.includes(p.id))} showAuthor empty="Inga inlägg i projektet än." />
+      <${PostGrid} posts=${allPosts.filter((p) => hl.highlight.post_ids.includes(p.id))} showAuthor empty="Inga inlägg i projektet än." />
       ${member && html`<button class="btn block" onClick=${() => setHl({ ...hl, edit: true })}>Redigera projektet</button>`}
     <//>`}
-    ${hl && hl.edit && html`<${HighlightEditor} groupId=${id} highlight=${hl.highlight} posts=${list}
+    ${hl && hl.edit && html`<${HighlightEditor} groupId=${id} highlight=${hl.highlight} posts=${allPosts}
       onClose=${() => setHl(null)} onSaved=${() => { setHl(null); reload(); }} />`}
   </div>`;
 }

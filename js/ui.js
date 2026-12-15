@@ -3,7 +3,7 @@ import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 
 import { state, go, goBack, toast, refreshBadges, refreshMe, attempt, useAsync, useStore, refreshFollows } from './store.js';
-import { FOLLOWING_ID, fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
+import { eventTitle, FOLLOWING_ID, fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
 import { newComments } from './seen.js';
 import { Editor } from './editor.js';
 import { linkify, RichText } from './richtext.js';
@@ -964,7 +964,51 @@ export function useWide() {
   return wide;
 }
 
-export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.', extra = [], skip = [], tab: outerTab, onTab }) {
+// Evenemang som en kalenderlista, dag för dag: bilden fyrkantig till vänster. Har evenemanget en grupp syns gruppen infälld
+// snett ner till höger på bilden (utom på gruppens egen sida, ownGroup). Kommande först, sedan Tidigare.
+const evTime = (iso) => new Date(iso).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+function evDayLabel(d) {
+  const t = new Date(); const tm = new Date(); tm.setDate(t.getDate() + 1);
+  if (d.toDateString() === t.toDateString()) return 'Idag';
+  if (d.toDateString() === tm.toDateString()) return 'Imorgon';
+  const s = d.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== t.getFullYear() ? { year: 'numeric' } : {}) });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function EventRow({ p, ownGroup }) {
+  const img = slideImage(p.slides?.[0]);
+  const inset = p.group && p.group.id !== ownGroup && img;
+  return html`<a class="cal-item" href=${'#/post/' + p.id}>
+    <span class="cal-thumb">${img ? html`<img src=${img} alt="" loading="lazy" decoding="async" />`
+      : p.group ? html`<${Avatar} src=${p.group.avatar_url} name=${p.group.name} size=${56} />` : html`<span class="cal-thumb-day">${new Date(p.event_start).getDate()}</span>`}
+      ${inset && html`<span class="cal-inset"><${Avatar} src=${p.group.avatar_url} name=${p.group.name} size=${22} /></span>`}</span>
+    <span class="cal-time">${evTime(p.event_start)}${p.event_end ? html`<small>${evTime(p.event_end)}</small>` : ''}</span>
+    <span class="cal-main">
+      <strong>${eventTitle(p)}</strong>
+      <small class="muted">${[p.event_address || p.event_city, p.group && p.group.id !== ownGroup ? p.group.name : null].filter(Boolean).join(' · ')}</small>
+      ${p.event_rsvp && (p.rsvp_going || p.rsvp_interested) ? html`<small class="cal-count">${p.rsvp_going} kommer · ${p.rsvp_interested} intresserade</small>` : ''}
+    </span>
+    ${p.group && html`<${Avatar} src=${p.group.avatar_url} name=${p.group.name} size=${36} />`}
+  </a>`;
+}
+export function EventRows({ posts, ownGroup = null, past = true }) {
+  const now = Date.now();
+  const ends = (p) => new Date(p.event_end || p.event_start).getTime();
+  const upcoming = posts.filter((p) => ends(p) >= now).sort((a, b) => a.event_start.localeCompare(b.event_start));
+  const before = past ? posts.filter((p) => ends(p) < now).sort((a, b) => b.event_start.localeCompare(a.event_start)) : [];
+  const byDay = (list) => {
+    const days = [];
+    for (const p of list) {
+      const d = new Date(p.event_start), key = d.toDateString();
+      if (!days.length || days[days.length - 1].key !== key) days.push({ key, date: d, items: [] });
+      days[days.length - 1].items.push(p);
+    }
+    return days.map((d) => html`<section class="cal-day" key=${d.key}><h2 class="cal-date">${evDayLabel(d.date)}</h2>
+      ${d.items.map((p) => html`<${EventRow} key=${p.id} p=${p} ownGroup=${ownGroup} />`)}</section>`);
+  };
+  return html`${byDay(upcoming)}${before.length > 0 && html`<h2 class="cal-past-head">Tidigare</h2>${byDay(before)}`}`;
+}
+
+export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.', extra = [], skip = [], tab: outerTab, onTab, ownGroup = null }) {
   const groups = [...TYPE_TABS.filter(([k]) => !skip.includes(k)).map(([k, label]) => [k, label, posts.filter((p) => typeTab(p) === k)]).filter(([, , xs]) => xs.length).map(([k, l, xs]) => [k, l, xs.length, xs]),
     ...extra.map(([k, l, n, render]) => [k, l, n, null, render])];
   const [innerTab, setInnerTab] = useState(null);
@@ -975,7 +1019,8 @@ export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg
   return html`<div class="typed-grid">
     <div class="filterbar profile-tabs" role="tablist">${groups.map(([k, label, n]) => html`<button role="tab" key=${k} aria-selected=${cur[0] === k} class=${cur[0] === k ? 'on' : ''}
       onClick=${() => setTab(k)}><span class="tab-label">${label}</span> <span class="tab-n">${n}</span></button>`)}</div>
-    ${cur[4] ? cur[4]() : html`<${PostGrid} posts=${cur[3]} showAuthor=${showAuthor} empty=${empty} />`}
+    ${cur[4] ? cur[4]() : cur[0] === 'evenemang' ? html`<div class="events"><${EventRows} posts=${cur[3]} ownGroup=${ownGroup} /></div>`
+      : html`<${PostGrid} posts=${cur[3]} showAuthor=${showAuthor} empty=${empty} />`}
   </div>`;
 }
 

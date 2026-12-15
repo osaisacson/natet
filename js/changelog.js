@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-15 13:25', 'Kalendern som lista med bilden fyrkantig till vänster och gruppen infälld i hörnet. Gruppsidor: Publikt/Privat för admins och verifierade medlemmar - Privat visar det som bara gruppen ser', '1.198'],
   ['2026-12-15 13:19', 'Projekt: välj vilken bild som helst i inläggen som omslagsbild. Samtal (n/namn) kan byta namn. Tomma flikar: Inget om finansiering, Inget i Commons. Startnivån sparas inte längre i profilen', '1.197'],
   ['2026-12-15 13:11', 'Startläget väljs bara i Algoritm, med samma zoomreglage som i flödet (Stigberget … Sverige … Hela världen). Borta från profilens inställningar', '1.196'],
   ['2026-12-15 13:07', 'Stadsdelar: grupper vars adress anger stadsdelen räknas dit även med ett annat postnummer (t.ex. Sambandscentralen på Stigberget)', '1.195'],
