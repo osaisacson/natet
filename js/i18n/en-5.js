@@ -185,4 +185,5 @@ export default {
   'Marginalerna linjerar överallt. Vald flik markeras med en kort linje ovanför': 'Margins line up everywhere. The selected tab is marked with a short line above it',
   'Linjen ovanför vald flik är lika bred som ordet. Flikarna och platsväljaren linjerar med resten': 'The line above the selected tab is as wide as the word. The tabs and the place picker line up with the rest',
   'Linjen ovanför vald flik är tunnare och närmare ordet': 'The line above the selected tab is thinner and closer to the word',
+  'Flikarna på grupp- och personsidorna och i forumet har samma linje, bara över ordet': 'The tabs on group and person pages and in the forum have the same line, only over the word',
 };

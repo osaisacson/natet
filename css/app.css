@@ -2236,3 +2236,9 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .dd-item, .dd-empty { padding-left: 23px; }
 /* Fliklinjen tunnare och närmare ordet (avståndet till grupperna ovanför är detsamma) */
 .filterbar button::before { top: 5px; height: 1.5px; border-radius: 1px; }
+/* Flikar med en siffra (grupp- och personsidor, forum): linjen bara över ordet, inte över siffran */
+.filterbar button:has(.tab-label)::before { display: none; }
+.tab-label { position: relative; }
+.tab-label::before { content: ''; position: absolute; left: 0; right: 0; top: -7px; height: 1.5px; border-radius: 1px; background: var(--accent);
+  transform: scaleX(0); opacity: 0; transition: transform .2s ease, opacity .2s ease; }
+.filterbar button.on .tab-label::before { transform: scaleX(1); opacity: 1; }

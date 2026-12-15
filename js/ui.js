@@ -974,7 +974,7 @@ export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg
   const cur = groups.find(([k]) => k === tab) || groups[0];
   return html`<div class="typed-grid">
     <div class="filterbar profile-tabs" role="tablist">${groups.map(([k, label, n]) => html`<button role="tab" key=${k} aria-selected=${cur[0] === k} class=${cur[0] === k ? 'on' : ''}
-      onClick=${() => setTab(k)}>${label} <span class="tab-n">${n}</span></button>`)}</div>
+      onClick=${() => setTab(k)}><span class="tab-label">${label}</span> <span class="tab-n">${n}</span></button>`)}</div>
     ${cur[4] ? cur[4]() : html`<${PostGrid} posts=${cur[3]} showAuthor=${showAuthor} empty=${empty} />`}
   </div>`;
 }

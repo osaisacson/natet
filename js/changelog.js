@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-15 11:02', 'Flikarna på grupp- och personsidorna och i forumet har samma linje, bara över ordet', '1.186'],
   ['2026-12-15 11:00', 'Linjen ovanför vald flik är tunnare och närmare ordet', '1.185'],
   ['2026-12-15 10:59', 'Linjen ovanför vald flik är lika bred som ordet. Flikarna och platsväljaren linjerar med resten', '1.184'],
   ['2026-12-15 10:55', 'Marginalerna linjerar överallt. Vald flik markeras med en kort linje ovanför', '1.183'],

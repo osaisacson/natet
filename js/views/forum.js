@@ -169,7 +169,7 @@ export function ForumView({ slug, startNew }) {
       <div class="fb-compose-wrap"><${NewThread} forum=${f} startNew=${startNew} onDone=${() => { if (isFeedback) chooseTab('forslag'); setSort('nytt'); threads.reload(); }} /></div>
       ${isFeedback
         ? html`<div class="filterbar fb-tabs" role="tablist">${STATUS_TABS.map(([k, label, st]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => chooseTab(k)}>
-            ${label}${threads.data ? html` <span class="tab-n">${count(st)}</span>` : ''}</button>`)}</div>`
+            <span class="tab-label">${label}</span>${threads.data ? html` <span class="tab-n">${count(st)}</span>` : ''}</button>`)}</div>`
         : html`<div class="forum-sort"><div class="stance-switch" role="radiogroup" aria-label="Sortera">
             ${[['nytt', 'Senaste'], ['topp', 'Mest röster']].map(([k, label]) => html`<button type="button" role="radio" aria-checked=${sort === k} class=${sort === k ? 'on' : ''} onClick=${() => setSort(k)}>${label}</button>`)}</div></div>`}
       ${threads.loading && !threads.data ? html`<${Loading} />` : threads.error ? html`<${ErrorBox} error=${threads.error} />`
