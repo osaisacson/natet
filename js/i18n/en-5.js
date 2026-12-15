@@ -206,4 +206,5 @@ export default {
   'Inloggningssidan och laddningen visar nätet utan bakgrund: svart i ljust läge, vitt i mörkt. Under står NÄTET i kapitäler, lika brett som loggan.': 'The sign-in page and loading screen show the net without a background: black in light mode, white in dark mode. Below it NÄTET in small caps, as wide as the logo.',
   'Bara titta lite har en liten pil till höger. Den gamla gröna loggan är borttagen överallt.': 'Just loiter a little has a small arrow on the right. The old green logo is gone everywhere.',
   'Efter en uppdatering visas inte längre den gamla laddningsbilden en stund innan den nya.': 'After an update, the old loading picture no longer shows for a moment before the new one.',
+  'Klotet i appikonen är lite större. Ny laddningstext: Knyter ihop.': 'The globe in the app icon is a little bigger. New loading text: Knyter ihop (tying together).',
 };

@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['15 december', 'Klotet i appikonen är lite större. Ny laddningstext: Knyter ihop.', '1.207'],
   ['15 december', 'Efter en uppdatering visas inte längre den gamla laddningsbilden en stund innan den nya.', '1.206'],
   ['15 december', 'Bara titta lite har en liten pil till höger. Den gamla gröna loggan är borttagen överallt.', '1.205'],
   ['15 december', 'Inloggningssidan och laddningen visar nätet utan bakgrund: svart i ljust läge, vitt i mörkt. Under står NÄTET i kapitäler, lika brett som loggan.', '1.204'],

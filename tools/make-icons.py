@@ -12,8 +12,8 @@ BG, INK = '#000000', '#ffffff'
 
 # Storlekar: n = maskor runt klotet, rows = rader, sw = trådens tjocklek (i en ruta på 512),
 # R = klotets radie (av 256), lump = knutens storlek
-BIG = dict(n=24, rows=17, sw=1.9, R=154, lump=1.0)     # 512 px
-MID = dict(n=18, rows=13, sw=3.4, R=154, lump=0.9)     # 180-192 px
+BIG = dict(n=24, rows=17, sw=1.9, R=172, lump=1.0)     # 512 px
+MID = dict(n=18, rows=13, sw=3.4, R=172, lump=0.9)     # 180-192 px
 SMALL = dict(n=10, rows=7, sw=15, R=206, lump=0.45)    # flikens ikon, 16-72 px
 
 
@@ -109,7 +109,7 @@ def png(size, spec, rounded):
 
 (ROOT / 'icon.svg').write_text(svg(SMALL))
 # Svart nät utan bakgrund, beskuret till klotet: loggan överst på inloggningssidan
-(ROOT / 'icons/logo.svg').write_text(svg(dict(BIG, sw=4.2, lump=0.9), ink='#000', bg=False))
+(ROOT / 'icons/logo.svg').write_text(svg(dict(BIG, R=154, sw=4.2, lump=0.9), ink='#000', bg=False))
 png(512, BIG, True).save(ROOT / 'icons/icon-512.png')
 png(192, MID, True).save(ROOT / 'icons/icon-192.png')
 png(512, BIG, False).save(ROOT / 'icons/maskable-512.png')                     # Android beskär själv
