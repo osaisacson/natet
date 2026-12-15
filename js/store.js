@@ -105,6 +105,8 @@ export async function refreshMe() {
   const skipped = (() => { try { return !!localStorage.getItem('valkommen-skippad'); } catch { return false; } })();
   if (isNew && !skipped && !myGroups.length && (location.hash === '' || location.hash === '#/')) go('/valkommen');
   // Den plats man angett som sin startar appen på - första gången man loggar in på en enhet, och när man ändrat den.
+  // Reglagets plats under besöket gäller bara den som var inloggad då.
+  try { if (sessionStorage.getItem('flodets-plats-for') !== me.id) { sessionStorage.removeItem('flodets-plats'); sessionStorage.setItem('flodets-plats-for', me.id); } } catch { /* ok */ }
   const home = placeFromHome(me.home);
   let homeFor = null; try { homeFor = localStorage.getItem('place-home'); } catch { /* ok */ }
   const homeKey = home ? me.id + JSON.stringify(home) : null;

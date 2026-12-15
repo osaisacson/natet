@@ -225,4 +225,9 @@ export default {
   'Till gruppens admins som Redaktionen': 'To the group admins as the editorial team',
   'Gruppen har ingen admin än.': 'The group has no admin yet.',
   'På gruppens sida ligger kugghjulet på raden under, uppe till höger. ··· är borta - under Meddelande väljer du nu vem du skriver till: verifierade medlemmar och admins, gruppens admins, eller (för Redaktionen) admins som Redaktionen och Redaktionens tråd om gruppen.': 'On a group page the cog sits on the row below, top right. ··· is gone - under Message you now choose who to write to: verified members and admins, the group admins, or (for the editorial team) the admins as the editorial team and the editorial thread about the group.',
+  'Är {} din plats?': 'Is {} your place?',
+  'Ja, spara som min plats': 'Yes, save as my place',
+  'Nej, ange min plats': 'No, set my place',
+  'Sparat som din plats': 'Saved as your place',
+  'Appen startar på Sverige om du inte valt något annat i Algoritm, också när du loggar in på nytt. Har du inte angett din plats frågar appen första gången du går närmare om det är din plats. I kalendern står tiden först, före bilden.': 'The app starts at Sweden unless you chose something else in Algorithm, also when you log in again. If you have not set your place, the app asks the first time you zoom in whether it is your place. In the calendar the time comes first, before the image.',
 };

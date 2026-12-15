@@ -2347,3 +2347,5 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 /* Gruppens kugghjul: raden under de vanliga ikonerna, uppe till höger - gäller det man ser på sidan. */
 @media (min-width: 1100px) { .gs-head { position: relative; } .gs-head > .group-gear { position: absolute; top: -4px; right: 0; } }
 button.gs-empty { width: 100%; background: none; font: inherit; cursor: pointer; text-align: left; }
+/* Kalendern: tiden längst till vänster, sedan bilden och texten (inte tiden mitt emellan). */
+.cal-item .cal-time { order: -1; }

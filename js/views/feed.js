@@ -1,14 +1,14 @@
 // Flödet, enskilt inlägg och skapa/redigera inlägg.
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
-import { useStore, useAsync, go, attempt, refreshBadges, onRefresh } from '../store.js';
+import { useStore, useAsync, go, attempt, refreshBadges, onRefresh, refreshMe } from '../store.js';
 
 import { ForumHome, forumHere } from './forum.js';
 import { tabSeen, markTab, postSeen, markPost } from '../seen.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields, AudienceSteps, StepSection } from '../audience.js';
-import { useMyPledges, raiseState, useWide, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow } from '../ui.js';
+import { useMyPledges, raiseState, useWide, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow, Sheet } from '../ui.js';
 import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, FREE_STANCES, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
@@ -399,6 +399,20 @@ export function Home({ tab: startTab }) {
   const home = s.me.home?.country ? { ...s.me.home, district: s.me.home.district || distName } : DEFAULT_HOME;
   const [view, setViewState] = useState(() => startView(algo.scope, home));
   const setView = (v) => { setViewState(v); try { sessionStorage.setItem(VIEW_KEY, JSON.stringify(v)); } catch { /* ok */ } };
+  // Den som inte angett någon plats utgår från Sverige. Första gången man går närmare (region, stad, stadsdel)
+  // frågar appen om det är ens egen plats - då kan man spara den, eller välja en annan.
+  const [askHome, setAskHome] = useState(null);
+  const ownHome = !!s.me.home?.country || s.me.visitor;
+  const asked = () => { try { return !!localStorage.getItem('plats-fragad'); } catch { return true; } };
+  const changeView = (v) => {
+    if (!ownHome && !asked() && ['region', 'city', 'district'].includes(v.level)) { try { localStorage.setItem('plats-fragad', '1'); } catch { /* ok */ } setAskHome(v); }
+    setView(v);
+  };
+  async function saveHome(v) {
+    setAskHome(null);
+    const h = { country: v.country, region: v.region || null, city: v.city || null, postcode: v.postcode || null, district: v.district || null };
+    if (await attempt(() => api.updateProfile({ home: h }), 'Sparat som din plats')) refreshMe();
+  }
   // Stadsdelens namn när det har slagits upp.
   useEffect(() => { if (distName && !view.district && view.postcode && view.postcode === home?.postcode) setView({ ...view, district: distName }); }, [distName]);
   // En stadsdel som bara har postnummer får sitt namn (t.ex. 414 63 → Majorna), som i Sök.
@@ -482,7 +496,7 @@ export function Home({ tab: startTab }) {
       </div>
     </header>
     ${picking && html`<${PlaceDropdown} level=${picking} place=${view} groups=${groups.data || []} extras=${extras}
-      countries=${s.countries} onPick=${setView} onClose=${() => setPicking(null)} />`}
+      countries=${s.countries} onPick=${changeView} onClose=${() => setPicking(null)} />`}
 
     <${MoveNotice} />
     ${searching && html`<div class="feed-search">
@@ -491,7 +505,12 @@ export function Home({ tab: startTab }) {
           onKeyDown=${(e) => e.key === 'Escape' && closeSearch()} /></label>
       <button type="button" class="link" onClick=${closeSearch}>Avbryt</button>
     </div>`}
-    <div class="zoom-row"><${ZoomSlider} view=${view} onChange=${setView} onPick=${setPicking} /></div>
+    <div class="zoom-row"><${ZoomSlider} view=${view} onChange=${changeView} onPick=${setPicking} /></div>
+    ${askHome && html`<${Sheet} onClose=${() => setAskHome(null)}>
+      <p class="sheet-title">Är ${placeLabel(askHome)} din plats?</p>
+      <button class="sheet-item" onClick=${() => saveHome(askHome)}>Ja, spara som min plats</button>
+      <button class="sheet-item" onClick=${() => { setAskHome(null); go('/redigera-profil'); }}>Nej, ange min plats</button>
+    <//>`}
     <div class="home-cols"><div class="home-main">
     <div class="stories">
       <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}>
