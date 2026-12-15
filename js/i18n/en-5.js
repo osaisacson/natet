@@ -165,4 +165,5 @@ export default {
   'Zoomraden har en ljus grön ton, en ljusare variant av topraden': 'The zoom row has a light green shade, a lighter version of the top bar',
   'Zoomradens gröna ton är ännu ljusare': 'The zoom row\'s green shade is even lighter',
   'Forumets lista visar inte samtalens beskrivning - den syns när man öppnat samtalet': 'The forum list no longer shows each conversation\'s description - it shows once you open the conversation',
+  'Grupp- och aktörssidor på datorn är en egen webbsida: knapparna i en rad överst, karta, nätverk, vänner och folk till höger, projekten under och inläggen bredvid gruppens kalender. Menyn till vänster är hopfälld tills man fäller ut den': 'Group and actor pages on a computer are a web page of their own: buttons in a row at the top, map, network, friends and people on the right, projects below and posts beside the group\'s calendar. The left menu is collapsed until you expand it',
 };

@@ -950,8 +950,8 @@ function CommentNode({ c, post, children, depth, onChange, since }) {
 const TYPE_TABS = [['flode', 'Flöde'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['marknad', 'Marknad']];
 const typeTab = (p) => (p.is_event ? 'evenemang' : postType(p) === 'vanlig' ? 'flode' : postType(p));
 // extra: egna flikar längst till höger, t.ex. [['medlemmar', 'Medlemmar', 12, () => html`…`]]. tab/onTab: styr vald flik utifrån.
-export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.', extra = [], tab: outerTab, onTab }) {
-  const groups = [...TYPE_TABS.map(([k, label]) => [k, label, posts.filter((p) => typeTab(p) === k)]).filter(([, , xs]) => xs.length).map(([k, l, xs]) => [k, l, xs.length, xs]),
+export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.', extra = [], skip = [], tab: outerTab, onTab }) {
+  const groups = [...TYPE_TABS.filter(([k]) => !skip.includes(k)).map(([k, label]) => [k, label, posts.filter((p) => typeTab(p) === k)]).filter(([, , xs]) => xs.length).map(([k, l, xs]) => [k, l, xs.length, xs]),
     ...extra.map(([k, l, n, render]) => [k, l, n, null, render])];
   const [innerTab, setInnerTab] = useState(null);
   const tab = outerTab !== undefined ? outerTab : innerTab;

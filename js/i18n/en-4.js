@@ -271,4 +271,11 @@ export default {
   'nya inlägg': 'new posts',
   'ny': 'new',
   'nya': 'new',
+  'Fäll ut menyn': 'Expand the menu',
+  'Fäll in menyn': 'Collapse the menu',
+  'Inga medlemmar än.': 'No members yet.',
+  'Inga inlägg än - lägg upp det första.': 'No posts yet - post the first one.',
+  'Inga kommande evenemang.': 'No upcoming events.',
+  'Lägg upp ett': 'Post one',
+  'Lägg till en adress så syns gruppen på kartan': 'Add an address so the group shows on the map',
 };

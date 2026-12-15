@@ -121,6 +121,21 @@ function SokRedirect({ tab, tag }) {
   return null;
 }
 
+// Menyn till vänster på datorn är hopfälld (bara ikoner) tills man fäller ut den. Valet sparas i webbläsaren.
+const RAIL_KEY = 'rail-open';
+if (localStorage.getItem(RAIL_KEY) === '1') document.documentElement.classList.add('rail-open');
+function RailToggle() {
+  const [open, setOpen] = useState(() => document.documentElement.classList.contains('rail-open'));
+  const toggle = () => {
+    const next = !open;
+    document.documentElement.classList.toggle('rail-open', next);
+    try { localStorage.setItem(RAIL_KEY, next ? '1' : '0'); } catch {}
+    setOpen(next);
+  };
+  const label = open ? 'Fäll in menyn' : 'Fäll ut menyn';
+  return html`<button type="button" class="rail-toggle" aria-label=${label} title=${label} aria-expanded=${open} onClick=${toggle}><${Icon} name="back" size=${20} /></button>`;
+}
+
 function BottomNav({ r }) {
   const s = useStore();
   const [a, b] = r.parts;
@@ -135,6 +150,7 @@ function BottomNav({ r }) {
     ${s.me.visitor
       ? item('#/', 'Logga in', false, html`<span class="nav-avatar"><${Avatar} name="?" size=${26} /></span>`, 0, '', (e) => { e.preventDefault(); needAccount('ha en profil'); })
       : item('#/profil/' + s.me.id, 'Profil', a === 'profil' && b === s.me.id, html`<span class="nav-avatar"><${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${26} /></span>`)}
+    <${RailToggle} />
   </nav>`;
 }
 

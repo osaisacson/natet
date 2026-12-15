@@ -501,14 +501,15 @@ a.todo small { display: block; }
   main.wide .search-page .list { padding-inline: 20px; }
 }
 @media (min-width: 1180px) {
-  :root { --rail: 232px; }
-  .bottomnav { align-items: stretch; padding: 18px 12px; }
-  .bottomnav a, .bottomnav .desk { width: auto; display: flex; align-items: center; justify-content: flex-start; gap: 14px; padding: 0 12px; }
-  .bottomnav .nav-label { display: inline; font-size: 15px; color: var(--text); }
-  .bottomnav a.on .nav-label { font-weight: 700; }
-  .bottomnav a.nav-new { width: auto; height: 52px; padding-left: 6px; }
-  .bottomnav a.nav-new .nav-new-btn { width: 40px; height: 36px; border-radius: 12px; }
-  .bottomnav .count { top: 6px; left: 26px; right: auto; }
+  /* Menyn till vänster är hopfälld (bara ikoner) tills man fäller ut den med knappen längst ner */
+  :root.rail-open { --rail: 232px; }
+  .rail-open .bottomnav { align-items: stretch; padding: 18px 12px; }
+  .rail-open .bottomnav a, .rail-open .bottomnav .desk { width: auto; display: flex; align-items: center; justify-content: flex-start; gap: 14px; padding: 0 12px; }
+  .rail-open .bottomnav .nav-label { display: inline; font-size: 15px; color: var(--text); }
+  .rail-open .bottomnav a.on .nav-label { font-weight: 700; }
+  .rail-open .bottomnav a.nav-new { width: auto; height: 52px; padding-left: 6px; }
+  .rail-open .bottomnav a.nav-new .nav-new-btn { width: 40px; height: 36px; border-radius: 12px; }
+  .rail-open .bottomnav .count { top: 6px; left: 26px; right: auto; }
 
   /* Inlägg: bild till vänster, kommentarer till höger */
   main[data-page="post"] { max-width: 1120px; }
@@ -1845,9 +1846,9 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
   .bottomnav .app-menu-pop { bottom: 0; right: auto; left: calc(100% + 8px); }
 }
 @media (min-width: 1180px) {
-  .bottomnav .app-menu.in-nav { display: block; }
-  .nav-menu-btn { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 14px; padding: 0 12px; }
-  .nav-menu-btn .nav-label { display: inline; font-size: 15px; color: var(--text); }
+  .rail-open .bottomnav .app-menu.in-nav { display: block; }
+  .rail-open .nav-menu-btn { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 14px; padding: 0 12px; }
+  .rail-open .nav-menu-btn .nav-label { display: inline; font-size: 15px; color: var(--text); }
 }
 .bottomnav .app-menu-pop a.app-menu-item { display: block; width: auto; height: auto; place-items: initial; color: var(--text); white-space: nowrap; }
 .bottomnav .app-menu-pop { min-width: 200px; }
@@ -1991,3 +1992,87 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 @media (min-width: 760px) and (max-width: 1099px) { .pp-top .profile-buttons > .pbtn, .pp-top .profile-buttons > * { flex: 1 1 0; width: auto; min-width: 0; } }
 /* Zoomraden får en ljusare variant av toppradens gröna ton */
 .zoom-row { background: color-mix(in srgb, var(--accent-soft) 10%, var(--bg)); }
+/* Knappen som fäller ut och in menyn till vänster (bara på dator med plats för den utfällda menyn) */
+.rail-toggle { display: none; }
+@media (min-width: 1180px) {
+  .bottomnav .rail-toggle { display: grid; place-items: center; margin-top: auto; width: 52px; height: 44px; border-radius: 12px; color: var(--muted); }
+  .bottomnav .rail-toggle:hover { background: var(--bg-soft); color: var(--text); }
+  .bottomnav .rail-toggle .icon { transform: rotate(180deg); transition: transform .15s; }
+  .rail-open .bottomnav .rail-toggle { justify-content: start; padding: 0 12px; width: auto; }
+  .rail-open .bottomnav .rail-toggle .icon { transform: none; }
+}
+
+/* ---- Gruppens sida ----
+   Smalare än 1100 px: den vanliga layouten, i en mobilbred spalt. Bredare: en egen webbsida (.gsite). */
+@media (min-width: 760px) {
+  main.wide:has(.gp-narrow) { max-width: 640px; }
+  .gp-narrow .page-address { display: none; }
+  .gp-narrow .grid { grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 0; }
+}
+@media (min-width: 1100px) {
+  main.wide:has(.gsite) { max-width: none; margin: 0; }
+  .gsite { padding: 0 48px 72px; }
+
+  /* Knapparna i en rad överst */
+  .gs-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 16px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .gs-bar .pbtn { width: auto; height: 36px; padding: 0 16px; margin: 0; border-radius: 999px; font-size: 14px; font-weight: 600; }
+  .gs-bar .pbtn.post-here { display: inline-flex; padding-left: 12px; }
+  .gs-bar .drop { flex: none; }
+  .gs-bar-end { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+
+  /* Huvudet: bild, text och en spalt med karta, nätverk, vänner och folk */
+  .gs-head { display: grid; grid-template-columns: 156px minmax(0, 1fr) 340px; column-gap: 44px; align-items: start; padding: 44px 0 40px; }
+  .gs-av .group-ring { display: inline-block; padding: 4px; }
+  .gs-av .avatar { width: 140px !important; height: 140px !important; font-size: 46px !important; }
+  .gs-info { padding: 10px 0 0; }
+  .gs-info strong { display: block; font-size: 34px; line-height: 1.1; letter-spacing: -.02em; }
+  .gs-info .group-place { display: block; margin-top: 6px; font-size: 15px; color: var(--muted); }
+  .gs-info p { margin: 16px 0 0; font-size: 16px; line-height: 1.6; max-width: 64ch; }
+  .gs-info .homepage { display: inline-block; margin-top: 10px; font-size: 14.5px; }
+  .gs-info .stats { justify-content: flex-start; gap: 26px; margin-top: 20px; text-align: left; }
+  .gs-info .stats div, .gs-info .stats .stat-btn { display: flex; flex-direction: row; align-items: baseline; gap: 5px; }
+  .gs-info .stats b { font-size: 16px; }
+  .gs-info .stats span { font-size: 14px; }
+  .gs-info .page-address { margin-top: 20px; max-width: 420px; }
+  .gs-info .nudge { margin: 20px 0 0; max-width: 64ch; }
+
+  .gs-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .gs-map .map-tab, .gs-map .map-split { display: block; height: auto; }
+  .gs-map .map-list { display: none; }
+  .gs-map .map-box { height: 220px; min-height: 0; border-radius: 14px; overflow: hidden; }
+  .gs-net .network-tab.focus .net-box { height: 240px; min-height: 0; border-radius: 14px; background: var(--bg-soft); }
+  .gs-empty { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); font-size: 14px; text-decoration: none; }
+  .gs-empty:hover { color: var(--text); border-color: var(--muted); }
+  .gs-label { margin: 0 0 10px; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+  .gs-fold { border-top: 1px solid var(--line); }
+  .gs-fold summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 13px 0; cursor: pointer; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .gs-fold summary::-webkit-details-marker { display: none; }
+  .gs-fold summary::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+  .gs-fold[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+  .gs-fold summary:hover { color: var(--text); }
+  .gs-fold summary .info-i { text-transform: none; }
+  .gs-n { font-weight: 500; letter-spacing: 0; }
+  .gs-fold .friend-info { padding: 0 0 10px; }
+  .gs-fold .row-scroll { flex-wrap: wrap; overflow: visible; gap: 14px; padding: 2px 0 14px; }
+  .gs-fold .members-list { max-height: 380px; overflow-y: auto; padding-bottom: 10px; }
+  .gs-fold .members-list .row { padding-inline: 0; }
+  .gs-fold .empty { padding: 4px 0 14px; text-align: left; }
+
+  /* Projekten i en egen rad */
+  .gs-projects { padding: 26px 0 30px; border-top: 1px solid var(--line); }
+  .gs-projects .row-scroll { padding: 0; gap: 20px; flex-wrap: wrap; overflow: visible; }
+
+  /* Inläggen (4/5) och kalendern (1/5) */
+  .gs-body { display: grid; grid-template-columns: minmax(0, 4fr) minmax(240px, 1fr); column-gap: 44px; border-top: 1px solid var(--line); }
+  main.wide .gs-posts .filterbar { margin-inline: 0; padding-inline: 0; justify-content: flex-start; gap: 8px; border-top: 0; }
+  main.wide .gs-posts .grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; padding: 0; margin-top: 12px; }
+  .gs-posts .grid > * { border-radius: 10px; overflow: hidden; }
+  .gs-posts .empty { text-align: left; padding: 28px 0; }
+  .gs-cal { padding-top: 18px; min-width: 0; }
+  .gs-cal .cal-day { margin: 0 0 6px; }
+  .gs-cal .cal-date { padding: 10px 0 4px; font-size: 12.5px; }
+  .gs-cal .cal-item { padding: 10px 0; gap: 12px; }
+  .gs-cal .cal-item .avatar { display: none; }
+  .gs-quiet { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+}

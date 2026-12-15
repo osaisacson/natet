@@ -9,6 +9,7 @@ import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
+import { EventsList } from './calendar.js';
 
 // Land, region och stad för en grupp. Förslag hämtas från andra grupper.
 // Var gruppen finns: adressen väljs ur en riktig adresslista, och staden (och regionen) tas därifrån.
@@ -36,6 +37,19 @@ function SelfType({ value, onChange }) {
 }
 const placeText = (g) => (g.address ? (g.city && !g.address.toLowerCase().includes(g.city.toLowerCase()) ? `${g.address} · ${g.city}` : g.address) : [g.city, g.region].filter(Boolean).join(', '));
 
+// Bred skärm: gruppens sida blir en egen webbsida. Smalare än så: den vanliga (mobil)layouten.
+const WIDE = '(min-width: 1100px)';
+function useWide() {
+  const [wide, setWide] = useState(() => matchMedia(WIDE).matches);
+  useEffect(() => {
+    const m = matchMedia(WIDE);
+    const f = () => setWide(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return wide;
+}
+
 export function GroupView({ id }) {
   const s = useStore();
   const g = useAsync(() => api.getGroup(id), [id]);
@@ -47,6 +61,8 @@ export function GroupView({ id }) {
   const [tab, setTab] = useState(undefined);                  // flikarna längst ner (Medlemmar öppnas från siffran överst)
   const [addingFriend, setAddingFriend] = useState(false);
   const [friendInfo, setFriendInfo] = useState(false);
+  const [folkOpen, setFolkOpen] = useState(false);
+  const wide = useWide();
   const all = useAsync(() => api.listGroups(), [id]);   // för Lägg till vän och kartan
   const mine = useAsync(() => api.myAdminRequests(), [id]);
   // Finns inte gruppen: kanske är den borttagen och inläggen flyttade till Biblioteket.
@@ -81,85 +97,141 @@ export function GroupView({ id }) {
   const mapGroups = grp.lat != null && grp.lng != null ? [grp] : [];
   const links = linked.size - 1;
   const adminTodo = grp.members.filter((m) => !m.verified && m.role !== 'admin').length + (grp.friendRequests || []).length;
-  // På bred skärm är sidan en egen webbsida: stort huvud, inläggen och en sidokolumn.
-  return html`<div class="page">
-    <${Header} title=${grp.name} back right=${admin && html`<a class="iconbtn" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a>`} />
-    <div class="pp">
-    <div class="pp-top">
-    <div class="profile-head">
-      <span class="profile-more"><${MoreMenu} items=${[
-        !admin && !s.me.is_editor && ['Anmäl gruppen', () => setReporting(true)],
-        // Redaktionen sköter kategori och borttagning i sin gemensamma tråd om gruppen - samma ställe för allt.
-        s.me.is_editor && !grp.locked && ['Redaktionens tråd om gruppen', () => go('/redaktion/grupper/' + id)],
-      ]} /></span>
-      <span class=${'group-ring' + (grp.verified_at ? ' verified' : '') + (grp.actor ? ' actor' : '') + (grp.locked ? ' editorial' : '')} title=${grp.verified_at ? (grp.actor ? 'Verifierad aktör' : 'Verifierad av Redaktionen') : 'Inte verifierad'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${84} /></span>
-      <div class="stats">
-        <div><b>${list.length}</b><span>inlägg</span></div>
-        <button type="button" class="stat-btn" onClick=${() => { setTab('medlemmar'); requestAnimationFrame(() => document.querySelector('.typed-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }}>
-          <b>${grp.members.length}</b><span>medlemmar</span></button>
-        <div><b>${grp.highlights.length}</b><span>projekt</span></div>
-      </div>
-    </div>
-    <div class="profile-info"><strong>${grp.name}</strong>${placeText(grp) && html`<span class="group-place">${placeText(grp)}</span>`}${grp.description && html`<p><${RichText} text=${grp.description} tagTab="grupper" /></p>`}
-      ${grp.homepage && html`<a class="homepage" href=${grp.homepage} target="_blank" rel="noopener noreferrer">${prettyUrl(grp.homepage)}</a>`}</div>
-    ${!hasAdmin && !grp.locked && html`<div class="nudge admin-nudge">
+  // Samma delar på mobilen och datorn; på bred skärm (från 1100 px) blir sidan en egen webbsida (se nedan).
+  const knownMember = grp.members.some((m) => m.user.id === s.me.id && (m.verified || m.role === 'admin'));
+  const moreMenu = html`<${MoreMenu} items=${[
+    !admin && !s.me.is_editor && ['Anmäl gruppen', () => setReporting(true)],
+    // Redaktionen sköter kategori och borttagning i sin gemensamma tråd om gruppen - samma ställe för allt.
+    s.me.is_editor && !grp.locked && ['Redaktionens tråd om gruppen', () => go('/redaktion/grupper/' + id)],
+  ]} />`;
+  const avatar = (size) => html`<span class=${'group-ring' + (grp.verified_at ? ' verified' : '') + (grp.actor ? ' actor' : '') + (grp.locked ? ' editorial' : '')} title=${grp.verified_at ? (grp.actor ? 'Verifierad aktör' : 'Verifierad av Redaktionen') : 'Inte verifierad'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${size} /></span>`;
+  const showMembers = () => {
+    if (wide) { setFolkOpen(true); requestAnimationFrame(() => document.querySelector('.gs-folk')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })); return; }
+    setTab('medlemmar'); requestAnimationFrame(() => document.querySelector('.typed-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+  const stats = html`<div class="stats">
+    <div><b>${list.length}</b><span>inlägg</span></div>
+    <button type="button" class="stat-btn" onClick=${showMembers}><b>${grp.members.length}</b><span>medlemmar</span></button>
+    <div><b>${grp.highlights.length}</b><span>projekt</span></div>
+  </div>`;
+  const info = html`<strong>${grp.name}</strong>${placeText(grp) && html`<span class="group-place">${placeText(grp)}</span>`}${grp.description && html`<p><${RichText} text=${grp.description} tagTab="grupper" /></p>`}
+    ${grp.homepage && html`<a class="homepage" href=${grp.homepage} target="_blank" rel="noopener noreferrer">${prettyUrl(grp.homepage)}</a>`}`;
+  const nudge = !hasAdmin && !grp.locked && html`<div class="nudge admin-nudge">
       <span>${grp.imported_from
           ? html`Hämtad från <a href=${'https://' + grp.imported_from} target="_blank" rel="noopener noreferrer">${grp.imported_from}</a> och har ingen admin än - Redaktionen tar hand om den så länge.`
           : html`<b>Gruppen har ingen admin</b> just nu - Redaktionen tar hand om den så länge.`}
         <small>${s.me.is_editor ? 'Du är med i Redaktionen och kan redan ändra gruppen via kugghjulet uppe till höger.' : pending ? 'Din förfrågan om att bli admin väntar på Redaktionen.' : grp.imported_from ? 'Är det er grupp? Bli admin och ta över den.' : 'Är du med i gruppen? Bli admin och ta hand om den.'}</small></span>
       ${!pending && !s.me.is_editor && html`<button class="btn small primary" onClick=${() => (member ? setAsking(true) : join())}>Bli admin</button>`}
-    </div>`}
-    ${member && html`<a class="pbtn post-here" href=${'#/ny?flik=flode&grupp=' + id}><${Icon} name="add" size=${18} /> Lägg upp</a>`}
-    <div class="profile-buttons">
-      ${!grp.members.some((m) => m.user.id === s.me.id && (m.verified || m.role === 'admin')) && html`<${FollowButton} groupId=${id} />`}
+    </div>`;
+  const postHere = member && html`<a class="pbtn post-here" href=${'#/ny?flik=flode&grupp=' + id}><${Icon} name="add" size=${18} /> Lägg upp</a>`;
+  const buttons = html`
+      ${!knownMember && html`<${FollowButton} groupId=${id} />`}
       <${MemberButton} group=${grp} onChange=${(what) => { g.reload(); if (what === 'join' && !hasAdmin && !grp.locked) setAsking(true); }} />
-      ${grp.members.some((m) => m.user.id === s.me.id && (m.verified || m.role === 'admin')) && html`<button type="button" class="pbtn" onClick=${async () => { const cid = await attempt(() => api.groupChat(id)); if (cid) go('/samtal/' + cid); }}>Meddelande</button>`}
-      ${!admin && hasAdmin && !grp.members.some((m) => m.user.id === s.me.id && m.verified) && html`<button type="button" class="pbtn" onClick=${() => chatWithAdmins(grp)}>Skriv till admins</button>`}
-    </div>
-
-    </div>
-    <aside class="pp-side">
-    <${PageAddress} handle=${grp.handle} />
-    ${asking && html`<${AdminRequestForm} group=${grp} onClose=${() => setAsking(false)} onDone=${() => { setAsking(false); mine.reload(); }} />`}
-    ${grp.friends_enabled !== false && (admin || grp.friends.length > 0) && html`<div class="label pad-x label-info">Vänner
-      <button type="button" class="info-i" aria-expanded=${friendInfo} aria-label="Vad betyder Vänner?" onClick=${() => setFriendInfo((x) => !x)}>i</button></div>
-    ${friendInfo && html`<p class="hint pad-x small friend-info">Andra grupper och aktörer som ${grp.name} hänger ihop med. <b>Med bock</b> är kopplingen bekräftad från båda hållen. Utan bock har bara ${grp.name} valt dem.</p>`}
-    <div class="row-scroll friends">
+      ${knownMember && html`<button type="button" class="pbtn" onClick=${async () => { const cid = await attempt(() => api.groupChat(id)); if (cid) go('/samtal/' + cid); }}>Meddelande</button>`}
+      ${!admin && hasAdmin && !grp.members.some((m) => m.user.id === s.me.id && m.verified) && html`<button type="button" class="pbtn" onClick=${() => chatWithAdmins(grp)}>Skriv till admins</button>`}`;
+  const askForm = asking && html`<${AdminRequestForm} group=${grp} onClose=${() => setAsking(false)} onDone=${() => { setAsking(false); mine.reload(); }} />`;
+  const showFriends = grp.friends_enabled !== false && (admin || grp.friends.length > 0);
+  const friendInfoText = friendInfo && html`<p class="hint pad-x small friend-info">Andra grupper och aktörer som ${grp.name} hänger ihop med. <b>Med bock</b> är kopplingen bekräftad från båda hållen. Utan bock har bara ${grp.name} valt dem.</p>`;
+  const friendRow = html`<div class="row-scroll friends">
       ${admin && html`<button class="mini friend friend-new" onClick=${() => setAddingFriend(true)} aria-label="Lägg till en vän"><span class="hl-cover new small">+</span><span class="member-name">Lägg till</span></button>`}
       ${grp.friends.map((f) => html`<span class="mini friend" key=${f.id}>
         <a href=${'#/grupp/' + f.id} title=${f.verified ? `${f.name} - bekräftad från båda hållen` : `${f.name} - inte bekräftad av ${f.name} än`}><span class="friend-av"><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '') + (f.locked ? ' editorial' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span>
           ${f.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Bekräftad från båda hållen" /></span>`}</span>
           <span class="member-name">${f.name}</span></a>
         ${admin && html`<button class="friend-x" aria-label=${`Ta bort ${f.name} som vän`} onClick=${async () => { if (confirm(`Ta bort ${f.name} som vän?`) && await attempt(() => api.setFriend(id, f.id, false))) g.reload(); }}>×</button>`}</span>`)}
-    </div>`}
-    ${addingFriend && html`<${Sheet} onClose=${() => setAddingFriend(false)}>
+    </div>`;
+  const friendInfoBtn = html`<button type="button" class="info-i" aria-expanded=${friendInfo} aria-label="Vad betyder Vänner?" onClick=${(e) => { e.preventDefault(); setFriendInfo((x) => !x); }}>i</button>`;
+  const friendSheet = addingFriend && html`<${Sheet} onClose=${() => setAddingFriend(false)}>
       <p class="sheet-title">Lägg till en vän</p>
       <div class="pad-x friend-pick"><${GroupPicker} groups=${[]} memberHint=${false} allowLocked others=${(all.data || []).filter((x) => x.id !== id && !grp.friends.some((f) => f.id === x.id))} value=${null}
         placeholder="Skriv namnet på en grupp eller aktör…" onChange=${async (fid) => { setAddingFriend(false); if (await attempt(() => api.setFriend(id, fid, true), 'Tillagd som vän')) g.reload(); }} /></div>
       <button class="sheet-item muted" onClick=${() => setAddingFriend(false)}>Avbryt</button>
-    <//>`}
-
-    ${(member || grp.highlights.length > 0) && html`<div class="label pad-x">Projekt</div>
-    <div class="row-scroll highlights">
+    <//>`;
+  const showProjects = member || grp.highlights.length > 0;
+  const projectRow = html`<div class="row-scroll highlights">
       ${member && html`<button class="mini" onClick=${() => setHl({ highlight: { title: '', description: '', post_ids: [] }, edit: true })}>
         <span class="hl-cover new">+</span><span>Nytt</span></button>`}
       ${grp.highlights.map((h) => html`<button class="mini" key=${h.id} onClick=${() => setHl({ highlight: h, edit: false })}>
         <span class="hl-cover">${coverUrl(h) ? html`<img src=${coverUrl(h)} alt="" loading="lazy" decoding="async" />` : h.title[0]}</span><span>${h.title}</span></button>`)}
-    </div>`}
+    </div>`;
+  const members = () => admin ? html`<${MembersEditor} id=${id} grp=${grp} reload=${g.reload} />` : grp.members.length ? html`<div class="list members-list">
+        ${[...grp.members].sort((a, b) => (b.role === 'admin') - (a.role === 'admin')).map((m) => html`<a class="row" href=${'#/profil/' + m.user.id} key=${m.user.id}>
+          <span class="member-av"><${Avatar} src=${m.user.avatar_url} name=${m.user.name} size=${40} />${m.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Verifierad medlem" /></span>`}</span>
+          <span class="row-main"><strong>${m.user.name}</strong>${m.role === 'admin' && !grp.locked && html`<small class="muted">Admin</small>`}</span></a>`)}
+      </div>` : html`<p class="empty">Inga medlemmar än.</p>`;
 
-    </aside>
-    <div class="pp-main">
+  // Datorn: en egen webbsida. Knapparna i en rad överst, sedan bild, text och en spalt med karta, nätverk, vänner
+  // och folk. Under det projekten, och längst ner inläggen (4/5) bredvid gruppens kalender (1/5).
+  const site = wide && html`<div class="gsite">
+    <div class="gs-bar">
+      ${postHere}${buttons}
+      <span class="gs-bar-end">
+        ${admin && html`<a class="iconbtn" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a>`}
+        ${moreMenu}
+      </span>
+    </div>
+    <div class="gs-head">
+      <div class="gs-av">${avatar(148)}</div>
+      <div class="gs-info profile-info">${info}
+        ${stats}
+        <${PageAddress} handle=${grp.handle} />
+        ${nudge}${askForm}
+      </div>
+      <aside class="gs-side">
+        ${mapGroups.length ? html`<div class="gs-map"><${MapPanel} groups=${mapGroups} zoom=${14} compact /></div>`
+          : admin && html`<a class="gs-empty" href=${`#/grupp/${id}/installningar`}><${Icon} name="map" size=${18} /> Lägg till en adress så syns gruppen på kartan</a>`}
+        ${links > 0 && html`<div class="gs-block"><div class="gs-label">Nätverk</div><div class="gs-net"><${NetworkPanel} focus=${id} /></div></div>`}
+        ${showFriends && html`<details class="gs-fold">
+          <summary><span>Vänner</span><span class="gs-n">${grp.friends.length}</span>${friendInfoBtn}</summary>
+          ${friendInfoText}
+          ${grp.friends.length || admin ? friendRow : ''}
+        </details>`}
+        <details class="gs-fold gs-folk" open=${folkOpen} onToggle=${(e) => setFolkOpen(e.currentTarget.open)}>
+          <summary><span>Folk</span><span class="gs-n">${grp.members.length}</span></summary>
+          ${members()}
+        </details>
+      </aside>
+    </div>
+    ${showProjects && html`<section class="gs-projects"><div class="gs-label">Projekt</div>${projectRow}</section>`}
+    <div class="gs-body">
+      <div class="gs-posts">
+        <${TypedPostGrid} posts=${list} showAuthor skip=${['evenemang']} tab=${tab} onTab=${setTab}
+          empty=${member ? 'Inga inlägg än - lägg upp det första.' : 'Gruppen har inga inlägg än.'} />
+      </div>
+      <aside class="gs-cal">
+        <div class="gs-label">Kalender</div>
+        <${EventsList} place=${{ level: 'world' }} subscribe=${false} match=${(p) => (p.group_id || p.group?.id) === id}
+          empty=${html`<p class="gs-quiet">Inga kommande evenemang.${member ? html` <a class="link" href=${'#/ny?flik=evenemang&grupp=' + id}>Lägg upp ett</a>` : ''}</p>`} />
+      </aside>
+    </div>
+  </div>`;
+
+  return html`<div class="page">
+    ${wide ? site : html`
+    <${Header} title=${grp.name} back right=${admin && html`<a class="iconbtn" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a>`} />
+    <div class="gp-narrow">
+    <div class="profile-head">
+      <span class="profile-more">${moreMenu}</span>
+      ${avatar(84)}
+      ${stats}
+    </div>
+    <div class="profile-info">${info}</div>
+    ${nudge}
+    ${postHere}
+    <div class="profile-buttons">${buttons}</div>
+    <${PageAddress} handle=${grp.handle} />
+    ${askForm}
+    ${showFriends && html`<div class="label pad-x label-info">Vänner ${friendInfoBtn}</div>
+    ${friendInfoText}
+    ${friendRow}`}
+    ${showProjects && html`<div class="label pad-x">Projekt</div>${projectRow}`}
     <div class="grid-sep"></div>
     <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab}
       extra=${[...(mapGroups.length ? [['karta', 'Karta', mapGroups.length, () => html`<${MapPanel} groups=${mapGroups} zoom=${14} compact />`]] : []),
         ...(links > 0 ? [['natverk', 'Nätverk', links, () => html`<${NetworkPanel} focus=${id} />`]] : []),
-        ['medlemmar', 'Folk', grp.members.length, () => admin ? html`<${MembersEditor} id=${id} grp=${grp} reload=${g.reload} />` : html`<div class="list members-list">
-        ${[...grp.members].sort((a, b) => (b.role === 'admin') - (a.role === 'admin')).map((m) => html`<a class="row" href=${'#/profil/' + m.user.id} key=${m.user.id}>
-          <span class="member-av"><${Avatar} src=${m.user.avatar_url} name=${m.user.name} size=${40} />${m.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Verifierad medlem" /></span>`}</span>
-          <span class="row-main"><strong>${m.user.name}</strong>${m.role === 'admin' && !grp.locked && html`<small class="muted">Admin</small>`}</span></a>`)}
-      </div>`]]} />
-    </div>
-    </div>
+        ['medlemmar', 'Folk', grp.members.length, members]]} />
+    </div>`}
+    ${friendSheet}
 
     ${reporting && html`<${ReportForm} kind="group" id=${id} name=${grp.name} onClose=${() => setReporting(false)} />`}
 
