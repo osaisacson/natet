@@ -409,7 +409,7 @@ export const api = {
       g.avatar_url !== before.avatar_url && 'bytte bild',
       ['country', 'region', 'city', 'address', 'postcode'].some((k) => (g[k] || null) !== (before[k] || null)) && 'ändrade platsen',
       (g.self_type || null) !== (before.self_type || null) && `sa att gruppen är ${g.self_type === 'actor' ? 'en aktör' : 'en grupp'}`,
-      (g.friends_enabled ?? true) !== (before.friends_enabled ?? true) && (g.friends_enabled ? 'slog på vänner' : 'stängde av vänner'),
+      (g.friends_enabled ?? true) !== (before.friends_enabled ?? true) && (g.friends_enabled ? 'slog på kopplingar' : 'stängde av kopplingar'),
     ].filter(Boolean);
     if (changed.length) adminLog(id, 'settings', null, changed.join(' · '));
     persist();
@@ -418,8 +418,8 @@ export const api = {
       // Förfrågan eller bekräftelse. En bekräftelse syns också i den andra gruppens panel, i tråden om den här gruppen.
       const name = groupOf(friendId)?.name || 'en grupp';
       const mutual = db.groupFriends.some((f) => f.group_id === friendId && f.friend_id === groupId);
-      adminLog(groupId, on ? 'friend' : 'unfriend', friendId, !on ? `tog bort ${name} som vän` : mutual ? `bekräftade vänskapen med ${name}` : `skickade en vänförfrågan till ${name}`);
-      if (on && mutual) adminLog(friendId, 'friend', groupId, 'bekräftade vänskapen');
+      adminLog(groupId, on ? 'friend' : 'unfriend', friendId, !on ? `tog bort kopplingen till ${name}` : mutual ? `bekräftade kopplingen med ${name}` : `skickade en kopplingsförfrågan till ${name}`);
+      if (on && mutual) adminLog(friendId, 'friend', groupId, 'bekräftade kopplingen');
     } db.groupFriends = db.groupFriends.filter((f) => !(f.group_id === groupId && f.friend_id === friendId)); if (on) db.groupFriends.push({ group_id: groupId, friend_id: friendId, created_at: now() }); persist(); },
   async listFriendships() { return clone(db.groupFriends || []); },
   async adminGroupsTodo() {

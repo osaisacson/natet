@@ -142,18 +142,18 @@ export function GroupView({ id }) {
   const showFriends = grp.friends_enabled !== false && (admin || grp.friends.length > 0);
   const friendInfoText = friendInfo && html`<p class="hint pad-x small friend-info">Andra grupper och aktörer som ${grp.name} hänger ihop med. <b>Med bock</b> är kopplingen bekräftad från båda hållen. Utan bock har bara ${grp.name} valt dem.</p>`;
   const friendRow = html`<div class="row-scroll friends">
-      ${admin && html`<button class="mini friend friend-new" onClick=${() => setAddingFriend(true)} aria-label="Lägg till en vän"><span class="hl-cover new small">+</span><span class="member-name">Lägg till</span></button>`}
+      ${admin && html`<button class="mini friend friend-new" onClick=${() => setAddingFriend(true)} aria-label="Lägg till en koppling"><span class="hl-cover new small">+</span><span class="member-name">Lägg till</span></button>`}
       ${grp.friends.map((f) => html`<span class="mini friend" key=${f.id}>
         <a href=${'#/grupp/' + f.id} title=${f.verified ? `${f.name} - bekräftad från båda hållen` : `${f.name} - inte bekräftad av ${f.name} än`}><span class="friend-av"><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '') + (f.locked ? ' editorial' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span>
           ${f.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Bekräftad från båda hållen" /></span>`}</span>
           <span class="member-name">${f.name}</span></a>
-        ${admin && html`<button class="friend-x" aria-label=${`Ta bort ${f.name} som vän`} onClick=${async () => { if (confirm(`Ta bort ${f.name} som vän?`) && await attempt(() => api.setFriend(id, f.id, false))) g.reload(); }}>×</button>`}</span>`)}
+        ${admin && html`<button class="friend-x" aria-label=${`Ta bort kopplingen till ${f.name}`} onClick=${async () => { if (confirm(`Ta bort kopplingen till ${f.name}?`) && await attempt(() => api.setFriend(id, f.id, false))) g.reload(); }}>×</button>`}</span>`)}
     </div>`;
-  const friendInfoBtn = html`<button type="button" class="info-i" aria-expanded=${friendInfo} aria-label="Vad betyder Vänner?" onClick=${(e) => { e.preventDefault(); setFriendInfo((x) => !x); }}>i</button>`;
+  const friendInfoBtn = html`<button type="button" class="info-i" aria-expanded=${friendInfo} aria-label="Vad betyder Kopplingar?" onClick=${(e) => { e.preventDefault(); setFriendInfo((x) => !x); }}>i</button>`;
   const friendSheet = addingFriend && html`<${Sheet} onClose=${() => setAddingFriend(false)}>
-      <p class="sheet-title">Lägg till en vän</p>
+      <p class="sheet-title">Lägg till en koppling</p>
       <div class="pad-x friend-pick"><${GroupPicker} groups=${[]} memberHint=${false} allowLocked others=${(all.data || []).filter((x) => x.id !== id && !grp.friends.some((f) => f.id === x.id))} value=${null}
-        placeholder="Skriv namnet på en grupp eller aktör…" onChange=${async (fid) => { setAddingFriend(false); if (await attempt(() => api.setFriend(id, fid, true), 'Tillagd som vän')) g.reload(); }} /></div>
+        placeholder="Skriv namnet på en grupp eller aktör…" onChange=${async (fid) => { setAddingFriend(false); if (await attempt(() => api.setFriend(id, fid, true), 'Tillagd som koppling')) g.reload(); }} /></div>
     <//>`;
   const showProjects = member || grp.highlights.length > 0;
   const netText = html`<p class="hint small friend-info">Kopplingar ${grp.name} har till andra grupper. Syns sen under 'Nätverk' nedan. <b>Med bock</b> är kopplingen bekräftad från båda hållen.</p>`;
@@ -210,10 +210,10 @@ export function GroupView({ id }) {
         ${mapGroups.length ? html`<div class="gs-map"><${MapPanel} groups=${mapGroups} zoom=${14} compact /></div>`
           : admin && html`<a class="gs-empty" href=${`#/grupp/${id}/installningar`}><${Icon} name="map" size=${18} /> Lägg till en adress så syns gruppen på kartan</a>`}
         ${placeText(grp) && html`<div class="gs-place">${placeText(grp)}</div>`}
-        ${admin && grp.friends_enabled !== false && !grp.friends.length && html`<button type="button" class="gs-empty" onClick=${() => setAddingFriend(true)}><${Icon} name="add" size=${18} /> Lägg till en vän</button>`}
+        ${admin && grp.friends_enabled !== false && !grp.friends.length && html`<button type="button" class="gs-empty" onClick=${() => setAddingFriend(true)}><${Icon} name="add" size=${18} /> Lägg till en koppling</button>`}
         ${grp.friends.length > 0 && html`<div class="gs-block"><div class="gs-label">Nätverk</div><div class="gs-net"><${NetworkPanel} focus=${id} /></div></div>`}
         ${!admin && showFriends && grp.friends.length > 0 && html`<details class="gs-fold">
-          <summary><span>Vänner</span><span class="gs-n">${grp.friends.length}</span>${friendInfoBtn}</summary>
+          <summary><span>Kopplingar</span><span class="gs-n">${grp.friends.length}</span>${friendInfoBtn}</summary>
           ${friendInfoText}
           ${friendRow}
         </details>`}
@@ -249,7 +249,7 @@ export function GroupView({ id }) {
         ...(links > 0 || showFriends ? [['natverk', 'Nätverk', links, () => html`<div class="net-sec">
           ${admin && grp.friends_enabled !== false && html`<div class="net-sec-head"><button type="button" class="link small hs-add" onClick=${() => setAddingFriend(true)}>+ Lägg till</button></div>`}
           ${links > 0 ? html`<${NetworkPanel} focus=${id} />` : html`<div class="pad-x net-empty">${netText}</div>`}
-          ${showFriends && grp.friends.length > 0 && html`<div class="label pad-x label-info">Vänner ${friendInfoBtn}</div>${friendInfoText}${friendRow}`}</div>`]] : []),
+          ${showFriends && grp.friends.length > 0 && html`<div class="label pad-x label-info">Kopplingar ${friendInfoBtn}</div>${friendInfoText}${friendRow}`}</div>`]] : []),
         ['medlemmar', 'Folk', approved.length, members]]} />
     </div>`}
     ${friendSheet}
@@ -386,12 +386,12 @@ function AdminThread({ id, grp, onChange }) {
       return {
         href: '#/grupp/' + tid,
         todo: asks && !friend,
-        text: asks && !friend ? 'vill att ni blir vänner.' : '',
-        status: friend ? (friend.verified ? 'Vänner' : 'Vänförfrågan skickad') : 'Inte vänner',
+        text: asks && !friend ? 'vill att ni kopplas ihop.' : '',
+        status: friend ? (friend.verified ? 'Kopplade' : 'Kopplingsförfrågan skickad') : 'Inte kopplade',
         actions: [
-          friend ? ['Ta bort som vän', () => act(tid, () => api.setFriend(id, tid, false), `${t.name} är inte längre vän`), 'danger']
-            : asks ? ['Bekräfta vänskapen', () => act(tid, () => api.setFriend(id, tid, true), `Ni är vänner med ${t.name}`), 'ok']
-            : ['Lägg till som vän', () => act(tid, () => api.setFriend(id, tid, true), `${t.name} är tillagd som vän`), 'ok'],
+          friend ? ['Ta bort kopplingen', () => act(tid, () => api.setFriend(id, tid, false), `Kopplingen till ${t.name} är borttagen`), 'danger']
+            : asks ? ['Bekräfta kopplingen', () => act(tid, () => api.setFriend(id, tid, true), `Ni är kopplade till ${t.name}`), 'ok']
+            : ['Lägg till som koppling', () => act(tid, () => api.setFriend(id, tid, true), `${t.name} är tillagd som koppling`), 'ok'],
         ],
       };
     }
@@ -429,7 +429,7 @@ function AdminThread({ id, grp, onChange }) {
         : r.l ? html`<${LogEntry} key=${r.key} l=${r.l} />`
         : html`<${Comment} key=${r.key} c=${r.c} kids=${kids} me=${s.me.id} editor=${false} reload=${reload} ops=${ops} />`)}
       ${!rows.length && needle && html`<p class="muted small fb-none">Inget i tråden matchar ”${q.trim()}”.</p>`}
-      ${!rows.length && !needle && html`<p class="muted small fb-none">Här hamnar allt admins gör - nya som vill vara med, verifieringar, admins och vänner - och det ni skriver till varandra. Bara gruppens admins ser tråden.</p>`}
+      ${!rows.length && !needle && html`<p class="muted small fb-none">Här hamnar allt admins gör - nya som vill vara med, verifieringar, admins och kopplingar - och det ni skriver till varandra. Bara gruppens admins ser tråden.</p>`}
     </div>`;
 }
 
@@ -523,7 +523,7 @@ function GroupSettings({ id }) {
       <label>Hemsida <small>(valfri)</small><input inputmode="url" autocapitalize="off" value=${homepage ?? grp.homepage ?? ''} onInput=${(e) => setHomepage(e.target.value)} placeholder="https://…" /></label>
       <${PlaceFields} value=${where || { country: grp.country || 'Sverige', region: grp.region || '', city: grp.city || '', address: grp.address || '', postcode: grp.postcode || null, lat: grp.lat ?? null, lng: grp.lng ?? null }} onChange=${setWhere} />
       <label class="check"><input type="checkbox" checked=${friendsOn === undefined ? grp.friends_enabled !== false : friendsOn} onChange=${(e) => setFriendsOn(e.target.checked)} />
-        <span>Visa Vänner <small>Andra grupper och aktörer ni hänger ihop med, överst på gruppens sida och i nätverket.</small></span></label>
+        <span>Visa Kopplingar <small>Andra grupper och aktörer ni hänger ihop med, överst på gruppens sida och i nätverket.</small></span></label>
       <button class="btn primary block">Spara</button>
     </form>
 
@@ -533,7 +533,7 @@ function GroupSettings({ id }) {
         <li>Den som skapar en grupp blir admin.</li>
         <li>Admins ändrar namn, beskrivning och bild, lägger till och tar bort medlemmar, utser fler admins och kan publicera inlägg som gruppen.</li>
         <li>Alla medlemmar kan skapa och redigera gruppens projekt.</li>
-        <li>Vänner bekräftas av den andra gruppens admins.</li>
+        <li>Kopplingar bekräftas av den andra gruppens admins.</li>
         <li>Lämnar sista admin blir den som varit med längst admin.</li>
         <li>Har ingen admin varit inloggad på ett år mejlas admins - efter 30 dagar tar den medlem som varit med längst över.</li>
       </ul>

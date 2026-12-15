@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['15 december', 'Grupper och aktörer har Kopplingar i stället för Vänner - och kopplingsförfrågningar i stället för vänförfrågningar.', '1.225'],
   ['15 december', 'Admins ser gruppens Nätverk överst, hopfällt ovanför Projekt.', '1.224'],
   ['15 december', 'Startchecklistan bockar av stegen av sig själv när du gjort dem, och kan stängas för gott.', '1.223'],
   ['15 december', 'Gå med i en grupp är en förfrågan: knappen visar Förfrågan skickad, och man syns bland medlemmarna först när en admin godkänt en.', '1.222'],

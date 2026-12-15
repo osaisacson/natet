@@ -33,7 +33,7 @@ export async function checklistDone(st) {
     grupp: adminIds.length > 0,
     post: (posts || []).length > 0,
     skriv: (convs || []).length > 0 || (chats || []).length > 0,
-    // En grupp man är admin för har en vän (eller har skickat en vänförfrågan).
+    // En grupp man är admin för har en koppling (eller har skickat en kopplingsförfrågan).
     koppling: (groups || []).some((g) => g && ((g.friends || []).length > 0)),
     // Skrivit en tråd eller röstat i n/feedback.
     feedback: (feedback || []).some((t) => t.author_id === me.id || t.my_vote),
