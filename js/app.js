@@ -124,7 +124,8 @@ function SokRedirect({ tab, tag }) {
 
 // Menyn till vänster på datorn är hopfälld (bara ikoner) tills man fäller ut den. Valet sparas i webbläsaren.
 const RAIL_KEY = 'rail-open';
-if (localStorage.getItem(RAIL_KEY) === '1') document.documentElement.classList.add('rail-open');
+// Menyn till vänster fälls inte längre ut.
+localStorage.removeItem(RAIL_KEY);
 function RailToggle() {
   const [open, setOpen] = useState(() => document.documentElement.classList.contains('rail-open'));
   const toggle = () => {
@@ -147,9 +148,8 @@ function BottomNav({ r }) {
     ${item('#/', 'Hem', !a, html`<span class="nav-home-ico"><${Icon} name="home" size=${26} /></span><span class="net-logo nav-logo" aria-hidden="true"></span>`, 0, 'nav-home', goHome)}
     ${item('#/ny', 'Lägg upp', a === 'ny', html`<span class="nav-new-btn"><${Icon} name="add" size=${26} /></span>`, 0, 'nav-new', newHere)}
     ${s.me.visitor
-      ? item('#/', 'Logga in', false, html`<span class="nav-avatar"><${Avatar} name="?" size=${26} /></span>`, 0, '', (e) => { e.preventDefault(); needAccount('ha en profil'); })
-      : item('#/profil/' + s.me.id, 'Profil', a === 'profil' && b === s.me.id, html`<span class="nav-avatar"><${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${26} /></span>`)}
-    <${RailToggle} />
+      ? item('#/', 'Logga in', false, html`<span class="nav-avatar"><${Avatar} name="?" size=${26} /></span>`, 0, 'nav-profile', (e) => { e.preventDefault(); needAccount('ha en profil'); })
+      : item('#/profil/' + s.me.id, 'Profil', a === 'profil' && b === s.me.id, html`<span class="nav-avatar"><${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${26} /></span>`, 0, 'nav-profile')}
   </nav>`;
 }
 

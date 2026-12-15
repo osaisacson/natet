@@ -580,8 +580,7 @@ export function Home({ tab: startTab }) {
           <a class="hs-expand" href="#/karta" aria-label="Öppna kartan" title="Öppna kartan"><${Icon} name="expand" size=${16} /></a></div>
       </section>`}
       ${tab !== 'natverk' && html`<section class="hs-block">
-        <div class="hs-head"><span class="gs-label">Nätverk</span>
-          <button type="button" class="hs-add" onClick=${() => dispatchEvent(new Event('ny-koppling'))}><${PlusMark} size=${12} /> Lägg till koppling</button></div>
+        <div class="hs-head"><span class="gs-label">Nätverk</span></div>
         <div class="hs-net hs-box"><${NetworkPanel} place=${place} />
           <a class="hs-expand" href="#/natverk" aria-label="Öppna nätverket" title="Öppna nätverket"><${Icon} name="expand" size=${16} /></a></div>
       </section>`}

@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['15 december', 'Menyn till vänster på datorn: loggan i linje med toppraden, profilen längst ner, en diskret skiljelinje och ingen utfällning.', '1.230'],
   ['15 december', 'Varje evenemang har en egen knapp för att lägga till det i din kalender.', '1.229'],
   ['15 december', 'Ny inloggningssida: Skapa konto (Google eller e-post) och Logga in var för sig. Gruppadmins ser förfrågningar om att gå med på klockan. Rutorna överst i flödet är lika breda som inläggen.', '1.228'],
   ['15 december', 'En ny profil ser ut som en fylld, med knappar där innehållet ska stå: Skriv något om dig, gå med i grupper och Lägg upp något under Flöde.', '1.227'],

@@ -2428,3 +2428,10 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .cal-add { flex: none; align-self: center; margin-left: auto; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--accent); display: grid; place-items: center; cursor: pointer; }
 .cal-add:hover { background: var(--bg-soft); }
 .cal-add-btn { display: inline-flex; align-items: center; gap: 6px; }
+/* Menyn till vänster på datorn: loggan i linje med ikonerna i toppraden, profilen längst ner, en diskret skiljelinje */
+@media (min-width: 760px) {
+  .bottomnav { padding-top: 2px; box-shadow: inset -1px 0 0 color-mix(in srgb, var(--line) 55%, transparent); }
+  .bottomnav a.nav-home { margin-top: 0; }
+  .bottomnav a.nav-profile { order: 10; margin-top: auto; width: 52px; height: 52px; }
+  .bottomnav .nav-profile .avatar { width: 34px !important; height: 34px !important; font-size: 12px !important; }
+}
