@@ -66,7 +66,6 @@ function ForumRow({ f }) {
   return html`<a class=${'forum-row' + (f.pinned ? ' pinned' : '')} href=${'#/n/' + f.slug}>
     <span class="forum-main">
       <strong>n/${f.slug}${f.pinned && html` <span class="pin-tag">Fäst</span>`}</strong>
-      ${f.description && html`<span class="forum-desc">${plainText(f.description)}</span>`}
       <small class="muted">${f.group ? html`om <b>${f.group.name}</b> · ` : ''}${f.city ? f.city + ' · ' : ''}${f.thread_count != null ? plural(f.thread_count, 'tråd', 'trådar') + ' · ' : ''}aktiv ${timeAgo(f.last_activity_at || f.created_at)}
         ${f.visible_to?.length ? html` <${OnlyFor} short />` : ''}</small>
     </span>

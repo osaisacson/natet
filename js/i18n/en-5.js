@@ -164,4 +164,5 @@ export default {
   'Videor får en riktig miniatyrbild när de laddas upp. Grupp-, aktörs- och personsidor ser rätt ut i alla fönsterbredder på datorn, och knapparna står intill texten även på stora skärmar.': 'Videos get a real thumbnail when uploaded. Group, actor and person pages look right at every window width on a computer, and the buttons sit next to the text even on large screens.',
   'Zoomraden har en ljus grön ton, en ljusare variant av topraden': 'The zoom row has a light green shade, a lighter version of the top bar',
   'Zoomradens gröna ton är ännu ljusare': 'The zoom row\'s green shade is even lighter',
+  'Forumets lista visar inte samtalens beskrivning - den syns när man öppnat samtalet': 'The forum list no longer shows each conversation\'s description - it shows once you open the conversation',
 };
