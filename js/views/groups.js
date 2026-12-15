@@ -9,7 +9,7 @@ import { AdminRequestForm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome } from './place.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
-import { EventsList } from './calendar.js';
+import { EventsList, PastEvents } from './calendar.js';
 
 // Land, region och stad för en grupp. Förslag hämtas från andra grupper.
 // Var gruppen finns: adressen väljs ur en riktig adresslista, och staden (och regionen) tas därifrån.
@@ -178,6 +178,7 @@ export function GroupView({ id }) {
           <div class="gs-label">Kalender</div>
           <${EventsList} place=${{ level: 'world' }} subscribe=${false} match=${(p) => (p.group_id || p.group?.id) === id}
             empty=${html`<p class="gs-quiet">Inga kommande evenemang.${member ? html` <a class="link" href=${'#/ny?flik=evenemang&grupp=' + id}>Lägg upp ett</a>` : ''}</p>`} />
+          <${PastEvents} posts=${list} />
         </section>
         ${mapGroups.length ? html`<div class="gs-map"><${MapPanel} groups=${mapGroups} zoom=${14} compact /></div>`
           : admin && html`<a class="gs-empty" href=${`#/grupp/${id}/installningar`}><${Icon} name="map" size=${18} /> Lägg till en adress så syns gruppen på kartan</a>`}

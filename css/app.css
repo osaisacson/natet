@@ -2101,3 +2101,14 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
   .gs-info .bio { margin-top: 14px; font-size: 16px; line-height: 1.6; max-width: 64ch; }
   .gs-push { border-top: 1px solid var(--line); padding-top: 12px; }
 }
+/* Tidigare evenemang: hopfällt och diskret under kalendern */
+.past-events { margin-top: 8px; font-size: 13.5px; }
+.past-events summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--muted); padding: 4px 0; }
+.past-events summary::-webkit-details-marker { display: none; }
+.past-events summary::after { content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+.past-events[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+.past-events summary:hover { color: var(--text); }
+.past-event { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 8px; padding: 6px 0; color: var(--muted); text-decoration: none; }
+.past-event small { font-size: 12.5px; }
+.past-event span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.past-event:hover span { color: var(--text); }

@@ -10,7 +10,7 @@ import { ForumResults } from './forum.js';
 import { AddEditorConfirm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome, PlaceSwitcher } from './place.js';
 
-import { EventsList, CalendarSetting } from './calendar.js';
+import { EventsList, CalendarSetting, PastEvents } from './calendar.js';
 import { inPlace, postVisibleAt, postType, placeLabel, zoomOut, canZoomOut, plainText } from '../util.js';
 
 const PROVIDERS = {
@@ -257,6 +257,7 @@ export function Profile({ id, showFollows = false }) {
             <div class="gs-label">Kalender</div>
             <${EventsList} place=${{ level: 'world' }} subscribe=${false} match=${(p) => (p.author_id || p.author?.id) === id}
               empty=${html`<p class="gs-quiet">Inga kommande evenemang.${isMe ? html` <a class="link" href="#/ny?flik=evenemang">Lägg upp ett</a>` : ''}</p>`} />
+            <${PastEvents} posts=${posts.data || []} />
           </section>
           ${isMe && html`<div class="gs-push"><${PushSetting} /></div>`}
         </aside>
