@@ -7,7 +7,7 @@ import { eventTitle, FOLLOWING_ID, fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, S
 import { newComments } from './seen.js';
 import { Editor } from './editor.js';
 import { linkify, RichText } from './richtext.js';
-import { needAccount } from './visitor.js';
+import { needAccount, setVisitor } from './visitor.js';
 import { locale, lang, LANGS, setLang } from './i18n.js';
 export { linkify, RichText };
 
@@ -1264,7 +1264,7 @@ export function AppMenu({ nav = false } = {}) {
       ${item('#/algoritm', 'Algoritm')}
       ${item('#/om', 'Om')}
       ${item('#/n/feedback', 'Ge feedback')}
-      ${state.me && !state.me.visitor && html`<button type="button" class="app-menu-item app-menu-out" role="menuitem" onClick=${async () => { setOpen(false); await api.signOut(); await refreshMe(); go('/'); }}>Logga ut</button>`}
+      ${state.me && !state.me.visitor && html`<button type="button" class="app-menu-item app-menu-out" role="menuitem" onClick=${async () => { setOpen(false); setVisitor(false); try { window.google?.accounts.id.disableAutoSelect(); } catch { /* ok */ } await api.signOut(); await refreshMe(); go('/'); }}>Logga ut</button>`}
     </div>`}
   </span>`;
 }

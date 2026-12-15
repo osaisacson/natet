@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['15 december', 'Loggar man ut kommer man till startsidan, inte till Bara titta lite.', '1.210'],
   ['15 december', 'Logga in med Google direkt på natet.org: är man redan inloggad på Google räcker ett klick, och Googles ruta säger Nätet i stället för en konstig adress.', '1.209'],
   ['15 december', 'Texten när appen laddar står i små kapitäler, som NÄTET.', '1.208'],
   ['15 december', 'Klotet i appikonen är lite större. Ny laddningstext: Knyter ihop.', '1.207'],

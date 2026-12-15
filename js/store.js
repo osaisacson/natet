@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 import { reportError } from './errors.js';
 import { placeFromHome, setOnlyCountry } from './util.js';
-import { visitorChosen, visitorMe, VISITOR_HOME } from './visitor.js';
+import { visitorChosen, visitorMe, VISITOR_HOME, setVisitor } from './visitor.js';
 
 const listeners = new Set();
 // Vald plats för flödet (stad, region, land eller hela världen). Sparas i webbläsaren.
@@ -84,6 +84,8 @@ export async function refreshBadges() {
 export async function refreshMe() {
   const me = await api.getMe();
   setState({ recovering: !!api.isRecovering?.() });
+  // Inloggad: "Bara titta lite" från förut ska inte gälla när man loggar ut igen - då ska man till startsidan.
+  if (me) setVisitor(false);
   if (!me) {
     // Besökare ("Bara titta lite"): ser allt som inte är begränsat till en grupp. Sök utgår från Göteborg.
     if (visitorChosen()) {
