@@ -28,7 +28,15 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(mediaFirst(e.request).catch(() => fetch(e.request)));
     return;
   }
-  if (e.request.method !== 'GET' || u.origin !== self.location.origin || e.request.mode === 'navigate') return;
+  // Själva sidan (index.html) också: annars kan webbläsaren visa en tio minuter gammal sida med gammal laddningsbild
+  // medan koden redan är ny. Blev det en omdirigering skickas den vidare; utan nät tar webbläsaren det den har.
+  if (e.request.method === 'GET' && e.request.mode === 'navigate' && u.origin === self.location.origin) {
+    e.respondWith(fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+      .then((res) => (res.redirected ? Response.redirect(res.url, 302) : res))
+      .catch(() => fetch(e.request)));
+    return;
+  }
+  if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
   e.respondWith(fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(() => fetch(e.request)));
 });
 
