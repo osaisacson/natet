@@ -57,13 +57,13 @@ function Editors() {
     ${s.me.is_editor && html`<p class="small muted">Lägg till någon: gå till personens profil och tryck <b>Lägg till i Redaktionen</b>.</p>`}`;
 }
 
-function DeleteAccount() {
+export function DeleteAccount() {
   async function del() {
     if (!confirm('Radera ditt konto? Din profil, dina inlägg, kommentarer och meddelanden tas bort för gott. Det går inte att ångra.')) return;
     if (prompt('Skriv RADERA för att bekräfta.')?.trim().toUpperCase() !== 'RADERA') return toast('Kontot raderades inte.');
     if (await attempt(() => api.deleteMyAccount(), 'Ditt konto är raderat')) { location.hash = '#/'; location.reload(); }
   }
-  return html`<p>Raderar du kontot tas din profil, plats, dina inlägg, kommentarer, meddelanden och röster bort direkt. Grupper du har skapat finns kvar för de andra medlemmarna.</p>
+  return html`<p>Raderar du kontot tas din profil, plats, dina inlägg, kommentarer, meddelanden och röster bort direkt. Bilder och filer du har laddat upp raderas också. Grupper du har skapat finns kvar för de andra medlemmarna.</p>
     <button class="btn danger" onClick=${del}>Radera mitt konto</button>`;
 }
 

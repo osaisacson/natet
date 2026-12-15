@@ -3795,3 +3795,9 @@ drop function if exists public.notify_join_request();
 delete from notifications where kind = 'join' and body like 'vill gå med i % - godkänn på adminsidan';
 select (select count(*) from notifications where kind = 'join') as forfragningsnotiser_kvar,
        (select count(*) from pg_trigger where tgname = 'group_members_join_request') as trigger_kvar;
+
+-- ========== 074-radera-egna-filer.sql ==========
+-- 074: Den som raderar sitt konto får också ta bort sina egna filer i meddelanden (bilderna i media gick redan).
+drop policy if exists "ta bort egna filer i meddelanden" on storage.objects;
+create policy "ta bort egna filer i meddelanden" on storage.objects for delete to authenticated
+  using (bucket_id = 'meddelanden' and (storage.foldername(name))[1] = auth.uid()::text);

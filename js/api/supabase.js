@@ -706,7 +706,25 @@ export const api = {
   async setReportDone(id, done) { ok(await sb.rpc('set_report_done', { p_id: id, p_done: !!done })); },
   async revertLog(id) { ok(await sb.rpc('revert_log', { p_id: id })); },
   async editorDelete(kind, id) { ok(await sb.rpc('editor_delete', { p_kind: kind, p_id: id })); },
-  async deleteMyAccount() { ok(await sb.rpc('delete_my_account')); await sb.auth.signOut(); meId = null; },
+  // Radera kontot helt: först ens uppladdade bilder och filer (utom gruppbilder, grupperna finns kvar), sen allt i databasen.
+  async deleteMyAccount() {
+    const me = needMe();
+    const editors = ok(await sb.from('editors').select('user_id'));
+    if (editors.some((e) => e.user_id === me) && editors.length <= 1) throw new Error('Du är sista personen i Redaktionen. Lägg till någon annan först.');
+    const keep = new Set(ok(await sb.from('groups').select('avatar_url').like('avatar_url', `%/${me}/%`)).map((g) => g.avatar_url.split('/').slice(-2).join('/')));
+    const files = async (bucket, dir) => {
+      const { data } = await sb.storage.from(bucket).list(dir, { limit: 1000 });
+      const out = [];
+      for (const f of data || []) out.push(...(f.id ? [`${dir}/${f.name}`] : await files(bucket, `${dir}/${f.name}`)));
+      return out;
+    };
+    for (const bucket of ['media', 'meddelanden']) {
+      const paths = (await files(bucket, me).catch(() => [])).filter((p) => !keep.has(p));
+      for (let i = 0; i < paths.length; i += 100) await sb.storage.from(bucket).remove(paths.slice(i, i + 100)).catch(() => {});
+    }
+    ok(await sb.rpc('delete_my_account'));
+    await sb.auth.signOut(); meId = null;
+  },
 
   // ---- Forum: samtal (n/namn) med trådar. Feedbacken är samtalet n/feedback. ----
   async listForums() {

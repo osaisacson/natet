@@ -6,7 +6,7 @@ import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, to
 import { setVisitor } from '../visitor.js';
 import { lang, LANGS, setLang } from '../i18n.js';
 import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, MoveNotice } from '../ui.js';
-import { Terms } from './help.js';
+import { Terms, DeleteAccount } from './help.js';
 import { ForumResults } from './forum.js';
 import { AddEditorConfirm } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome, PlaceSwitcher } from './place.js';
@@ -490,6 +490,8 @@ export function EditProfile({ section }) {
     ${!s.me.visitor && html`<h2 class="settings-title" id="kalender">Kalender</h2>
     <div class="pad-x settings-block"><${CalendarSetting} /></div>
     <h2 class="settings-title" id="notiser">Notiser</h2>
-    <div class="pad-x settings-block"><${PushSetting} settings /></div>`}
+    <div class="pad-x settings-block"><${PushSetting} settings /></div>
+    <h2 class="settings-title" id="radera">Radera kontot</h2>
+    <div class="pad-x settings-block"><${DeleteAccount} /></div>`}
   </div>`;
 }

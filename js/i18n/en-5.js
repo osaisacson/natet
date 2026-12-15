@@ -325,4 +325,7 @@ export default {
   'Ny inloggningssida: Skapa konto (Google eller e-post) och Logga in var för sig. Gruppadmins ser förfrågningar om att gå med på klockan. Rutorna överst i flödet är lika breda som inläggen.': 'New login page: Create account (Google or email) and Log in separately. Group admins see join requests on the bell. The boxes at the top of the feed are as wide as the posts.',
   'Varje evenemang har en egen knapp för att lägga till det i din kalender.': 'Each event has its own button to add it to your calendar.',
   'Menyn till vänster på datorn: loggan i linje med toppraden, profilen längst ner, en diskret skiljelinje och ingen utfällning.': 'The left menu on desktop: logo aligned with the top bar, profile at the bottom, a subtle divider and no fold-out.',
+  'Raderar du kontot tas din profil, plats, dina inlägg, kommentarer, meddelanden och röster bort direkt. Bilder och filer du har laddat upp raderas också. Grupper du har skapat finns kvar för de andra medlemmarna.': 'If you delete your account, your profile, place, posts, comments, messages and votes are removed right away. Images and files you have uploaded are deleted too. Groups you created remain for the other members.',
+  'Radera kontot': 'Delete account',
+  'Du kan radera ditt konto under Inställningar. Allt tas bort, även bilder och filer du har laddat upp.': 'You can delete your account under Settings. Everything is removed, including images and files you have uploaded.',
 };
