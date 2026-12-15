@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-15 10:51', 'Bara toppfältet har färg, och den är svagare', '1.181'],
   ['2026-12-15 10:49', 'Lite mindre punkter på zoomen', '1.180'],
   ['2026-12-15 10:48', 'Toppen på startsidan tonar från ljust grönt till vitt, en ton per sektion. Punkterna på zoomen syns bättre', '1.179'],
   ['2026-12-15 10:46', 'Mer minimalistiskt överallt: inga skiljelinjer eller ramar runt rutor. På datorn ligger raden med grupper i vänsterkolumnen', '1.178'],

@@ -2201,3 +2201,6 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .zoom-row .zoomer2 .zoom-tick:not(.open) { width: 6px; height: 6px; margin-left: -3px; bottom: -2.5px; background: color-mix(in srgb, var(--muted) 70%, var(--bg)); opacity: 1; }
 .zoom-row .zoomer2 .zoom-tick.on { background: var(--accent); opacity: 1; }
 .zoom-row .zoomer2 .zoom-tick.open { border-color: var(--text); opacity: .7; }
+/* Bara toppfältet har färg, och svagare. Zoomen, grupperna och flikarna är vita. */
+.topbar, .topbar.brand, .gs-bar { background: color-mix(in srgb, var(--accent-soft) 22%, var(--bg)); }
+.zoom-row, .zoom-row ~ .stories, .home-main > .stories, .zoom-row ~ .filterbar, .home-main > .filterbar { background: var(--bg); }
