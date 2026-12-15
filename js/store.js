@@ -74,9 +74,12 @@ export function toast(msg) {
 export async function refreshBadges() {
   if (!state.me || state.me.visitor) return;
   try {
-    const [badges, check] = await Promise.all([api.badges(), checklistBadge(state).catch(() => 0)]);
+    const [badges, check, adminTodo] = await Promise.all([api.badges(), checklistBadge(state).catch(() => 0),
+      state.adminOf?.size ? api.adminGroupsTodo().catch(() => []) : []]);
     // Startchecklistan räknas som en notis tills allt är avbockat.
     badges.notifications = (badges.notifications || 0) + check;
+    // Gruppadminpanelerna: de som väntar på att bli godkända och kopplingsförfrågningar räknas på klockan.
+    badges.todos = (badges.todos || 0) + adminTodo.reduce((n, g) => n + (g.toVerify || 0) + (g.friendRequests || 0), 0);
     setState({ badges, checklistOpen: !!check });
     // Siffra på appikonen: olästa meddelanden och notiser + saker att göra i checklistan.
     const n = (badges.messages || 0) + (badges.notifications || 0) + (badges.todos || 0);

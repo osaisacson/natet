@@ -2405,3 +2405,18 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .tile-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-decoration: none; color: var(--muted); font-size: 13px; border: 1.5px dashed var(--line); background: none; }
 .tile-add-plus { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 26px; line-height: 1; }
 .groups-head { margin: 12px 0 0; }
+/* Inloggningen: rubriker i samma stil som ordmärket NÄTET, halva storleken */
+.auth-head { margin: 22px 0 10px; text-align: center; font: 600 13px var(--font); font-variant: small-caps; text-transform: lowercase; letter-spacing: .32em; color: var(--text); }
+.auth-or + .auth-head { margin-top: 18px; }
+.auth-head + .card { margin-top: 0; }
+.auth-start { display: flex; flex-direction: column; gap: 8px; }
+.auth-start .btn { padding-block: 11px; }
+.auth .browse + .auth-head { margin-top: 30px; }
+.auth-start + .auth-head { margin-top: 30px; }
+.auth .browse + .card { margin-top: 24px; }
+/* Rutorna överst i flödet (uppdateringar, grupper) är lika breda som bilderna i flödet */
+@media (max-width: 767px) {
+  .since { margin: 8px 0 4px; }
+  .since-app { border-radius: 0; border-left: 0; border-right: 0; }
+}
+@media (min-width: 768px) { .home-main .since { margin-inline: 20px; } }

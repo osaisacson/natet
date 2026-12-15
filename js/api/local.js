@@ -449,13 +449,8 @@ export const api = {
   async joinGroup(id) {
     const me = needMe();
     if (db.groups.find((g) => g.id === id)?.locked) throw new Error('Gruppen är låst.');
-    if (!membership(id, me)) {
-      db.members.push({ group_id: id, user_id: me, role: 'member', joined_at: now() });
-      // Gå med är en förfrågan: gruppens admins får en notis.
-      for (const a of db.members.filter((m) => m.group_id === id && m.role === 'admin' && m.user_id !== me)) {
-        notify(a.user_id, 'join', 'vill gå med i ' + groupOf(id).name + ' - godkänn på adminsidan', { actor_id: me, group_id: id });
-      }
-    }
+    // Gå med är en förfrågan: den syns i gruppadminpanelen i Notiser (och räknas på klockan).
+    if (!membership(id, me)) db.members.push({ group_id: id, user_id: me, role: 'member', joined_at: now() });
     persist();
   },
   async leaveGroup(id) {

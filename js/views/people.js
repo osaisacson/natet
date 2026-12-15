@@ -5,7 +5,7 @@ import { AUTH_PROVIDERS, VAPID_PUBLIC_KEY, GOOGLE_CLIENT_ID } from '../config.js
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state, showNamedUrl } from '../store.js';
 import { setVisitor } from '../visitor.js';
 import { lang, LANGS, setLang } from '../i18n.js';
-import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, MOVED, MoveNotice } from '../ui.js';
+import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, MoveNotice } from '../ui.js';
 import { Terms } from './help.js';
 import { ForumResults } from './forum.js';
 import { AddEditorConfirm } from './roles.js';
@@ -61,7 +61,6 @@ function ProviderButtons() {
     ${list.map((p) => p === 'google' && GOOGLE_CLIENT_ID ? html`<${GoogleButton} key=${p} />` : html`<button type="button" class=${'btn block provider ' + p} key=${p}
       onClick=${() => attempt(() => api.signInWithProvider(p))}>
       <span dangerouslySetInnerHTML=${{ __html: PROVIDERS[p].icon }}></span>${PROVIDERS[p].label}</button>`)}
-    <div class="divider"><span>eller med e-post och lösenord</span></div>
   </div>`;
 }
 
@@ -113,32 +112,42 @@ export function AuthView() {
     <${MoveNotice} />
     <span class="net-logo auth-net" aria-hidden="true"></span>
     <h1 class="logo big login-logo"><svg class="wordmark" viewBox="0 0 96 22" width="96" height="22" role="img" aria-label="Nätet"><text x="0" y="19" textLength="96" lengthAdjust="spacing">nätet</text></svg><small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
-    ${!reset && html`<button type="button" class="btn block browse" onClick=${browse}><span class="browse-text">Bara titta lite</span><span class="browse-caret" aria-hidden="true"><${Icon} name="back" size=${18} /></span></button>
-      <p class="auth-or muted"><span>eller</span></p>`}
-    ${signup && !langDone ? html`<div class="form card lang-step">
+    ${!reset && html`<button type="button" class="btn block browse" onClick=${browse}><span class="browse-text">Bara titta lite</span><span class="browse-caret" aria-hidden="true"><${Icon} name="back" size=${18} /></span></button>`}
+    ${mode === 'login' ? html`
+      <h2 class="auth-head">Skapa konto</h2>
+      <div class="auth-start">
+        <${ProviderButtons} />
+        <button type="button" class="btn block" onClick=${() => switchTo('signup')}>Fortsätt med e-post</button>
+      </div>
+      <h2 class="auth-head">Logga in</h2>
+      <form class="form card" onSubmit=${submit}>
+        <label>E-post<input required type="email" autocomplete="email" value=${email} onInput=${(e) => setEmail(e.target.value)} /></label>
+        <label>Lösenord<input required type="password" minlength="6" autocomplete="current-password" value=${password} onInput=${(e) => setPassword(e.target.value)} /></label>
+        <button type="button" class="link small forgot" onClick=${() => switchTo('reset')}>Glömt lösenordet?</button>
+        ${info && html`<p class="info">${info}</p>`}
+        ${err && html`<p class="error">${err}</p>`}
+        <button class="btn primary block" disabled=${busy}>${busy ? 'Vänta…' : 'Logga in'}</button>
+      </form>`
+    : signup && !langDone ? html`<h2 class="auth-head">Skapa konto</h2><div class="form card lang-step">
       <p><strong>Välj språk</strong></p>
       ${LANGS.map(([k, label]) => html`<button type="button" key=${k} translate="no" class=${'btn block' + (k === lang ? ' primary' : '')} onClick=${() => pickLang(k)}>${label}</button>`)}
-    </div>` : html`<form class="form card" onSubmit=${submit}>
-      ${!reset && html`<${ProviderButtons} />`}
+    </div>` : html`${signup && html`<h2 class="auth-head">Skapa konto</h2>`}<form class="form card" onSubmit=${submit}>
       ${reset && html`<p><strong>Glömt lösenordet?</strong><br /><span class="muted">Skriv din e-postadress så skickar vi en länk där du kan välja ett nytt.</span></p>`}
       ${signup && html`<${ImagePicker} name=${name} onFile=${setFile} label="Välj profilbild" />
         <label>Namn<input required autocomplete="name" value=${name} onInput=${(e) => setName(e.target.value)} placeholder="För- och efternamn" /></label>`}
       <label>E-post<input required type="email" autocomplete="email" value=${email} onInput=${(e) => setEmail(e.target.value)} /></label>
-      ${!reset && html`<label>Lösenord<input required type="password" minlength="6" autocomplete=${signup ? 'new-password' : 'current-password'} value=${password} onInput=${(e) => setPassword(e.target.value)} /></label>`}
-      ${signup && html`<${HomePlaceFields} value=${home} onChange=${setHome} groups=${places.data} legend="" only="country" />
+      ${signup && html`<label>Lösenord<input required type="password" minlength="6" autocomplete="new-password" value=${password} onInput=${(e) => setPassword(e.target.value)} /></label>
+        <${HomePlaceFields} value=${home} onChange=${setHome} groups=${places.data} legend="" only="country" />
         <label class="check terms-check"><input type="checkbox" checked=${agree} onChange=${(e) => setAgree(e.target.checked)} />
           <span>Jag är minst 13 år och godkänner <a href="#" onClick=${(e) => { e.preventDefault(); e.currentTarget.closest('form').querySelector('.terms-text').toggleAttribute('open'); }}>villkoren</a>.</span></label>
         <details class="terms-text"><summary>Villkoren</summary><${Terms} /></details>`}
-      ${mode === 'login' && html`<button type="button" class="link small forgot" onClick=${() => switchTo('reset')}>Glömt lösenordet?</button>`}
       ${info && html`<p class="info">${info}</p>`}
       ${err && html`<p class="error">${err}</p>`}
-      <button class="btn primary block" disabled=${busy}>${busy ? 'Vänta…' : signup ? 'Skapa konto' : reset ? 'Skicka länk' : 'Logga in'}</button>
+      <button class="btn primary block" disabled=${busy}>${busy ? 'Vänta…' : signup ? 'Skapa konto' : 'Skicka länk'}</button>
     </form>`}
     ${reset
       ? html`<p class="center"><button class="link strong" onClick=${() => switchTo('login')}>Tillbaka till inloggningen</button></p>`
-      : html`<p class="center">${signup ? 'Har du redan ett konto? ' : 'Ny här? '}
-          <button class="link strong" onClick=${() => switchTo(signup ? 'login' : 'signup')}>${signup ? 'Logga in' : 'Skapa konto'}</button></p>`}
-    ${MOVED && html`<p class="hint center">Nätet har flyttat hit. Logga in med samma konto som förut.</p>`}
+      : signup && html`<p class="center">Har du redan ett konto? <button class="link strong" onClick=${() => switchTo('login')}>Logga in</button></p>`}
     <p class="hint center"><a href="integritet.html">Integritet</a></p>
     ${api.mode === 'demo' && html`<p class="hint center">Demoläge: konton och inlägg sparas bara i den här webbläsaren.</p>`}
   </div>`;

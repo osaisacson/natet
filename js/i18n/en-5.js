@@ -321,4 +321,6 @@ export default {
   'hitta och gå med i dina grupper': 'find and join your groups',
   'En ny profil ser ut som en fylld, med knappar där innehållet ska stå: Skriv något om dig, Gå med i grupper och Lägg upp något under Flöde.': 'A new profile looks like a filled one, with buttons where the content goes: Write something about yourself, Join groups and Post something under Feed.',
   'skapa en ny': 'create a new one',
+  'Fortsätt med e-post': 'Continue with email',
+  'Ny inloggningssida: Skapa konto (Google eller e-post) och Logga in var för sig. Gruppadmins ser förfrågningar om att gå med på klockan. Rutorna överst i flödet är lika breda som inläggen.': 'New login page: Create account (Google or email) and Log in separately. Group admins see join requests on the bell. The boxes at the top of the feed are as wide as the posts.',
 };
