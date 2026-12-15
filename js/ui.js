@@ -34,7 +34,7 @@ const ICONS = {
   volumeOff: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/>',
   volumeOn: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
   heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
-  bug: '<rect x="8" y="6" width="8" height="14" rx="4"/><path d="M12 20v-9M9.5 6.5 8 3.5M14.5 6.5 16 3.5M8 10H4M8 14H3.5M8 18H4.5M16 10h4M16 14h4.5M16 18h3.5"/>',
+  invader: '<path d="M5 4h2v2h-2zM17 4h2v2h-2zM7 6h2v2h-2zM15 6h2v2h-2zM5 8h2v2h-2zM7 8h2v2h-2zM9 8h2v2h-2zM11 8h2v2h-2zM13 8h2v2h-2zM15 8h2v2h-2zM17 8h2v2h-2zM3 10h2v2h-2zM5 10h2v2h-2zM9 10h2v2h-2zM11 10h2v2h-2zM13 10h2v2h-2zM17 10h2v2h-2zM19 10h2v2h-2zM1 12h2v2h-2zM3 12h2v2h-2zM5 12h2v2h-2zM7 12h2v2h-2zM9 12h2v2h-2zM11 12h2v2h-2zM13 12h2v2h-2zM15 12h2v2h-2zM17 12h2v2h-2zM19 12h2v2h-2zM21 12h2v2h-2zM1 14h2v2h-2zM5 14h2v2h-2zM7 14h2v2h-2zM9 14h2v2h-2zM11 14h2v2h-2zM13 14h2v2h-2zM15 14h2v2h-2zM17 14h2v2h-2zM21 14h2v2h-2zM1 16h2v2h-2zM5 16h2v2h-2zM17 16h2v2h-2zM21 16h2v2h-2zM7 18h2v2h-2zM9 18h2v2h-2zM13 18h2v2h-2zM15 18h2v2h-2z" fill="currentColor" stroke="none"/>',
   chat: '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 20.5l1.4-5A8.5 8.5 0 1 1 21 11.5z"/>',
   check: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2 2.8 2.8L16.5 9"/>',
   dots: '<g stroke="none" fill="currentColor"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></g>',
