@@ -335,4 +335,5 @@ export default {
   'Söker…': 'Searching…',
   'Skriv ett postnummer för att lägga till en stadsdel.': 'Type a postcode to add a district.',
   'Nya platser måste finnas på riktigt: länder, landets egna regioner och städer, eller ett postnummer. Zoomlinjen är streckad mot nivån du inte valt än, och cirklarna skärs inte av.': 'New places must be real: countries, the country\'s own regions and cities, or a postcode. The zoom line is dashed toward the level you haven\'t picked yet, and the circles aren\'t cut off.',
+  'Ingen kan se var du bor. Platsen bestämmer var appen startar.': 'No one can see where you live. The location decides where the app starts.',
 };

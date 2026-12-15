@@ -485,7 +485,7 @@ export function EditProfile({ section }) {
       <label>Namn<input required value=${name} onInput=${(e) => setName(e.target.value)} /></label>
       <label>Om dig <small class="muted">(valfritt - syns på din profil)</small><${MentionField} rows="3" maxlength="600" value=${bio} onChange=${setBio} /></label>
       <div id="plats"><${HomePlaceFields} value=${home} onChange=${setHome} groups=${groups.data} /></div>
-      <small class="muted">Ingen kan se var du bor. Platsen bestämmer var appen startar, och stadsdelen kan synas som ett val i platslistan - aldrig kopplad till dig.</small>
+      <small class="muted">Ingen kan se var du bor. Platsen bestämmer var appen startar.</small>
       <button class="btn primary block">Spara</button>
     </form>
     ${!s.me.visitor && html`<h2 class="settings-title" id="kalender">Kalender</h2>
