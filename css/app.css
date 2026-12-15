@@ -2373,3 +2373,10 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .check-box { cursor: default; }
 .check-auto { margin: 22px 0 10px; }
 .check-close { color: var(--muted); }
+/* Vänner (för admins) ovanför Projekt, hopfällt - även på mobilen */
+.admin-friends { margin: 4px 0 6px; }
+.admin-friends summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 0; cursor: pointer; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.admin-friends summary::-webkit-details-marker { display: none; }
+.admin-friends summary::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.admin-friends[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.gs-main .admin-friends { border-top: 0; margin-bottom: 18px; }

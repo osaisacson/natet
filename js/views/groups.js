@@ -156,6 +156,12 @@ export function GroupView({ id }) {
         placeholder="Skriv namnet på en grupp eller aktör…" onChange=${async (fid) => { setAddingFriend(false); if (await attempt(() => api.setFriend(id, fid, true), 'Tillagd som vän')) g.reload(); }} /></div>
     <//>`;
   const showProjects = member || grp.highlights.length > 0;
+  // Admins: Vänner överst (ovanför Projekt), hopfällt - där lägger man till och ser gruppens vänner.
+  const adminFriends = admin && grp.friends_enabled !== false && html`<details class="gs-fold admin-friends">
+      <summary><span>Vänner</span><span class="gs-n">${grp.friends.length}</span>${friendInfoBtn}</summary>
+      ${friendInfoText}
+      ${friendRow}
+    </details>`;
   const projectRow = html`<div class="row-scroll highlights">
       ${member && html`<button class="mini" onClick=${() => setHl({ highlight: { title: '', description: '', post_ids: [] }, edit: true })}>
         <span class="hl-cover new">+</span><span>Nytt</span></button>`}
@@ -187,6 +193,7 @@ export function GroupView({ id }) {
             ${nudge}${askForm}
           </div>
         </div>
+        ${adminFriends}
         ${showProjects && html`<section class="gs-projects"><div class="gs-label">Projekt</div>${projectRow}</section>`}
         <div class="gs-posts">
           <${TypedPostGrid} posts=${list} showAuthor skip=${['evenemang']} tab=${tab} onTab=${setTab}
@@ -204,7 +211,7 @@ export function GroupView({ id }) {
         ${placeText(grp) && html`<div class="gs-place">${placeText(grp)}</div>`}
         ${admin && grp.friends_enabled !== false && !grp.friends.length && html`<button type="button" class="gs-empty" onClick=${() => setAddingFriend(true)}><${Icon} name="add" size=${18} /> Lägg till en vän</button>`}
         ${grp.friends.length > 0 && html`<div class="gs-block"><div class="gs-label">Nätverk</div><div class="gs-net"><${NetworkPanel} focus=${id} /></div></div>`}
-        ${showFriends && grp.friends.length > 0 && html`<details class="gs-fold">
+        ${!admin && showFriends && grp.friends.length > 0 && html`<details class="gs-fold">
           <summary><span>Vänner</span><span class="gs-n">${grp.friends.length}</span>${friendInfoBtn}</summary>
           ${friendInfoText}
           ${friendRow}
@@ -232,6 +239,7 @@ export function GroupView({ id }) {
     <div class="profile-buttons">${buttons}</div>
     <${PageAddress} handle=${grp.handle} />
     ${askForm}
+    ${adminFriends && html`<div class="pad-x">${adminFriends}</div>`}
     ${showProjects && html`<div class="label pad-x">Projekt</div>${projectRow}`}
     <div class="grid-sep"></div>
     <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab} ownGroup=${id}
