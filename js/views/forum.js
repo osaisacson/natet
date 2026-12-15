@@ -189,14 +189,12 @@ function NewThread({ forum, onDone, startNew }) {
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const isFeedback = forum.slug === 'feedback';
-  const a = useAudience({ initialGroup: forum.group?.id || null, noun: 'tråden' });
+  // Vem som ser tråden och vad den relaterar till bestäms av samtalet - tråden följer det.
   const [err, setErr] = useState('');
   async function submit(e) {
     e.preventDefault(); setErr('');
-    const bad = a.validate();
-    if (bad) return setErr(bad);
     setBusy(true);
-    const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.id, audience: a.payload() }), 'Publicerat - nu kan andra rösta och kommentera');
+    const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.id }), 'Publicerat - nu kan andra rösta och kommentera');
     setBusy(false);
     if (id) { setTitle(''); setBody(''); setOpen(false); onDone(); }
   }
@@ -204,13 +202,9 @@ function NewThread({ forum, onDone, startNew }) {
     <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${32} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Starta en ny tråd i n/${forum.slug}…`}</span></button>`;
   return html`<form class="fb-compose" onSubmit=${submit} ref=${box}>
     <div class="fb-compose-title">${isFeedback ? 'Nytt förslag eller problem' : html`Ny tråd i <b>n/${forum.slug}</b>`}</div>
-    ${!forum.pinned && html`<div class="settings-block-c aud-block"><${AudienceSteps} a=${a} only="rel" /></div>`}
-    ${(forum.pinned || a.step >= 1) && html`
     <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder=${isFeedback ? 'Rubrik - en sak per inlägg' : 'Rubrik'} aria-label="Rubrik" />
     <${MentionField} rows="4" value=${body} onChange=${setBody} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
       placeholder=${(isFeedback ? 'Vad vill du kunna göra, eller vad hände?' : 'Text (valfritt)') + ' @någon · # tagga · / fler val'} />
-    `}
-    ${!forum.pinned && a.step >= 1 && html`<div class="settings-block-c aud-block"><${AudienceSteps} a=${a} only="vis" visN=${2} /></div>`}
     ${err && html`<p class="error">${err}</p>`}
     <div class="fb-compose-actions">
       <button type="button" class="btn small" onClick=${() => setOpen(false)}>Avbryt</button>
@@ -225,14 +219,11 @@ export function ThreadView({ id }) {
   const [reporting, setReporting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({ title: '', body: '' });
-  const a = useAudience({ editing: true, noun: 'tråden' });
   const x = f.data;
   const mine = !!x && x.author_id === s.me.id;
   async function saveEdit(e) {
     e.preventDefault();
-    const bad = a.validate();
-    if (bad) return toast(bad);
-    if (await attempt(() => api.updateThread(id, { ...draft, audience: x.forum?.pinned ? null : a.payload() }), 'Ändrat')) { setEditing(false); f.reload(); }
+    if (await attempt(() => api.updateThread(id, draft), 'Ändrat')) { setEditing(false); f.reload(); }
   }
   const isFeedback = x?.forum?.slug === 'feedback';
   const kids = {};
@@ -254,7 +245,6 @@ export function ThreadView({ id }) {
         ${editing ? html`<form class="fb-compose" onSubmit=${saveEdit}>
             <input required autofocus maxlength="140" value=${draft.title} onInput=${(e) => setDraft({ ...draft, title: e.target.value })} aria-label="Rubrik" />
             <${MentionField} rows="5" value=${draft.body} onChange=${(v) => setDraft((d) => ({ ...d, body: v }))} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar placeholder="Text (valfritt) @någon · # tagga · / fler val" />
-            ${!x.forum?.pinned && html`<div class="settings-block-c"><${AudienceFields} a=${a} /></div>`}
             <div class="fb-compose-actions"><button type="button" class="btn small" onClick=${() => setEditing(false)}>Avbryt</button>
               <button class="btn small primary" disabled=${draft.title.trim().length < 3}>Spara</button></div></form>`
           : html`<h2>${x.title}</h2>
@@ -264,7 +254,7 @@ export function ThreadView({ id }) {
           <${Votes} f=${x} />
           <span class="pill"><${Icon} name="chat" size=${16} /> ${x.comments.length}</span>
           <span class="fb-more">
-            ${mine && !editing && html`<button class="link small muted" onClick=${() => { setDraft({ title: x.title, body: x.body || '' }); a.load(x); setEditing(true); }}>Ändra</button>`}
+            ${mine && !editing && html`<button class="link small muted" onClick=${() => { setDraft({ title: x.title, body: x.body || '' }); setEditing(true); }}>Ändra</button>`}
             ${(mine || s.me.is_editor) && html`<button class="link small muted" onClick=${del}>Ta bort</button>`}
             ${!mine && html`<button class="link small muted" onClick=${() => setReporting(true)}>Anmäl</button>`}
           </span>
