@@ -284,7 +284,6 @@ export const api = {
     const avatar_url = avatarFile ? await storeImage(avatarFile, 400) : null;
     db.profiles.push({ id, name: name.trim(), nickname: (nickname || '').trim() || null, avatar_url, home: home ? clone(home) : null, created_at: now(), last_seen_at: now() });
     db.credentials[email] = { id, hash: await sha(password) };
-    db.editors.push(id);   // i demoläget är man med i Redaktionen, så att man kan prova
     db.session = id;
     persist(); emit();
     return { needsConfirmation: false };
