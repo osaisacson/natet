@@ -2330,3 +2330,13 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 /* Googles egen knapp: Google ritar den i en ram; vi ger den bara plats och centrerar den. */
 .gsi-btn { display: flex; justify-content: center; min-height: 44px; }
 .auth .browse { font-size: 13px; padding-block: 11px; }
+/* Plustecknet: runt. Lite större på mobilen, mitt i menyn längst ner. */
+.bottomnav a.nav-new { width: 64px; height: 54px; }
+.nav-new-btn { width: 52px; height: 52px; border-radius: 50%; }
+.nav-new-btn .icon { width: 28px; height: 28px; }
+@media (min-width: 760px) {
+  .bottomnav a.nav-new { width: 52px; height: 52px; }
+  .nav-new-btn { width: 44px; height: 44px; }
+  .nav-new-btn .icon { width: 24px; height: 24px; }
+  .rail-open .bottomnav a.nav-new .nav-new-btn { width: 40px; height: 40px; border-radius: 50%; }
+}

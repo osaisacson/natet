@@ -213,4 +213,5 @@ export default {
   'Logga ut fungerar igen och leder alltid till startsidan. Bara titta lite har ingen undertext.': 'Sign out works again and always leads to the start page. Just lurk around has no subtitle.',
   'Ikonen i webbläsarfliken är ett nät utan bakgrund: svart i ljust läge, vitt i mörkt.': 'The browser tab icon is a net without a background: black in light mode, white in dark mode.',
   'Loggan i menyn på datorn är det täta nätet utan bakgrund, svart eller vitt efter läge. Cirklarna i nätverket blir inte jättestora när det finns få grupper.': 'The logo in the desktop menu is the dense net without a background, black or white by mode. The circles in the network no longer get huge when there are few groups.',
+  'Plustecknet i menyn är runt, och lite större på mobilen.': 'The plus button in the menu is round, and a bit bigger on mobile.',
 };
