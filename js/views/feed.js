@@ -508,8 +508,7 @@ export function Home({ tab: startTab }) {
     <div class="zoom-row"><${ZoomSlider} view=${view} onChange=${changeView} onPick=${setPicking} /></div>
     ${askHome && html`<p class="home-ask">Är ${placeLabel(askHome)} din plats?
       <button type="button" class="link" onClick=${() => saveHome(askHome)}>Ja, spara</button>
-      <button type="button" class="link" onClick=${() => { setAskHome(null); go('/redigera-profil'); }}>Ange en annan</button>
-      <button type="button" class="link subtle" aria-label="Stäng" onClick=${() => setAskHome(null)}>×</button></p>`}
+      <button type="button" class="link" onClick=${() => setAskHome(null)}>Nej</button></p>`}
     <div class="home-cols"><div class="home-main">
     <div class="stories">
       <a class="story story-me" href="#/ny?flik=flode" aria-label="Lägg upp" onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}>
