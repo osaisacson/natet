@@ -1081,6 +1081,19 @@ export async function chatWithAdmins(g, title = `${g.name} · admins`) {
   if (id) go('/samtal/' + id);
 }
 
+// Redaktionen och en grupps admins i ett samtal (bara för Redaktionen). Finns det redan öppnas samma.
+export async function chatAsEditorsWithAdmins(g, title = `${g.name} · Redaktionen och admins`) {
+  const [grp, r] = await Promise.all([attempt(() => api.getGroup(g.id)), attempt(() => api.listEditors())]);
+  if (!grp || !r) return;
+  const admins = grp.members.filter((m) => m.role === 'admin').map((m) => m.user.id);
+  if (!admins.length) return toast('Gruppen har ingen admin än.');
+  const people = [...new Set([...admins, ...r.editors.map((u) => u?.id).filter(Boolean)])].filter((x) => x !== state.me.id);
+  const have = (await api.listChats().catch(() => [])).find((c) => c.title === title);
+  if (have) return go('/samtal/' + have.id);
+  const id = await attempt(() => api.createChat(title, people));
+  if (id) go('/samtal/' + id);
+}
+
 // Samtalet med alla i Redaktionen - skapas första gången, sedan öppnas samma.
 export async function chatWithEditors(title = 'Redaktionen') {
   const r = await attempt(() => api.listEditors());

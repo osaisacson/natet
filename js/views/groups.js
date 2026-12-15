@@ -2,7 +2,7 @@
 import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, toast, showNamedUrl } from '../store.js';
-import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, SlideThumb, slideImage, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, Count } from '../ui.js';
+import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, SlideThumb, slideImage, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, chatAsEditorsWithAdmins, Count } from '../ui.js';
 import { prettyUrl, plainText, panelTitle } from '../util.js';
 import { Comment, LogEntry, BotThread, PanelTop, threadText } from './help.js';
 import { AdminRequestForm } from './roles.js';
@@ -47,6 +47,7 @@ export function GroupView({ id }) {
   const [asking, setAsking] = useState(false);
   const [tab, setTab] = useState(undefined);                  // flikarna längst ner (Medlemmar öppnas från siffran överst)
   const [addingFriend, setAddingFriend] = useState(false);
+  const [msgOpen, setMsgOpen] = useState(false);
   const [friendInfo, setFriendInfo] = useState(false);
   const [folkOpen, setFolkOpen] = useState(false);
   const wide = useWide();
@@ -96,13 +97,19 @@ export function GroupView({ id }) {
   const list = !canPriv ? allPosts : allPosts.filter((p) => priv === isPriv(p));
   const privSwitch = canPriv && html`<div class="stance-switch priv-switch" role="radiogroup" aria-label="Visa">${[[false, 'Publikt'], [true, 'Privat']].map(([v, label]) => html`<button type="button" role="radio" key=${label}
     aria-checked=${priv === v} class=${priv === v ? 'on' : ''} onClick=${() => { setPriv(v); setTab(undefined); }}>${label}</button>`)}</div>`;
-  const moreMenu = html`<${MoreMenu} items=${[
-    !admin && !s.me.is_editor && ['Anmäl gruppen', () => setReporting(true)],
+  // Meddelande: alla sätt att skriva till gruppen samlade (det fanns förut också ett ··· uppe till höger).
+  const openChat = (fn) => async () => { const cid = await attempt(fn); if (cid) go('/samtal/' + cid); };
+  const otherAdmins = grp.members.some((m) => m.role === 'admin' && m.user.id !== s.me.id);
+  const messageItems = [
+    knownMember && ['Till verifierade medlemmar och admins', openChat(() => api.groupChat(id))],
+    hasAdmin && !admin && ['Till gruppens admins', () => chatWithAdmins(grp)],
+    admin && otherAdmins && ['Bara gruppens admins', openChat(() => api.groupAdminChat(id))],
+    s.me.is_editor && hasAdmin && ['Till gruppens admins som Redaktionen', () => chatAsEditorsWithAdmins(grp)],
     // Redaktionen sköter kategori och borttagning i sin gemensamma tråd om gruppen - samma ställe för allt.
     s.me.is_editor && !grp.locked && ['Redaktionens tråd om gruppen', () => go('/redaktion/grupper/' + id)],
-    // På datorn syns Vänner bara när det finns vänner - då lägger admins till den första härifrån.
-    wide && admin && grp.friends_enabled !== false && !grp.friends.length && ['Lägg till en vän', () => setAddingFriend(true)],
-  ]} />`;
+    !admin && !s.me.is_editor && ['Anmäl gruppen', () => setReporting(true)],
+  ].filter(Boolean);
+  const gear = admin && html`<a class="iconbtn group-gear" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a>`;
   const avatar = (size) => html`<span class=${'group-ring' + (grp.verified_at ? ' verified' : '') + (grp.actor ? ' actor' : '') + (grp.locked ? ' editorial' : '')} title=${grp.verified_at ? (grp.actor ? 'Verifierad aktör' : 'Verifierad av Redaktionen') : 'Inte verifierad'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${size} /></span>`;
   const showMembers = () => {
     if (wide) { setFolkOpen(true); requestAnimationFrame(() => document.querySelector('.gs-folk')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })); return; }
@@ -126,8 +133,10 @@ export function GroupView({ id }) {
   const buttons = html`
       ${!knownMember && html`<${FollowButton} groupId=${id} />`}
       <${MemberButton} group=${grp} onChange=${(what) => { g.reload(); if (what === 'join' && !hasAdmin && !grp.locked) setAsking(true); }} />
-      ${knownMember && html`<button type="button" class="pbtn" onClick=${async () => { const cid = await attempt(() => api.groupChat(id)); if (cid) go('/samtal/' + cid); }}>Meddelande</button>`}
-      ${!admin && hasAdmin && !grp.members.some((m) => m.user.id === s.me.id && m.verified) && html`<button type="button" class="pbtn" onClick=${() => chatWithAdmins(grp)}>Skriv till admins</button>`}`;
+      ${messageItems.length > 0 && html`<button type="button" class="pbtn" aria-haspopup="menu" onClick=${() => setMsgOpen(true)}>Meddelande</button>`}
+      ${msgOpen && html`<${Sheet} onClose=${() => setMsgOpen(false)}>
+        ${messageItems.map(([label, fn]) => html`<button class="sheet-item" onClick=${() => { setMsgOpen(false); fn(); }}>${label}</button>`)}
+      <//>`}`;
   const askForm = asking && html`<${AdminRequestForm} group=${grp} onClose=${() => setAsking(false)} onDone=${() => { setAsking(false); mine.reload(); }} />`;
   const showFriends = grp.friends_enabled !== false && (admin || grp.friends.length > 0);
   const friendInfoText = friendInfo && html`<p class="hint pad-x small friend-info">Andra grupper och aktörer som ${grp.name} hänger ihop med. <b>Med bock</b> är kopplingen bekräftad från båda hållen. Utan bock har bara ${grp.name} valt dem.</p>`;
@@ -165,14 +174,13 @@ export function GroupView({ id }) {
       ${postHere}${buttons}
       <span class="gs-bar-end">
         ${privSwitch}
-        ${admin && html`<a class="iconbtn" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a>`}
-        ${moreMenu}
         <span class="gs-top"><${TopIcons} /><${AppMenu} /></span>
       </span>
     </div>
     <div class="gs-cols">
       <div class="gs-main">
         <div class="gs-head">
+          ${gear}
           <div class="gs-av">${avatar(148)}</div>
           <div class="gs-info profile-info">${info}
             ${nudge}${askForm}
@@ -193,6 +201,7 @@ export function GroupView({ id }) {
         ${mapGroups.length ? html`<div class="gs-map"><${MapPanel} groups=${mapGroups} zoom=${14} compact /></div>`
           : admin && html`<a class="gs-empty" href=${`#/grupp/${id}/installningar`}><${Icon} name="map" size=${18} /> Lägg till en adress så syns gruppen på kartan</a>`}
         ${placeText(grp) && html`<div class="gs-place">${placeText(grp)}</div>`}
+        ${admin && grp.friends_enabled !== false && !grp.friends.length && html`<button type="button" class="gs-empty" onClick=${() => setAddingFriend(true)}><${Icon} name="add" size=${18} /> Lägg till en vän</button>`}
         ${grp.friends.length > 0 && html`<div class="gs-block"><div class="gs-label">Nätverk</div><div class="gs-net"><${NetworkPanel} focus=${id} /></div></div>`}
         ${showFriends && grp.friends.length > 0 && html`<details class="gs-fold">
           <summary><span>Vänner</span><span class="gs-n">${grp.friends.length}</span>${friendInfoBtn}</summary>
@@ -209,10 +218,10 @@ export function GroupView({ id }) {
 
   return html`<div class="page">
     ${wide ? site : html`
-    <${Header} title=${grp.name} back right=${admin && html`<a class="iconbtn" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a>`} />
+    <${Header} title=${grp.name} back />
     <div class="gp-narrow">
     <div class="profile-head">
-      <span class="profile-more">${privSwitch}${moreMenu}</span>
+      <span class="profile-more">${privSwitch}${gear}</span>
       ${avatar(84)}
       ${stats}
     </div>

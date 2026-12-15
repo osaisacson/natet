@@ -219,4 +219,10 @@ export default {
   '{n} nytt svar': '{n} new reply',
   '{n} nya svar': '{n} new replies',
   'Forumet visar vad som är nytt: en grön prick på samtal och trådar med något nytt sen du var där, "Ny" eller "2 nya svar" på trådarna, och nya svar har grön bakgrund.': 'The forum shows what is new: a green dot on conversations and threads with something new since you were there, "New" or "2 new replies" on threads, and new replies have a green background.',
+  'Till verifierade medlemmar och admins': 'To verified members and admins',
+  'Till gruppens admins': 'To the group admins',
+  'Bara gruppens admins': 'Only the group admins',
+  'Till gruppens admins som Redaktionen': 'To the group admins as the editorial team',
+  'Gruppen har ingen admin än.': 'The group has no admin yet.',
+  'På gruppens sida ligger kugghjulet på raden under, uppe till höger. ··· är borta - under Meddelande väljer du nu vem du skriver till: verifierade medlemmar och admins, gruppens admins, eller (för Redaktionen) admins som Redaktionen och Redaktionens tråd om gruppen.': 'On a group page the cog sits on the row below, top right. ··· is gone - under Message you now choose who to write to: verified members and admins, the group admins, or (for the editorial team) the admins as the editorial team and the editorial thread about the group.',
 };
