@@ -57,7 +57,11 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
       const ids = new Set(links.flatMap((l) => [l.source, l.target]));
       const degree = {};
       for (const l of links) { degree[l.source] = (degree[l.source] || 0) + 1; degree[l.target] = (degree[l.target] || 0) + 1; }
-      const nodes = [...ids].map((id) => ({ id, g: byId.get(id), r: 16 + Math.min(14, (degree[id] || 0) * 3) }));
+      // inside: gruppen finns på platsen man valt. De andra (kopplingar utanför området) är halvgenomskinliga och hamnar i kanten.
+      const nodes = [...ids].map((id) => ({ id, g: byId.get(id), r: 16 + Math.min(14, (degree[id] || 0) * 3), inside: !!focus || inPlace(byId.get(id), place) }));
+      const nInside = nodes.filter((n) => n.inside).length, anyInside = nInside > 0 && nInside < nodes.length;
+      // Ring som grupperna utanför området knuffas ut till, så att de inte trängs bland de som finns på platsen.
+      const ringR = 120 + 46 * Math.sqrt(nInside);
       setInfo({ nodes: nodes.length, links: links.length, mutual: links.filter((l) => l.mutual).length });
       if (!nodes.length) return;
 
@@ -73,7 +77,8 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
         n.i = i;
       });
       const world = svg.append('g');
-      // Vyn zoomas så att alla grupper (med namn) får plats - tills man själv zoomar, drar eller flyttar en grupp.
+      // Vyn zoomas så att grupperna på platsen (med namn) får plats - tills man själv zoomar, drar eller flyttar en grupp.
+      // De utanför området får gärna hamna utanför bilden; man zoomar ut för att se dem.
       let userMoved = false;
       const zoom = d3.zoom().scaleExtent([0.1, 4]).on('zoom', (ev) => { world.attr('transform', ev.transform); if (ev.sourceEvent) userMoved = true; });
       svg.call(zoom);
@@ -81,6 +86,7 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
         if (userMoved || !nodes.length) return;
         let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
         for (const n of nodes) {
+          if (anyInside && !n.inside) continue;
           const half = Math.max(n.r + 3, Math.min(22, n.g.name.length) * 3.4);
           x0 = Math.min(x0, n.x - half); x1 = Math.max(x1, n.x + half);
           y0 = Math.min(y0, n.y - n.r - 3); y1 = Math.max(y1, n.y + n.r + 20);
@@ -89,11 +95,12 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
         svg.call(zoom.transform, d3.zoomIdentity.scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
       };
 
+      const byIdN = new Map(nodes.map((n) => [n.id, n]));
       const link = world.append('g').selectAll('line').data(links).join('line')
-        .attr('class', (d) => 'net-link' + (d.mutual ? ' mutual' : ''))
+        .attr('class', (d) => 'net-link' + (d.mutual ? ' mutual' : '') + (anyInside && !(byIdN.get(d.source).inside && byIdN.get(d.target).inside) ? ' outside' : ''))
         .attr('marker-end', (d) => (d.mutual ? null : 'url(#net-arrow)'));
       const node = world.append('g').selectAll('g').data(nodes).join('g').attr('class', 'net-node').style('cursor', 'pointer');
-      node.classed('outside', (d) => !focus && !inPlace(d.g, place)).classed('focus', (d) => d.id === focus);
+      node.classed('outside', (d) => !d.inside).classed('focus', (d) => d.id === focus);
       node.append('circle').attr('r', (d) => d.r + 2.5).attr('class', (d) => 'net-ring' + (d.g.actor || d.g.self_type === 'actor' ? ' actor' : d.g.verified_at ? ' verified' : ''));
       node.append('circle').attr('r', (d) => d.r).attr('class', 'net-bg');
       node.filter((d) => d.g.avatar_url).append('image').attr('href', (d) => d.g.avatar_url)
@@ -117,7 +124,9 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
         .force('link', d3.forceLink(links).id((d) => d.id).distance((l) => (l.mutual ? 100 : 140)).strength((l) => (l.mutual ? 0.9 : 0.45)))   // pull
         .force('charge', d3.forceManyBody().strength(-260))                                                                                       // push
         .force('collide', d3.forceCollide().radius((d) => d.r + 26))
-        .force('x', d3.forceX().strength(0.04)).force('y', d3.forceY().strength(0.04))
+        // Grupperna på platsen dras mot mitten; de utanför dras inte alls dit, så de knuffas ut mot kanten.
+        .force('x', d3.forceX().strength((d) => (d.inside || !anyInside ? 0.06 : 0))).force('y', d3.forceY().strength((d) => (d.inside || !anyInside ? 0.06 : 0)))
+        .force('ring', anyInside ? d3.forceRadial(ringR).strength((d) => (d.inside ? 0 : 0.12)) : null)
         .on('tick', () => {
           link.each(function (l) {
             const dx = l.target.x - l.source.x, dy = l.target.y - l.source.y, len = Math.hypot(dx, dy) || 1;
