@@ -176,4 +176,5 @@ export default {
   'Högerspalten på startsidan: Ny grupp och Lägg till koppling uppe till höger, och en ikon i kartan och nätverket som öppnar dem i full storlek': 'The right column on the home page: New group and Add connection at the top right, and an icon in the map and network that opens them full size',
   'Startsidan på datorn: fälten överst går kant till kant, och zoomlinjen har ett litet - och + i ändarna': 'The home page on a computer: the bars at the top go edge to edge, and the zoom line has a small - and + at its ends',
   'Grupp- och personsidorna på datorn: knappraden överst går kant till kant i grönt. Inläggen i flödet har ingen ram längre': 'Group and person pages on a computer: the button row at the top goes edge to edge in green. Posts in the feed no longer have a frame',
+  'Nätverket zoomar så att alla grupper får plats i rutan': 'The network zooms so that all groups fit in the box',
 };

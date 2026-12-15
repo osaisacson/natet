@@ -73,7 +73,21 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
         n.i = i;
       });
       const world = svg.append('g');
-      svg.call(d3.zoom().scaleExtent([0.3, 4]).on('zoom', (ev) => world.attr('transform', ev.transform)));
+      // Vyn zoomas så att alla grupper (med namn) får plats - tills man själv zoomar, drar eller flyttar en grupp.
+      let userMoved = false;
+      const zoom = d3.zoom().scaleExtent([0.1, 4]).on('zoom', (ev) => { world.attr('transform', ev.transform); if (ev.sourceEvent) userMoved = true; });
+      svg.call(zoom);
+      const fit = () => {
+        if (userMoved || !nodes.length) return;
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (const n of nodes) {
+          const half = Math.max(n.r + 3, Math.min(22, n.g.name.length) * 3.4);
+          x0 = Math.min(x0, n.x - half); x1 = Math.max(x1, n.x + half);
+          y0 = Math.min(y0, n.y - n.r - 3); y1 = Math.max(y1, n.y + n.r + 20);
+        }
+        const pad = 14, k = Math.max(0.1, Math.min(1.5, (W - pad * 2) / (x1 - x0), (H - pad * 2) / (y1 - y0)));
+        svg.call(zoom.transform, d3.zoomIdentity.scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
+      };
 
       const link = world.append('g').selectAll('line').data(links).join('line')
         .attr('class', (d) => 'net-link' + (d.mutual ? ' mutual' : ''))
@@ -95,7 +109,7 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
 
       let moved = false;
       node.call(d3.drag()
-        .on('start', (ev, d) => { moved = false; if (!ev.active) sim.alphaTarget(0.2).restart(); d.fx = d.x; d.fy = d.y; })
+        .on('start', (ev, d) => { moved = false; userMoved = true; if (!ev.active) sim.alphaTarget(0.2).restart(); d.fx = d.x; d.fy = d.y; })
         .on('drag', (ev, d) => { moved = true; d.fx = ev.x; d.fy = ev.y; })
         .on('end', (ev, d) => { if (!ev.active) sim.alphaTarget(0); d.fx = null; d.fy = null; if (!moved) go('/grupp/' + d.id); }));
 
@@ -112,6 +126,7 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
             this.setAttribute('x1', sx); this.setAttribute('y1', sy); this.setAttribute('x2', tx); this.setAttribute('y2', ty);
           });
           node.attr('transform', (d) => `translate(${d.x},${d.y})`);
+          fit();
         });
     }, (e) => setFailed(e));
     return () => { alive = false; sim?.stop(); if (box.current) box.current.innerHTML = ''; };
