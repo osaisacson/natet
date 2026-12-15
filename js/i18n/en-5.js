@@ -182,4 +182,5 @@ export default {
   'Lite mindre punkter på zoomen': 'Slightly smaller dots on the zoom',
   'Bara toppfältet har färg, och den är svagare': 'Only the top bar has colour, and it is more subtle',
   'Mer luft under zoomen': 'More space under the zoom',
+  'Marginalerna linjerar överallt. Vald flik markeras med en kort linje ovanför': 'Margins line up everywhere. The selected tab is marked with a short line above it',
 };

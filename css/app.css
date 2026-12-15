@@ -2207,3 +2207,23 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 /* Mer luft under zoomen */
 .home-main > .stories:first-child, .zoom-row + .stories { padding-top: 26px; }
 @media (min-width: 1100px) { .home-side { padding-top: 26px; } }
+/* Marginaler: allt på mobilen följer samma kant (16px) - inläggen, rutan Sen sist och Lägg till koppling */
+.post-head { padding-left: 16px; padding-right: 8px; }
+.post-body, .slide-text { padding-left: 16px; padding-right: 16px; }
+.since { margin-inline: 16px; }
+.net-add { left: 16px; }
+/* I flödets rutnät på större skärmar (utan ramar) linjerar texten med bildens kant */
+@media (min-width: 760px) {
+  .feed .post-head { padding-left: 0; padding-right: 0; }
+  .feed .post-body { padding-left: 0; padding-right: 0; }
+}
+/* Vald flik: en kort, rundad linje ovanför ordet i stället för en linje under */
+.filterbar button { position: relative; border-bottom-color: transparent !important; }
+.filterbar button::before { content: ''; position: absolute; top: 2px; left: 50%; width: 18px; height: 2.5px; border-radius: 2px;
+  background: var(--accent); transform: translateX(-50%) scaleX(0); opacity: 0; transition: transform .2s ease, opacity .2s ease; }
+.filterbar button.on::before { transform: translateX(-50%) scaleX(1); opacity: 1; }
+/* Biblioteket på större skärmar: sökfältet i samma kant som texten och rutorna */
+@media (min-width: 760px) {
+  main.wide .mem-search { padding-inline: 0; }
+  main.wide .mem-search .combo-list { left: 0; right: 0; }
+}

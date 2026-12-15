@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-15 10:55', 'Marginalerna linjerar överallt. Vald flik markeras med en kort linje ovanför', '1.183'],
   ['2026-12-15 10:51', 'Mer luft under zoomen', '1.182'],
   ['2026-12-15 10:51', 'Bara toppfältet har färg, och den är svagare', '1.181'],
   ['2026-12-15 10:49', 'Lite mindre punkter på zoomen', '1.180'],
