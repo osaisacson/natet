@@ -132,12 +132,8 @@ function SearchFilter({ q, setQ, label, open, setOpen, active, children, addTab 
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
   }, [open]);
-  return html`<div class="search-wrap" ref=${box}><div class="space-search">
-      ${children && html`<button type="button" class=${'filter-btn' + (active ? ' on' : '')} aria-expanded=${open} aria-label="Filter"
-        onClick=${() => setOpen((x) => !x)}><${Icon} name="sliders" size=${20} />${active && html`<span class="dot" />`}</button>`}
-      ${addTab && html`<${AddBtn} tab=${addTab} />`}
-    </div>
-    ${open && children && html`<div class="space-filter-panel pop">${children}</div>`}</div>`;
+  // Filtren står direkt under flikarna som knappar, utan rubriker och utan filterknapp. Lägga upp görs med + i menyn.
+  return children ? html`<div class="tab-filters">${children}</div>` : null;
 }
 // Grön + bredvid sökfältet: lägg upp något i den här fliken (samma som + i menyn längst ner).
 export const PlusMark = ({ size = 14 }) => html`<svg viewBox="0 0 20 20" width=${size} height=${size} aria-hidden="true"><path d="M10 3.5v13M3.5 10h13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
@@ -510,22 +506,15 @@ export function Home({ tab: startTab }) {
     </div>
     ${tab === 'flode' && posts.data && html`<${SinceLast} />`}
     ${tab === 'finansiering' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i finansiering" open=${showFilters} setOpen=${setShowFilters} active=${finStance !== 'alla'} addTab="finansiering">
-      <div class="label">Visa</div>
-      <div class="chips wrap">${chipList([['alla', 'Allt'], ...Object.entries(STANCES.finansiering)], finStance, setFinStance)}</div>
+      <div class="chips">${chipList([['alla', 'Allt'], ...Object.entries(STANCES.finansiering)], finStance, setFinStance)}</div>
     <//>`}
     ${tab === 'finansiering' && html`<div class="tab-head"><${PledgeSummary} /></div>`}
     ${tab === 'evenemang' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i kalendern" addTab="evenemang" />`}
     ${tab === 'lokal' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i Commons" open=${showFilters} setOpen=${setShowFilters} active=${!!(fn || cost)} addTab="lokal">
-      ${functions.length > 0 && html`<div class="label">Vad</div>
-      <div class="chips wrap">${chipList([['', 'Allt'], ...functions.map((f) => [f, f])], fn, setFn)}</div>`}
-      <div class="label">Kostnad</div>
-      <div class="chips wrap">${chipList([['', 'Allt'], ...Object.values(SPACE_COSTS).map((v) => [v, v])], cost, setCost)}</div>
+      <div class="chips">${chipList([['', 'Allt'], ...Object.values(SPACE_COSTS).map((v) => [v, v])], cost, setCost)}</div>
     <//>`}
     ${tab === 'marknad' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök på marknaden" open=${showFilters} setOpen=${setShowFilters} active=${stances.marknad !== 'alla' || priceOn} addTab="marknad">
-      <div class="label">Visa</div>
-      <div class="chips wrap">${chipList([['alla', 'Allt'], ...Object.entries(STANCES.marknad)], stances.marknad, (v) => setStance('marknad', v))}</div>
-      ${priceMax > priceMin && html`<div class="label">Pris <span class="range-val">${fmtNum(lo)}-${fmtNum(hi)} kr</span></div>
-      <${RangeSlider} min=${priceMin} max=${priceMax} value=${[lo, hi]} onChange=${setPriceRange} />`}
+      <div class="chips">${chipList([['alla', 'Allt'], ...Object.entries(STANCES.marknad)], stances.marknad, (v) => setStance('marknad', v))}</div>
     <//>`}
 
     ${tab === 'karta' ? html`<div class="map-wrap"><${MapPanel} place=${place} groups=${(groups.data || []).filter(groupMatch)} />

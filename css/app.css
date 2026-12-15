@@ -2242,3 +2242,13 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .tab-label::before { content: ''; position: absolute; left: 0; right: 0; top: -7px; height: 1.5px; border-radius: 1px; background: var(--accent);
   transform: scaleX(0); opacity: 0; transition: transform .2s ease, opacity .2s ease; }
 .filterbar button.on .tab-label::before { transform: scaleX(1); opacity: 1; }
+/* Filtren direkt under flikarna: bara knapparna på en rad som går att svepa, inga rubriker */
+.tab-filters { padding: 10px 16px 4px; overflow-x: auto; scrollbar-width: none; }
+.tab-filters::-webkit-scrollbar { display: none; }
+.tab-filters .chips { display: flex; flex-wrap: nowrap; gap: 6px; margin: 0; }
+.tab-filters .chip { flex: none; }
+@media (min-width: 760px) { main.wide .tab-filters { padding-inline: 20px; } }
+/* Linjen för vald flik under ordet i stället för över */
+.filterbar button::before { top: auto; bottom: 5px; }
+.tab-label::before { top: auto; bottom: -7px; }
+.tab-filters .chips { padding: 0; }
