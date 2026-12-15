@@ -2435,3 +2435,4 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
   .bottomnav a.nav-profile { order: 10; margin-top: auto; width: 52px; height: 52px; }
   .bottomnav .nav-profile .avatar { width: 34px !important; height: 34px !important; font-size: 12px !important; }
 }
+.bio-space { display: block; flex-basis: 100%; order: 5; height: 10px; }

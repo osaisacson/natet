@@ -281,7 +281,8 @@ export function Profile({ id, showFollows = false }) {
   const gear = isMe && html`<a class="iconbtn group-gear" href="#/redigera-profil" aria-label="Redigera profil" title="Redigera profil"><${Icon} name="gear" /></a>`;
   const badge = user.is_editor && html`<a class="role-badge" href="#/om" title="Redaktionen modererar plattformen">Redaktionen</a>`;
   // Egen profil utan innehåll: samma sida som när den är fylld, med en knapp där innehållet skulle ha stått.
-  const bioAdd = isMe && !user.bio && html`<a class="link small bio-add" href="#/redigera-profil">+ Skriv något om dig</a>`;
+  // Ingen text om en själv än: bara lite luft där texten annars står.
+  const bioAdd = !user.bio && html`<span class="bio-space" aria-hidden="true"></span>`;
   const showGroups = isMe || user.groups.length > 0;
   const emptyMine = isMe && posts.data && !posts.data.length && html`<div class="typed-grid">
       <div class="filterbar profile-tabs" role="tablist"><button role="tab" aria-selected="true" class="on"><span class="tab-label">Flöde</span> <span class="tab-n">0</span></button></div>
