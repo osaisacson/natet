@@ -297,6 +297,7 @@ export const api = {
   async signOut() {
     try { localStorage.removeItem('feed-cache-' + this.mode); } catch { /* ok */ } db.session = null; persist(); emit(); },
   isRecovering() { return false; },
+  async signInWithGoogleToken() { throw new Error('Inloggning med Google fungerar bara med Supabase.'); },
   async signInWithProvider() { throw new Error('Inloggning med Google/Apple fungerar bara med Supabase.'); },
   async requestPasswordReset() { throw new Error('I demoläget skickas inga mejl. Skapa ett nytt konto i stället.'); },
   async setNewPassword() {},

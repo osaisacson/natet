@@ -224,6 +224,8 @@ export const api = {
   async signIn({ email, password }) { ok(await sb.auth.signInWithPassword({ email: email.trim(), password })); },
   async signOut() {
     try { localStorage.removeItem('feed-cache-' + this.mode); } catch { /* ok */ } await sb.auth.signOut(); meId = null; },
+  // Från Googles egen knapp: Google ger en signerad biljett (ID-token) som Supabase byter mot en inloggning.
+  async signInWithGoogleToken(token, nonce) { ok(await sb.auth.signInWithIdToken({ provider: 'google', token, nonce })); },
   async signInWithProvider(provider) {
     ok(await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + '/' } }));
   },

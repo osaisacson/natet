@@ -10,5 +10,12 @@ export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 // Möjliga värden: 'google', 'apple'.
 export const AUTH_PROVIDERS = ['google'];
 
+// Googles egen inloggningsknapp (och One Tap-rutan) direkt på natet.org, i stället för omvägen via Supabase.
+// Då står det natet.org i Googles ruta, inte fzpi….supabase.co. Fyll i "Client ID" från Google Cloud Console →
+// Google Auth Platform → Clients (samma som i Supabase → Authentication → Providers → Google). Det är inte hemligt.
+// I Google Cloud måste https://natet.org också stå under "Authorized JavaScript origins".
+// Tomt = den vanliga knappen som går via Supabase.
+export const GOOGLE_CLIENT_ID = '935989663000-ajkv8uf9goscnoddpirua7lufss4jt4r.apps.googleusercontent.com';
+
 // Publik nyckel för push-notiser (den privata ligger bara i databasens app_settings, aldrig i koden).
 export const VAPID_PUBLIC_KEY = 'BOFoj6zvGNLT7pK3VM1NZyLTdZwqi_UIogLfv_pma8XtjDfkisH0FuvByhR4AvVL7Vz1xZkJPWqg2c-OfsbqGnU';

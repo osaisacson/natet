@@ -1,9 +1,10 @@
 // Inloggning/registrering, sök, profil och redigera profil.
-import { html, useState, useEffect } from '../lib.js';
+import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
-import { AUTH_PROVIDERS, VAPID_PUBLIC_KEY } from '../config.js';
+import { AUTH_PROVIDERS, VAPID_PUBLIC_KEY, GOOGLE_CLIENT_ID } from '../config.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state, showNamedUrl } from '../store.js';
 import { setVisitor } from '../visitor.js';
+import { lang } from '../i18n.js';
 import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, MOVED, MoveNotice } from '../ui.js';
 import { Terms } from './help.js';
 import { ForumResults } from './forum.js';
@@ -18,11 +19,53 @@ const PROVIDERS = {
   apple: { label: 'Fortsätt med Apple', icon: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>' },
 };
 
+// Googles egen knapp, ritad av Google. Är man redan inloggad på Google i webbläsaren visar den ens namn och bild,
+// och One Tap-rutan dyker upp av sig själv: då räcker ett klick. Googles ruta säger natet.org, inte Supabase.
+let gsiLoad = null;
+const loadGsi = () => gsiLoad ||= new Promise((res, rej) => {
+  const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+  sc.onload = res; sc.onerror = () => { gsiLoad = null; rej(new Error('Kunde inte nå Google.')); }; document.head.append(sc);
+});
+const sha256 = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+function GoogleButton() {
+  const box = useRef(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    (async () => {
+      try {
+        await loadGsi();
+        if (gone || !box.current) return;
+        // Ett engångsord (nonce): Google får det hashat, Supabase det rena, så att biljetten bara kan användas här.
+        const nonce = crypto.randomUUID();
+        const g = window.google.accounts.id;
+        g.initialize({ client_id: GOOGLE_CLIENT_ID, nonce: await sha256(nonce), auto_select: false, itp_support: true,
+          use_fedcm_for_prompt: true, context: 'signin', ux_mode: 'popup',
+          callback: (r) => attempt(() => api.signInWithGoogleToken(r.credential, nonce)) });
+        g.renderButton(box.current, { type: 'standard', theme: 'filled_black', shape: 'pill', size: 'large', text: 'continue_with',
+          logo_alignment: 'left', width: Math.min(400, box.current.offsetWidth || 320), locale: lang });
+        g.prompt();
+      } catch { if (!gone) setFailed(true); }
+    })();
+    return () => { gone = true; try { window.google?.accounts.id.cancel(); } catch { /* ok */ } };
+  }, []);
+  if (failed) return html`<button type="button" class="btn block provider google" onClick=${() => attempt(() => api.signInWithProvider('google'))}>
+    <span dangerouslySetInnerHTML=${{ __html: PROVIDERS.google.icon }}></span>${PROVIDERS.google.label}</button>`;
+  return html`<div class="gsi-btn" ref=${box}></div>`;
+}
+
+// Test: Googles egna knapp syns bara efter att man öppnat natet.org/?gsi (sparas i webbläsaren; ?gsi=0 stänger av).
+const gsiOn = (() => { try {
+  const q = new URLSearchParams(location.search).get('gsi');
+  if (q === '0') localStorage.removeItem('gsi-test'); else if (q != null) localStorage.setItem('gsi-test', '1');
+  return localStorage.getItem('gsi-test') === '1';
+} catch { return false; } })();
+
 function ProviderButtons() {
   const list = api.mode === 'supabase' ? AUTH_PROVIDERS.filter((p) => PROVIDERS[p]) : [];
   if (!list.length) return null;
   return html`<div class="providers">
-    ${list.map((p) => html`<button type="button" class=${'btn block provider ' + p} key=${p}
+    ${list.map((p) => p === 'google' && GOOGLE_CLIENT_ID && gsiOn ? html`<${GoogleButton} key=${p} />` : html`<button type="button" class=${'btn block provider ' + p} key=${p}
       onClick=${() => attempt(() => api.signInWithProvider(p))}>
       <span dangerouslySetInnerHTML=${{ __html: PROVIDERS[p].icon }}></span>${PROVIDERS[p].label}</button>`)}
     <div class="divider"><span>eller med e-post och lösenord</span></div>
