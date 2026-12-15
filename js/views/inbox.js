@@ -49,11 +49,11 @@ export function Checklist() {
   const done = d.data || {};
   const myGroup = (s.myGroups || []).find((g) => g.role === 'admin');
   const items = [
-    ['plats', html`Välj din plats`, html`I <a href="#/redigera-profil">din profil</a>. Då startar flödet där du håller till.`],
-    ['grupp', html`Skapa en grupp`, html`<a href="#/ny-grupp">Ny grupp</a> finns först i raden med grupper på startsidan.`],
+    ['plats', html`Välj din plats`, html`I <a href="#/redigera-profil">din profil</a>.`],
+    ['grupp', html`Skapa en grupp`, html`<a href="#/ny-grupp">Ny grupp</a>`],
     ['post', html`Lägg upp ett inlägg`, html`Tryck på det gröna plustecknet längst ner och välj vilken grupp det gäller, om någon.`],
     ['skriv', html`Skriv till någon`, html`<a href="#/meddelanden">Meddelanden</a> finns uppe till höger.`],
-    ['koppling', html`Koppla din grupp till andra`, html`På ${myGroup ? html`<a href=${'#/grupp/' + myGroup.id}>gruppens sida</a>` : 'gruppens sida'}: Lägg till en vän under Nätverk - en annan grupp ni samarbetar med.`],
+    ['koppling', html`Koppla din grupp till andra`, html`På ${myGroup ? html`<a href=${'#/grupp/' + myGroup.id}>gruppens sida</a>` : 'gruppens sida'}: Lägg till en vän under Nätverk.`],
     ['zoom', html`Zooma`, html`Dra reglaget överst på startsidan för att se närmare eller längre ut.`],
     ['feedback', html`Ge feedback`, html`Nätet ägs av oss alla. <a href="#/n/feedback?ny=1" onClick=${() => markCheck(s.me.id, 'feedback')}>Säg hur det kan funka bättre</a>.`],
   ];

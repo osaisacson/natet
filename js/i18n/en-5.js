@@ -270,4 +270,6 @@ export default {
   'Ta tillbaka förfrågan': 'Withdraw request',
   'Ta tillbaka förfrågan till {}?': 'Withdraw your request to {}?',
   'Gå med i en grupp är en förfrågan: knappen visar Förfrågan skickad, och man syns bland medlemmarna först när en admin godkänt en.': 'Joining a group is a request: the button shows Request sent, and you appear among the members only once an admin has approved you.',
+  ': Lägg till en vän under Nätverk.': ': Add a friend under Network.',
+  'gruppens sida: Lägg till en vän under Nätverk.': 'the group page: Add a friend under Network.',
 };
