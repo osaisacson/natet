@@ -43,6 +43,7 @@ const ICONS = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   text: '<path d="M5 6h14M5 12h14M5 18h9"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
+  calendarAdd: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M12 12.5v6M9 15.5h6"/>',
   calendar: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
   // Bibliotek: ikonen "library" från Lucide (lucide.dev, ISC-licens - se THIRD-PARTY-NOTICES.md) - samma stil som de andra ikonerna.
   memory: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
@@ -516,8 +517,7 @@ function EventBox({ post: p }) {
       else if (await attempt(() => api.setRsvp(p.id, 'interested')) === false) return;
       else setMine('interested');
     }
-    if (calendarSubscribed()) toast('Det hamnar i din kalender inom en timme');
-    else go('/installningar?del=kalender');
+    downloadIcs(p);
   }
   const where = [p.event_address, p.event_address?.includes(p.event_city || '§') ? null : p.event_city].filter(Boolean).join(', ');
   return html`<div class=${'event' + (past ? ' past' : '')}>
@@ -527,7 +527,7 @@ function EventBox({ post: p }) {
       <button class=${'btn small' + (mine === 'interested' ? ' primary' : '')} onClick=${() => rsvp('interested')}>Intresserad · ${counts.interested}</button>
       <button class=${'btn small' + (mine === 'going' ? ' primary' : '')} onClick=${() => rsvp('going')}>Kommer · ${counts.going}</button>
     </div>`}
-    ${!past && html`<div class="event-cal"><button class="link" onClick=${addToCalendar}>${mine && calendarSubscribed() ? '✓ I din kalender' : 'Lägg till i min kalender'}</button></div>`}
+    ${!past && html`<div class="event-cal"><button class="btn small cal-add-btn" onClick=${addToCalendar}><${Icon} name="calendarAdd" size=${16} /> Lägg till i min kalender</button></div>`}
   </div>`;
 }
 
@@ -975,6 +975,21 @@ function evDayLabel(d) {
   const s = d.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== t.getFullYear() ? { year: 'numeric' } : {}) });
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+// Ett evenemang som .ics-fil: öppnas i telefonens/datorns kalender så man kan lägga till just det.
+export function downloadIcs(p) {
+  const t = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const esc = (x) => String(x || '').replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
+  const start = p.event_start, end = p.event_end || new Date(new Date(p.event_start).getTime() + 3600e3).toISOString();
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//natet.org//SV', 'BEGIN:VEVENT',
+    'UID:' + p.id + '@natet.org', 'DTSTAMP:' + t(Date.now()), 'DTSTART:' + t(start), 'DTEND:' + t(end),
+    'SUMMARY:' + esc(eventTitle(p)), 'LOCATION:' + esc([p.event_address, p.event_city].filter(Boolean).join(', ')),
+    'URL:' + location.origin + '/#/post/' + p.id, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+  a.download = (eventTitle(p) || 'evenemang').slice(0, 40).replace(/[^\p{L}\p{N} -]/gu, '').trim() + '.ics';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 function EventRow({ p, ownGroup }) {
   const img = slideImage(p.slides?.[0]);
   const inset = p.group && p.group.id !== ownGroup && img;
@@ -989,6 +1004,8 @@ function EventRow({ p, ownGroup }) {
       ${p.event_rsvp && (p.rsvp_going || p.rsvp_interested) ? html`<small class="cal-count">${p.rsvp_going} kommer · ${p.rsvp_interested} intresserade</small>` : ''}
     </span>
     ${p.group && html`<${Avatar} src=${p.group.avatar_url} name=${p.group.name} size=${36} />`}
+    <button type="button" class="cal-add" title="Lägg till i min kalender" aria-label="Lägg till i min kalender"
+      onClick=${(e) => { e.preventDefault(); e.stopPropagation(); downloadIcs(p); }}><${Icon} name="calendarAdd" size=${20} /></button>
   </a>`;
 }
 export function EventRows({ posts, ownGroup = null, past = true, pastHead = true }) {

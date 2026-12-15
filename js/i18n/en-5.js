@@ -323,4 +323,5 @@ export default {
   'skapa en ny': 'create a new one',
   'Fortsätt med e-post': 'Continue with email',
   'Ny inloggningssida: Skapa konto (Google eller e-post) och Logga in var för sig. Gruppadmins ser förfrågningar om att gå med på klockan. Rutorna överst i flödet är lika breda som inläggen.': 'New login page: Create account (Google or email) and Log in separately. Group admins see join requests on the bell. The boxes at the top of the feed are as wide as the posts.',
+  'Varje evenemang har en egen knapp för att lägga till det i din kalender.': 'Each event has its own button to add it to your calendar.',
 };

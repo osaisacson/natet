@@ -2424,3 +2424,7 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .cal-item .cal-side .cal-time { width: auto; align-items: center; font-size: 13.5px; line-height: 1.15; }
 .cal-item .cal-side .cal-time small { font-size: 11.5px; }
 .cal-item:has(.cal-side) { align-items: flex-start; }
+/* Lägg till ett enskilt evenemang i sin kalender */
+.cal-add { flex: none; align-self: center; margin-left: auto; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--accent); display: grid; place-items: center; cursor: pointer; }
+.cal-add:hover { background: var(--bg-soft); }
+.cal-add-btn { display: inline-flex; align-items: center; gap: 6px; }

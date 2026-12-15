@@ -54,9 +54,6 @@ export function EventsList({ place, empty, match = () => true, subscribe = true,
   const list = shown ? all.slice(0, shown) : all;
 
   return html`<div class="events">
-    ${subscribe && !calendarSubscribed() && (api.mode === 'supabase' && !flag(DISMISSED)
-      ? html`<${CalendarSetting} prompt />`
-      : html`<a class="cal-sub link" href="#/redigera-profil?del=kalender">Få dina evenemang i din kalender ›</a>`)}
     ${events.loading && !events.data ? html`<${Loading} />` : events.error ? html`<${ErrorBox} error=${events.error} />`
       : !list.length ? empty
       : html`<${EventRows} posts=${list} past=${false} ownGroup=${ownGroup} />`}
