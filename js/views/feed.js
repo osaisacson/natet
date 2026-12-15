@@ -534,12 +534,11 @@ export function Home({ tab: startTab }) {
     </div>
     ${wide && html`<aside class="home-side">
       <section class="hs-block">
-        <div class="gs-label">Kalender</div>
         <${EventsList} place=${place} match=${(p) => matches(p)} subscribe=${false} limit=${5}
           empty=${html`<p class="gs-quiet">Inga kommande evenemang i ${where}.</p>`} />
       </section>
       ${tab !== 'karta' && html`<section class="hs-block">
-        <div class="hs-head"><span class="gs-label">Karta</span>
+        <div class="hs-head hs-head-end">
           <a class="hs-add" href="#/ny-grupp" onClick=${(e) => { if (needAccount('starta en grupp')) e.preventDefault(); }}><${PlusMark} size=${12} /> Ny grupp</a></div>
         <div class="gs-map hs-box"><${MapPanel} place=${place} groups=${(groups.data || []).filter(groupMatch)} compact />
           <a class="hs-expand" href="#/karta" aria-label="Öppna kartan" title="Öppna kartan"><${Icon} name="expand" size=${16} /></a></div>

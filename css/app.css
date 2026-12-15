@@ -2252,3 +2252,5 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .filterbar button::before { top: auto; bottom: 5px; }
 .tab-label::before { top: auto; bottom: -7px; }
 .tab-filters .chips { padding: 0; }
+/* Högerspalten: utan rubrikerna Kalender och Karta - Ny grupp står till höger ovanför kartan */
+.hs-head-end { justify-content: flex-end; margin-bottom: 8px; }

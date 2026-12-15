@@ -254,7 +254,6 @@ export function Profile({ id, showFollows = false }) {
         </div>
         <aside class="gs-side">
           <section class="gs-cal">
-            <div class="gs-label">Kalender</div>
             <${EventsList} place=${{ level: 'world' }} subscribe=${false} match=${(p) => (p.author_id || p.author?.id) === id}
               empty=${html`<p class="gs-quiet">Inga kommande evenemang.${isMe ? html` <a class="link" href="#/ny?flik=evenemang">Lägg upp ett</a>` : ''}</p>`} />
             <${PastEvents} posts=${posts.data || []} />

@@ -175,7 +175,6 @@ export function GroupView({ id }) {
       </div>
       <aside class="gs-side">
         <section class="gs-cal">
-          <div class="gs-label">Kalender</div>
           <${EventsList} place=${{ level: 'world' }} subscribe=${false} match=${(p) => (p.group_id || p.group?.id) === id}
             empty=${html`<p class="gs-quiet">Inga kommande evenemang.${member ? html` <a class="link" href=${'#/ny?flik=evenemang&grupp=' + id}>Lägg upp ett</a>` : ''}</p>`} />
           <${PastEvents} posts=${list} />

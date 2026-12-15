@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['2026-12-15 11:06', 'Rubrikerna Kalender och Karta i högerspalten är borta', '1.188'],
   ['2026-12-15 11:05', 'Filtren står direkt under flikarna som knappar, utan rubriker eller filterknapp. Plusen i flikarna är borta (lägg upp med + i menyn). Linjen för vald flik ligger under ordet', '1.187'],
   ['2026-12-15 11:02', 'Flikarna på grupp- och personsidorna och i forumet har samma linje, bara över ordet', '1.186'],
   ['2026-12-15 11:00', 'Linjen ovanför vald flik är tunnare och närmare ordet', '1.185'],
