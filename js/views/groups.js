@@ -158,8 +158,8 @@ export function GroupView({ id }) {
   const showProjects = member || grp.highlights.length > 0;
   // Admins: Nätverk (gruppens vänner) överst (ovanför Projekt), hopfällt - där lägger man till och ser gruppens vänner.
   const adminFriends = admin && grp.friends_enabled !== false && html`<details class="gs-fold admin-friends">
-      <summary><span>Nätverk</span><span class="gs-n">${grp.friends.length}</span>${friendInfoBtn}</summary>
-      ${friendInfo && html`<p class="hint small friend-info">Kopplingar ${grp.name} har till andra grupper. Syns sen under 'Nätverk' nedan. <b>Med bock</b> är kopplingen bekräftad från båda hållen.</p>`}
+      <summary><span>Nätverk</span></summary>
+      ${html`<p class="hint small friend-info">Kopplingar ${grp.name} har till andra grupper. Syns sen under 'Nätverk' nedan. <b>Med bock</b> är kopplingen bekräftad från båda hållen.</p>`}
       ${friendRow}
     </details>`;
   const projectRow = html`<div class="row-scroll highlights">
@@ -240,7 +240,7 @@ export function GroupView({ id }) {
     <${PageAddress} handle=${grp.handle} />
     ${askForm}
     ${adminFriends}
-    ${showProjects && html`<div class="label pad-x">Projekt</div>${projectRow}`}
+    ${showProjects && html`<div class="label pad-x label-caps">Projekt</div>${projectRow}`}
     <div class="grid-sep"></div>
     <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab} ownGroup=${id}
       extra=${[...(mapGroups.length ? [['karta', 'Karta', mapGroups.length, () => html`<${MapPanel} groups=${mapGroups} zoom=${14} compact />`]] : []),
