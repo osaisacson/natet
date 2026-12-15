@@ -3,7 +3,8 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
-  ['15 december', 'Nytt konto: först väljer man språk, sedan resten. Efteråt kommer man direkt till flödet, där en ruta överst förklarar att Nätet är gruppbaserat - hitta och gå med i det du är med i, eller skapa en ny grupp.', '1.226'],
+  ['15 december', 'En ny profil ser ut som en fylld, med knappar där innehållet ska stå: Skriv något om dig, Gå med i grupper och Lägg upp något under Flöde.', '1.227'],
+  ['15 december', 'Nytt konto: först väljer man språk, sedan resten. Efteråt kommer man direkt till flödet, där en ruta överst förklarar att Nätet är gruppbaserat - hitta och gå med i dina grupper, eller skapa en ny grupp.', '1.226'],
   ['15 december', 'Grupper och aktörer har Kopplingar i stället för Vänner - och kopplingsförfrågningar i stället för vänförfrågningar.', '1.225'],
   ['15 december', 'Admins ser gruppens Nätverk överst, hopfällt ovanför Projekt.', '1.224'],
   ['15 december', 'Startchecklistan bockar av stegen av sig själv när du gjort dem, och kan stängas för gott.', '1.223'],

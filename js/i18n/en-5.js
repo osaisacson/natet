@@ -315,4 +315,9 @@ export default {
   ', eller': ', or',
   'Stäng': 'Close',
   'Nytt konto: först väljer man språk, sedan resten. Efteråt kommer man direkt till flödet, där en ruta överst förklarar att Nätet är gruppbaserat - hitta och gå med i det du är med i, eller skapa en ny grupp.': 'New account: first you choose a language, then the rest. Afterwards you go straight to the feed, where a box at the top explains that Nätet is group-based - find and join what you are part of, or create a new group.',
+  'Gå med': 'Join',
+  '+ Skriv något om dig': '+ Write something about yourself',
+  'Lägg upp något': 'Post something',
+  'hitta och gå med i dina grupper': 'find and join your groups',
+  'En ny profil ser ut som en fylld, med knappar där innehållet ska stå: Skriv något om dig, Gå med i grupper och Lägg upp något under Flöde.': 'A new profile looks like a filled one, with buttons where the content goes: Write something about yourself, Join groups and Post something under Feed.',
 };

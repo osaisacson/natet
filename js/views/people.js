@@ -235,7 +235,8 @@ function GroupIcons({ groups, canAdd }) {
     if (shown < groups.length && el.scrollLeft + el.clientWidth > el.scrollWidth - 120) setShown((n) => n + 24);
   };
   return html`<div class="group-icons" onScroll=${more} aria-label="Grupper">
-    ${canAdd && html`<a class="group-add" href="#/valkommen" title="Gå med i eller skapa en grupp" aria-label="Gå med i eller skapa en grupp">+</a>`}
+    ${canAdd && (groups.length ? html`<a class="group-add" href="#/valkommen" title="Gå med i eller skapa en grupp" aria-label="Gå med i eller skapa en grupp">+</a>`
+      : html`<a class="gi gi-add" href="#/valkommen"><span class="group-add">+</span><span class="gi-label">Gå med</span></a>`)}
     ${groups.slice(0, shown).map((g) => html`<a class="gi" href=${'#/grupp/' + g.id} key=${g.id}
       title=${g.name + (g.member_verified ? ' - verifierad medlem' : '') + (g.role === 'admin' && !g.locked ? ' - admin' : '')}>
       <span class=${'group-ring small' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '') + (g.locked ? ' editorial' : '')}><${Avatar} src=${g.avatar_url} name=${g.name} size=${40} /></span>
@@ -270,9 +271,14 @@ export function Profile({ id, showFollows = false }) {
   ]} />`;
   const gear = isMe && html`<a class="iconbtn group-gear" href="#/redigera-profil" aria-label="Redigera profil" title="Redigera profil"><${Icon} name="gear" /></a>`;
   const badge = user.is_editor && html`<a class="role-badge" href="#/om" title="Redaktionen modererar plattformen">Redaktionen</a>`;
-  const noGroups = isMe && user.groups.length === 0 && html`<p class="muted small pad-x">Du är inte med i någon grupp än - tryck på <b>+</b> för att gå med i en eller skapa en ny.</p>`;
+  // Egen profil utan innehåll: samma sida som när den är fylld, med en knapp där innehållet skulle ha stått.
+  const bioAdd = isMe && !user.bio && html`<a class="link small bio-add" href="#/redigera-profil">+ Skriv något om dig</a>`;
   const showGroups = isMe || user.groups.length > 0;
-  const postList = posts.data ? html`<${TypedPostGrid} posts=${posts.data} skip=${wide ? ['evenemang'] : []}
+  const emptyMine = isMe && posts.data && !posts.data.length && html`<div class="typed-grid">
+      <div class="filterbar profile-tabs" role="tablist"><button role="tab" aria-selected="true" class="on"><span class="tab-label">Flöde</span> <span class="tab-n">0</span></button></div>
+      <div class="grid"><a class="tile tile-add" href="#/ny"><span class="tile-add-plus">+</span><span>Lägg upp något</span></a></div>
+    </div>`;
+  const postList = emptyMine || posts.data ? emptyMine || html`<${TypedPostGrid} posts=${posts.data} skip=${wide ? ['evenemang'] : []}
     empty=${isMe ? 'Inga inlägg än - lägg upp det första.' : 'Inga inlägg än.'} />` : html`<${Loading} />`;
 
   // Datorn: samma upplägg som gruppernas webbsidor. Knapparna överst; bild, text, grupper och inlägg till vänster,
@@ -291,11 +297,11 @@ export function Profile({ id, showFollows = false }) {
             ${gear}
             <div class="gs-av"><${Avatar} src=${user.avatar_url} name=${user.name} size=${140} /></div>
             <div class="gs-info profile-info"><strong>${user.name}</strong>
-              ${user.bio && html`<${ClampText} text=${user.bio} lines=${12} className="bio" more="läs mer" tagTab="folk" />`}
+              ${user.bio && html`<${ClampText} text=${user.bio} lines=${12} className="bio" more="läs mer" tagTab="folk" />`}${bioAdd}
               ${badge}
             </div>
           </div>
-          ${showGroups && html`<section class="gs-projects"><div class="gs-label">Grupper</div><${GroupIcons} groups=${user.groups} canAdd=${isMe} />${noGroups}</section>`}
+          ${showGroups && html`<section class="gs-projects"><div class="gs-label">Grupper</div><${GroupIcons} groups=${user.groups} canAdd=${isMe} /></section>`}
           <div class="gs-posts">${postList}</div>
         </div>
         <aside class="gs-side">
@@ -324,7 +330,7 @@ export function Profile({ id, showFollows = false }) {
         ${isMe && html`<button type="button" class="stat-btn" onClick=${() => setFollows(true)}><b>${s.follows.list.length}</b><span>följer</span></button>`}
       </div>
     </div>
-    <div class="profile-info"><strong>${user.name}</strong>${user.bio && html`<${ClampText} text=${user.bio} lines=${2} className="bio" more="läs mer" tagTab="folk" />`}
+    <div class="profile-info"><strong>${user.name}</strong>${user.bio && html`<${ClampText} text=${user.bio} lines=${2} className="bio" more="läs mer" tagTab="folk" />`}${bioAdd}
       ${badge}</div>
     ${!isMe && html`<div class="profile-buttons">
       <${FollowButton} userId=${id} />
@@ -333,7 +339,6 @@ export function Profile({ id, showFollows = false }) {
     ${showGroups && html`<${GroupIcons} groups=${user.groups} canAdd=${isMe} />`}
     ${follows && html`<${FollowsSheet} onClose=${() => setFollows(false)} />`}
     ${isMe && html`<${PushSetting} />`}
-    ${noGroups}
     <div class="grid-sep"></div>
     ${postList}
     </div>
