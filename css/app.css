@@ -2298,12 +2298,12 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .fb-compose-closed:hover .fb-compose-ico { color: var(--text); }
 
 /* Hem: på mobilen ett hus, på datorn appens logga överst i menyn till vänster. */
-.nav-logo { display: none; }
+.bottomnav .net-logo.nav-logo { display: none; }
 .nav-home-ico { display: contents; }
 @media (min-width: 760px) {
   .bottomnav a.nav-home { order: -2; height: 52px; margin-bottom: 2px; }
   .bottomnav .nav-home-ico { display: none; }
-  .bottomnav .nav-logo { display: block; width: 40px; height: 40px; border-radius: 10px; }
+  .bottomnav .net-logo.nav-logo { display: block; width: 36px; height: 36px; }
   .rail-open .bottomnav a.nav-home { padding-left: 6px; }
 }
 

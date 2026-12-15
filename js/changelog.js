@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['15 december', 'Loggan i menyn på datorn är det täta nätet utan bakgrund, svart eller vitt efter läge. Cirklarna i nätverket blir inte jättestora när det finns få grupper.', '1.213'],
   ['15 december', 'Ikonen i webbläsarfliken är ett nät utan bakgrund: svart i ljust läge, vitt i mörkt.', '1.212'],
   ['15 december', 'Logga ut fungerar igen och leder alltid till startsidan. Bara titta lite har ingen undertext.', '1.211'],
   ['15 december', 'Loggar man ut kommer man till startsidan, inte till Bara titta lite.', '1.210'],

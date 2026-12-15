@@ -23,6 +23,8 @@ function loadD3() {
 
 // Fliken Nätverk i flödet: kopplingarna där minst den ena gruppen finns på platsen reglaget står på.
 // Grupper utanför platsen (som en grupp här hänger ihop med) visas tonade. + Ny koppling överst (och + i menyn).
+const NODE_MAX = 24;
+
 export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
   const data = useAsync(() => Promise.all([api.listGroups(), api.listFriendships()]), []);
   const [adding, setAdding] = useState(false);
@@ -86,7 +88,9 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
           x0 = Math.min(x0, n.x - half); x1 = Math.max(x1, n.x + half);
           y0 = Math.min(y0, n.y - n.r - 3); y1 = Math.max(y1, n.y + n.r + 20);
         }
-        const pad = 14, k = Math.max(0.1, Math.min(1.5, (W - pad * 2) / (x1 - x0), (H - pad * 2) / (y1 - y0)));
+        // Få grupper ska inte bli jättestora cirklar: ingen ritas större än NODE_MAX px i radie på skärmen.
+        const rMax = Math.max(...nodes.map((n) => n.r));
+        const pad = 14, k = Math.max(0.1, Math.min(1.5, NODE_MAX / rMax, (W - pad * 2) / (x1 - x0), (H - pad * 2) / (y1 - y0)));
         svg.call(zoom.transform, d3.zoomIdentity.scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
       };
 

@@ -143,7 +143,7 @@ function BottomNav({ r }) {
   const item = (href, label, on, icon, n, cls = '', onClick = null) => html`<a href=${href} aria-label=${label} title=${label} class=${(on ? 'on ' : '') + cls} onClick=${onClick}>${icon}<${Count} n=${n} /><span class="nav-label">${label}</span></a>`;
   // Hem, + (lägg upp), Profil. På datorn är Hem appens logga, överst ovanför +. Bibliotek är en flik på startsidan och menyn (···) sitter uppe till höger.
   return html`<nav class="bottomnav">
-    ${item('#/', 'Hem', !a, html`<span class="nav-home-ico"><${Icon} name="home" size=${26} /></span><img class="nav-logo" src="icon.svg" alt="" width="40" height="40" />`, 0, 'nav-home', goHome)}
+    ${item('#/', 'Hem', !a, html`<span class="nav-home-ico"><${Icon} name="home" size=${26} /></span><span class="net-logo nav-logo" aria-hidden="true"></span>`, 0, 'nav-home', goHome)}
     ${item('#/ny', 'Lägg upp', a === 'ny', html`<span class="nav-new-btn"><${Icon} name="add" size=${26} /></span>`, 0, 'nav-new', newHere)}
     ${s.me.visitor
       ? item('#/', 'Logga in', false, html`<span class="nav-avatar"><${Avatar} name="?" size=${26} /></span>`, 0, '', (e) => { e.preventDefault(); needAccount('ha en profil'); })
