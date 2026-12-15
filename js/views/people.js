@@ -107,7 +107,7 @@ export function AuthView() {
     <${MoveNotice} />
     <span class="net-logo auth-net" aria-hidden="true"></span>
     <h1 class="logo big login-logo"><svg class="wordmark" viewBox="0 0 96 22" width="96" height="22" role="img" aria-label="Nätet"><text x="0" y="19" textLength="96" lengthAdjust="spacing">nätet</text></svg><small class="logo-sub">Småskaliga omkonfigurationer av samhället</small></h1>
-    ${!reset && html`<button type="button" class="btn block browse" onClick=${browse}><span class="browse-text">Bara titta lite<small>Utan konto - du kan skapa ett när du vill</small></span><span class="browse-caret" aria-hidden="true"><${Icon} name="back" size=${18} /></span></button>
+    ${!reset && html`<button type="button" class="btn block browse" onClick=${browse}><span class="browse-text">Bara titta lite</span><span class="browse-caret" aria-hidden="true"><${Icon} name="back" size=${18} /></span></button>
       <p class="auth-or muted"><span>eller</span></p>`}
     <form class="form card" onSubmit=${submit}>
       ${!reset && html`<${ProviderButtons} />`}

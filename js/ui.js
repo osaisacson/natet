@@ -1264,7 +1264,7 @@ export function AppMenu({ nav = false } = {}) {
       ${item('#/algoritm', 'Algoritm')}
       ${item('#/om', 'Om')}
       ${item('#/n/feedback', 'Ge feedback')}
-      ${state.me && !state.me.visitor && html`<button type="button" class="app-menu-item app-menu-out" role="menuitem" onClick=${async () => { setOpen(false); setVisitor(false); try { window.google?.accounts.id.disableAutoSelect(); } catch { /* ok */ } await api.signOut(); await refreshMe(); go('/'); }}>Logga ut</button>`}
+      ${state.me && !state.me.visitor && html`<button type="button" class="app-menu-item app-menu-out" role="menuitem" onClick=${async () => { setOpen(false); setVisitor(false); try { window.google?.accounts.id.disableAutoSelect(); } catch { /* ok */ } await api.signOut(); location.replace('/' + location.search); }}>Logga ut</button>`}
     </div>`}
   </span>`;
 }

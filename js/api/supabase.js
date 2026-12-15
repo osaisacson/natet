@@ -222,8 +222,14 @@ export const api = {
     return { needsConfirmation: false };
   },
   async signIn({ email, password }) { ok(await sb.auth.signInWithPassword({ email: email.trim(), password })); },
+  // Har inloggningen redan gått ut hos Supabase svarar servern "Session not found" och biblioteket låter då
+  // inloggningen ligga kvar i webbläsaren - man kom inte ut. Därför tas den alltid bort här i webbläsaren också.
   async signOut() {
-    try { localStorage.removeItem('feed-cache-' + this.mode); } catch { /* ok */ } await sb.auth.signOut(); meId = null; },
+    try { localStorage.removeItem('feed-cache-' + this.mode); } catch { /* ok */ }
+    try { await sb.auth.signOut(); } catch { /* tas bort nedan */ }
+    if ((await sb.auth.getSession()).data.session) await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+    meId = null;
+  },
   // Från Googles egen knapp: Google ger en signerad biljett (ID-token) som Supabase byter mot en inloggning.
   async signInWithGoogleToken(token, nonce) { ok(await sb.auth.signInWithIdToken({ provider: 'google', token, nonce })); },
   async signInWithProvider(provider) {
