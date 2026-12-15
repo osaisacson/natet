@@ -195,4 +195,5 @@ export default {
   'Nätverket: grupperna på platsen centreras, de utanför området är halvgenomskinliga i en ring runt om - zooma ut för att se dem': 'Network: groups in the place are centred, those outside are faded in a ring around them - zoom out to see them',
   'Nätverket visar bara kopplingar där båda finns på platsen - nätet växer fram när man zoomar ut. På grupp- och aktörssidor syns alla deras kopplingar i hela världen': 'The network only shows connections where both are in the place - the net grows as you zoom out. Group and actor pages show all their connections worldwide',
   'Stadsdelar: grupper vars adress anger stadsdelen räknas dit även med ett annat postnummer (t.ex. Sambandscentralen på Stigberget)': 'Districts: groups whose address names the district count there even with another postcode (e.g. Sambandscentralen in Stigberget)',
+  'Startläget väljs bara i Algoritm, med samma zoomreglage som i flödet (Stigberget … Sverige … Hela världen). Borta från profilens inställningar': 'The start level is chosen only in Algorithm, with the same zoom slider as the feed. Removed from profile settings',
 };

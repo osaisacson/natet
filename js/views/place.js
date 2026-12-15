@@ -315,8 +315,6 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
     setPcState(hit?.district ? hit.district : hit ? 'Postnumret finns' : 'Hittar inte postnumret - stämmer det?');
     if (hit?.district) onChange({ ...v, postcode: fmtPostcode(d, v.country), district: hit.district });
   }
-  const levels = [['country', 'Land'], ['region', 'Region'], ['city', 'Stad'], ['district', 'Stadsdel']];
-  const can = (l) => (l === 'district' ? !!(v.postcode && v.postcode.replace(/\D/g, '').length === 5) : !!v[l]);
   return html`<fieldset class="field place-fields home-place">
     ${legend && html`<legend class="label">${legend}</legend>`}
     <${Combo} label="Land" value=${draft.country} options=${countries} placeholder="Börja skriva, t.ex. Sverige"
@@ -328,12 +326,6 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
     ${v.city && html`<label>Stadsdel <small>(${chooseLevel ? 'ditt postnummer' : 'postnummer, valfritt'})</small>
       <input inputmode="numeric" autocomplete="postal-code" value=${v.postcode || ''} placeholder="t.ex. 414 51" onInput=${(e) => postcode(e.target.value)} />
       ${pcState && html`<small class=${'pc-state' + (v.district ? ' ok' : '')}>${pcState}</small>`}</label>`}
-    ${chooseLevel && v.city && html`<div class="start-level">
-      <span class="small">Starta med att se innehåll på den här nivån <span class="muted">(du kan ändra sen)</span></span>
-      <div class="seg" role="radiogroup">${levels.map(([l, t]) => html`<button type="button" role="radio" aria-checked=${v.level === l}
-        class=${v.level === l ? 'on' : ''} disabled=${!can(l)} onClick=${() => set({ level: l })}>${t}</button>`)}</div>
-      ${v.level && html`<small class="muted">Du ser det som händer i <b>${placeLabel({ ...v, level: v.level })}</b>${v.level !== 'country' ? html` - zooma ut med <b>‹</b> överst.` : '.'}</small>`}
-    </div>`}
   </fieldset>`;
 }
 

@@ -2264,3 +2264,5 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .cover-opt img, .cover-opt video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cover-opt.on { opacity: 1; outline-color: var(--accent); }
 .net-box { overflow: hidden; }
+/* Startläge i Algoritm: samma zoomreglage som överst i flödet, men inne i sidan */
+.zoom-row.algo-zoom { position: static; margin: 4px 0 10px; padding: 0; width: auto; background: none; }

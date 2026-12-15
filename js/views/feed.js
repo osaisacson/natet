@@ -203,7 +203,6 @@ function PledgeSummary() {
 
 // Algoritmen (egen rad i kugghjulsmenyn): var flödet startar, vilka man ser och hur det sorteras.
 // Algoritmen är öppen och ändringsbar med flit. Sparas i webbläsaren.
-const SCOPE_LABEL = { world: 'Hela världen', country: 'Mitt land', region: 'Min region', city: 'Min stad', district: 'Min stadsdel' };
 const VIEW_KEY = 'flodets-plats';   // var reglaget står just nu (under besöket)
 export function AlgoPage() {
   return html`<div class="page"><${Header} title="Algoritm" back /><div class="pad"><${FeedSettings} /></div></div>`;
@@ -213,19 +212,18 @@ function FeedSettings() {
   const st = useStore();
   const [algo, setA] = useState(() => loadAlgo());
   const set = (a) => { saveAlgo(a); setA(a); try { sessionStorage.removeItem(VIEW_KEY); } catch { /* ok */ } };
-  const home = st.me.home;
-  const levels = ['world', ...LEVELS.slice(1).filter((l) => home && hasLevel(home, l))];
+  // Samma plats som flödet utgår från (den som inte angett någon börjar på Stigberget).
+  const home = st.me.home?.country ? st.me.home : DEFAULT_HOME;
+  const startAt = { ...homeChain(home), level: algoPlace(algo.scope, home).level };
   const nFollow = st.follows.list.length;
   return html`<div class="feed-settings">
     <p class="algo-why">Algoritmen är öppen och transparent. Du bestämmer själv hur du vill att din ska funka.
       För att prata om vilka val vi vill ha här (eller t.ex. om algoritmer ska bort helt), prata i <a href=${'#/n/feedback/' + ALGO_THREAD}>tråden</a>.</p>
     <div class="algo-sec">
       <div class="label">Startläge</div>
-      <div class="algo-opts" role="radiogroup" aria-label="Startläge">${levels.map((l) => html`<label class=${'algo-opt' + (algo.scope === l ? ' on' : '')} key=${l}>
-        <input type="radio" name="algo-scope" checked=${algo.scope === l} onChange=${() => set({ ...algo, scope: l })} />
-        <span><b>${SCOPE_LABEL[l]}</b>${l !== 'world' ? html` <span class="muted">${placeLabel({ ...home, level: l })}</span>` : ''}</span></label>`)}</div>
+      <div class="zoom-row algo-zoom"><${ZoomSlider} view=${startAt} fixed onChange=${(v) => set({ ...algo, scope: v.level })} /></div>
       <p class="muted small">Där reglaget överst i flödet står när du öppnar appen.
-        ${!home?.country && html` <a href="#/redigera-profil">Ange din plats</a> för att kunna starta närmare än hela världen.`}</p>
+        ${!st.me.home?.country && html` <a href="#/redigera-profil">Ange din plats</a> för att starta där du håller till.`}</p>
     </div>
     <div class="algo-sec">
       <div class="label">Visa</div>
@@ -255,9 +253,10 @@ const zoomSteps = (v) => LEVELS.filter((l) => hasLevel(v, l));
 // tom ring längst till vänster på reglaget, efter en streckad bit: drar eller trycker man dit väljer man i listan.
 const nextLevel = (steps) => LEVELS[LEVELS.indexOf(steps[steps.length - 1]) + 1] || null;
 const LEVEL_WORD = { country: 'land', region: 'region', city: 'stad', district: 'stadsdel' };
-function ZoomSlider({ view, onChange, onPick }) {
+// fixed: bara nivåerna (i Algoritm) - ingen lista att byta plats i och ingen tom ring för nästa nivå.
+function ZoomSlider({ view, onChange, onPick, fixed = false }) {
   const steps = zoomSteps(view);
-  const more = nextLevel(steps);
+  const more = fixed ? null : nextLevel(steps);
   const all = more ? [...steps, more] : steps;
   const i = Math.max(0, steps.indexOf(view.level));
   const n = all.length - 1;
@@ -268,7 +267,7 @@ function ZoomSlider({ view, onChange, onPick }) {
   // Att dra eller trycka på punkterna flyttar bara mellan nivåerna. Listan med platser öppnas bara när man trycker
   // på namnet (för att byta plats), eller på den tomma ringen längst till vänster (för att välja en plats på nästa nivå).
   // Reglaget täcker bara punkterna med en plats - den streckade biten efter är en egen knapp.
-  const pick = steps[i] !== 'world';
+  const pick = !fixed && steps[i] !== 'world';
   // Namnet står på den sida om nålen där det finns mest plats, och kortas med … om det ändå inte får plats.
   const toLeft = (n ? 1 - i / n : 1) >= 0.5;
   return html`<div class="zoomer zoomer2">

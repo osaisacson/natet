@@ -155,6 +155,7 @@ export default {
   'Algoritm': 'Algorithm',
   'Ange din plats': 'Set your place',
   'för att kunna starta närmare än hela världen.': 'to be able to start closer than the whole world.',
+  'för att starta där du håller till.': 'to start where you are.',
   'Skapa ett konto för att ändra inställningarna.': 'Create an account to change the settings.',
   'Lämna Redaktionen': 'Leave the editorial team',
   'Gå ur gruppen': 'Leave the group',

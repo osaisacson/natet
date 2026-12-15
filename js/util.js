@@ -197,7 +197,10 @@ export function algoPlace(scope, home) {
 }
 export function placeFromHome(h) {
   if (!h?.country) return null;
-  let level = LEVELS.includes(h.level) ? h.level : 'city';
+  // Nivån man startar på väljs i Algoritm (Startläge).
+  const scope = loadAlgo().scope;
+  if (scope === 'world') return { level: 'world' };
+  let level = LEVELS.includes(scope) ? scope : 'city';
   while (level !== 'world' && !hasLevel(h, level)) level = LEVELS[LEVELS.indexOf(level) - 1];
   return { level, country: h.country, region: h.region || null, city: h.city || null, postcode: h.postcode || null, district: h.district || null };
 }
