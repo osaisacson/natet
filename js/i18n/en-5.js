@@ -232,4 +232,6 @@ export default {
   'Appen startar på Sverige om du inte valt något annat i Algoritm, också när du loggar in på nytt. Har du inte angett din plats frågar appen första gången du går närmare om det är din plats. I kalendern står tiden först, före bilden.': 'The app starts at Sweden unless you chose something else in Algorithm, also when you log in again. If you have not set your place, the app asks the first time you zoom in whether it is your place. In the calendar the time comes first, before the image.',
   'Ja, spara': 'Yes, save',
   'Frågan om din plats är en liten rad under platsreglaget i stället för en ruta.': 'The question about your place is a small line under the place slider instead of a popup.',
+  'Föreslå nya': 'Suggest new',
+  '"Föreslå nya" ligger till höger på raden med uppdateringarna sen sist.': '"Suggest new" sits on the right of the line with updates since last time.',
 };

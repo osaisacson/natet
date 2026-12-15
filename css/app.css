@@ -2353,3 +2353,6 @@ button.gs-empty { width: 100%; background: none; font: inherit; cursor: pointer;
 .home-ask { margin: 10px 16px 6px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .home-ask .link { font-size: 12px; padding: 0; }
 .home-ask .subtle { margin-left: auto; text-decoration: none; color: var(--muted); font-size: 15px; line-height: 1; }
+/* "Föreslå nya" till höger på raden med uppdateringarna, före × */
+.since-app .since-suggest { position: absolute; top: 10px; right: 40px; font-size: 13px; }
+.since-app .since-head { padding-right: 130px; }
