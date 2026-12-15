@@ -5,7 +5,7 @@
 import { html, useState } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, goBack, attempt } from '../store.js';
-import { Icon, PostCard, Loading, ErrorBox, Sheet, Modal, TopIcons } from '../ui.js';
+import { Icon, PostCard, Loading, ErrorBox, Sheet, Modal, TopIcons, AppMenu } from '../ui.js';
 import { postVisibleAt, placeLabel, zoomOut, MEMORY_THEMES, canZoomOut } from '../util.js';
 import { PlaceSwitcher } from './place.js';
 
@@ -39,9 +39,10 @@ function SearchSuggest({ value, onChange, options, placeholder }) {
   </div>`;
 }
 
-export function Memory({ theme }) {
+export function Memory({ theme, embedded = false, place: placeIn = null }) {
   const s = useStore();
-  const place = s.place || { level: 'world' };
+  // Som flik på startsidan (embedded): utan eget toppfält, och med platsen man valt i zoomen.
+  const place = placeIn || s.place || { level: 'world' };
   const groups = useAsync(() => api.listGroups(), []);
   const posts = useAsync(() => api.listPosts(), []);
   const [q, setQ] = useState('');
@@ -62,13 +63,13 @@ export function Memory({ theme }) {
     .sort((a, b) => (b.memory_added_at || b.created_at).localeCompare(a.memory_added_at || a.created_at));
   const where = placeLabel(place);
   const feed = theme || n;
-  return html`<div class="page memory-page">
-    <header class="topbar brand">
+  return html`<div class=${embedded ? 'memory-page memory-embed' : 'page memory-page'}>
+    ${!embedded && html`<header class="topbar brand">
       ${theme && html`<button class="iconbtn" aria-label="Tillbaka till kategorierna" onClick=${() => goBack('/minne')}><${Icon} name="back" /></button>`}
       <${PlaceSwitcher} groups=${groups.data || []} />
       ${theme && theme !== NONE && s.me.is_editor && html`<button class="iconbtn mem-menu" aria-label="Fler val för kategorin" onClick=${() => setMenu(theme)}><${Icon} name="dots" /></button>`}
-      <div class="topbar-side right top-icons"><${TopIcons} /></div>
-    </header>
+      <div class="topbar-side right top-icons"><${TopIcons} /><${AppMenu} /></div>
+    </header>`}
     ${menu && html`<${Sheet} onClose=${() => setMenu(null)}>
       <p class="sheet-title">${menu}</p>
       <button class="sheet-item" onClick=${() => { setRenaming(menu); setMenu(null); }}>Byt namn på kategorin</button>

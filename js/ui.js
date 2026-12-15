@@ -108,7 +108,7 @@ export function Header({ title, back = false, right = null }) {
     <div class="topbar-side">${back && html`<button class="iconbtn" aria-label="Tillbaka" onClick=${onBack}><${Icon} name="back" /></button>`}</div>
     <h1 class="topbar-title">${title}</h1>
     <div class="topbar-side right">
-      <${TopIcons} />${right}</div>
+      <${TopIcons} />${right}<${AppMenu} /></div>
   </header>`;
 }
 

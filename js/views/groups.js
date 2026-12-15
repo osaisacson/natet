@@ -2,7 +2,7 @@
 import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, toast, showNamedUrl } from '../store.js';
-import { Icon, Avatar, Header, PageAddress, useWide, SlideThumb, slideImage, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, Count } from '../ui.js';
+import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, SlideThumb, slideImage, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, Count } from '../ui.js';
 import { prettyUrl, plainText, panelTitle } from '../util.js';
 import { Comment, LogEntry, BotThread, PanelTop, threadText } from './help.js';
 import { AdminRequestForm } from './roles.js';
@@ -157,6 +157,7 @@ export function GroupView({ id }) {
       <span class="gs-bar-end">
         ${admin && html`<a class="iconbtn" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a>`}
         ${moreMenu}
+        <span class="gs-top"><${TopIcons} /><${AppMenu} /></span>
       </span>
     </div>
     <div class="gs-cols">

@@ -141,12 +141,10 @@ function BottomNav({ r }) {
   const [a, b] = r.parts;
   // På mobilen en meny längst ner; på surfplatta och dator en meny till vänster med text (se app.css).
   const item = (href, label, on, icon, n, cls = '', onClick = null) => html`<a href=${href} aria-label=${label} title=${label} class=${(on ? 'on ' : '') + cls} onClick=${onClick}>${icon}<${Count} n=${n} /><span class="nav-label">${label}</span></a>`;
-  // UX-test: Hem, Bibliotek, + (lägg upp), ··· (språk, Om …), Profil. Sök finns uppe till vänster i flödet.
+  // Hem, + (lägg upp), Profil. Bibliotek är en flik på startsidan och menyn (···) sitter uppe till höger.
   return html`<nav class="bottomnav">
     ${item('#/', 'Hem', !a, html`<${Icon} name="home" size=${26} />`, 0, '', goHome)}
-    ${item('#/minne', 'Bibliotek', a === 'minne' || a === 'bibliotek', html`<${Icon} name="memory" size=${26} />`)}
     ${item('#/ny', 'Lägg upp', a === 'ny', html`<span class="nav-new-btn"><${Icon} name="add" size=${26} /></span>`, 0, 'nav-new', newHere)}
-    <${AppMenu} nav=${true} />
     ${s.me.visitor
       ? item('#/', 'Logga in', false, html`<span class="nav-avatar"><${Avatar} name="?" size=${26} /></span>`, 0, '', (e) => { e.preventDefault(); needAccount('ha en profil'); })
       : item('#/profil/' + s.me.id, 'Profil', a === 'profil' && b === s.me.id, html`<span class="nav-avatar"><${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${26} /></span>`)}

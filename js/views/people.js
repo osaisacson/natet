@@ -4,7 +4,7 @@ import { api } from '../api/index.js';
 import { AUTH_PROVIDERS, VAPID_PUBLIC_KEY } from '../config.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state, showNamedUrl } from '../store.js';
 import { setVisitor } from '../visitor.js';
-import { Icon, Avatar, Header, PageAddress, useWide, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, Logo, MOVED, MoveNotice } from '../ui.js';
+import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, Logo, MOVED, MoveNotice } from '../ui.js';
 import { Terms } from './help.js';
 import { ForumResults } from './forum.js';
 import { AddEditorConfirm } from './roles.js';
@@ -159,7 +159,7 @@ export function Search({ tab: initialTab, tags: initialTags }) {
     ${canZoomOut(place) && html`<br /><span class="small">Tryck på <b>‹</b> uppe till vänster för att söka i ${placeLabel(zoomOut(place))}.</span>`}</p>`;
 
   return html`<div class="page search-page">
-    <header class="topbar brand"><${PlaceSwitcher} groups=${groups.data || []} /></header>
+    <header class="topbar brand"><${PlaceSwitcher} groups=${groups.data || []} /><div class="topbar-side right"><${TopIcons} /><${AppMenu} /></div></header>
     <p class="search-hint">Välj område uppe till vänster och skriv för att hitta det du letar efter där.</p>
     <div class="searchbar"><input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder=${`Sök i ${where}`} aria-label=${`Sök i ${where}`} /></div>
     <div class="tag-filter">
@@ -238,7 +238,7 @@ export function Profile({ id, showFollows = false }) {
         ${!isMe && html`<${FollowButton} userId=${id} /><a class="pbtn" href=${'#/meddelanden/' + id}>Skicka meddelande</a>`}
         ${isMe && html`<a class="pbtn post-here" href="#/ny"><${Icon} name="add" size=${18} /> Lägg upp</a>
           <button type="button" class="pbtn" onClick=${() => setFollows(true)}>Följer ${s.follows.list.length}</button>`}
-        <span class="gs-bar-end">${gear}${moreMenu}</span>
+        <span class="gs-bar-end">${gear}${moreMenu}<span class="gs-top"><${TopIcons} /><${AppMenu} /></span></span>
       </div>
       <div class="gs-cols">
         <div class="gs-main">

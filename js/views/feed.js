@@ -17,6 +17,7 @@ import { CHANGES } from '../changelog.js';
 export { PlaceSwitcher } from './place.js';
 import { PlaceSwitcher, PlaceDropdown, usePlaceExtras } from './place.js';
 import { EventsList } from './calendar.js';
+import { Memory } from './memory.js';
 import { needAccount } from '../visitor.js';
 import { openMediaPicker, takePicked } from '../picker.js';
 
@@ -182,7 +183,7 @@ function SinceLast() {
 
 // På datorn ligger kalendern, kartan, nätverket och folk i en spalt till höger i stället för som flikar.
 const SIDE_TABS = ['evenemang', 'karta', 'natverk', 'folk'];
-const TABS = [['flode', 'Flöde'], ['marknad', 'Marknad'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk']];
+const TABS = [['flode', 'Flöde'], ['marknad', 'Marknad'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['bibliotek', 'Bibliotek'], ['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk']];
 
 // Överst under Pengar behövs: hur mycket man själv har lovat, så att man inte lovar för mycket.
 function PledgeSummary() {
@@ -478,6 +479,7 @@ export function Home({ tab: startTab }) {
       <div class="topbar-side right">
         <a class="iconbtn" href="#/notiser" aria-label="Notiser" title="Notiser"><${Icon} name="bell" /><${Count} n=${s.badges.notifications + s.badges.todos} /></a>
         <a class="iconbtn" href="#/meddelanden" aria-label="Meddelanden"><${Icon} name="chat" /><${Count} n=${s.badges.messages} /></a>
+        <${AppMenu} />
       </div>
     </header>
     ${picking && html`<${PlaceDropdown} level=${picking} place=${view} groups=${groups.data || []} extras=${extras}
@@ -522,6 +524,7 @@ export function Home({ tab: startTab }) {
       : tab === 'natverk' ? html`<${NetworkPanel} place=${place} />`
       : tab === 'folk' ? html`<${FolkPanel} place=${place} groups=${groups.data || []} where=${where} match=${userMatch}
           zoomOut=${place.level !== 'world' && html`<button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`} />`
+      : tab === 'bibliotek' ? html`<${Memory} embedded place=${place} />`
       : tab === 'forum' ? html`<${ForumHome} place=${place} sort=${algo.sort} q=${q} />`
       : tab === 'evenemang' ? html`<${EventsList} place=${place} match=${(p) => matches(p)} empty=${html`<p class="empty">Inga kommande evenemang i ${where}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`} />`
@@ -530,7 +533,7 @@ export function Home({ tab: startTab }) {
       : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om pengar', lokal: 'Inga resurser', marknad: { kopes: 'Inget efterfrågat', saljes: 'Inget till salu', skankes: 'Inget som skänks bort', bytes: 'Inget som byts bort' }[stances.marknad] || 'Inget på marknaden' }[tab]} i ${where}${(fn || cost || q.trim() || (tab === 'marknad' && (priceOn || stances.marknad !== 'alla'))) ? ' som matchar' : ' än'}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
       : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`${i === caughtUp && html`<div class="caught-up" key="ikapp"><span>Du är ikapp</span></div>`}<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
-    ${!['evenemang', 'forum', 'karta', 'natverk', 'folk'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
+    ${!['evenemang', 'forum', 'karta', 'natverk', 'folk', 'bibliotek'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
     </div>
     ${wide && html`<aside class="home-side">
       <section class="hs-block">

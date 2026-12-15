@@ -2254,3 +2254,6 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .tab-filters .chips { padding: 0; }
 /* Högerspalten: utan rubrikerna Kalender och Karta - Ny grupp står till höger ovanför kartan */
 .hs-head-end { justify-content: flex-end; margin-bottom: 8px; }
+/* Menyn (···) sitter uppe till höger på alla sidor; på grupp- och personsidorna på datorn med notiser och meddelanden längst till höger */
+.gs-top { display: inline-flex; align-items: center; gap: 2px; margin-left: 18px; padding-left: 14px; }
+.memory-embed { padding-top: 4px; }
