@@ -87,7 +87,7 @@ export function AudienceFields({ a, allowAsGroup = true }) {
           <button type="button" role="radio" aria-checked=${isPersonal} class=${'rel-opt' + (isPersonal ? ' on' : '')}
             onClick=${() => { a.setPersonal(true); a.setAsGroup(false); if (!a.visibleTo.length) a.setLimit(false); }}>
             <${Avatar} src=${s.me.avatar_url} name=${s.me.name} size=${28} /><strong>${s.me.name}</strong><span class="rel-dot"></span></button>
-          ${noGroups ? html`<a class="rel-opt" href="#/sok?flik=grupper"><span class="rel-icon">+</span><strong>Gå med i en grupp för att posta där</strong></a>`
+          ${noGroups ? html`<a class="rel-opt" href="#/valkommen"><span class="rel-icon">+</span><strong>Gå med i en grupp för att posta där</strong></a>`
           : isPersonal ? html`<button type="button" role="radio" aria-checked=${false} class="rel-opt"
               onClick=${() => { a.touch(); a.setPersonal(false); a.setGroupId(g0.id); }}>
               <${Avatar} src=${g0.avatar_url} name=${g0.name} size=${28} /><strong>${g0.name}</strong><span class="rel-dot"></span></button>`
@@ -174,7 +174,7 @@ export function AudienceSteps({ a, allowAsGroup = true, only = null, visN = 2, v
         ${myGroups.map((g) => html`<button type="button" role="radio" key=${g.id} aria-checked=${relPicked && !isPersonal && groupId === g.id}
           class=${'rel-opt' + (relPicked && !isPersonal && groupId === g.id ? ' on' : '')} onClick=${() => pickRel(false, g.id)}>
           <${Avatar} src=${g.avatar_url} name=${g.name} size=${28} /><strong>${g.name}</strong><span class="rel-dot"></span></button>`)}
-        ${noGroups && html`<a class="rel-opt" href="#/sok?flik=grupper"><span class="rel-icon">+</span><strong>Gå med i en grupp för att posta där</strong></a>`}
+        ${noGroups && html`<a class="rel-opt" href="#/valkommen"><span class="rel-icon">+</span><strong>Gå med i en grupp för att posta där</strong></a>`}
         <button type="button" role="radio" aria-checked=${relPicked && isPersonal} class=${'rel-opt' + (relPicked && isPersonal ? ' on' : '')} onClick=${() => pickRel(true)}>
           <${Avatar} src=${me.avatar_url} name=${me.name} size=${28} /><strong>${me.name} <span class="muted bara-mig">(bara mig)</span></strong><span class="rel-dot"></span></button>
       </div>
