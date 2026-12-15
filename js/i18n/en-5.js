@@ -280,4 +280,9 @@ export default {
   'Admins ser gruppens Nätverk överst, hopfällt ovanför Projekt.': 'Admins see the group\'s Friends at the top, collapsed above Projects.',
   'Kopplingar {} har till andra grupper. Syns sen under \'Nätverk\' nedan.': 'Connections {} has to other groups. They then show under \'Network\' below.',
   'är kopplingen bekräftad från båda hållen.': 'the connection is confirmed from both sides.',
+  ': Lägg till en koppling under Nätverk.': ': Add a connection under Network.',
+  'Du kan välja vilka som kan se varje inlägg, så man kan om man vill använda Nätet för hyfsat intern info.': 'You can choose who can see each post, so if you like you can use Nätet for fairly internal information.',
+  'Gruppens sida (natet.org/gruppens-namn) är tänkt att också kunna funka som en gratis hemsida. Kolla hur den ser ut i browser och': 'The group page (natet.org/group-name) is also meant to work as a free website. See how it looks in a browser and',
+  'säg till': 'tell us',
+  'om något annat behövs som kan göra den mer användbar.': 'if anything else is needed to make it more useful.',
 };

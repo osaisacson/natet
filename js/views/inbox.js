@@ -47,16 +47,19 @@ export function Checklist() {
   const s = useStore();
   const d = useAsync(() => checklistDone(s), [s.me?.id, s.me?.home?.city, s.adminOf?.size]);
   const done = d.data || {};
-  const myGroup = (s.myGroups || []).find((g) => g.role === 'admin');
+  // Länka gruppens sida bara när man är admin för precis en grupp - med flera vet vi inte vilken.
+  const adminGroups = (s.myGroups || []).filter((g) => g.role === 'admin');
+  const myGroup = adminGroups.length === 1 ? adminGroups[0] : null;
   const items = [
     ['plats', html`Välj din plats`, html`I <a href="#/redigera-profil">din profil</a>.`],
     ['grupp', html`Skapa en grupp`, html`<a href="#/ny-grupp">Ny grupp</a>`],
     ['post', html`Lägg upp ett inlägg`, html`Tryck på det gröna plustecknet längst ner och välj vilken grupp det gäller, om någon.`],
     ['skriv', html`Skriv till någon`, html`<a href="#/meddelanden">Meddelanden</a> finns uppe till höger.`],
-    ['koppling', html`Koppla din grupp till andra`, html`På ${myGroup ? html`<a href=${'#/grupp/' + myGroup.id}>gruppens sida</a>` : 'gruppens sida'}: Lägg till en vän under Nätverk.`],
+    ['koppling', html`Koppla din grupp till andra`, html`På ${myGroup ? html`<a href=${'#/grupp/' + myGroup.id}>gruppens sida</a>` : 'gruppens sida'}: Lägg till en koppling under Nätverk.`],
     ['zoom', html`Zooma`, html`Dra reglaget överst på startsidan för att se närmare eller längre ut.`],
     ['feedback', html`Ge feedback`, html`Nätet ägs av oss alla. <a href="#/n/feedback?ny=1" onClick=${() => markCheck(s.me.id, 'feedback')}>Säg hur det kan funka bättre</a>.`],
   ];
+  const toggle = (k) => { markCheck(s.me.id, k, !done[k]); d.reload(); refreshBadges(); };
   async function close() {
     if (!confirm('Stäng checklistan för gott? Den kommer inte tillbaka.')) return;
     closeChecklist(s.me.id); await refreshBadges(); go('/notiser');
@@ -67,12 +70,12 @@ export function Checklist() {
     <div class="pad checklist">
       <p class="muted small">${n}/${items.length} klara</p>
       <ol class="check-list">${items.map(([k, title, text]) => html`<li key=${k} class=${done[k] ? 'done' : ''}>
-        <span class="check-box" role="img" aria-label=${done[k] ? 'Klar' : 'Inte klar än'}>${done[k] ? '✓' : ''}</span>
+        <button type="button" class="check-box" role="checkbox" aria-checked=${!!done[k]} aria-label=${done[k] ? 'Klar' : 'Bocka av'} onClick=${() => toggle(k)}>${done[k] ? '✓' : ''}</button>
         <span><strong>${title}</strong><small>${text}</small></span></li>`)}</ol>
       <div class="label">Tips</div>
       <ul class="check-tips">
-        <li>Du väljer vilka som ser ett inlägg - till exempel bara gruppen, för intern kommunikation.</li>
-        <li>Gruppens sida kan fungera som er hemsida. På datorn ser den ut som en egen webbsida.</li>
+        <li>Du kan välja vilka som kan se varje inlägg, så man kan om man vill använda Nätet för hyfsat intern info.</li>
+        <li>Gruppens sida (natet.org/gruppens-namn) är tänkt att också kunna funka som en gratis hemsida. Kolla hur den ser ut i browser och <a href="#/n/feedback?ny=1">säg till</a> om något annat behövs som kan göra den mer användbar.</li>
       </ul>
       <p class="muted small check-auto">Stegen bockas av av sig själva när du gjort dem.</p>
       <button type="button" class="btn small check-close" onClick=${close}>Stäng checklistan för gott</button>

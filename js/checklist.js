@@ -38,7 +38,8 @@ export async function checklistDone(st) {
     // Skrivit en tråd eller röstat i n/feedback.
     feedback: (feedback || []).some((t) => t.author_id === me.id || t.my_vote),
   };
-  return Object.fromEntries(CHECK_ITEMS.map((k) => [k, !!(auto[k] || manual[k])]));
+  // Det man själv bockat i eller ur gäller före det automatiska.
+  return Object.fromEntries(CHECK_ITEMS.map((k) => [k, k in manual ? !!manual[k] : !!auto[k]]));
 }
 const closedKey = (id) => 'checklista-stangd:' + id;
 export function closeChecklist(id) { try { localStorage.setItem(closedKey(id), new Date().toISOString()); } catch { /* ok */ } }
