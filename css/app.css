@@ -2186,3 +2186,18 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 .post { padding-bottom: 14px; }
 .forum-row, .cal-item, .todo, .fb-card, .fb-post { padding-block: 12px; }
 .home-main > .stories:first-child { padding-top: 14px; }
+/* Toppen tonar från ljust grönt till vitt: varje sektion sin egen ton (sök/notiser, zoomen, grupperna, flikarna), sen vitt */
+.topbar, .topbar.brand { background: color-mix(in srgb, var(--accent-soft) 45%, var(--bg)); }
+.zoom-row { background: color-mix(in srgb, var(--accent-soft) 32%, var(--bg)); }
+.zoom-row ~ .stories, .home-main > .stories { background: color-mix(in srgb, var(--accent-soft) 20%, var(--bg)); }
+.zoom-row ~ .filterbar, .home-main > .filterbar { background: color-mix(in srgb, var(--accent-soft) 9%, var(--bg)); }
+@media (min-width: 1100px) {
+  /* På datorn: grupperna och flikarna i vänsterkolumnen får tonen ut till kanten till vänster */
+  .home-main { --bleed: calc((100cqw - min(1240px, 100cqw)) / 2); }
+  main.wide .home-main > .stories, main.wide .home-main > .filterbar { margin-left: calc(-1 * var(--bleed)); padding-left: calc(var(--bleed) + 20px); margin-right: 0; }
+  main.wide .home-main > .filterbar { padding-left: calc(var(--bleed) + 20px - 14px); }
+}
+/* Punkterna på zoomen syns bättre */
+.zoom-row .zoomer2 .zoom-tick:not(.open) { width: 8px; height: 8px; margin-left: -4px; bottom: -3.5px; background: color-mix(in srgb, var(--muted) 70%, var(--bg)); opacity: 1; }
+.zoom-row .zoomer2 .zoom-tick.on { background: var(--accent); opacity: 1; }
+.zoom-row .zoomer2 .zoom-tick.open { border-color: var(--text); opacity: .7; }

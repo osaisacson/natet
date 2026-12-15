@@ -178,4 +178,5 @@ export default {
   'Grupp- och personsidorna på datorn: knappraden överst går kant till kant i grönt. Inläggen i flödet har ingen ram längre': 'Group and person pages on a computer: the button row at the top goes edge to edge in green. Posts in the feed no longer have a frame',
   'Nätverket zoomar så att alla grupper får plats i rutan': 'The network zooms so that all groups fit in the box',
   'Mer minimalistiskt överallt: inga skiljelinjer eller ramar runt rutor. På datorn ligger raden med grupper i vänsterkolumnen': 'More minimal everywhere: no dividing lines or frames around boxes. On a computer the row of groups sits in the left column',
+  'Toppen på startsidan tonar från ljust grönt till vitt, en ton per sektion. Punkterna på zoomen syns bättre': 'The top of the home page fades from light green to white, one shade per section. The dots on the zoom are easier to see',
 };
