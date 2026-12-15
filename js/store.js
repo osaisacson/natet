@@ -4,6 +4,7 @@ import { api } from './api/index.js';
 import { reportError } from './errors.js';
 import { placeFromHome, setOnlyCountry } from './util.js';
 import { visitorChosen, visitorMe, VISITOR_HOME, setVisitor } from './visitor.js';
+import { checklistBadge } from './checklist.js';
 
 const listeners = new Set();
 // Vald plats för flödet (stad, region, land eller hela världen). Sparas i webbläsaren.
@@ -73,8 +74,10 @@ export function toast(msg) {
 export async function refreshBadges() {
   if (!state.me || state.me.visitor) return;
   try {
-    const badges = await api.badges();
-    setState({ badges });
+    const [badges, check] = await Promise.all([api.badges(), checklistBadge(state).catch(() => 0)]);
+    // Startchecklistan räknas som en notis tills allt är avbockat.
+    badges.notifications = (badges.notifications || 0) + check;
+    setState({ badges, checklistOpen: !!check });
     // Siffra på appikonen: olästa meddelanden och notiser + saker att göra i checklistan.
     const n = (badges.messages || 0) + (badges.notifications || 0) + (badges.todos || 0);
     if ('setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});

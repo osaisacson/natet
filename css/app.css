@@ -2358,3 +2358,15 @@ button.gs-empty { width: 100%; background: none; font: inherit; cursor: pointer;
 .since-app .since-head { padding-right: 130px; }
 /* Platslistan när man skapar profil: ingen mörk tryckmarkering på telefonen över namnet man väljer. */
 .ta-list, .ta-item { -webkit-tap-highlight-color: transparent; }
+/* Ingen mörk ruta när man trycker på något på telefonen (webbläsarens egen tryckmarkering). */
+html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-highlight-color: transparent; }
+/* Startchecklistan */
+.checklist .check-list { list-style: none; margin: 8px 0 24px; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.check-list li { display: flex; gap: 12px; align-items: flex-start; }
+.check-list li > span { display: flex; flex-direction: column; gap: 2px; }
+.check-list li small { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+.check-list li.done strong { color: var(--muted); text-decoration: line-through; }
+.check-box { flex: none; width: 24px; height: 24px; margin-top: 1px; border-radius: 7px; border: 1.5px solid var(--line); background: none; color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; cursor: pointer; }
+.check-list li.done .check-box { background: var(--accent); border-color: var(--accent); }
+.check-tips { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; line-height: 1.45; display: flex; flex-direction: column; gap: 6px; }
+.check-list li small a { color: var(--accent); font-weight: 600; }

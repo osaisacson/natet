@@ -6,7 +6,6 @@ import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, SlideThu
 import { prettyUrl, plainText, panelTitle } from '../util.js';
 import { Comment, LogEntry, BotThread, PanelTop, threadText } from './help.js';
 import { AdminRequestForm } from './roles.js';
-import { HomePlaceFields, checkHome, emptyHome } from './place.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { EventsList, PastEvents } from './calendar.js';
@@ -577,21 +576,6 @@ export function NewGroup({ next }) {
   </div>`;
 }
 
-// Första steget för den som saknar plats (t.ex. konton skapade med Google): var håller du till?
-function HomeStep({ groups }) {
-  const [home, setHome] = useState(emptyHome);
-  async function save(e) {
-    e.preventDefault();
-    const bad = checkHome(home);
-    if (bad) return toast(bad);
-    if (await attempt(() => api.updateProfile({ home }), 'Platsen sparades')) await refreshMe();
-  }
-  return html`<form class="form pad card welcome-place" onSubmit=${save}>
-    <${HomePlaceFields} value=${home} onChange=${setHome} groups=${groups} />
-    <button class="btn primary block">Spara plats</button>
-  </form>`;
-}
-
 export function Welcome() {
   const s = useStore();
   const groups = useAsync(() => api.listGroups(), []);
@@ -599,9 +583,7 @@ export function Welcome() {
   return html`<div class="page">
     <div class="pad welcome">
       <h1>Välkommen, ${s.me.name.split(' ')[0]}!</h1>
-      ${!s.me.home && html`<${HomeStep} groups=${groups.data} />`}
-      <p>Gå med i de grupper du är med i, eller skapa en ny. Det går att ändra senare.</p>
-      <a class="btn block" href="#/ny-grupp?next=/valkommen">+ Skapa en ny grupp</a>
+      <p>Gå med i de grupper du är med i. Det går att ändra senare.</p>
     </div>
     <div class="list">
       ${!s.memberOf.size && html`<button class="row skip-row" onClick=${skip}><span class="avatar plus">→</span>

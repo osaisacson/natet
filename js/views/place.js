@@ -267,7 +267,7 @@ function Combo({ label, value, options, onInput, onCommit, placeholder, autoFocu
 
 // Var man håller till: land → region → stad → stadsdel (postnummer), och vilken nivå appen ska starta på.
 // Varje fält visas när det förra är ifyllt. value: { country, region, city, postcode, district, level }
-export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller du till?', chooseLevel = true }) {
+export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller du till?', chooseLevel = true, only = null }) {
   const v = value;
   // Regionen visas med sitt namn (Region Uppsala) men sparas som länet (Uppsala län).
   const [draft, setDraft] = useState({ country: v.country || '', region: v.region ? regionName(v.region) : '', city: v.city || '' });
@@ -319,7 +319,7 @@ export function HomePlaceFields({ value, onChange, groups, legend = 'Var håller
     ${legend && html`<legend class="label">${legend}</legend>`}
     <${Combo} label="Land" value=${draft.country} options=${countries} placeholder="Börja skriva, t.ex. Sverige"
       committed=${!!v.country} onInput=${(t) => typing('country', t)} onCommit=${(n) => commit('country', n)} />
-    ${v.country && html`<${Combo} label="Region" value=${draft.region} options=${regions} placeholder=${countryKey(v.country) === 'SE' ? 'Börja skriva, t.ex. Västra Götalandsregionen' : 'Börja skriva'}
+    ${v.country && only !== 'country' && html`<${Combo} label="Region" value=${draft.region} options=${regions} placeholder=${countryKey(v.country) === 'SE' ? 'Börja skriva, t.ex. Västra Götalandsregionen' : 'Börja skriva'}
       committed=${!!v.region} onInput=${(t) => typing('region', t)} onCommit=${(n) => commit('region', n)} />`}
     ${v.country && v.region && html`<${Combo} label="Stad" value=${draft.city} options=${cities} placeholder="Börja skriva, t.ex. Göteborg"
       committed=${!!v.city} onInput=${(t) => typing('city', t)} onCommit=${(n) => commit('city', n)} />`}

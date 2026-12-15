@@ -86,8 +86,7 @@ export function AuthView() {
         return;
       } else {
         if (!agree) { setErr('Bekräfta att du är minst 13 år och godkänner villkoren.'); return; }
-        const bad = checkHome(home);
-        if (bad) { setErr(bad); return; }
+        if (!home.country) { setErr('Fyll i vilket land du håller till i.'); return; }
         const r = await api.signUp({ email, password, name, avatarFile: file, home });
         if (r.needsConfirmation) { setInfo('Nästan klart! Vi har skickat ett mejl - klicka på länken i det och logga sedan in här.'); setMode('login'); }
         else go('/valkommen');
@@ -116,7 +115,7 @@ export function AuthView() {
         <label>Namn<input required autocomplete="name" value=${name} onInput=${(e) => setName(e.target.value)} placeholder="För- och efternamn" /></label>`}
       <label>E-post<input required type="email" autocomplete="email" value=${email} onInput=${(e) => setEmail(e.target.value)} /></label>
       ${!reset && html`<label>Lösenord<input required type="password" minlength="6" autocomplete=${signup ? 'new-password' : 'current-password'} value=${password} onInput=${(e) => setPassword(e.target.value)} /></label>`}
-      ${signup && html`<${HomePlaceFields} value=${home} onChange=${setHome} groups=${places.data} />
+      ${signup && html`<${HomePlaceFields} value=${home} onChange=${setHome} groups=${places.data} legend="" only="country" />
         <label class="check terms-check"><input type="checkbox" checked=${agree} onChange=${(e) => setAgree(e.target.checked)} />
           <span>Jag är minst 13 år och godkänner <a href="#" onClick=${(e) => { e.preventDefault(); e.currentTarget.closest('form').querySelector('.terms-text').toggleAttribute('open'); }}>villkoren</a>.</span></label>
         <details class="terms-text"><summary>Villkoren</summary><${Terms} /></details>`}

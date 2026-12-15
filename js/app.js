@@ -7,7 +7,7 @@ import { Icon, Avatar, Count, Loading, AppMenu } from './ui.js';
 import { Home, PostView, Compose, NewPost, tabForType, feedScroll, AlgoPage } from './views/feed.js';
 import { GroupView, GroupAdminPage, GroupSettingsPage, NewGroup, Welcome } from './views/groups.js';
 import { AuthView, Profile, EditProfile, NewPassword } from './views/people.js';
-import { Notifications, FinancePage, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView } from './views/inbox.js';
+import { Notifications, FinancePage, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView, Checklist } from './views/inbox.js';
 import { Help } from './views/help.js';
 import { ForumView, ThreadView, NewForum } from './views/forum.js';
 import { RolePrompts } from './views/roles.js';
@@ -67,6 +67,7 @@ function route({ parts: [a, b, c], query }, visitor) {
     case 'grupp': return c === 'installningar' ? html`<${GroupSettingsPage} id=${b} key=${b} />` : c === 'verifiera' || c === 'admin' ? html`<${GroupAdminPage} id=${b} key=${b} />` : html`<${GroupView} id=${b} />`;
     case 'ny-grupp': return html`<${NewGroup} next=${query.get('next')} />`;
     case 'valkommen': return html`<${Welcome} />`;
+    case 'checklista': return html`<${Checklist} />`;
     case 'post': return c === 'redigera' ? html`<${Compose} editId=${b} />` : html`<${PostView} id=${b} />`;
     case 'meddelanden': return b === 'ny' ? html`<${NewMessage} />` : b === 'flera' ? html`<${NewChat} />` : b ? html`<${Thread} userId=${b} />` : html`<${Inbox} />`;
     case 'samtal': return html`<${ChatView} chatId=${b} key=${b} />`;

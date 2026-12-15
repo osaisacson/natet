@@ -7,6 +7,7 @@ import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges
 import { FileCard, FILE_MAX } from '../editor.js';
 import { fmtKr, timeAgo, plainText, panelTitle } from '../util.js';
 import { LogEntry, BotThread, PanelTop, threadText } from './help.js';
+import { checklistDone, checklistShown, markCheck, CHECK_ITEMS } from '../checklist.js';
 
 const KIND = { post: 'Inlägg', group: 'Grupp', user: 'Användare', feedback: 'Feedback' };
 const targetHref = (r) => ({ post: '#/post/', group: '#/grupp/', user: '#/profil/', feedback: '#/feedback/' }[r.kind] + r.target_id);
@@ -26,6 +27,52 @@ function AdminBanners() {
     <span class="ed-ico"><${Avatar} src=${g.avatar_url} name=${g.name} size=${32} /></span>
     <span class="ed-main"><strong>${panelTitle(g.name)}</strong>${(g.toVerify || g.friendRequests) ? html`<small>${[g.toVerify && plural(g.toVerify, 'medlem', 'medlemmar') + ' att verifiera', g.friendRequests && plural(g.friendRequests, 'vänförfrågan', 'vänförfrågningar')].filter(Boolean).join(' · ')}</small>` : ''}</span>
     ${g.toVerify + (g.friendRequests || 0) > 0 && html`<span class="ed-n">${g.toVerify + (g.friendRequests || 0)}</span>`}<span class="ed-chev" aria-hidden="true">›</span></a>`)}</div>`;
+}
+
+// Startchecklistan: överst i notiserna för nya konton, med hur många som är avbockade (t.ex. 2/7).
+function ChecklistBanner() {
+  const s = useStore();
+  const d = useAsync(() => checklistDone(s), [s.me?.id]);
+  if (!checklistShown(s.me) || !d.data) return null;
+  const n = CHECK_ITEMS.filter((k) => d.data[k]).length;
+  if (n === CHECK_ITEMS.length) return null;
+  return html`<div class="ed-banners"><a class="ed-banner" href="#/checklista">
+    <span class="ed-ico"><${Icon} name="check" size=${20} /></span>
+    <span class="ed-main"><strong>Checklista</strong></span>
+    <span class="ed-n">${n}/${CHECK_ITEMS.length}</span><span class="ed-chev" aria-hidden="true">›</span></a></div>`;
+}
+
+// Startchecklistan som egen sida. Det mesta bockas av av sig självt; allt går att bocka av för hand.
+export function Checklist() {
+  const s = useStore();
+  const d = useAsync(() => checklistDone(s), [s.me?.id, s.me?.home?.city, s.adminOf?.size]);
+  const done = d.data || {};
+  const myGroup = (s.myGroups || []).find((g) => g.role === 'admin');
+  const items = [
+    ['plats', html`Välj din plats`, html`I <a href="#/redigera-profil">din profil</a>. Då startar flödet där du håller till.`],
+    ['grupp', html`Skapa en grupp`, html`<a href="#/ny-grupp">Ny grupp</a> finns först i raden med grupper på startsidan.`],
+    ['post', html`Lägg upp ett inlägg`, html`Tryck på det gröna plustecknet längst ner och välj vilken grupp det gäller, om någon.`],
+    ['skriv', html`Skriv till någon`, html`<a href="#/meddelanden">Meddelanden</a> finns uppe till höger.`],
+    ['koppling', html`Koppla din grupp till andra`, html`På ${myGroup ? html`<a href=${'#/grupp/' + myGroup.id}>gruppens sida</a>` : 'gruppens sida'}: Lägg till en vän under Nätverk - en annan grupp ni samarbetar med.`],
+    ['zoom', html`Zooma`, html`Dra reglaget överst på startsidan för att se närmare eller längre ut.`],
+    ['feedback', html`Ge feedback`, html`Nätet ägs av oss alla. <a href="#/n/feedback?ny=1" onClick=${() => markCheck(s.me.id, 'feedback')}>Säg hur det kan funka bättre</a>.`],
+  ];
+  const toggle = (k) => { markCheck(s.me.id, k, !done[k]); d.reload(); refreshBadges(); };
+  const n = CHECK_ITEMS.filter((k) => done[k]).length;
+  return html`<div class="page">
+    <${Header} title="Startchecklista" back />
+    <div class="pad checklist">
+      <p class="muted small">${n}/${items.length} klara</p>
+      <ol class="check-list">${items.map(([k, title, text]) => html`<li key=${k} class=${done[k] ? 'done' : ''}>
+        <button type="button" class="check-box" role="checkbox" aria-checked=${!!done[k]} aria-label=${done[k] ? 'Klar' : 'Bocka av'} onClick=${() => toggle(k)}>${done[k] ? '✓' : ''}</button>
+        <span><strong>${title}</strong><small>${text}</small></span></li>`)}</ol>
+      <div class="label">Tips</div>
+      <ul class="check-tips">
+        <li>Du väljer vilka som ser ett inlägg - till exempel bara gruppen, för intern kommunikation.</li>
+        <li>Gruppens sida kan fungera som er hemsida. På datorn ser den ut som en egen webbsida.</li>
+      </ul>
+    </div>
+  </div>`;
 }
 
 // Bannern överst i notiserna - syns alltid för Redaktionen.
@@ -230,6 +277,7 @@ export function Notifications() {
       <small class="muted">${timeAgo(x.created_at)}</small></span></a>`;
   return html`<div class="page">
     <${Header} title="Notiser" back />
+    <${ChecklistBanner} />
     ${s.me.is_editor && html`<${EditorBanner} />`}
     <${AdminBanners} />
     <${FinanceGroup} />

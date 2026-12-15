@@ -19,6 +19,7 @@ import { PlaceSwitcher, PlaceDropdown, usePlaceExtras } from './place.js';
 import { EventsList } from './calendar.js';
 import { Memory } from './memory.js';
 import { needAccount } from '../visitor.js';
+import { markCheckFor } from '../checklist.js';
 import { openMediaPicker, takePicked } from '../picker.js';
 
 // Flödet hämtas 30 inlägg i taget; nästa omgång hämtas när man närmar sig slutet (eller när den valda
@@ -403,11 +404,12 @@ export function Home({ tab: startTab }) {
   // Den som inte angett någon plats utgår från Sverige. Första gången man går närmare (region, stad, stadsdel)
   // frågar appen om det är ens egen plats - då kan man spara den, eller välja en annan.
   const [askHome, setAskHome] = useState(null);
-  const ownHome = !!s.me.home?.country || s.me.visitor;
+  const ownHome = !!s.me.home?.city || s.me.visitor;
   const asked = () => { try { return !!localStorage.getItem('plats-fragad'); } catch { return true; } };
   const changeView = (v) => {
     if (!ownHome && !asked() && ['region', 'city', 'district'].includes(v.level)) { try { localStorage.setItem('plats-fragad', '1'); } catch { /* ok */ } setAskHome(v); }
     setView(v);
+    markCheckFor(s.me, 'zoom');   // startchecklistan
   };
   async function saveHome(v) {
     setAskHome(null);
