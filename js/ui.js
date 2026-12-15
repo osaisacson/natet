@@ -979,10 +979,10 @@ function EventRow({ p, ownGroup }) {
   const img = slideImage(p.slides?.[0]);
   const inset = p.group && p.group.id !== ownGroup && img;
   return html`<a class="cal-item" href=${'#/post/' + p.id}>
-    <span class="cal-thumb">${img ? html`<img src=${img} alt="" loading="lazy" decoding="async" />`
+    <span class="cal-side"><span class="cal-thumb">${img ? html`<img src=${img} alt="" loading="lazy" decoding="async" />`
       : p.group ? html`<${Avatar} src=${p.group.avatar_url} name=${p.group.name} size=${56} />` : html`<span class="cal-thumb-day">${new Date(p.event_start).getDate()}</span>`}
       ${inset && html`<span class="cal-inset"><${Avatar} src=${p.group.avatar_url} name=${p.group.name} size=${22} /></span>`}</span>
-    <span class="cal-time">${evTime(p.event_start)}${p.event_end ? html`<small>${evTime(p.event_end)}</small>` : ''}</span>
+    <span class="cal-time">${evTime(p.event_start)}${p.event_end ? html`<small>${evTime(p.event_end)}</small>` : ''}</span></span>
     <span class="cal-main">
       <strong>${eventTitle(p)}</strong>
       <small class="muted">${[p.event_address || p.event_city, p.group && p.group.id !== ownGroup ? p.group.name : null].filter(Boolean).join(' · ')}</small>
