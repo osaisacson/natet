@@ -7,7 +7,7 @@ import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges
 import { FileCard, FILE_MAX } from '../editor.js';
 import { fmtKr, timeAgo, plainText, panelTitle } from '../util.js';
 import { LogEntry, BotThread, PanelTop, threadText } from './help.js';
-import { checklistDone, checklistShown, markCheck, CHECK_ITEMS } from '../checklist.js';
+import { checklistDone, checklistShown, markCheck, closeChecklist, CHECK_ITEMS } from '../checklist.js';
 
 const KIND = { post: 'Inlägg', group: 'Grupp', user: 'Användare', feedback: 'Feedback' };
 const targetHref = (r) => ({ post: '#/post/', group: '#/grupp/', user: '#/profil/', feedback: '#/feedback/' }[r.kind] + r.target_id);
@@ -57,20 +57,25 @@ export function Checklist() {
     ['zoom', html`Zooma`, html`Dra reglaget överst på startsidan för att se närmare eller längre ut.`],
     ['feedback', html`Ge feedback`, html`Nätet ägs av oss alla. <a href="#/n/feedback?ny=1" onClick=${() => markCheck(s.me.id, 'feedback')}>Säg hur det kan funka bättre</a>.`],
   ];
-  const toggle = (k) => { markCheck(s.me.id, k, !done[k]); d.reload(); refreshBadges(); };
+  async function close() {
+    if (!confirm('Stäng checklistan för gott? Den kommer inte tillbaka.')) return;
+    closeChecklist(s.me.id); await refreshBadges(); go('/notiser');
+  }
   const n = CHECK_ITEMS.filter((k) => done[k]).length;
   return html`<div class="page">
     <${Header} title="Startchecklista" back />
     <div class="pad checklist">
       <p class="muted small">${n}/${items.length} klara</p>
       <ol class="check-list">${items.map(([k, title, text]) => html`<li key=${k} class=${done[k] ? 'done' : ''}>
-        <button type="button" class="check-box" role="checkbox" aria-checked=${!!done[k]} aria-label=${done[k] ? 'Klar' : 'Bocka av'} onClick=${() => toggle(k)}>${done[k] ? '✓' : ''}</button>
+        <span class="check-box" role="img" aria-label=${done[k] ? 'Klar' : 'Inte klar än'}>${done[k] ? '✓' : ''}</span>
         <span><strong>${title}</strong><small>${text}</small></span></li>`)}</ol>
       <div class="label">Tips</div>
       <ul class="check-tips">
         <li>Du väljer vilka som ser ett inlägg - till exempel bara gruppen, för intern kommunikation.</li>
         <li>Gruppens sida kan fungera som er hemsida. På datorn ser den ut som en egen webbsida.</li>
       </ul>
+      <p class="muted small check-auto">Stegen bockas av av sig själva när du gjort dem.</p>
+      <button type="button" class="btn small check-close" onClick=${close}>Stäng checklistan för gott</button>
     </div>
   </div>`;
 }

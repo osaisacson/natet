@@ -1,6 +1,6 @@
 // Startchecklistan för nya användare: syns överst i Notiser (räknas som 1 på klockan tills allt är avbockat).
-// Det mesta bockas av av sig självt när man gjort det; allt går också att bocka av för hand.
-// Vad man bockat av sparas i webbläsaren, per konto.
+// Allt bockas av av sig självt när man gjort det. Zoom och klick på feedback-länken minns webbläsaren (per konto);
+// resten läses från det man faktiskt gjort. Listan kan stängas för gott.
 import { api } from './api/index.js';
 
 export const CHECK_DAYS = 60;   // hur länge efter att kontot skapats listan visas
@@ -20,20 +20,30 @@ export async function checklistDone(st) {
   const me = st.me;
   if (!me || me.visitor) return {};
   const manual = read(me.id);
-  const [posts, convs, chats] = await Promise.all([
+  const adminIds = [...(st.adminOf || [])].slice(0, 5);
+  const [posts, convs, chats, groups, feedback] = await Promise.all([
     api.listPosts({ authorId: me.id, limit: 1 }).catch(() => []),
     api.listConversations?.().catch(() => []) ?? [],
     api.listChats?.().catch(() => []) ?? [],
+    Promise.all(adminIds.map((id) => api.getGroup(id).catch(() => null))),
+    api.getForum('feedback').then((f) => api.listFeedback(f.id)).catch(() => []),
   ]);
   const auto = {
     plats: !!me.home?.city,
-    grupp: (st.adminOf?.size || 0) > 0,
+    grupp: adminIds.length > 0,
     post: (posts || []).length > 0,
     skriv: (convs || []).length > 0 || (chats || []).length > 0,
+    // En grupp man är admin för har en vän (eller har skickat en vänförfrågan).
+    koppling: (groups || []).some((g) => g && ((g.friends || []).length > 0)),
+    // Skrivit en tråd eller röstat i n/feedback.
+    feedback: (feedback || []).some((t) => t.author_id === me.id || t.my_vote),
   };
   return Object.fromEntries(CHECK_ITEMS.map((k) => [k, !!(auto[k] || manual[k])]));
 }
-export const checklistShown = (me) => !!me && !me.visitor && Date.now() - new Date(me.created_at) < CHECK_DAYS * 864e5;
+const closedKey = (id) => 'checklista-stangd:' + id;
+export function closeChecklist(id) { try { localStorage.setItem(closedKey(id), new Date().toISOString()); } catch { /* ok */ } }
+const isClosed = (id) => { try { return !!localStorage.getItem(closedKey(id)); } catch { return false; } };
+export const checklistShown = (me) => !!me && !me.visitor && !isClosed(me.id) && Date.now() - new Date(me.created_at) < CHECK_DAYS * 864e5;
 // 1 så länge något är kvar (för klockan), annars 0.
 export async function checklistBadge(st) {
   if (!checklistShown(st.me)) return 0;

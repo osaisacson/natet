@@ -272,4 +272,9 @@ export default {
   'Gå med i en grupp är en förfrågan: knappen visar Förfrågan skickad, och man syns bland medlemmarna först när en admin godkänt en.': 'Joining a group is a request: the button shows Request sent, and you appear among the members only once an admin has approved you.',
   ': Lägg till en vän under Nätverk.': ': Add a friend under Network.',
   'gruppens sida: Lägg till en vän under Nätverk.': 'the group page: Add a friend under Network.',
+  'Stäng checklistan för gott? Den kommer inte tillbaka.': 'Close the checklist for good? It will not come back.',
+  'Stäng checklistan för gott': 'Close the checklist for good',
+  'Stegen bockas av av sig själva när du gjort dem.': 'The steps are checked off automatically when you have done them.',
+  'Inte klar än': 'Not done yet',
+  'Startchecklistan bockar av stegen av sig själv när du gjort dem, och kan stängas för gott.': 'The getting-started checklist checks off the steps by itself when you have done them, and can be closed for good.',
 };

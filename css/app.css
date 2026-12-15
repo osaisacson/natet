@@ -2370,3 +2370,6 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .check-list li.done .check-box { background: var(--accent); border-color: var(--accent); }
 .check-tips { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; line-height: 1.45; display: flex; flex-direction: column; gap: 6px; }
 .check-list li small a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.check-box { cursor: default; }
+.check-auto { margin: 22px 0 10px; }
+.check-close { color: var(--muted); }

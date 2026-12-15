@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['15 december', 'Startchecklistan bockar av stegen av sig själv när du gjort dem, och kan stängas för gott.', '1.223'],
   ['15 december', 'Gå med i en grupp är en förfrågan: knappen visar Förfrågan skickad, och man syns bland medlemmarna först när en admin godkänt en.', '1.222'],
   ['15 december', 'Nya konton får en startchecklista överst i Notiser. När man skapar konto väljer man bara språk och land - resten av platsen väljer man sedan. Ingen mörk ruta när man trycker på saker i telefonen.', '1.221'],
   ['15 december', 'Alla kan välja Till gruppens admins under Meddelande. Kugghjulet på din egen profil ligger på raden under, som på grupper. Plustecknet först i grupp-raden skapar en ny grupp. "Kommer" på evenemang fungerar igen.', '1.220'],
