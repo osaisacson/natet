@@ -192,4 +192,5 @@ export default {
   'Biblioteket: Vårt långtidsminne (utan kurerade)': 'Library: Our long-term memory (without curated)',
   'Biblioteket på mobilen: en kategori per rad': 'Library on mobile: one category per row',
   'Projekt: välj vilken bild som är omslagsbild (första är standard)': 'Projects: choose which image is the cover (the first is the default)',
+  'Nätverket: grupperna på platsen centreras, de utanför området är halvgenomskinliga i en ring runt om - zooma ut för att se dem': 'Network: groups in the place are centred, those outside are faded in a ring around them - zoom out to see them',
 };
