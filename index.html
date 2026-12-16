@@ -8,12 +8,16 @@
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="icons/favicon.svg?v=1" type="image/svg+xml" />
   <link rel="icon" href="icons/favicon-32.png?v=3" sizes="32x32" type="image/png" />
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=4" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Nätet" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <link rel="manifest" href="manifest.webmanifest?v=2" />
+  <link rel="manifest" href="/manifest.webmanifest?v=2" />
+  <script>
+    // Webbläsarens fråga om att installera appen kommer tidigt: den sparas tills någon trycker på knappen (js/install.js).
+    addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.installPrompt = e; dispatchEvent(new Event('install-ready')); });
+  </script>
   <link rel="stylesheet" href="css/app.css" />
   <!-- Bilderna och databasen ligger hos Supabase: öppna anslutningen direkt. -->
   <link rel="preconnect" href="https://fzpicyaiosdrfjodsnmd.supabase.co" />
@@ -46,6 +50,9 @@
   <link rel="modulepreload" href="js/views/help.js" />
   <link rel="modulepreload" href="js/views/roles.js" />
   <link rel="modulepreload" href="js/views/memory.js" />
+  <link rel="modulepreload" href="js/views/install.js" />
+  <link rel="modulepreload" href="js/install.js" />
+  <link rel="modulepreload" href="js/push.js" />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/htm@3.1.1/preact/standalone.module.js" crossorigin />
   <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" />
   <link rel="preconnect" href="https://fzpicyaiosdrfjodsnmd.supabase.co" crossorigin />

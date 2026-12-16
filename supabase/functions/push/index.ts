@@ -1,5 +1,5 @@
 // Skickar push-notiser. Anropas av databasen (se notify_push i setup.sql) när ett meddelande eller en ansökan kommer in.
-// Sätter också siffran på appikonen: olästa meddelanden + saker att göra med finansiering.
+// Sätter också siffran på appikonen: samma tal som appen själv räknar fram (badges() i js/api/supabase.js).
 // Driftsätt med "Verify JWT" avstängt; anropet skyddas av en hemlig nyckel i tabellen app_settings.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -30,19 +30,37 @@ async function removeExpiredFiles() {
 }
 const kr = (n: number) => new Intl.NumberFormat('sv-SE').format(Math.round(Number(n) || 0)) + ' kr';
 
+// Gruppadmins: medlemmar som väntar på att bli godkända och kopplingsförfrågningar som inte är besvarade.
+async function groupTodos(userId: string) {
+  const { data: mine } = await sb.from('group_members').select('group:groups!inner(id, locked)').eq('user_id', userId).eq('role', 'admin');
+  const ids = (mine || []).map((r: any) => r.group).filter((g: any) => g && !g.locked).map((g: any) => g.id);
+  if (!ids.length) return { count: 0 };
+  const [wait, incoming, outgoing] = await Promise.all([
+    sb.from('group_members').select('user_id', { count: 'exact', head: true }).in('group_id', ids).eq('verified', false).neq('role', 'admin'),
+    sb.from('group_friends').select('group_id, friend_id').in('friend_id', ids),
+    sb.from('group_friends').select('group_id, friend_id').in('group_id', ids),
+  ]);
+  const has = new Set((outgoing.data || []).map((r: any) => r.group_id + r.friend_id));
+  return { count: (wait.count || 0) + (incoming.data || []).filter((r: any) => !has.has(r.friend_id + r.group_id)).length };
+}
 // Siffran på appikonen: olästa meddelanden och notiser, finansiering att göra, och för Redaktionen anmälningar och adminförfrågningar.
 async function badgeFor(userId: string) {
   const head = { count: 'exact' as const, head: true };
   const { data: ed } = await sb.from('editors').select('user_id').eq('user_id', userId).not('accepted_at', 'is', null).maybeSingle();
-  const [m, c, n, t, r, a] = await Promise.all([
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
+  const counts = await Promise.all([
     sb.from('messages').select('id', head).eq('to_id', userId).eq('read', false),
     sb.rpc('chat_unread_for', { p_user: userId }).then((r: any) => ({ count: r.data || 0 })),
     sb.from('notifications').select('id', head).eq('user_id', userId).eq('read', false),
     sb.from('comments').select('id, post:posts!inner(author_id)', head).in('status', ['applied', 'granted']).eq('post.author_id', userId),
     ed ? sb.from('reports').select('id', head).is('done_at', null) : Promise.resolve({ count: 0 }),
     ed ? sb.from('admin_requests').select('id', head).eq('status', 'pending') : Promise.resolve({ count: 0 }),
+    sb.from('pledges').select('post_id, post:posts!inner(pledge_state)', head).eq('user_id', userId).is('paid_at', null).eq('post.pledge_state', 'collect'),
+    sb.from('posts').select('id', head).eq('author_id', userId).eq('kind', 'finansiering').eq('stance', 'behovs').is('pledge_state', null).lt('deadline', today),
+    ed ? sb.from('groups').select('id', head).is('verified_at', null).is('verify_skipped_at', null).eq('locked', false) : Promise.resolve({ count: 0 }),
+    groupTodos(userId),
   ]);
-  return [m, c, n, t, r, a].reduce((sum, x: any) => sum + (x.count || 0), 0);
+  return counts.reduce((sum, x: any) => sum + (x.count || 0), 0);
 }
 
 Deno.serve(async (req) => {
@@ -65,12 +83,18 @@ Deno.serve(async (req) => {
     if (!c) return new Response('ok');
     to = (c as any).post?.author_id; title = 'Ny ansökan om pengar';
     body = `${(c as any).group?.name || 'En grupp'} söker ${kr(c.applied_amount)}`; url = `./#/post/${c.post_id}`;
+  } else if (type === 'notifications') {   // allt som hamnar på klockan i appen (gillat, taggad, svar, godkänd …)
+    const { data: n } = await sb.from('notifications').select('user_id, actor_id, body, link, post_id, group_id, read, actor:profiles!notifications_actor_id_fkey(name)').eq('id', id).maybeSingle();
+    if (!n || n.read || n.actor_id === n.user_id) return new Response('ok');
+    to = n.user_id;
+    body = [(n as any).actor?.name, plain(n.body).replace(/(^|\s)o\/(?=[\w-])/g, '$1n/')].filter(Boolean).join(' ').slice(0, 160);
+    url = './' + (n.link || (n.post_id ? `#/post/${n.post_id}` : n.group_id ? `#/grupp/${n.group_id}` : '#/notiser'));
   } else if (type === 'chat_messages') {
     const { data: m } = await sb.from('chat_messages').select('chat_id, from_id, body, sender:profiles!chat_messages_from_id_fkey(name), chat:chats(title, group_id, group:groups(name))').eq('id', id).single();
     if (!m) return new Response('ok');
     const chat = (m as any).chat;
     const members = chat?.group_id
-      ? ((await sb.from('group_members').select('user_id').eq('group_id', chat.group_id).or('verified.eq.true,role.eq.admin')).data || [])   // bara verifierade medlemmar (och admins).map((r: any) => r.user_id)
+      ? ((await sb.from('group_members').select('user_id').eq('group_id', chat.group_id).or('verified.eq.true,role.eq.admin')).data || []).map((r: any) => r.user_id)   // bara verifierade medlemmar (och admins)
       : ((await sb.from('chat_members').select('user_id').eq('chat_id', m.chat_id)).data || []).map((r: any) => r.user_id);
     const muted = new Set(((await sb.from('chat_members').select('user_id').eq('chat_id', m.chat_id).eq('muted', true)).data || []).map((r: any) => r.user_id));
     many = members.filter((u: string) => u !== m.from_id && !muted.has(u));
@@ -82,16 +106,20 @@ Deno.serve(async (req) => {
   const targets = to ? [to] : many;
   if (!targets.length) return new Response('ok');
 
+  let sent = 0; const failed: Record<string, number> = {};
   for (const user of targets) {
     const badge = await badgeFor(user);
     const { data: subs } = await sb.from('push_subscriptions').select('*').eq('user_id', user);
     await Promise.all((subs || []).map(async (sub) => {
       try {
         await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify({ title, body, url, badge }));
+        sent++;
       } catch (e: any) {
+        const why = String(e?.statusCode || 'fel'); failed[why] = (failed[why] || 0) + 1;
         if (e?.statusCode === 404 || e?.statusCode === 410) await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
       }
     }));
   }
-  return new Response('ok');
+  // Syns i net._http_response, så att man kan se om telefonernas servrar tog emot notisen.
+  return new Response(JSON.stringify({ sent, failed }));
 });

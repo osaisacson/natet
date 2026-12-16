@@ -5,6 +5,7 @@ import { reportError } from './errors.js';
 import { placeFromHome, setOnlyCountry } from './util.js';
 import { visitorChosen, visitorMe, VISITOR_HOME, setVisitor } from './visitor.js';
 import { checklistBadge } from './checklist.js';
+import { setIconBadge, syncPush } from './push.js';
 
 const listeners = new Set();
 // Vald plats för flödet (stad, region, land eller hela världen). Sparas i webbläsaren.
@@ -83,7 +84,8 @@ export async function refreshBadges() {
     setState({ badges, checklistOpen: !!check });
     // Siffra på appikonen: olästa meddelanden och notiser + saker att göra i checklistan.
     const n = (badges.messages || 0) + (badges.notifications || 0) + (badges.todos || 0);
-    if ('setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+    setIconBadge(n, check);
+    syncPush(state.me);
   } catch (e) { console.warn(e); }
 }
 

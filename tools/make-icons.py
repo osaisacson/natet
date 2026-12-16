@@ -86,12 +86,12 @@ def svg(spec, rounded=True, ink=None, bg=True):
     return ''.join(o)
 
 
-def png(size, spec, rounded):
+def png(size, spec, rounded, bg=BG):
     S = 2048   # rita stort och skala ner för mjuka kanter
     k = S / 512
     img = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([0, 0, S - 1, S - 1], radius=113 * k if rounded else 0, fill=BG)
+    if bg: d.rounded_rectangle([0, 0, S - 1, S - 1], radius=113 * k if rounded else 0, fill=bg)
     segs, knots = net(**spec)
     for pts, w in segs:
         ww = max(1, round(w * k))
@@ -119,4 +119,9 @@ png(192, MID, True).save(ROOT / 'icons/icon-192.png')
 png(512, BIG, False).save(ROOT / 'icons/maskable-512.png')                     # Android beskär själv
 png(180, MID, False).convert('RGB').save(ROOT / 'icons/apple-touch-icon.png')   # iPhone rundar själv hörnen
 png(32, SMALL, True).save(ROOT / 'icons/favicon-32.png')
+# Androids lilla symbol i statusraden: bara formen räknas, så vitt nät utan bakgrund (annars blir det en vit ruta).
+png(96, dict(SMALL, R=236, sw=20), False, bg=None).save(ROOT / 'icons/notis-96.png')
+# Reserv i roten: webbläsare som inte läser <link> hämtar ikonen härifrån.
+png(180, MID, False).convert('RGB').save(ROOT / 'apple-touch-icon.png')
+png(48, SMALL, True).save(ROOT / 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)])
 print('ikoner klara')

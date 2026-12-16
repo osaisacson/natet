@@ -2442,3 +2442,17 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 /* Linjen: hel från hela världen till den innersta valda platsen, streckad vidare mot nivån som inte är vald än */
 .zoom-row .zoomer2 .zoom-line { left: var(--from, 0) !important; right: var(--to, 0) !important; }
 .zoom-row .zoomer2 .zoom-line.more { display: block; height: 0; background: none; border-top: 1.5px dashed color-mix(in srgb, var(--muted) 55%, var(--bg)); bottom: -0.5px; }
+
+/* natet.org/app: lägg till på hemskärmen */
+.install-body { display: grid; gap: 14px; max-width: 460px; margin: 0 auto; }
+.install-body > p { margin: 0; }
+.install-icon { justify-self: center; margin: 8px 0 6px; border-radius: 20px; }
+.install-steps { list-style: none; counter-reset: steg; margin: 0; padding: 0; display: grid; gap: 14px; font-size: 17px; line-height: 1.45; }
+.install-steps li { counter-increment: steg; display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; }
+.install-steps li::before { content: counter(steg); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); font-size: 14px; font-weight: 700; }
+.install-arrow { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; margin-left: -22px; z-index: 30; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 24px; pointer-events: none; animation: install-hopp 1.2s ease-in-out infinite; }
+.install-arrow.right { left: auto; right: 18px; margin: 0; }
+@keyframes install-hopp { 50% { transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .install-arrow { animation: none; } }
+/* Pilen pekar på webbläsarens egen knapp: appens meny är undan på den sidan i telefonen. */
+@media (max-width: 899px) { main[data-page="app"] ~ .bottomnav { display: none; } .install-arrow { bottom: calc(14px + env(safe-area-inset-bottom)); } }

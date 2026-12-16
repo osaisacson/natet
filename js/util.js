@@ -622,7 +622,7 @@ export const panelTitle = (name) => (/[sxz]$/i.test(name) ? `${name} panel` : `$
 // Egen adress för personer, grupper och aktörer: natet.org/namn. Samma regel som i databasen (064-adresser.sql).
 // Mappar och sidor som redan finns på natet.org kan inte bli någons namn.
 export const RESERVED_NAMES = ['js', 'css', 'icons', 'tools', 'scripts', 'supabase', 'om', 'ny', 'sok', 'grupp', 'profil', 'post', 'karta', 'natverk',
-  'kalender', 'meddelanden', 'samtal', 'notiser', 'hjalp', 'admin', 'redaktion', 'installningar', 'integritet', 'index', 'api', 'ap', 'well-known'];
+  'kalender', 'meddelanden', 'samtal', 'notiser', 'hjalp', 'admin', 'redaktion', 'installningar', 'integritet', 'index', 'api', 'ap', 'app', 'well-known'];
 export function slugify(name) {
   const from = 'åäàáâãæçèéêëìíîïñòóôõöøùúûüýÿ', to = 'aaaaaaaceeeeiiiinoooooouuuuyy';
   let s = String(name || '').toLowerCase().split('').map((c) => (from.includes(c) ? to[from.indexOf(c)] : c)).join('');

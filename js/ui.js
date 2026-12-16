@@ -8,6 +8,8 @@ import { newComments } from './seen.js';
 import { Editor } from './editor.js';
 import { linkify, RichText } from './richtext.js';
 import { needAccount, setVisitor } from './visitor.js';
+import { pushSupported, unsubscribePush, setIconBadge } from './push.js';
+import { isStandalone, installEnv } from './install.js';
 import { locale, lang, LANGS, setLang } from './i18n.js';
 export { linkify, RichText };
 
@@ -1294,10 +1296,11 @@ export function AppMenu({ nav = false } = {}) {
         <span>Språk</span><small translate="no">${LANGS.find(([k]) => k === lang)?.[1]} ${langs ? '▾' : '›'}</small></button>
       ${langs && html`<div class="app-menu-langs" translate="no">${LANGS.map(([k, label]) => html`<button type="button" key=${k} role="menuitemradio" aria-checked=${k === lang}
         class=${'app-menu-item sub' + (k === lang ? ' on' : '')} onClick=${() => k !== lang ? setLang(k) : setOpen(false)}>${label}${k === lang ? ' ✓' : ''}</button>`)}</div>`}
+      ${!isStandalone() && item('#/app', /mac|dator/.test(installEnv().os) ? 'Installera appen' : 'Lägg till på hemskärmen')}
       ${item('#/algoritm', 'Algoritm')}
       ${item('#/om', 'Om')}
       ${item('#/n/feedback', 'Ge feedback')}
-      ${state.me && !state.me.visitor && html`<button type="button" class="app-menu-item app-menu-out" role="menuitem" onClick=${async () => { setOpen(false); setVisitor(false); try { sessionStorage.clear(); } catch { /* ok */ } try { window.google?.accounts.id.disableAutoSelect(); } catch { /* ok */ } await api.signOut(); location.replace('/' + location.search); }}>Logga ut</button>`}
+      ${state.me && !state.me.visitor && html`<button type="button" class="app-menu-item app-menu-out" role="menuitem" onClick=${async () => { setOpen(false); setVisitor(false); try { sessionStorage.clear(); } catch { /* ok */ } try { window.google?.accounts.id.disableAutoSelect(); } catch { /* ok */ } await Promise.race([pushSupported() ? unsubscribePush(false).catch(() => {}) : null, new Promise((ok) => setTimeout(ok, 3000))]); setIconBadge(0); await api.signOut(); location.replace('/' + location.search); }}>Logga ut</button>`}
     </div>`}
   </span>`;
 }

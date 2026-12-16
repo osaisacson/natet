@@ -40,13 +40,18 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(() => fetch(e.request)));
 });
 
+// Startchecklistan räknas på klockan men finns bara i webbläsaren: appen sparar den här (se js/push.js) så att
+// siffran blir densamma när appen är stängd.
+async function extraBadge() {
+  try { const r = await (await caches.open('badge')).match('/badge-extra'); return r ? Number(await r.text()) || 0 : 0; } catch { return 0; }
+}
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
   const jobs = [self.registration.showNotification(d.title || 'Nätet', {
-    body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: d.url || './' }, tag: d.url || undefined,
+    body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/notis-96.png', data: { url: d.url || './' }, tag: d.url || undefined, renotify: !!d.url,
   })];
-  if (typeof d.badge === 'number' && self.navigator.setAppBadge) jobs.push(d.badge ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge());
+  if (typeof d.badge === 'number' && self.navigator.setAppBadge) jobs.push(extraBadge().then((x) => (d.badge + x ? self.navigator.setAppBadge(d.badge + x) : self.navigator.clearAppBadge())));
   e.waitUntil(Promise.all(jobs).catch(() => {}));
 });
 

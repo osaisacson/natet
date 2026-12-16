@@ -12,6 +12,7 @@ import { Help } from './views/help.js';
 import { ForumView, ThreadView, NewForum } from './views/forum.js';
 import { RolePrompts } from './views/roles.js';
 import { Memory } from './views/memory.js';
+import { InstallPage } from './views/install.js';
 import { startVisits } from './visits.js';
 import { reportError } from './errors.js';   // fångar också fel som ingen annan fångar
 import { needAccount, ACCOUNT_PAGES } from './visitor.js';
@@ -63,6 +64,7 @@ function route({ parts: [a, b, c], query }, visitor) {
     case 'profil': return html`<${Profile} id=${b} showFollows=${query.get('folj') === '1'} />`;
     case 'redigera-profil': return html`<${EditProfile} section=${query.get('del')} />`;
     case 'installningar': return html`<${EditProfile} section=${query.get('del')} />`;   // gamla länkar
+    case 'app': return html`<${InstallPage} />`;
     case 'algoritm': return html`<${AlgoPage} />`;
     case 'grupp': return c === 'installningar' ? html`<${GroupSettingsPage} id=${b} key=${b} />` : c === 'verifiera' || c === 'admin' ? html`<${GroupAdminPage} id=${b} key=${b} />` : html`<${GroupView} id=${b} />`;
     case 'ny-grupp': return html`<${NewGroup} next=${query.get('next')} />`;
@@ -299,7 +301,7 @@ function App() {
   if (!ready) return html`<${Splash} />`;
   return html`<div class="app">
     ${s.recovering ? html`<${NewPassword} />` : s.me ? html`<${PullIndicator} ...${pull} />
-      <main key=${r.path + '?' + r.query + '#' + epoch} style=${pull.y ? `transform: translateY(${pull.y}px)` : ''} data-ptr=${pull.state} class=${WIDE.includes(r.parts[0]) && !['installningar', 'verifiera', 'admin', 'admins-medlemmar'].includes(r.parts[2]) ? 'wide' : ''} data-page=${r.parts[0] || 'hem'}><${Safe}>${route(r, s.me.visitor)}<//></main><${BottomNav} r=${r} />` : html`<${AuthView} />`}
+      <main key=${r.path + '?' + r.query + '#' + epoch} style=${pull.y ? `transform: translateY(${pull.y}px)` : ''} data-ptr=${pull.state} class=${WIDE.includes(r.parts[0]) && !['installningar', 'verifiera', 'admin', 'admins-medlemmar'].includes(r.parts[2]) ? 'wide' : ''} data-page=${r.parts[0] || 'hem'}><${Safe}>${route(r, s.me.visitor)}<//></main><${BottomNav} r=${r} />` : r.parts[0] === 'app' ? html`<main data-page="app"><${InstallPage} /></main>` : html`<${AuthView} />`}
     ${s.me && !s.me.visitor && html`<${RolePrompts} />`}
     ${s.toast && html`<div class="toast" role="status">${s.toast}</div>`}
   </div>`;

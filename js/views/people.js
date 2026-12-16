@@ -1,9 +1,11 @@
 // Inloggning/registrering, sök, profil och redigera profil.
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
-import { AUTH_PROVIDERS, VAPID_PUBLIC_KEY, GOOGLE_CLIENT_ID } from '../config.js';
+import { AUTH_PROVIDERS, GOOGLE_CLIENT_ID } from '../config.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state, showNamedUrl } from '../store.js';
 import { setVisitor } from '../visitor.js';
+import { pushSupported, subscribePush, unsubscribePush } from '../push.js';
+import { isStandalone, installEnv } from '../install.js';
 import { lang, LANGS, setLang } from '../i18n.js';
 import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, MoveNotice } from '../ui.js';
 import { Terms, DeleteAccount } from './help.js';
@@ -148,6 +150,7 @@ export function AuthView() {
     ${reset
       ? html`<p class="center"><button class="link strong" onClick=${() => switchTo('login')}>Tillbaka till inloggningen</button></p>`
       : signup && html`<p class="center">Har du redan ett konto? <button class="link strong" onClick=${() => switchTo('login')}>Logga in</button></p>`}
+    ${!isStandalone() && html`<p class="center"><a class="link strong" href="#/app">${/mac|dator/.test(installEnv().os) ? 'Installera appen' : 'Lägg till på hemskärmen'}</a></p>`}
     <p class="hint center"><a href="integritet.html">Integritet</a></p>
     ${api.mode === 'demo' && html`<p class="hint center">Demoläge: konton och inlägg sparas bara i den här webbläsaren.</p>`}
   </div>`;
@@ -385,13 +388,12 @@ export function NewPassword() {
 }
 
 // Notiser + siffra på appikonen, även när appen är stängd (push). På iPhone fungerar det bara i appen sparad på hemskärmen.
-const urlB64 = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
 // Notiser. På profilsidan visas bara en vänlig fråga om de inte är påslagna (och den går att avböja);
 // i Redigera profil finns inställningen alltid, så att man kan slå på eller stänga av.
 const PUSH_DISMISSED = 'push-fraga-avbojd';
-function PushSetting({ settings = false }) {
+export function PushSetting({ settings = false }) {
   const [dismissed, setDismissed] = useState(() => { try { return !!localStorage.getItem(PUSH_DISMISSED); } catch { return false; } });
-  const supported = api.mode === 'supabase' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const supported = pushSupported();
   const ios = /iphone|ipad/i.test(navigator.userAgent);
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const [state, setState2] = useState('laddar');
@@ -404,23 +406,20 @@ function PushSetting({ settings = false }) {
     if (settings && !(ios && !standalone)) return html`<div class="setting-row"><span class="muted">${api.mode === 'demo' ? 'Notiser fungerar inte i demoläget.' : 'Notiser fungerar inte i den här webbläsaren.'}</span></div>`;
     if (!(ios && !standalone) || (!settings && dismissed)) return null;
     return html`<div class=${settings ? 'setting-row' : 'prompt-card'}><span>På iPhone fungerar notiser bara i appen sparad på hemskärmen - i Safari frågar telefonen aldrig.
-      ${settings && html`<ol class="howto"><li>Tryck på <b>Dela ⬆︎</b> och välj <b>Lägg till på hemskärmen</b>.</li><li>Öppna appen från ikonen på hemskärmen.</li>
+      ${settings && html`<ol class="howto"><li><a href="#/app">Lägg till på hemskärmen</a>.</li><li>Öppna appen från ikonen på hemskärmen.</li>
         <li>Gå hit igen (kugghjulet på din profil → Notiser) och tryck <b>Slå på</b> - då frågar telefonen om lov.</li></ol>`}</span>
-      ${!settings && html`<div class="prompt-actions"><button class="btn small" onClick=${dismiss}>Inte nu</button></div>`}</div>`;
+      ${!settings && html`<div class="prompt-actions"><a class="btn small primary" href="#/app">Lägg till på hemskärmen</a><button class="btn small" onClick=${dismiss}>Inte nu</button></div>`}</div>`;
   }
   async function on() {
     try {
       const perm = await Notification.requestPermission();
       if (perm !== 'granted') return setState2(perm === 'denied' ? 'nekad' : 'av');
-      const reg = await navigator.serviceWorker.ready;
-      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(VAPID_PUBLIC_KEY) });
-      await api.savePushSubscription(sub);
+      await subscribePush();
       setState2('på'); toast('Notiser är på'); refreshBadges();
     } catch (e) { toast('Det gick inte att slå på notiser: ' + e.message); }
   }
   async function off() {
-    const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
-    if (sub) { await api.removePushSubscription(sub.endpoint).catch(() => {}); await sub.unsubscribe(); }
+    await unsubscribePush();
     setState2('av'); toast('Notiser är avstängda');
   }
   if (state === 'laddar') return null;

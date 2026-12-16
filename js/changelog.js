@@ -3,6 +3,7 @@
 // publicerades (svensk tid) - aldrig en tid i framtiden, då syns raden för alla tills dess - och nästa versionsnummer
 // (1.N, ett steg upp från raden under).
 export const CHANGES = [
+  ['16 december', 'Lägg till appen på hemskärmen via menyn eller natet.org/app: en knapp där webbläsaren kan fråga, annars stegen för just din telefon. Siffran på appikonen följer klockan bättre.', '1.235'],
   ['15 december', 'Nya platser måste finnas på riktigt: länder, landets egna regioner och städer, eller ett postnummer. Zoomlinjen är streckad mot nivån du inte valt än, och cirklarna skärs inte av.', '1.234'],
   ['15 december', 'Platsväljaren: skriv en plats som inte finns i appen och välj Lägg till. När du taggar någon syns personerna även när tangentbordet är uppe.', '1.233'],
   ['15 december', 'Checklistan i Notiser syns nu för alla konton, med det du redan gjort avbockat.', '1.232'],
