@@ -426,16 +426,16 @@ export function PushSetting({ settings = false }) {
   if (!settings) {
     if (state !== 'av' || dismissed) return null;
     return html`<div class="prompt-card">
-      <p>Vill du få notiser om nya meddelanden och ansökningar, och en siffra på appikonen?</p>
+      <p>Vill du få notiser om nya meddelanden, svar, taggningar, gillanden, ansökningar och annat som rör dig, och en siffra på appikonen?</p>
       <div class="prompt-actions"><button class="btn small primary" onClick=${on}>Slå på</button><button class="btn small" onClick=${dismiss}>Inte nu</button></div>
     </div>`;
   }
   return html`<div class="setting-row">
-    ${state === 'på' ? html`<span><b>Notiser är på.</b> Du får besked om nya meddelanden och ansökningar, och en siffra på appikonen.</span><button class="btn small" onClick=${off}>Stäng av</button>`
+    ${state === 'på' ? html`<span><b>Notiser är på.</b> Du får besked om nya meddelanden, svar, taggningar, gillanden, ansökningar och annat som rör dig, och en siffra på appikonen.</span><button class="btn small" onClick=${off}>Stäng av</button>`
       : state === 'nekad' ? html`<span><b>Notiser är blockerade för appen.</b> Du har tidigare tackat nej, så appen får inte fråga igen - du slår på dem själv:
           <ol class="howto">${blockedSteps().map((t) => html`<li>${t}</li>`)}</ol>
           <button class="btn small" onClick=${() => location.reload()}>Jag har slagit på dem - kolla igen</button></span>`
-      : html`<span><b>Notiser är av.</b> Tryck <b>Slå på</b> så frågar ${ios ? 'telefonen' : 'webbläsaren'} om lov - svara <b>Tillåt</b>. Då får du besked om nya meddelanden och ansökningar, och en siffra på appikonen.</span><button class="btn small primary" onClick=${on}>Slå på</button>`}
+      : html`<span><b>Notiser är av.</b> Tryck <b>Slå på</b> så frågar ${ios ? 'telefonen' : 'webbläsaren'} om lov - svara <b>Tillåt</b>. Då får du besked om nya meddelanden, svar, taggningar, gillanden, ansökningar och annat som rör dig, och en siffra på appikonen.</span><button class="btn small primary" onClick=${on}>Slå på</button>`}
   </div>`;
 }
 

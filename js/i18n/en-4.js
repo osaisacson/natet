@@ -186,7 +186,7 @@ export default {
   '. Betalningsuppgifterna syns bara för dig och den sökande.': '. The payment details are only visible to you and the applicant.', 'aktör': 'actor', 'inlägg': 'posts', '(du)': '(you)',
   '(valfritt - länkar blir klickbara)': '(optional - links become clickable)',
   ". Den som är med i Redaktionen kan": ". Whoever is on the editorial team can", '. Grupper och personer anmäler du längst ner på deras sidor.': '. Groups and people are reported at the bottom of their pages.',
-  '. Då får du besked om nya meddelanden och ansökningar, och en siffra på appikonen.': '. Then you’ll be told about new messages and applications, and see a number on the app icon.',
+  '. Då får du besked om nya meddelanden, svar, taggningar, gillanden, ansökningar och annat som rör dig, och en siffra på appikonen.': '. Then you’ll be told about new messages, replies, mentions, likes, applications and other things that concern you, and see a number on the app icon.',
   '(och gärna': '(and preferably', '(Appinformation) - eller öppna sidan i Chrome och tryck på': '(App info) - or open the page in Chrome and tap', '. Det är ett': '. It is a',
   '(valfritt - syns på din profil)': '(optional - shown on your profile)', '(du kan ändra sen)': '(you can change it later)',
   'spara i biblioteket': 'save in the library', 'sparat i biblioteket': 'saved in the library', 'beviljat': 'granted', 'utbetalt': 'paid out', 'kvar': 'left', 'sista dagen idag': 'last day today',
