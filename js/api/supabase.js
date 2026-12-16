@@ -210,17 +210,19 @@ export const api = {
     ]);
     meEditor = !!editor?.accepted_at;
     // Inbjuden till Redaktionen men inte godkänt än: räknas inte som Redaktionen förrän man godkänt.
-    return me && { ...me, home, is_editor: meEditor, editor_invited: !!editor && !editor.accepted_at };
+    return me && { ...me, home, understood: !!session.user.user_metadata?.understood, is_editor: meEditor, editor_invited: !!editor && !editor.accepted_at };
   },
   async signUp({ email, password, name, nickname, avatarFile, home }) {
     if (!name.trim()) throw new Error('Skriv ditt namn.');
     // Platsen följer med kontot och sparas av databasen när kontot skapas (även om e-posten måste bekräftas först).
-    const data = ok(await sb.auth.signUp({ email: email.trim(), password, options: { data: { name: name.trim(), nickname: (nickname || '').trim(), home: home ? cleanHome(home) : null } } }));
+    const data = ok(await sb.auth.signUp({ email: email.trim(), password, options: { data: { name: name.trim(), nickname: (nickname || '').trim(), home: home ? cleanHome(home) : null, understood: true } } }));
     if (!data.session) return { needsConfirmation: true };
     meId = data.user.id;
     if (avatarFile) await api.updateProfile({ avatarFile });
     return { needsConfirmation: false };
   },
+  // Kryssat i att Nätet är under utveckling (sparas på kontot, så att man bara får frågan en gång).
+  async confirmUnderstood() { ok(await sb.auth.updateUser({ data: { understood: true } })); },
   async signIn({ email, password }) { ok(await sb.auth.signInWithPassword({ email: email.trim(), password })); },
   // Har inloggningen redan gått ut hos Supabase svarar servern "Session not found" och biblioteket låter då
   // inloggningen ligga kvar i webbläsaren - man kom inte ut. Därför tas den alltid bort här i webbläsaren också.

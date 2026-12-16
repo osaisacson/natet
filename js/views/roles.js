@@ -5,6 +5,9 @@ import { api } from '../api/index.js';
 import { useStore, attempt, refreshMe, refreshBadges, go } from '../store.js';
 import { Modal } from '../ui.js';
 
+// Nya konton måste kryssa i den här texten: i formuläret, eller i en ruta efter första inloggningen om man kom via Google.
+export const WIP_TEXT = 'Jag förstår att Nätet är under utveckling och därför inte helt perfekt - tanken är att vi bygger det tillsammans.';
+const WIP_FROM = new Date('2026-12-16T14:52:00Z');   // äldre konton får inte frågan
 export const EDITOR_POWERS = [
   'Ta bort inlägg, grupper och konton som bryter mot villkoren.',
   'Gå igenom anmälningar i Redaktionens checklista och bocka av dem.',
@@ -65,6 +68,13 @@ export function RolePrompts() {
   const [checked, setChecked] = useState({});
   useEffect(() => { if (s.me) api.myAdminRequests().then(setRequests, () => {}); }, [s.me?.id, s.badges.notifications]);
   if (!s.me) return null;
+  if (!s.me.understood && new Date(s.me.created_at) > WIP_FROM) {
+    const accept = async () => { if (await attempt(() => api.confirmUnderstood())) { setChecked({}); await refreshMe(); } };
+    return html`<${Modal} title="Välkommen till Nätet">
+      <${Checklist} items=${[WIP_TEXT]} checked=${checked} setChecked=${setChecked} />
+      <button class="btn primary block" disabled=${!checked[0]} onClick=${accept}>Fortsätt</button>
+    <//>`;
+  }
   if (s.me.editor_invited) {
     const all = EDITOR_POWERS.every((_, i) => checked[i]);
     const answer = async (yes) => { if (await attempt(() => api.acceptEditor(yes), yes ? 'Välkommen till Redaktionen' : 'Du tackade nej')) { setChecked({}); await refreshMe(); refreshBadges(); } };

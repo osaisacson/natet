@@ -386,4 +386,9 @@ export default {
   'Lägg till appen på hemskärmen via menyn eller natet.org/app: en knapp där webbläsaren kan fråga, annars stegen för just din telefon. Siffran på appikonen följer klockan bättre.': 'Add the app to your home screen from the menu or natet.org/app: one button where the browser can ask, otherwise the steps for your phone. The number on the app icon follows the bell better.',
   'Kommentera direkt under inlägget i flödet. Bilder med vita fält uppe och nere får bildens egen färg i stället.': 'Comment right under the post in the feed. Images with white areas at the top and bottom get the color of the image instead.',
   'Rutan med uppdateringar sen sist syns igen. Den hade varit borta sedan den 15 december.': 'The box with updates since last time is back. It had been missing since 15 December.',
+  'Jag förstår att Nätet är under utveckling och därför inte helt perfekt - tanken är att vi bygger det tillsammans.': 'I understand that Nätet is under development and therefore not quite perfect - the idea is that we build it together.',
+  'Kryssa i att du förstår att Nätet är under utveckling.': 'Tick that you understand that Nätet is under development.',
+  'Välkommen till Nätet': 'Welcome to Nätet',
+  'Fortsätt': 'Continue',
+  'När man skapar ett konto kryssar man i att man förstår att Nätet är under utveckling och att vi bygger det tillsammans.': 'When creating an account you tick that you understand that Nätet is under development and that we build it together.',
 };

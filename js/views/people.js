@@ -10,7 +10,7 @@ import { lang, LANGS, setLang } from '../i18n.js';
 import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, MoveNotice } from '../ui.js';
 import { Terms, DeleteAccount } from './help.js';
 import { ForumResults } from './forum.js';
-import { AddEditorConfirm } from './roles.js';
+import { AddEditorConfirm, WIP_TEXT } from './roles.js';
 import { HomePlaceFields, checkHome, emptyHome, PlaceSwitcher } from './place.js';
 
 import { EventsList, CalendarSetting, PastEvents } from './calendar.js';
@@ -81,6 +81,7 @@ export function AuthView() {
   const [file, setFile] = useState(null);
   const [home, setHome] = useState(emptyHome);
   const [agree, setAgree] = useState(false);
+  const [wip, setWip] = useState(false);   // förstår att Nätet är under utveckling
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
@@ -94,6 +95,7 @@ export function AuthView() {
         return;
       } else {
         if (!agree) { setErr('Bekräfta att du är minst 13 år och godkänner villkoren.'); return; }
+        if (!wip) { setErr('Kryssa i att du förstår att Nätet är under utveckling.'); return; }
         if (!home.country) { setErr('Fyll i vilket land du håller till i.'); return; }
         const r = await api.signUp({ email, password, name, avatarFile: file, home });
         if (r.needsConfirmation) { setInfo('Nästan klart! Vi har skickat ett mejl - klicka på länken i det och logga sedan in här.'); setMode('login'); }
@@ -142,6 +144,7 @@ export function AuthView() {
         <${HomePlaceFields} value=${home} onChange=${setHome} groups=${places.data} legend="" only="country" />
         <label class="check terms-check"><input type="checkbox" checked=${agree} onChange=${(e) => setAgree(e.target.checked)} />
           <span>Jag är minst 13 år och godkänner <a href="#" onClick=${(e) => { e.preventDefault(); e.currentTarget.closest('form').querySelector('.terms-text').toggleAttribute('open'); }}>villkoren</a>.</span></label>
+        <label class="check terms-check"><input type="checkbox" name="wip" checked=${wip} onChange=${(e) => setWip(e.target.checked)} /><span>${WIP_TEXT}</span></label>
         <details class="terms-text"><summary>Villkoren</summary><${Terms} /></details>`}
       ${info && html`<p class="info">${info}</p>`}
       ${err && html`<p class="error">${err}</p>`}

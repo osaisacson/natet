@@ -282,12 +282,13 @@ export const api = {
     if (db.credentials[email]) throw new Error('Det finns redan ett konto med den e-postadressen.');
     const id = uuid();
     const avatar_url = avatarFile ? await storeImage(avatarFile, 400) : null;
-    db.profiles.push({ id, name: name.trim(), nickname: (nickname || '').trim() || null, avatar_url, home: home ? clone(home) : null, created_at: now(), last_seen_at: now() });
+    db.profiles.push({ id, name: name.trim(), nickname: (nickname || '').trim() || null, avatar_url, home: home ? clone(home) : null, understood: true, created_at: now(), last_seen_at: now() });
     db.credentials[email] = { id, hash: await sha(password) };
     db.session = id;
     persist(); emit();
     return { needsConfirmation: false };
   },
+  async confirmUnderstood() { db.profiles.find((p) => p.id === db.session).understood = true; persist(); emit(); },
   async signIn({ email, password }) {
     const c = db.credentials[email.trim().toLowerCase()];
     if (!c || c.hash !== await sha(password)) throw new Error('Fel e-post eller lösenord.');
