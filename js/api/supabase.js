@@ -78,7 +78,7 @@ async function upload(file, max = 1280) {
 // Bilder i inlägg: en stor (1280 px), en liten (640 px) för mindre skärmar och en suddig förhandsbild som visas direkt.
 async function uploadPostImage(file) {
   const id = crypto.randomUUID(), dir = needMe();
-  const [big, small] = await Promise.all([resizeImage(file, 1280, 0.8), resizeImage(file, 640, 0.74)]);
+  const [big, small] = await Promise.all([resizeImage(file, 1280, 0.8, true), resizeImage(file, 640, 0.74, true)]);
   const put = async (name, blob) => { ok(await sb.storage.from('media').upload(`${dir}/${name}`, blob, { contentType: 'image/jpeg', cacheControl: FOREVER })); return sb.storage.from('media').getPublicUrl(`${dir}/${name}`).data.publicUrl; };
   const [image_url, thumb_url] = await Promise.all([put(`${id}.jpg`, big), put(`${id}-640.jpg`, small)]);
   const local = URL.createObjectURL(small);

@@ -2456,3 +2456,7 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 @media (prefers-reduced-motion: reduce) { .install-arrow { animation: none; } }
 /* Pilen pekar på webbläsarens egen knapp: appens meny är undan på den sidan i telefonen. */
 @media (max-width: 899px) { main[data-page="app"] ~ .bottomnav { display: none; } .install-arrow { bottom: calc(14px + env(safe-area-inset-bottom)); } }
+
+/* Kommentarer direkt under inlägget i flödet */
+.inline-comments { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+.comment-form.inline { position: static; padding: 8px 0 4px; margin-top: 4px; border-top: 0; align-items: center; }

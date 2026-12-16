@@ -4,7 +4,8 @@ import { api } from './api/index.js';
 
 import { state, go, goBack, toast, refreshBadges, refreshMe, attempt, useAsync, useStore, refreshFollows } from './store.js';
 import { eventTitle, FOLLOWING_ID, fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
-import { newComments } from './seen.js';
+import { newComments, markPost, postSeen } from './seen.js';
+import { useBands } from './bands.js';
 import { Editor } from './editor.js';
 import { linkify, RichText } from './richtext.js';
 import { needAccount, setVisitor } from './visitor.js';
@@ -93,7 +94,11 @@ export function TopIcons() {
 export function SlideThumb({ slide }) {
   if (slide.media_type === 'video' && !slide.thumb_url) return html`<video class="thumb-video" src=${slide.image_url + '#t=0.1'} muted playsinline preload="metadata" aria-hidden="true"></video>
     <span class="tile-play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M4 2.5v9l7.5-4.5z" fill="currentColor"/></svg></span>`;
-  return html`<img src=${slide.thumb_url || slide.image_url} alt="" loading="lazy" decoding="async" />`;
+  return html`<${ThumbImg} src=${slide.thumb_url || slide.image_url} placeholder=${slide.placeholder} />`;
+}
+function ThumbImg({ src, placeholder }) {
+  const b = useBands(src, placeholder);
+  return html`<img src=${b ? b.src : src} alt="" loading="lazy" decoding="async" />`;
 }
 // Bild-URL för små miniatyrer (inte för videor utan miniatyrbild).
 export const slideImage = (sl) => (sl && !(sl.media_type === 'video' && !sl.thumb_url) ? sl.thumb_url || sl.image_url : null);
@@ -148,9 +153,10 @@ export function Sheet({ onClose, children }) {
 function PostImg({ s, priority = false }) {
   const [loaded, setLoaded] = useState(false);
   const ref = useRef();
+  const b = useBands(s.image_url, s.placeholder);   // vita fält i bilden får bildens egen färg
   useEffect(() => { if (ref.current?.complete && ref.current.naturalWidth) setLoaded(true); }, [s.image_url]);
-  return html`<div class=${'img-wrap' + (loaded ? ' loaded' : '')} style=${s.placeholder ? `background-image:url(${s.placeholder})` : ''}>
-    <img ref=${ref} src=${s.image_url} srcset=${s.thumb_url ? `${s.thumb_url} 640w, ${s.image_url} 1280w` : undefined}
+  return html`<div class=${'img-wrap' + (loaded ? ' loaded' : '')} style=${b ? `background:${b.color}` : s.placeholder ? `background-image:url(${s.placeholder})` : ''}>
+    <img ref=${ref} src=${b ? b.src : s.image_url} srcset=${s.thumb_url && !b ? `${s.thumb_url} 640w, ${s.image_url} 1280w` : undefined}
       sizes=${s.thumb_url ? '(min-width: 640px) 600px, 100vw' : undefined} alt=${s.text || ''}
       loading=${priority ? 'eager' : 'lazy'} fetchpriority=${priority ? 'high' : 'auto'} decoding="async" onLoad=${() => setLoaded(true)} />
   </div>`;
@@ -832,6 +838,16 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
     return d < 0 ? 'Tiden är ute' : d === 0 ? 'Sista dagen' : d === 1 ? '1 dag kvar' : `${d} dagar kvar`;
   })() : null;
   const only = onlyNames(p);
+  // Kommentarerna öppnas under inlägget där man är. På inläggets egen sida hoppar knappen till skrivfältet.
+  const [talk, setTalk] = useState(false);
+  const [count, setCount] = useState(p.comment_count);
+  useEffect(() => setCount(p.comment_count), [p.comment_count]);
+  const fresh = count === p.comment_count ? newComments(p) : 0;
+  const comment = () => {
+    if (!full) return setTalk((x) => !x);
+    const f = document.querySelector('.post-side .comment-form [contenteditable], .post-side .comment-form input');
+    f?.scrollIntoView({ block: 'center', behavior: 'smooth' }); f?.focus({ preventScroll: true });
+  };
   return html`<article class="post">
     <${PostHead} post=${p}><${PostMenu} post=${p} onChange=${onChange} /><//>
     ${p.slides.length ? html`<${Carousel} slides=${p.slides} badge=${badge} only=${only} leftBadge=${timeLeft} priority=${priority || full} />`
@@ -852,16 +868,42 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
       ${p.finance && html`<${FinanceBox} post=${p} onApply=${() => setApplying(true)} />`}
       <div class="post-actions">
         <${LikeButton} liked=${p.liked} count=${p.like_count || 0} likers=${{ kind: 'post', id: p.id }} onToggle=${(on) => api.likePost(p.id, on)} />
-        <a class="action" href=${'#/post/' + p.id} aria-label=${`${p.comment_count} kommentarer`}><${Icon} name="chat" size=${22} /><span>${p.comment_count}</span>${!full && newComments(p) > 0 && html`<span class="new-c">· ${newComments(p)} ${newComments(p) === 1 ? 'ny' : 'nya'}</span>`}</a>
+        <button type="button" class="action" aria-label=${`${count} kommentarer`} aria-expanded=${full ? undefined : talk} onClick=${comment}><${Icon} name="chat" size=${22} /><span>${count}</span>${!full && !talk && fresh > 0 && html`<span class="new-c">· ${fresh} ${fresh === 1 ? 'ny' : 'nya'}</span>`}</button>
         <button class="action" aria-label="Dela inlägget" onClick=${() => sharePost(p)}><${Icon} name="share" size=${22} /></button>
         <${MemoryButton} post=${p} onChange=${onChange} />
       </div>
-      ${!full && p.first_comment && html`<a class="first-comment" href=${'#/post/' + p.id}><strong>${p.first_comment.group?.name || p.first_comment.author.name}</strong> <span translate="no">${plainText(p.first_comment.body)}</span></a>`}
+      ${!full && !talk && p.first_comment && html`<a class="first-comment" href=${'#/post/' + p.id} onClick=${(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); setTalk(true); }}><strong>${p.first_comment.group?.name || p.first_comment.author.name}</strong> <span translate="no">${plainText(p.first_comment.body)}</span></a>`}
       ${edited && html`<div class="time">Redigerad</div>`}
+      ${!full && talk && html`<${InlineComments} id=${p.id} onCount=${setCount} />`}
     </div>
     ${applying && html`<${ApplyForm} post=${p} onClose=${() => setApplying(false)}
       onDone=${() => { setApplying(false); onChange?.(); if (!full) go('/post/' + p.id); }} />`}
   </article>`;
+}
+
+// Kommentarerna under ett inlägg i flödet: läs, svara och skriv utan att lämna sidan.
+function InlineComments({ id, onCount }) {
+  const post = useAsync(() => api.getPost(id), [id]);
+  const [prev] = useState(() => postSeen(id));
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!post.data) return;
+    const n = post.data.comment_count ?? post.data.comments.length;
+    markPost(id, n); onCount(n);
+  }, [post.data]);
+  async function send(e) {
+    e.preventDefault(); setBusy(true);
+    if (await attempt(() => api.addComment(id, body))) { setBody(''); post.reload(); }
+    setBusy(false);
+  }
+  return html`<div class="inline-comments">
+    ${post.loading && !post.data ? html`<${Loading} />` : post.error ? html`<${ErrorBox} error=${post.error} />`
+      : post.data.comments.length > 0 && html`<${Comments} post=${post.data} onChange=${post.reload} since=${prev?.at || null} />`}
+    <form class="comment-form inline" onSubmit=${send}>
+      <${MentionField} as="input" value=${body} onChange=${setBody} placeholder="Kommentera… @ # /" aria-label="Kommentar" autofocus />
+      <button class="link strong" disabled=${!body.trim() || busy}>Publicera</button>
+    </form></div>`;
 }
 
 const STATUS = { applied: 'Ansökt', granted: 'Beviljad', denied: 'Avslagen', paid: 'Utbetald' };

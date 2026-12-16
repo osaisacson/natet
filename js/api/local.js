@@ -229,7 +229,7 @@ const usedAmount = (pid) => db.comments
   .filter((c) => c.post_id === pid && (c.status === 'granted' || c.status === 'paid'))
   .reduce((s, c) => s + Number(c.applied_amount), 0);
 
-async function storeImage(file, max = 1080) { return blobToDataURL(await resizeImage(file, max, 0.72)); }
+async function storeImage(file, max = 1080, bands = false) { return blobToDataURL(await resizeImage(file, max, 0.72, bands)); }
 async function sha(s) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -240,7 +240,7 @@ async function buildSlides(slides) {
     const video = s.file ? s.file.type.startsWith('video/') : s.media_type === 'video';
     // Demoläge: en video sparas bara tills sidan laddas om (den ryms inte i webbläsarens lagring).
     const frame = s.file && video ? await videoFrame(s.file, 640, 0.74) : null;
-    out.push({ id: s.id || uuid(), position: i, media_type: video ? 'video' : 'image', image_url: s.file ? (video ? URL.createObjectURL(s.file) : await storeImage(s.file)) : s.image_url,
+    out.push({ id: s.id || uuid(), position: i, media_type: video ? 'video' : 'image', image_url: s.file ? (video ? URL.createObjectURL(s.file) : await storeImage(s.file, 1080, true)) : s.image_url,
       ...(frame ? { thumb_url: await blobToDataURL(frame) } : {}), text: (s.text || '').trim() });
   }
   return out;

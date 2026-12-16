@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
   if (!s.push_secret || req.headers.get('x-push-secret') !== s.push_secret) return new Response('Nej', { status: 401 });
   webpush.setVapidDetails(s.vapid_subject || 'mailto:hello@natet.org', s.vapid_public, s.vapid_private);
 
-  const { type, id } = await req.json();
+  const { type, id, user } = await req.json();
   if (type === 'rensa-filer') return new Response(String(await removeExpiredFiles()));
   let to: string | null = null, title = 'Nätet', body = '', url = './';
   let many: string[] = [];   // samtal med flera / hela gruppen: alla utom avsändaren och de som stängt av notiser
@@ -89,6 +89,12 @@ Deno.serve(async (req) => {
     to = n.user_id;
     body = [(n as any).actor?.name, plain(n.body).replace(/(^|\s)o\/(?=[\w-])/g, '$1n/')].filter(Boolean).join(' ').slice(0, 160);
     url = './' + (n.link || (n.post_id ? `#/post/${n.post_id}` : n.group_id ? `#/grupp/${n.group_id}` : '#/notiser'));
+  } else if (type === 'group_members') {   // någon vill gå med i en grupp: till gruppens admins (id = gruppen, user = personen)
+    const { data: m } = await sb.from('group_members').select('role, verified, person:profiles!group_members_user_id_fkey(name), group:groups(name, locked)').eq('group_id', id).eq('user_id', user).maybeSingle();
+    if (!m || m.verified || m.role === 'admin' || (m as any).group?.locked) return new Response('ok');
+    many = ((await sb.from('group_members').select('user_id').eq('group_id', id).eq('role', 'admin')).data || []).map((r: any) => r.user_id);
+    body = `${(m as any).person?.name || 'Någon'} vill gå med i ${(m as any).group?.name || 'gruppen'} - godkänn på adminsidan`;
+    url = `./#/grupp/${id}/admin`;
   } else if (type === 'chat_messages') {
     const { data: m } = await sb.from('chat_messages').select('chat_id, from_id, body, sender:profiles!chat_messages_from_id_fkey(name), chat:chats(title, group_id, group:groups(name))').eq('id', id).single();
     if (!m) return new Response('ok');
@@ -107,9 +113,9 @@ Deno.serve(async (req) => {
   if (!targets.length) return new Response('ok');
 
   let sent = 0; const failed: Record<string, number> = {};
-  for (const user of targets) {
-    const badge = await badgeFor(user);
-    const { data: subs } = await sb.from('push_subscriptions').select('*').eq('user_id', user);
+  for (const userId of targets) {
+    const badge = await badgeFor(userId);
+    const { data: subs } = await sb.from('push_subscriptions').select('*').eq('user_id', userId);
     await Promise.all((subs || []).map(async (sub) => {
       try {
         await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify({ title, body, url, badge }));

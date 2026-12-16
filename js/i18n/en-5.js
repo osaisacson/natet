@@ -384,4 +384,5 @@ export default {
   'Det gick inte att fråga. Gör så här i stället.': 'Couldn\'t ask. Do this instead.',
   'Nätets ikon': 'Nätet\'s icon',
   'Lägg till appen på hemskärmen via menyn eller natet.org/app: en knapp där webbläsaren kan fråga, annars stegen för just din telefon. Siffran på appikonen följer klockan bättre.': 'Add the app to your home screen from the menu or natet.org/app: one button where the browser can ask, otherwise the steps for your phone. The number on the app icon follows the bell better.',
+  'Kommentera direkt under inlägget i flödet. Bilder med vita fält uppe och nere får bildens egen färg i stället.': 'Comment right under the post in the feed. Images with white areas at the top and bottom get the color of the image instead.',
 };
