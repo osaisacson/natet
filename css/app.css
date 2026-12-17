@@ -136,7 +136,7 @@ main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); 
 .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.85); color: #222; font-size: 20px; line-height: 26px; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
 .nav.prev { left: 10px; } .nav.next { right: 10px; }
 .dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
-.dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 2px rgba(0,0,0,.3); }
+.dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 0 3px rgba(0,0,0,.35); }   /* syns även mot vita fält i mörkt läge */
 .dots span.on { background: #fff; }
 .slide-text { margin: 0; padding: 10px 14px; background: var(--bg-soft); border-radius: 0 0 14px 14px; font-size: 14px; }
 .textpost { margin: 0 12px; padding: 28px 22px; min-height: 160px; display: grid; place-items: center; text-align: center; font-size: 19px; line-height: 1.4;
