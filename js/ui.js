@@ -153,7 +153,7 @@ export function Sheet({ onClose, children }) {
 function PostImg({ s, priority = false }) {
   const [loaded, setLoaded] = useState(false);
   const ref = useRef();
-  const b = useBands(s.image_url, s.placeholder);   // vita fält i bilden får bildens egen färg
+  const b = useBands(s.image_url, s.placeholder);   // vita eller svarta fält i bilden blir svarta (ljust läge) eller vita (mörkt läge)
   useEffect(() => { if (ref.current?.complete && ref.current.naturalWidth) setLoaded(true); }, [s.image_url]);
   return html`<div class=${'img-wrap' + (loaded ? ' loaded' : '')} style=${b ? `background:${b.color}` : s.placeholder ? `background-image:url(${s.placeholder})` : ''}>
     <img ref=${ref} src=${b ? b.src : s.image_url} srcset=${s.thumb_url && !b ? `${s.thumb_url} 640w, ${s.image_url} 1280w` : undefined}

@@ -518,8 +518,7 @@ export async function videoFrame(file, max = 1280, quality = 0.82) {
   }
 }
 
-// bands: måla vita fält i bildens egen färg (bilder i inlägg, se js/bands.js).
-export async function resizeImage(file, max = 1280, quality = 0.82, bands = false) {
+export async function resizeImage(file, max = 1280, quality = 0.82) {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((res, rej) => {
@@ -536,7 +535,6 @@ export async function resizeImage(file, max = 1280, quality = 0.82, bands = fals
     ctx.fillStyle = '#ffffff'; // genomskinliga bilder (PNG) får vit bakgrund i stället för svart
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0, c.width, c.height);
-    if (bands) (await import('./bands.js')).paintBands(c);
     return await new Promise((res) => c.toBlob(res, 'image/jpeg', quality));
   } finally {
     URL.revokeObjectURL(url);

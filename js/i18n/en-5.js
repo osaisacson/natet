@@ -391,4 +391,5 @@ export default {
   'Välkommen till Nätet': 'Welcome to Nätet',
   'Fortsätt': 'Continue',
   'När man skapar ett konto kryssar man i att man förstår att Nätet är under utveckling och att vi bygger det tillsammans.': 'When creating an account you tick that you understand that Nätet is under development and that we build it together.',
+  'Vita, svarta eller genomskinliga fält runt bilder visas nu svarta i ljust läge och vita i mörkt läge, i stället för i bildens egen färg.': 'White, black or transparent bands around pictures now show as black in light mode and white in dark mode, instead of in the picture's own color.',
 };

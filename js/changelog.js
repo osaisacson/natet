@@ -4,6 +4,7 @@
 // (1.N, ett steg upp från raden under). Tiden skrivs ÅÅÅÅ-MM-DDTTT:MM: "16 december" går inte att läsa som en tid och raden syns
 // aldrig. Kör node scripts/kolla-andringar.mjs före publicering.
 export const CHANGES = [
+  ['2026-12-17T13:31', 'Vita, svarta eller genomskinliga fält runt bilder visas nu svarta i ljust läge och vita i mörkt läge, i stället för i bildens egen färg.', '1.239'],
   ['2026-12-16T15:52', 'När man skapar ett konto kryssar man i att man förstår att Nätet är under utveckling och att vi bygger det tillsammans.', '1.238'],
   ['2026-12-16T15:48', 'Rutan med uppdateringar sen sist syns igen. Den hade varit borta sedan den 15 december.', '1.237'],
   ['2026-12-16T15:44', 'Kommentera direkt under inlägget i flödet. Bilder med vita fält uppe och nere får bildens egen färg i stället.', '1.236'],
