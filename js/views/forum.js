@@ -265,7 +265,7 @@ export function ThreadView({ id }) {
     <${Header} title=${x?.forum ? (x.forum.slug === 'feedback' ? 'Feedback' : 'n/' + x.forum.slug) : 'Forum'} back />
     ${f.loading && !x ? html`<${Loading} />` : f.error ? html`<${ErrorBox} error=${f.error} />` : html`
       <article class="fb-post">
-        <span class="fb-meta"><a href=${'#/n/' + x.forum?.slug}><b>${x.forum?.slug === 'feedback' ? (isPrinciple(x) ? 'Grundprinciper' : 'Förslag') : 'n/' + x.forum?.slug}</b></a> · <${Sender} t=${x} />
+        <span class="fb-meta"><a href=${'#/n/' + x.forum?.slug}><b>${x.forum?.slug === 'feedback' ? (isPrinciple(x) ? 'Grundprinciper' : 'Forma') : 'n/' + x.forum?.slug}</b></a> · <${Sender} t=${x} />
           · ${timeAgo(x.created_at)} <${StatusChip} status=${x.status} />${x.visible_to?.length ? html` <${OnlyFor} names=${x.group && x.visible_to.includes(x.group.id) ? [x.group.name] : []} />` : ''}</span>
         ${editing ? html`<form class="fb-compose" onSubmit=${saveEdit}>
             <input required autofocus maxlength="140" value=${draft.title} onInput=${(e) => setDraft({ ...draft, title: e.target.value })} aria-label="Rubrik" />
@@ -298,7 +298,7 @@ export function ThreadView({ id }) {
   </div>`;
 }
 
-// ---------- Fliken Feedback (efter Folk): Förslag | Grundprinciper ----------
+// ---------- Fliken Feedback (efter Folk): Forma (förslag) | Grundprinciper ----------
 // Två sätt vi bygger appen på: förslag som alla skriver och röstar på (Redaktionen sätter märken), och grundprinciperna
 // som håller oss på banan - bara Åsa skriver dem och bestämmer ordningen (dra), alla kan kommentera.
 const FB_FILTERS = [['', 'Alla'], ['diskussion', 'Behöver mer diskussion'], ['planerad', 'Planerade'], ['klar', 'Klara'], ['stangd', 'Stängda']];
@@ -319,9 +319,9 @@ export function FeedbackTab({ startNew = false }) {
   if (forum.loading && !f) return html`<${Loading} />`;
   if (forum.error) return html`<${ErrorBox} error=${forum.error} />`;
   return html`<div class="feedback forum fb-tab">
-    <p class="fb-intro">Nätet ägs inte av någon utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst.<br />
-      <button type="button" class="link" onClick=${() => choose('principer')}>Grundprinciperna</button> vi lutar oss emot kommer från forskning om vad som definierar teknologi i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.</p>
-    <div class="fb-parts" role="tablist">${[['forslag', 'Förslag'], ['principer', 'Grundprinciper']].map(([k, label], i) => html`${i > 0 && html`<span class="fb-parts-sep" aria-hidden="true">|</span>`}
+    <p class="fb-intro">Nätet ägs inte av någon utan är en allmänning. Det är ett gemensamt verktyg som vi kan ${part === 'principer' ? html`<button type="button" class="link" onClick=${() => choose('forslag')}>forma</button>` : 'forma'} på det sätt som passar oss bäst.<br />
+      ${part === 'forslag' ? html`<button type="button" class="link" onClick=${() => choose('principer')}>Grundprinciperna</button>` : 'Grundprinciperna'} vi lutar oss emot kommer från forskning om vad som definierar teknologi i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.</p>
+    <div class="fb-parts" role="tablist">${[['forslag', 'Forma'], ['principer', 'Grundprinciper']].map(([k, label], i) => html`${i > 0 && html`<span class="fb-parts-sep" aria-hidden="true">|</span>`}
       <button type="button" role="tab" key=${k} aria-selected=${part === k} class=${part === k ? 'on' : ''} onClick=${() => choose(k)}>${label}</button>`)}</div>
     ${part === 'forslag' ? html`
       <div class="fb-compose-wrap"><${NewThread} forum=${f} startNew=${startNew} onDone=${() => { setFilter(''); threads.reload(); }} /></div>

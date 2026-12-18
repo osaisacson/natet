@@ -421,4 +421,9 @@ export default {
   'Nätet ägs inte av någon, utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst. Grundprinciperna vi lutar oss emot kommer från forskning om vad som definierar teknologi som är i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.': 'Nätet isn’t owned by anyone - it’s a commons. It’s a shared tool that we can shape in whatever way suits us best. The core principles we lean on come from research on what sets technology that serves us (convivial technology) apart from technology that treats people as resources to extract.',
   'Nätet ägs inte av någon utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst.': 'Nätet isn’t owned by anyone - it’s a commons. It’s a shared tool that we can shape in whatever way suits us best.',
   'vi lutar oss emot kommer från forskning om vad som definierar teknologi i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.': 'we lean on come from research on what sets technology that serves us (convivial technology) apart from technology that treats people as resources to extract.',
+  'Nätet ägs inte av någon utan är en allmänning. Det är ett gemensamt verktyg som vi kan': 'Nätet isn’t owned by anyone - it’s a commons. It’s a shared tool that we can',
+  'forma': 'shape',
+  'på det sätt som passar oss bäst.': 'in whatever way suits us best.',
+  'Forma': 'Shape',
+  'Föreslå fler': 'Suggest more',
 };
