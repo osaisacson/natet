@@ -224,10 +224,10 @@ function NewThread({ forum, onDone, startNew, kind = 'forslag' }) {
   if (!open) return html`<button type="button" class="fb-compose-closed" onClick=${() => !needAccount('skriva i forumet') && setOpen(true)}>
     <${Icon} name="add" size=${20} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Starta en ny tråd i n/${forum.slug}…`}</span></button>`;
   return html`<form class="fb-compose fb-compose-new" onSubmit=${submit} ref=${box}>
-    <div class="fb-compose-title">${kind === 'princip' ? 'Ny grundprincip' : isFeedback ? 'Nytt förslag eller problem' : html`Ny tråd i <b>n/${forum.slug}</b>`}</div>
-    <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder=${isFeedback && kind !== 'princip' ? 'Rubrik - en sak per inlägg' : 'Rubrik'} aria-label="Rubrik" />
+    ${!isFeedback && html`<div class="fb-compose-title">Ny tråd i <b>n/${forum.slug}</b></div>`}
+    <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder="Rubrik" aria-label="Rubrik" />
     <${MentionField} rows="4" value=${body} onChange=${setBody} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
-      placeholder=${(isFeedback && kind !== 'princip' ? 'Vad vill du kunna göra, eller vad hände?' : 'Text (valfritt)') + ' @någon · # tagga · / fler val'} />
+      placeholder=${isFeedback ? 'Text' : 'Text (valfritt) @någon · # tagga · / fler val'} />
     ${err && html`<p class="error">${err}</p>`}
     <div class="fb-compose-actions">
       <button type="button" class="btn small" onClick=${() => setOpen(false)}>Avbryt</button>
