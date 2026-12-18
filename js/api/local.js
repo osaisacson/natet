@@ -35,13 +35,13 @@ db.feedbackVotes ??= db.feedback.flatMap((f, i) => db.profiles.slice(0, 4 - i * 
 db.feedbackComments ??= [];
 // Forum: samtal (n/namn). Feedbacken är n/feedback, fäst överst.
 db.forums ??= [
-  { id: uuid0(), slug: 'feedback', description: 'Nätet ägs inte av någon, utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst. Grundprinciperna vi lutar oss emot kommer från forskning om vad som definierar teknologi som är i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.', pinned: true, created_by: null, created_at: new Date(Date.now() - 30 * 864e5).toISOString() },
+  { id: uuid0(), slug: 'feedback', description: 'Nätet ägs inte av någon utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst. Grundprinciperna vi lutar oss emot kommer från forskning om vad som definierar teknologi i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.', pinned: true, created_by: null, created_at: new Date(Date.now() - 30 * 864e5).toISOString() },
   { id: uuid0(), slug: 'solceller', description: 'Allt om solceller: leverantörer, bidrag, gemensamma inköp.', pinned: false, created_by: db.profiles[2]?.id || null, created_at: new Date(Date.now() - 5 * 864e5).toISOString() },
 ];
 db.feedback = db.feedback.filter((f) => f.id !== 'a1a0a1a0-0000-4000-8000-000000000001');
 if (!db.feedback.some((f) => f.id === '72b399a5-60cf-46dc-97a4-dbc3d731cec2')) db.feedback.push({ id: '72b399a5-60cf-46dc-97a4-dbc3d731cec2', author_id: db.profiles[0]?.id, title: 'Gör en algoritm', body: 'Hemskärmen har en enkel algoritm: du väljer utgångsläge och sortering. Hur vill du att den ska fungera?', status: null, created_at: new Date().toISOString() });
 for (const f of db.feedback) { f.forum_id ??= db.forums[0].id; f.last_activity_at ??= f.created_at; f.kind ??= 'forslag'; }
-{ const fb = db.forums.find((x) => x.slug === 'feedback'); if (fb && /^Förslag och problem med appen/.test(fb.description || '')) fb.description = 'Nätet ägs inte av någon, utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst. Grundprinciperna vi lutar oss emot kommer från forskning om vad som definierar teknologi som är i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.'; }
+{ const fb = db.forums.find((x) => x.slug === 'feedback'); if (fb && /^Förslag och problem med appen/.test(fb.description || '')) fb.description = 'Nätet ägs inte av någon utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst. Grundprinciperna vi lutar oss emot kommer från forskning om vad som definierar teknologi i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.'; }
 db.pollVotes ??= []; db.follows ??= []; db.messageFiles ??= [];
 for (const fo of db.forums) fo.last_activity_at ??= db.feedback.filter((f) => f.forum_id === fo.id).map((f) => f.last_activity_at).sort().at(-1) || fo.created_at;
 db.postLikes ??= [];

@@ -319,8 +319,8 @@ export function FeedbackTab({ startNew = false }) {
   if (forum.loading && !f) return html`<${Loading} />`;
   if (forum.error) return html`<${ErrorBox} error=${forum.error} />`;
   return html`<div class="feedback forum fb-tab">
-    <p class="fb-intro">Nätet ägs inte av någon, utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst.${' '}
-      <button type="button" class="link" onClick=${() => choose('principer')}>Grundprinciperna</button> vi lutar oss emot kommer från forskning om vad som definierar teknologi som är i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.</p>
+    <p class="fb-intro">Nätet ägs inte av någon utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst.<br />
+      <button type="button" class="link" onClick=${() => choose('principer')}>Grundprinciperna</button> vi lutar oss emot kommer från forskning om vad som definierar teknologi i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.</p>
     <div class="fb-parts" role="tablist">${[['forslag', 'Förslag'], ['principer', 'Grundprinciper']].map(([k, label], i) => html`${i > 0 && html`<span class="fb-parts-sep" aria-hidden="true">|</span>`}
       <button type="button" role="tab" key=${k} aria-selected=${part === k} class=${part === k ? 'on' : ''} onClick=${() => choose(k)}>${label}</button>`)}</div>
     ${part === 'forslag' ? html`
