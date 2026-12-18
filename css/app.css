@@ -2481,7 +2481,7 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .fb-status.diskussion { background: #fff3d6; color: #8a5a00; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fb-status.diskussion { background: #3a2e12; color: #e3b04b; } }
 :root[data-theme="dark"] .fb-status.diskussion { background: #3a2e12; color: #e3b04b; }
-.fb-status-set .seg { grid-template-columns: repeat(5, auto); overflow-x: auto; }
+.fb-status-set .seg { grid-template-columns: repeat(4, auto); overflow-x: auto; }
 .pr-list { list-style: none; margin: 6px 0 0; padding: 0; }
 .pr-row { display: flex; align-items: center; border-bottom: 1px solid var(--line); background: var(--bg); }
 .pr-row.dragging { position: relative; z-index: 2; box-shadow: 0 6px 18px rgba(0,0,0,.18); }

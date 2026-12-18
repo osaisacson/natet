@@ -28,7 +28,7 @@ function threadNews(t, ref, meId) {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Förslag i n/feedback: Redaktionen sätter ett märke på dem. Grundprinciperna (kind = 'princip') har inga märken eller röster.
-const STATUS = [[null, 'Inget märke'], ['diskussion', 'Behöver mer diskussion'], ['planerad', 'Planerad'], ['klar', 'Klar'], ['stangd', 'Stängd']];
+const STATUS = [['diskussion', 'Behöver mer diskussion'], ['planerad', 'Planerad'], ['klar', 'Klar'], ['stangd', 'Stängd']];
 const STATUS_LABEL = { planerad: 'Planerad', diskussion: 'Behöver mer diskussion', klar: '✓ Klar', stangd: 'Stängd' };
 const StatusChip = ({ status }) => status ? html`<span class=${'fb-status ' + status}>${STATUS_LABEL[status]}</span>` : null;
 const isPrinciple = (t) => t.kind === 'princip';
@@ -257,8 +257,9 @@ export function ThreadView({ id }) {
     if (!confirm(mine ? 'Ta bort din tråd?' : 'Ta bort tråden som Redaktionen? Det syns i historiken.')) return;
     if (await attempt(() => api.deleteFeedback(id), 'Borttaget')) go('/n/' + (x.forum?.slug || 'feedback'));
   }
+  // Märket: tryck för att sätta det, tryck på det valda igen för att ta bort det.
   async function setStatus(st) {
-    if ((x.status || null) === st) return;
+    if ((x.status || null) === st) st = null;
     if (await attempt(() => api.setFeedbackStatus(id, st), st ? `Märkt som ${STATUS_LABEL[st].replace('✓ ', '')}` : 'Märket är borttaget')) f.reload();
   }
   return html`<div class="page feedback forum">

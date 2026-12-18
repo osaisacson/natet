@@ -4,7 +4,9 @@
 // (1.N, ett steg upp från raden under). Tiden skrivs ÅÅÅÅ-MM-DDTTT:MM: "16 december" går inte att läsa som en tid och raden syns
 // aldrig. Kör node scripts/kolla-andringar.mjs före publicering.
 export const CHANGES = [
-  ['2026-12-18T21:57', 'Feedback har en egen flik efter Folk: Förslag (med märken och filter) och Grundprinciper. Grupp- och aktörssidor kan visa det som lagts upp av alla, admins, medlemmar eller allmänheten. Bara admins i grupper som Redaktionen verifierat kan publicera som gruppen. Obekräftade kopplingar visas streckade i nätverket. Appen läggs bara till på telefonen.', '1.240'],
+  ['2026-12-18T22:03', 'Feedback har en egen flik efter Folk: Forma, där alla kan föreslå och rösta och Redaktionen sätter märken (filtrera på Nya, Behöver mer diskussion, Planerade, Klara och Stängda), och Grundprinciper, som alla kan kommentera.', '1.242'],
+  ['2026-12-18T22:00', 'Appen läggs bara till på telefonen. På datorn visar natet.org/app en länk att öppna i telefonen.', '1.241'],
+  ['2026-12-18T21:57', 'Grupp- och aktörssidor: välj om du vill se det som lagts upp av alla, admins, medlemmar eller allmänheten. Bara admins i grupper som Redaktionen verifierat kan publicera som gruppen. Kopplingarna syns för gruppens admins, och obekräftade kopplingar är streckade i nätverket.', '1.240'],
   ['2026-12-17T13:31', 'Vita, svarta eller genomskinliga fält runt bilder visas nu svarta i ljust läge och vita i mörkt läge, i stället för i bildens egen färg.', '1.239'],
   ['2026-12-16T15:52', 'När man skapar ett konto kryssar man i att man förstår att Nätet är under utveckling och att vi bygger det tillsammans.', '1.238'],
   ['2026-12-16T15:48', 'Rutan med uppdateringar sen sist syns igen. Den hade varit borta sedan den 15 december.', '1.237'],
