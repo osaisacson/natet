@@ -3,7 +3,7 @@ import { lang } from '../i18n.js';
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, goBack, attempt, refreshBadges, toast, state } from '../store.js';
-import { Icon, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote, MentionField, editorDelete, chatWithAdmins, chatWithEditors } from '../ui.js';
+import { Icon, VerifiedBadge, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote, MentionField, editorDelete, chatWithAdmins, chatWithEditors } from '../ui.js';
 import { FileCard, FILE_MAX } from '../editor.js';
 import { fmtKr, timeAgo, plainText, panelTitle } from '../util.js';
 import { LogEntry, BotThread, PanelTop, threadText } from './help.js';
@@ -16,7 +16,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // ---------- Redaktionens panel: en löpande tråd, som gruppens admintråd men med Redaktionens befogenheter ----------
 // Nätet startar en tråd per grupp, anmälan och admin-förfrågan; det som hänt och Redaktionens kommentarer hamnar under.
 const NOTE_KIND = { group: 'group', report: 'report', admin: 'admin_request' };
-const CATEGORY = { group: 'Grupp', actor: 'Aktör', none: 'Inte verifierad' };
+const CATEGORY = { group: 'Grupp', actor: 'Aktör', none: 'Inte godkänd' };
 const categoryOf = (g) => (g.verified_at ? (g.actor ? 'actor' : 'group') : 'none');
 
 // En rad per grupp man är admin för, till gruppens admintråd - med en kort text bara när något väntar.
@@ -98,7 +98,8 @@ function logChip(l) {
   const t = l.summary;
   if (l.action === 'group_removed') return ['removed', 'Borttagen'];
   if (l.action.startsWith('group_')) {
-    if (/tog bort verifieringen/.test(t)) return ['none', 'Inte verifierad'];
+    if (l.action === 'group_badge') return /tog bort/.test(t) ? ['none', 'Inte verifierad'] : ['ok', '✓ Verifierad'];
+    if (/tog bort (verifieringen|godkännandet)/.test(t)) return ['none', 'Inte godkänd'];
     if (/lät bli/.test(t)) return ['wait', 'Inte nu'];
     if (/aktör/.test(t)) return ['actor', '✓ Aktör'];
     return ['ok', '✓ Grupp'];
@@ -140,14 +141,19 @@ export function EditorList({ id }) {
     const own = (t) => (g.self_type === t ? ' (deras val)' : '');
     const review = (v, msg) => act(g.id, () => api.reviewGroup(g.id, v), msg);
     threads.push({ id: g.id, nk: 'group', at: g.created_at, name: g.name, href: '#/grupp/' + g.id, todo,
-      text: todo ? 'är ny och vill bli verifierad.' : '',
-      status: g.verified_at ? (g.actor ? 'Verifierad aktör' : 'Verifierad grupp') : 'Inte verifierad (Inte nu)',
+      text: todo ? 'är ny och vill bli godkänd.' : '',
+      status: (g.verified_at ? (g.actor ? 'Godkänd aktör' : 'Godkänd grupp') : 'Inte godkänd (Inte nu)') + (g.speaks_verified_at ? ' · Verifierad' : ''),
+      statusIcon: g.speaks_verified_at ? 'verified' : null,
       actions: [
-        ...(todo ? [['Verifiera som grupp' + own('group'), review('group', `${g.name} är verifierad`), 'ok'],
-          ['Verifiera som aktör' + own('actor'), review('actor', `${g.name} är verifierad som aktör`), 'ok'],
+        ...(todo ? [['Godkänn som grupp' + own('group'), review('group', `${g.name} är godkänd`), 'ok'],
+          ['Godkänn som aktör' + own('actor'), review('actor', `${g.name} är godkänd som aktör`), 'ok'],
           ['Inte nu', review('skip', 'Markerad som Inte nu'), 'warn']]
-          : Object.entries({ group: ['Gör till grupp'], actor: ['Gör till aktör'], none: ['Ta bort verifieringen', 'warn'] }).filter(([v]) => v !== categoryOf(g))
+          : Object.entries({ group: ['Gör till grupp'], actor: ['Gör till aktör'], none: ['Ta bort godkännandet', 'warn'] }).filter(([v]) => v !== categoryOf(g))
             .map(([v, [label, kind]]) => [label, review(v, `${g.name}: ${CATEGORY[v].toLowerCase()}`), kind])),
+        // Verifiera (bocken): bara godkända grupper. Något annat än att godkänna - se texten överst.
+        ...(g.verified_at ? [g.speaks_verified_at
+          ? ['Ta bort verifieringen', act(g.id, () => api.setGroupSpeaks(g.id, false), `${g.name} är inte verifierad längre`), 'warn', 'verified']
+          : ['Verifiera', act(g.id, () => api.setGroupSpeaks(g.id, true), `${g.name} är verifierad`), 'ok', 'verified']] : []),
         ['Skriv till gruppens admins', () => chatWithAdmins(g, `Redaktionen · ${g.name}`)],
         ['Ta bort gruppen', async () => { if (await editorDelete('group', g.id, `gruppen ${g.name} och alla dess inlägg`)) reload(); }, 'danger'],
       ] });
@@ -186,11 +192,12 @@ export function EditorList({ id }) {
   return html`<div class="page feedback forum">
     ${head}
     <${PanelTop} chats=${[['Samtal med Redaktionen', () => chatWithEditors()]]} q=${q} setQ=${setQ} searchLabel="Sök i Redaktionens tråd" />
-    <p class="ed-intro">Att verifiera en grupp betyder att Redaktionen har kollat att den sköts av någon som har rätt att tala för gruppen. Vem som helst kan starta en grupp och posta i den, men bara admins i verifierade grupper kan publicera som gruppen.</p>
+    <p class="ed-intro">Vem som helst kan starta en grupp. <strong>Godkänn</strong> en ny grupp eller aktör när ni tittat på den - då får den sin ring.${' '}
+      <strong>Verifiera</strong><${VerifiedBadge} title="Verifierad" /> betyder något annat: att Redaktionen har kollat att gruppen sköts av någon som har rätt att tala för den. Då får gruppen bocken, och bara då kan dess admins publicera som gruppen.</p>
     <div class="fb-comments ed-timeline admin-timeline">
       ${rows.map((r) => r.l
         ? html`<${LogEntry} key=${r.id} l=${r.l} chip=${logChip(r.l)} />`
-        : html`<${BotThread} key=${r.id} id=${r.id} at=${r.at} name=${r.name} href=${r.href} text=${r.text} status=${r.status} todo=${r.todo} actions=${r.actions} busy=${busy === r.id}
+        : html`<${BotThread} key=${r.id} id=${r.id} at=${r.at} name=${r.name} href=${r.href} text=${r.text} status=${r.status} statusIcon=${r.statusIcon} todo=${r.todo} actions=${r.actions} busy=${busy === r.id}
             items=${r.items} kids=${kids} me=${s.me.id} ops=${opsFor(NOTE_KIND[r.nk], r.id)} reload=${reload} chipOf=${logChip} undoOf=${undoOf} highlight=${r.id === id}
             onReply=${(body) => api.addEditorNote(NOTE_KIND[r.nk], r.id, body)} />`)}
       ${!rows.length && html`<p class="muted small fb-none">${needle ? `Inget i tråden matchar ”${q.trim()}”.` : 'Här hamnar nya grupper, anmälningar och de som vill bli admin - och allt Redaktionen gör med dem.'}</p>`}

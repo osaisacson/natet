@@ -239,16 +239,18 @@ export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null, s
 // Färgen följer valet - ok (grönt), warn (gult), danger (rött), annars neutralt - så att man ser vad OK gör.
 // Själva menyn ligger osynlig ovanpå pillen (16 px, så att iPhone inte zoomar) och öppnar telefonens egen lista.
 const CARET = html`<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-function ActionPicker({ actions, status = null, busy }) {
+// Ett val kan ha en ikon som fjärde del (t.ex. verifieringsbocken), och läget kan ha en egen (statusIcon).
+function ActionPicker({ actions, status = null, statusIcon = null, busy }) {
   const sig = (status || '') + '|' + actions.map((a) => a[0]).join('|');
   const start = status ? -1 : 0;
   const [sel, setSel] = useState(start);
   useEffect(() => setSel(start), [sig]);
-  if (!actions.length) return status ? html`<div class="act-pick"><span class="act-pill status"><span>${status}</span></span></div>` : null;
+  const ico = (n) => n && html`<span class="verified-badge"><${Icon} name=${n} size=${14} /></span>`;
+  if (!actions.length) return status ? html`<div class="act-pick"><span class="act-pill status"><span>${status}</span>${ico(statusIcon)}</span></div>` : null;
   const i = Math.min(sel, actions.length - 1);
-  const [label, fn, kind = 'neutral'] = i < 0 ? [status, null, 'status'] : actions[i];
+  const [label, fn, kind = 'neutral', icon = null] = i < 0 ? [status, null, 'status', statusIcon] : actions[i];
   return html`<div class="act-pick">
-    <label class=${'act-pill ' + kind}><span>${label}</span>${CARET}
+    <label class=${'act-pill ' + kind}><span>${label}</span>${ico(icon)}${CARET}
       <select disabled=${busy} value=${String(i)} aria-label=${status ? `${status} - välj vad du vill göra` : 'Välj vad du vill göra'} onChange=${(e) => setSel(Number(e.target.value))}>
         ${status && html`<option value="-1">${status}</option>`}
         ${actions.map(([l], j) => html`<option key=${j} value=${String(j)}>${l}</option>`)}
@@ -276,13 +278,13 @@ export const threadText = (c, kids) => [c.body, ...(kids[c.id] || []).map((k) =>
 
 // En tråd i en löpande admintråd (gruppens admins, Redaktionen): Nätet startar den med namnet som meny och läget,
 // knapparna för det som väntar, och under det allt som hänt och det som skrivits, i tidsordning.
-export function BotThread({ id = null, at, name, href = null, text, actions = [], status = null, todo = false, busy, items, kids, me, ops, reload, onReply, chipOf = () => null, undoOf = () => null, highlight = false }) {
+export function BotThread({ id = null, at, name, href = null, text, actions = [], status = null, statusIcon = null, todo = false, busy, items, kids, me, ops, reload, onReply, chipOf = () => null, undoOf = () => null, highlight = false }) {
   const [replying, setReplying] = useState(false);
   return html`<div id=${id ? 'th-' + id : undefined} class=${'fb-c adm-row bot' + (todo ? ' needs-act' : '') + (highlight ? ' hl' : '')}>
     <div class="fb-c-head"><span class="bot-av" aria-hidden="true">N</span><strong>Nätet</strong> <span class="muted">· ${timeAgo(at)}</span>${todo && html`<span class="todo-chip">Att göra</span>`}</div>
     <div class="fb-c-body"><span class="fb-thread-line" aria-hidden="true"></span><div class="fb-c-main">
       <div class="fb-c-text">${href ? html`<a class="adm-name" href=${href}>${name}</a>` : html`<strong>${name}</strong>`}${text ? ' ' : ''}${text}</div>
-      <${ActionPicker} actions=${actions} status=${todo ? null : status} busy=${busy} />
+      <${ActionPicker} actions=${actions} status=${todo ? null : status} statusIcon=${todo ? null : statusIcon} busy=${busy} />
       <div class="fb-c-actions"><button onClick=${() => setReplying(true)}><${Icon} name="chat" size=${15} /> Svara</button></div>
       ${replying && html`<${Reply} autofocus placeholder="Svara" submitLabel="Svara"
         onSend=${async (body) => { const ok = await attempt(() => onReply(body)); if (ok) { setReplying(false); reload(); } return ok; }} onCancel=${() => setReplying(false)} />`}

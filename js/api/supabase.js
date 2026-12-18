@@ -103,7 +103,7 @@ async function uploadVideoThumb(file) {
 }
 
 const PROFILE = 'id,name,avatar_url';
-const POST_SELECT = `*, author:profiles!posts_author_id_fkey(${PROFILE}), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked), slides:post_slides(id,position,image_url,thumb_url,placeholder,text,media_type), post_likes(user_id), comments(id,applied_amount,status,body,created_at,parent_id,author:profiles!comments_author_id_fkey(id,name),group:groups(id,name)), memory_votes(user_id,theme,themes,created_at), event_rsvps(user_id,status)`;
+const POST_SELECT = `*, author:profiles!posts_author_id_fkey(${PROFILE}), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,speaks_verified_at,locked), slides:post_slides(id,position,image_url,thumb_url,placeholder,text,media_type), post_likes(user_id), comments(id,applied_amount,status,body,created_at,parent_id,author:profiles!comments_author_id_fkey(id,name),group:groups(id,name)), memory_votes(user_id,theme,themes,created_at), event_rsvps(user_id,status)`;
 
 function shapePost(p) {
   const cs = p.comments || [];
@@ -268,7 +268,7 @@ export const api = {
     return ok(await query);
   },
   async getUser(id) {
-    const p = ok(await sb.from('profiles').select(`${PROFILE}, handle, nickname, bio, created_at, group_members!group_members_user_id_fkey(role, verified, group:groups(id,name,avatar_url,verified_at,locked,actor))`).eq('id', id).single());
+    const p = ok(await sb.from('profiles').select(`${PROFILE}, handle, nickname, bio, created_at, group_members!group_members_user_id_fkey(role, verified, group:groups(id,name,avatar_url,verified_at,speaks_verified_at,locked,actor))`).eq('id', id).single());
     const { group_members, ...rest } = p;
     const ed = ok(await sb.from('editors').select('accepted_at').eq('user_id', id))[0];
     const editor = !!ed?.accepted_at;
@@ -286,7 +286,7 @@ export const api = {
     return ok(await query).map(({ group_members, ...g }) => ({ ...g, member_count: group_members.length, member_ids: group_members.map((m) => m.user_id), is_member: group_members.some((m) => m.user_id === meId) }));
   },
   async myGroups() {
-    const rows = ok(await sb.from('group_members').select('role, verified, group:groups(id,name,avatar_url,city,region,country,postcode,locked,verified_at)').eq('user_id', needMe()));
+    const rows = ok(await sb.from('group_members').select('role, verified, group:groups(id,name,avatar_url,city,region,country,postcode,locked,verified_at,speaks_verified_at)').eq('user_id', needMe()));
     return rows.map((r) => ({ ...r.group, role: r.role, verified: !!r.verified })).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
   },
   // natet.org/namn: vem eller vilken grupp namnet hör till (personer och grupper delar namnen).
@@ -297,7 +297,7 @@ export const api = {
     return u ? { type: 'user', id: u.id } : null;
   },
   async getGroup(id) {
-    const g = ok(await sb.from('groups').select(`*, group_members(role, joined_at, verified, user:profiles!group_members_user_id_fkey(${PROFILE})), highlights(*), friends:group_friends!group_friends_group_id_fkey(created_at, friend:groups!group_friends_friend_id_fkey(id,name,avatar_url,actor,self_type,verified_at,locked)), fans:group_friends!group_friends_friend_id_fkey(created_at, group:groups!group_friends_group_id_fkey(id,name,avatar_url,actor,self_type,verified_at,locked))`).eq('id', id).single());
+    const g = ok(await sb.from('groups').select(`*, group_members(role, joined_at, verified, user:profiles!group_members_user_id_fkey(${PROFILE})), highlights(*), friends:group_friends!group_friends_group_id_fkey(created_at, friend:groups!group_friends_friend_id_fkey(id,name,avatar_url,actor,self_type,verified_at,speaks_verified_at,locked)), fans:group_friends!group_friends_friend_id_fkey(created_at, group:groups!group_friends_group_id_fkey(id,name,avatar_url,actor,self_type,verified_at,speaks_verified_at,locked))`).eq('id', id).single());
     const { group_members, highlights, friends = [], fans = [], ...rest } = g;
     const back = new Set(fans.map((f) => f.group?.id));
     const mine = new Set(friends.map((f) => f.friend?.id));
@@ -680,7 +680,7 @@ export const api = {
   async editorBoard() {
     if (!meEditor) throw new Error('Bara för Redaktionen.');
     const [groups, deleted, reports, adminRequests, log, notes] = await Promise.all([
-      sb.from('groups').select('id, name, avatar_url, description, homepage, city, region, created_at, verified_at, verify_skipped_at, actor, self_type, group_members(count)').eq('locked', false).then(ok),
+      sb.from('groups').select('id, name, avatar_url, description, homepage, city, region, created_at, verified_at, speaks_verified_at, verify_skipped_at, actor, self_type, group_members(count)').eq('locked', false).then(ok),
       sb.from('deleted_groups').select('*').then(ok),
       sb.from('reports').select(`*, reporter:profiles!reports_reporter_id_fkey(${PROFILE}), doer:profiles!reports_done_by_fkey(${PROFILE})`).order('created_at', { ascending: false }).limit(300).then(ok),
       sb.from('admin_requests').select(`*, user:profiles!admin_requests_user_id_fkey(${PROFILE}), group:groups(id,name,avatar_url)`).order('created_at', { ascending: false }).limit(200).then(ok, () => []),
@@ -691,6 +691,8 @@ export const api = {
   },
   // Verifiera som 'group' eller 'actor', ta bort ('none') eller låt bli just nu ('skip').
   async reviewGroup(id, as) { ok(await sb.rpc('review_group', { p_group: id, p_as: as })); },
+  // Verifiera: gruppen sköts av någon som har rätt att tala för den (bocken, och admins kan publicera som gruppen).
+  async setGroupSpeaks(id, on) { ok(await sb.rpc('set_group_speaks', { p_group: id, p_on: !!on })); },
   // Redaktionens korta diskussion under en anmälan, grupp eller admin-förfrågan.
   async listEditorNotes(kind, ids) {
     if (!ids.length) return [];
@@ -730,11 +732,11 @@ export const api = {
 
   // ---- Forum: samtal (n/namn) med trådar. Feedbacken är samtalet n/feedback. ----
   async listForums() {
-    const rows = ok(await sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked), feedback(count)').order('pinned', { ascending: false }).order('last_activity_at', { ascending: false }).limit(300));
+    const rows = ok(await sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,speaks_verified_at,locked), feedback(count)').order('pinned', { ascending: false }).order('last_activity_at', { ascending: false }).limit(300));
     return rows.map(({ feedback: t = [], ...f }) => ({ ...f, thread_count: t[0]?.count ?? 0 }));
   },
   async getForum(slug) {
-    const f = ok(await sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked)').eq('slug', forumSlug(slug)).maybeSingle());
+    const f = ok(await sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,speaks_verified_at,locked)').eq('slug', forumSlug(slug)).maybeSingle());
     if (!f) throw new Error(`Samtalet n/${forumSlug(slug)} finns inte.`);
     return f;
   },
@@ -760,18 +762,18 @@ export const api = {
     const t = q.trim().replace(/[%,()]/g, ' ');
     if (!t) return { forums: [], threads: [] };
     const [forums, threads] = await Promise.all([
-      sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked)').or(`slug.ilike.%${forumSlug(t) || t}%,description.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(20),
-      sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked), feedback_votes(user_id,value), feedback_comments(count)`).or(`title.ilike.%${t}%,body.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(30),
+      sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,speaks_verified_at,locked)').or(`slug.ilike.%${forumSlug(t) || t}%,description.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(20),
+      sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,speaks_verified_at,locked), feedback_votes(user_id,value), feedback_comments(count)`).or(`title.ilike.%${t}%,body.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(30),
     ]);
     return { forums: ok(forums), threads: ok(threads).map(shapeFeedback) };
   },
   async listFeedback(forumId = null) {
-    let q = sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked), feedback_votes(user_id,value), feedback_comments(count)`).order('last_activity_at', { ascending: false }).limit(300);
+    let q = sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,speaks_verified_at,locked), feedback_votes(user_id,value), feedback_comments(count)`).order('last_activity_at', { ascending: false }).limit(300);
     if (forumId) q = q.eq('forum_id', forumId);
     return ok(await q).map(shapeFeedback);
   },
   async getFeedback(id) {
-    const f = ok(await sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked), feedback_votes(user_id,value), feedback_comments(count)`).eq('id', id).maybeSingle());
+    const f = ok(await sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,speaks_verified_at,locked), feedback_votes(user_id,value), feedback_comments(count)`).eq('id', id).maybeSingle());
     if (!f) throw new Error('Tråden finns inte (längre).');
     const comments = ok(await sb.from('feedback_comments').select(`*, author:profiles!feedback_comments_author_id_fkey(${PROFILE})`).eq('feedback_id', id).order('created_at'));
     return { ...shapeFeedback(f), comments };
@@ -806,7 +808,7 @@ export const api = {
     return { url: sb.storage.from('media').getPublicUrl(path).data.publicUrl, name: file.name.slice(0, 120), size: file.size };
   },
   // ---- Följa personer, grupper och aktörer ----
-  async myFollows() { return meId ? ok(await sb.from('follows').select('user_id, group_id, created_at, user:profiles!follows_user_id_fkey(id,name,avatar_url), group:groups(id,name,avatar_url,actor,verified_at,locked)').eq('follower_id', meId)) : []; },
+  async myFollows() { return meId ? ok(await sb.from('follows').select('user_id, group_id, created_at, user:profiles!follows_user_id_fkey(id,name,avatar_url), group:groups(id,name,avatar_url,actor,verified_at,speaks_verified_at,locked)').eq('follower_id', meId)) : []; },
   async follow({ userId = null, groupId = null }, on) {
     if (on) {
       const { error } = await sb.from('follows').insert({ follower_id: needMe(), user_id: userId, group_id: groupId });

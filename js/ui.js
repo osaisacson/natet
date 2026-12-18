@@ -615,12 +615,16 @@ const Corner = ({ only, badge, children = null }) => html`${only && html`<${Only
   ${(badge || children) && html`<div class=${'corner' + (only ? ' below-only' : '')}>${badge && html`<span class="img-badge">${badge}</span>`}${children}</div>`}`;
 // Verifierad medlem i inläggets grupp: en liten bock bredvid namnet (gruppens admins verifierar).
 export const VerifiedBadge = ({ title = 'Verifierad medlem' }) => html`<span class="verified-badge" title=${title} aria-label=${title}><${Icon} name="verified" size=${14} /></span>`;
+// Verifierad grupp: Redaktionen har kollat att den sköts av någon som har rätt att tala för den.
+// Då får den samma bock som personer, och bara då kan admins publicera som gruppen. (Redaktionens egen grupp räknas alltid.)
+export const speaksFor = (g) => !!g && (!!g.speaks_verified_at || !!g.locked);
+export const GroupBadge = ({ group }) => speaksFor(group) ? html`<${VerifiedBadge} title=${'Verifierad - sköts av någon som har rätt att tala för ' + group.name} />` : null;
 function PostHead({ post: p, children }) {
   const g = p.group, a = p.author;
   const when = html`<span class="head-time" title=${new Date(p.created_at).toLocaleString(locale)}> · ${timeAgo(p.created_at)}</span>`;
-  if (p.as_group && g && (g.verified_at || g.locked)) return html`<div class="post-head">
+  if (p.as_group && speaksFor(g)) return html`<div class="post-head">
     <a href=${'#/grupp/' + g.id}><${Avatar} src=${g.avatar_url} name=${g.name} size=${36} /></a>
-    <div class="who"><span class="who-line"><a class="strong" href=${'#/grupp/' + g.id}>${g.name}</a>${when}</span><a class="by" href=${'#/profil/' + a.id}>via ${a.name}</a></div>
+    <div class="who"><span class="who-line"><a class="strong" href=${'#/grupp/' + g.id}>${g.name}</a><${GroupBadge} group=${g} />${when}</span><a class="by" href=${'#/profil/' + a.id}>via ${a.name}</a></div>
     ${children}</div>`;
   return html`<div class="post-head">
     <a class="head-avatar" href=${'#/profil/' + a.id}><${Avatar} src=${a.avatar_url} name=${a.name} size=${36} />
@@ -1212,7 +1216,7 @@ function JoinButton({ group, onChange }) {
 export function GroupRow({ group, action = true, onChange }) {
   return html`<a class="row" href=${'#/grupp/' + group.id}>
     <${Avatar} src=${group.avatar_url} name=${group.name} size=${44} />
-    <span class="row-main"><strong>${group.name}</strong>
+    <span class="row-main"><strong>${group.name}<${GroupBadge} group=${group} /></strong>
       <small class="muted">${group.member_count ?? ''} ${group.member_count === 1 ? 'medlem' : 'medlemmar'}${group.description ? ' · ' + group.description : ''}</small></span>
     ${action && html`<${JoinButton} group=${group} onChange=${onChange} />`}
   </a>`;

@@ -114,7 +114,7 @@ function notifyMentions(text, me, post, what, once = false) {
   }
 }
 // Publicera som gruppen: admin i en grupp som Redaktionen verifierat (samma regel som can_speak_for i databasen).
-function canSpeak(gid) { const g = db.groups.find((x) => x.id === gid); return !!g && (!!g.verified_at || !!g.locked) && membership(gid, db.session)?.role === 'admin'; }
+function canSpeak(gid) { const g = db.groups.find((x) => x.id === gid); return !!g && (!!g.speaks_verified_at || !!g.locked) && membership(gid, db.session)?.role === 'admin'; }
 function needAdmin(gid) {
   const me = needMe();
   const noAdmin = !db.members.some((m) => m.group_id === gid && m.role === 'admin');
@@ -141,7 +141,7 @@ const profileOf = (id) => {
 };
 const groupOf = (id) => {
   const g = id && db.groups.find((x) => x.id === id);
-  return g ? { id: g.id, name: g.name, avatar_url: g.avatar_url, city: g.city || null, region: g.region || null, country: g.country || null, postcode: g.postcode || null, verified_at: g.verified_at || null, locked: !!g.locked } : null;
+  return g ? { id: g.id, name: g.name, avatar_url: g.avatar_url, city: g.city || null, region: g.region || null, country: g.country || null, postcode: g.postcode || null, verified_at: g.verified_at || null, speaks_verified_at: g.speaks_verified_at || null, locked: !!g.locked } : null;
 };
 
 function shapePost(p) {
@@ -334,7 +334,7 @@ export const api = {
     const p = db.profiles.find((x) => x.id === id);
     if (!p) throw new Error('Användaren finns inte.');
     return clone({ ...profileOf(id), handle: handles().get(id), nickname: p.nickname || null, bio: p.bio || null, created_at: p.created_at, is_editor: db.editors.includes(id),
-      groups: db.members.filter((m) => m.user_id === id).map((m) => { const g = db.groups.find((x) => x.id === m.group_id); return { ...groupOf(m.group_id), verified_at: g?.verified_at || null, locked: !!g?.locked, role: m.role, member_verified: !!m.verified }; }),
+      groups: db.members.filter((m) => m.user_id === id).map((m) => { const g = db.groups.find((x) => x.id === m.group_id); return { ...groupOf(m.group_id), verified_at: g?.verified_at || null, speaks_verified_at: g?.speaks_verified_at || null, locked: !!g?.locked, role: m.role, member_verified: !!m.verified }; }),
       verified_in: db.members.filter((m) => m.user_id === id && m.verified).map((m) => groupOf(m.group_id)?.name).filter(Boolean) });
   },
 
@@ -532,7 +532,7 @@ export const api = {
     if (v.groupId && !membership(v.groupId, me)) throw new Error('Du kan bara posta i grupper du är med i.');
     const t = now();
     const post = {
-      id: uuid(), author_id: me, group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && canSpeak(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
+      id: uuid(), author_id: me, group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && canSpeak(v.groupId), visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event),
       fin_total: v.finance?.total ?? null, fin_mode: v.finance?.mode ?? null, fin_expires_at: v.finance?.expiresAt ?? null, fin_closed: false,
       created_at: t, updated_at: t, last_activity_at: t, slides: await buildSlides(v.slides),
@@ -550,7 +550,7 @@ export const api = {
     const v = normalizePostInput(input);
     if (p.fin_total != null && !v.finance) throw new Error('Ett finansieringsinlägg kan inte byta typ. Stäng det i stället via ··· på inlägget.');
     if (v.groupId && v.groupId !== p.group_id && !membership(v.groupId, me)) throw new Error('Du kan bara posta i grupper du är med i.');
-    Object.assign(p, { group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && canSpeak(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: now(),
+    Object.assign(p, { group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && canSpeak(v.groupId), visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: now(),
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event) });
     if (v.finance) {
       if (p.fin_total == null) Object.assign(p, { fin_total: v.finance.total, fin_mode: v.finance.mode });
@@ -916,12 +916,23 @@ export const api = {
     if (as === 'group' || as === 'actor') {
       if (was && !!g.actor === (as === 'actor')) return;
       Object.assign(g, { verified_at: g.verified_at || now(), verified_by: me, actor: as === 'actor', verify_skipped_at: null });
-      sum = was ? `ändrade ${g.name} till ${label}` : `verifierade ${g.name} som ${label}`;
-      for (const m of db.members.filter((x) => x.group_id === id && x.role === 'admin')) notify(m.user_id, 'verify', was ? sum : `verifierade ${g.name}${as === 'actor' ? ' som aktör' : ''}`, { actor_id: me, group_id: id });
-    } else if (as === 'none') { if (!was) return; Object.assign(g, { verified_at: null, verified_by: null, actor: false, verify_skipped_at: now() }); sum = `tog bort verifieringen av ${g.name}`; }
-    else if (as === 'skip') { g.verify_skipped_at = now(); sum = `lät bli att verifiera ${g.name} (just nu)`; }
+      sum = was ? `ändrade ${g.name} till ${label}` : `godkände ${g.name} som ${label}`;
+      for (const m of db.members.filter((x) => x.group_id === id && x.role === 'admin')) notify(m.user_id, 'verify', was ? sum : `godkände ${g.name}${as === 'actor' ? ' som aktör' : ''}`, { actor_id: me, group_id: id });
+    } else if (as === 'none') { if (!was) return; Object.assign(g, { verified_at: null, verified_by: null, actor: false, verify_skipped_at: now(), speaks_verified_at: null, speaks_verified_by: null }); sum = `tog bort godkännandet av ${g.name}`; }
+    else if (as === 'skip') { g.verify_skipped_at = now(); sum = `lät bli att godkänna ${g.name} (just nu)`; }
     else throw new Error('Okänt val.');
     log(me, 'group_review', id, sum); persist();
+  },
+  // Verifiera: gruppen sköts av någon som har rätt att tala för den (bocken, och admins kan publicera som gruppen).
+  async setGroupSpeaks(id, on) {
+    const me = needEditor();
+    const g = db.groups.find((x) => x.id === id);
+    if (!g) throw new Error('Gruppen finns inte.');
+    if (!!g.speaks_verified_at === !!on) return;
+    Object.assign(g, { speaks_verified_at: on ? now() : null, speaks_verified_by: on ? me : null });
+    log(me, 'group_badge', id, (on ? 'verifierade ' : 'tog bort verifieringen av ') + g.name);
+    for (const m of db.members.filter((x) => x.group_id === id && x.role === 'admin')) notify(m.user_id, 'verify', on ? `verifierade ${g.name} - nu kan gruppens admins publicera som gruppen` : `tog bort verifieringen av ${g.name}`, { actor_id: me, group_id: id });
+    persist();
   },
   async listEditorNotes(kind, ids) {
     needEditor();

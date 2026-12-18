@@ -45,7 +45,7 @@ export function useAudience({ initialGroup = null, editing = false, noun = 'post
   const isAdmin = !isPersonal && s.adminOf.has(groupId);
   // Publicera som gruppen: bara i grupper som Redaktionen verifierat (att gruppen sköts av någon som får tala för den).
   const gv = !isPersonal && groupById(groupId);
-  const speaks = isAdmin && !!gv && (!!gv.verified_at || !!gv.locked);
+  const speaks = isAdmin && !!gv && (!!gv.speaks_verified_at || !!gv.locked);
   // Vilka grupper som ser det: gruppen det relaterar till, eller de man valt.
   const visNow = vis === 'group' && isPersonal ? 'all' : vis;
   const shownTo = visNow === 'group' ? [groupId] : visNow === 'following' ? [FOLLOWING_ID] : visNow === 'pick' ? visibleTo : [];

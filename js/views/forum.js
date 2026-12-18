@@ -106,7 +106,7 @@ function ThreadRow({ t, showForum = false, onChange, news = null }) {
 
 // Vem tråden är från: personen, eller gruppen (publicerad som gruppen av en admin).
 function Sender({ t, size = 24, link = true }) {
-  const g = t.as_group && t.group && (t.group.verified_at || t.group.locked) && t.group;
+  const g = t.as_group && t.group && (t.group.speaks_verified_at || t.group.locked) && t.group;
   const who = g ? { id: g.id, name: g.name, avatar_url: g.avatar_url, href: '#/grupp/' + g.id } : { ...(t.author || { name: 'Borttagen' }), href: '#/profil/' + t.author?.id };
   return html`<${Avatar} src=${who.avatar_url} name=${who.name || '?'} size=${size} /> ${link ? html`<a href=${who.href}>${who.name}</a>` : who.name}${g && t.author ? html` <span class="muted">via ${t.author.name}</span>` : ''}`;
 }
