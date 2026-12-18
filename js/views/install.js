@@ -15,7 +15,7 @@ function steps({ os, ios, browser, version }) {
   const choose = html`Skrolla ner i listan och välj ${B('Lägg till på hemskärmen')}.`;
   const add = html`Tryck på ${B('Lägg till')} uppe till höger.`;
   if (ios && browser === 'safari') return os === 'iphone' && version >= 26
-    ? [html`Tryck på ${B('de tre prickarna')} ${I('dots', 'Fler val')} bredvid adressen och välj ${B('Dela')} ${I('iosShare', 'Dela')}. Ser du Dela-knappen direkt trycker du på den.`, choose, add]
+    ? [html`Leta efter ${B('Dela')} ${I('iosShare', 'Dela')} i Safari, bredvid adressen. Syns den inte där ligger den under ${I('dots', 'Fler val')} bredvid adressen.`, choose, add]
     : [html`${share} ${os === 'ipad' ? 'uppe till höger' : 'i raden längst ner'}.`, choose, add];
   if (ios && browser === 'chrome') return [html`${share} i adressfältet.`, choose, add];
   if (ios) return [html`Öppna webbläsarens meny och tryck på ${B('Dela')} ${I('iosShare', 'Dela')}.`, choose, add];

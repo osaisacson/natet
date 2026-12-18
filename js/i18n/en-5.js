@@ -431,4 +431,7 @@ export default {
   'Feedback har en egen flik efter Folk: Forma, där alla kan föreslå och rösta och Redaktionen sätter märken (filtrera på Nya, Behöver mer diskussion, Planerade, Klara och Stängda), och Grundprinciper, som alla kan kommentera.': 'Feedback has its own tab after People: Shape, where everyone can suggest and vote and the editorial team adds labels (filter by New, Needs more discussion, Planned, Done and Closed), and Core principles, which everyone can comment on.',
   'Appen läggs bara till på telefonen. På datorn visar natet.org/app en länk att öppna i telefonen.': 'The app is only added on phones. On a computer, natet.org/app shows a link to open on your phone.',
   'Grupp- och aktörssidor: välj om du vill se det som lagts upp av alla, admins, medlemmar eller allmänheten. Bara admins i grupper som Redaktionen verifierat kan publicera som gruppen. Kopplingarna syns för gruppens admins, och obekräftade kopplingar är streckade i nätverket.': 'Group and actor pages: choose whether to see what was posted by everyone, admins, members or the public. Only admins of groups verified by the editorial team can publish as the group. Connections are shown to the group’s admins, and unconfirmed connections are dotted in the network.',
+  'Leta efter': 'Look for',
+  'i Safari, bredvid adressen. Syns den inte där ligger den under': 'in Safari, next to the address. If it isn’t there, it’s under',
+  'bredvid adressen.': 'next to the address.',
 };
