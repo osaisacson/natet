@@ -28,7 +28,7 @@ function threadNews(t, ref, meId) {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Förslag i n/feedback: Redaktionen sätter ett märke på dem. Grundprinciperna (kind = 'princip') har inga märken eller röster.
-const STATUS = [[null, 'Inget märke'], ['planerad', 'Planerad'], ['diskussion', 'Behöver mer diskussion'], ['klar', 'Klar'], ['stangd', 'Stängd']];
+const STATUS = [[null, 'Inget märke'], ['diskussion', 'Behöver mer diskussion'], ['planerad', 'Planerad'], ['klar', 'Klar'], ['stangd', 'Stängd']];
 const STATUS_LABEL = { planerad: 'Planerad', diskussion: 'Behöver mer diskussion', klar: '✓ Klar', stangd: 'Stängd' };
 const StatusChip = ({ status }) => status ? html`<span class=${'fb-status ' + status}>${STATUS_LABEL[status]}</span>` : null;
 const isPrinciple = (t) => t.kind === 'princip';
@@ -303,7 +303,7 @@ export function ThreadView({ id }) {
 // som håller oss på banan - bara Åsa skriver dem och bestämmer ordningen (dra), alla kan kommentera.
 // Texten överst i fliken står här (inte i samtalets beskrivning i databasen).
 const FEEDBACK_INTRO = 'Nätet ägs inte av någon, utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst. Grundprinciperna som vi lutar oss emot kommer från forskning om vad som definierar teknologi som är i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.';
-const FB_FILTERS = [['', 'Alla'], ['planerad', 'Planerade'], ['diskussion', 'Behöver mer diskussion'], ['klar', 'Klara'], ['stangd', 'Stängda']];
+const FB_FILTERS = [['', 'Alla'], ['diskussion', 'Behöver mer diskussion'], ['planerad', 'Planerade'], ['klar', 'Klara'], ['stangd', 'Stängda']];
 export function FeedbackTab({ startNew = false }) {
   const s = useStore();
   const forum = useAsync(() => api.getForum('feedback'), []);
