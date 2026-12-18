@@ -8,7 +8,7 @@ import { tabSeen, markTab, postSeen, markPost } from '../seen.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields, AudienceSteps, StepSection } from '../audience.js';
-import { useMyPledges, raiseState, useWide, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow } from '../ui.js';
+import { useMyPledges, raiseState, useWide, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow, GroupAvatarBadge } from '../ui.js';
 import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, FREE_STANCES, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
@@ -531,7 +531,7 @@ export function Home({ tab: startTab, startNew = false }) {
         <span class="story-ring me"><span class="story-add"><${PlusMark} size=${22} /></span></span>
         <span class="story-name">Ny grupp</span></a>
       ${localGroups.map((g) => html`<a class="story" href=${'#/grupp/' + g.id} key=${g.id}>
-        <span class=${'story-ring' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '') + (g.locked ? ' editorial' : '')} title=${g.verified_at ? (g.actor ? 'Godkänd aktör' : 'Godkänd grupp') : ''}><${Avatar} src=${g.avatar_url} name=${g.name} size=${60} /></span>
+        <span class=${'story-ring' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '') + (g.locked ? ' editorial' : '')} title=${g.verified_at ? (g.actor ? 'Godkänd aktör' : 'Godkänd grupp') : ''}><${Avatar} src=${g.avatar_url} name=${g.name} size=${60} /><${GroupAvatarBadge} group=${g} size=${16} /></span>
         <span class="story-name">${g.name}</span></a>`)}
     </div>
     <div class="filterbar" role="tablist">

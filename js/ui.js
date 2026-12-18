@@ -614,11 +614,13 @@ export const OnlyFor = ({ names = [], short = false, cls = 'only-for' }) => html
 const Corner = ({ only, badge, children = null }) => html`${only && html`<${OnlyFor} names=${only} cls="only-badge" />`}
   ${(badge || children) && html`<div class=${'corner' + (only ? ' below-only' : '')}>${badge && html`<span class="img-badge">${badge}</span>`}${children}</div>`}`;
 // Verifierad medlem i inläggets grupp: en liten bock bredvid namnet (gruppens admins verifierar).
-export const VerifiedBadge = ({ title = 'Verifierad medlem' }) => html`<span class="verified-badge" title=${title} aria-label=${title}><${Icon} name="verified" size=${14} /></span>`;
+export const VerifiedBadge = ({ title = 'Verifierad medlem', size = 14 }) => html`<span class="verified-badge" title=${title} aria-label=${title}><${Icon} name="verified" size=${size} /></span>`;
 // Verifierad grupp: Redaktionen har kollat att den sköts av någon som har rätt att tala för den.
 // Då får den samma bock som personer, och bara då kan admins publicera som gruppen. (Redaktionens egen grupp räknas alltid.)
 export const speaksFor = (g) => !!g && (!!g.speaks_verified_at || !!g.locked);
-export const GroupBadge = ({ group }) => speaksFor(group) ? html`<${VerifiedBadge} title=${'Verifierad - sköts av någon som har rätt att tala för ' + group.name} />` : null;
+export const GroupBadge = ({ group, size }) => speaksFor(group) ? html`<${VerifiedBadge} size=${size} title=${'Verifierad - sköts av någon som har rätt att tala för ' + group.name} />` : null;
+// Bocken på gruppens bild, i hörnet som på personers bilder.
+export const GroupAvatarBadge = ({ group, size }) => speaksFor(group) ? html`<span class="gi-badge"><${GroupBadge} group=${group} size=${size} /></span>` : null;
 function PostHead({ post: p, children }) {
   const g = p.group, a = p.author;
   const when = html`<span class="head-time" title=${new Date(p.created_at).toLocaleString(locale)}> · ${timeAgo(p.created_at)}</span>`;

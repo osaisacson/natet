@@ -2497,3 +2497,8 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .fb-tab .fb-compose-wrap { padding: 8px 16px 14px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 .fb-tab .fb-compose-new { border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 10px; background: var(--bg-soft); }
 .fb-tab .fb-compose-new input, .fb-tab .fb-compose-new .ProseMirror, .fb-tab .fb-compose-new textarea { background: transparent; }
+
+/* Verifierad grupp: bocken i hörnet av gruppens bild, som på personers bilder */
+.story-ring, .group-ring { position: relative; }
+.story-ring .gi-badge { top: 3px; right: 3px; }
+.group-ring .gi-badge { top: 2px; right: 2px; }
