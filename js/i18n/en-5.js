@@ -426,4 +426,6 @@ export default {
   'på det sätt som passar oss bäst.': 'in whatever way suits us best.',
   'Forma': 'Shape',
   'Föreslå fler': 'Suggest more',
+  'Nya': 'New',
+  'Inga nya förslag just nu.': 'No new suggestions right now.',
 };
