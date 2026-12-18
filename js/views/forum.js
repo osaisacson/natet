@@ -301,8 +301,6 @@ export function ThreadView({ id }) {
 // ---------- Fliken Feedback (efter Folk): Förslag | Grundprinciper ----------
 // Två sätt vi bygger appen på: förslag som alla skriver och röstar på (Redaktionen sätter märken), och grundprinciperna
 // som håller oss på banan - bara Åsa skriver dem och bestämmer ordningen (dra), alla kan kommentera.
-// Texten överst i fliken står här (inte i samtalets beskrivning i databasen).
-const FEEDBACK_INTRO = 'Nätet ägs inte av någon, utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst. Grundprinciperna som vi lutar oss emot kommer från forskning om vad som definierar teknologi som är i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.';
 const FB_FILTERS = [['', 'Alla'], ['diskussion', 'Behöver mer diskussion'], ['planerad', 'Planerade'], ['klar', 'Klara'], ['stangd', 'Stängda']];
 export function FeedbackTab({ startNew = false }) {
   const s = useStore();
@@ -321,7 +319,8 @@ export function FeedbackTab({ startNew = false }) {
   if (forum.loading && !f) return html`<${Loading} />`;
   if (forum.error) return html`<${ErrorBox} error=${forum.error} />`;
   return html`<div class="feedback forum fb-tab">
-    <p class="fb-intro">${FEEDBACK_INTRO}</p>
+    <p class="fb-intro">Nätet ägs inte av någon, utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst.${' '}
+      <button type="button" class="link" onClick=${() => choose('principer')}>Grundprinciperna</button> vi lutar oss emot kommer från forskning om vad som definierar teknologi som är i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.</p>
     <div class="fb-parts" role="tablist">${[['forslag', 'Förslag'], ['principer', 'Grundprinciper']].map(([k, label], i) => html`${i > 0 && html`<span class="fb-parts-sep" aria-hidden="true">|</span>`}
       <button type="button" role="tab" key=${k} aria-selected=${part === k} class=${part === k ? 'on' : ''} onClick=${() => choose(k)}>${label}</button>`)}</div>
     ${part === 'forslag' ? html`

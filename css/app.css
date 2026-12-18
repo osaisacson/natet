@@ -2492,3 +2492,4 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .pr-main .pill { flex: none; align-self: center; }
 .pr-handle { flex: none; width: 40px; align-self: stretch; border: 0; background: none; color: var(--muted); font-size: 16px; letter-spacing: -3px; cursor: grab; touch-action: none; }
 .pr-row.dragging .pr-handle { cursor: grabbing; }
+.fb-intro button.link { font: inherit; padding: 0; border: 0; background: none; vertical-align: baseline; cursor: pointer; }   /* Grundprinciperna: öppnar fliken */
