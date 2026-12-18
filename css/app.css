@@ -2493,3 +2493,7 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .pr-handle { flex: none; width: 40px; align-self: stretch; border: 0; background: none; color: var(--muted); font-size: 16px; letter-spacing: -3px; cursor: grab; touch-action: none; }
 .pr-row.dragging .pr-handle { cursor: grabbing; }
 .fb-intro button.link { font: inherit; padding: 0; border: 0; background: none; vertical-align: baseline; cursor: pointer; }   /* Grundprinciperna: öppnar fliken */
+/* Feedback: formuläret för nytt förslag eller ny grundprincip i en egen ram, och en linje mot listan under */
+.fb-tab .fb-compose-wrap { padding: 8px 16px 14px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.fb-tab .fb-compose-new { border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 10px; background: var(--bg-soft); }
+.fb-tab .fb-compose-new input, .fb-tab .fb-compose-new .ProseMirror, .fb-tab .fb-compose-new textarea { background: transparent; }
