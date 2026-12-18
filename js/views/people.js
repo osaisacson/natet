@@ -7,7 +7,7 @@ import { setVisitor } from '../visitor.js';
 import { pushSupported, subscribePush, unsubscribePush } from '../push.js';
 import { isStandalone, installEnv } from '../install.js';
 import { lang, LANGS, setLang } from '../i18n.js';
-import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, MoveNotice } from '../ui.js';
+import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, PostGrid, TypedPostGrid, GroupRow, UserRow, ImagePicker, Loading, ErrorBox, ReportForm, MoreMenu, VerifiedBadge, editorialRing, ClampText, editorDelete, MentionField, FollowButton, FollowsSheet, LangSwitch, MoveNotice } from '../ui.js';
 import { Terms, DeleteAccount } from './help.js';
 import { ForumResults } from './forum.js';
 import { AddEditorConfirm, WIP_TEXT } from './roles.js';
@@ -254,7 +254,7 @@ function GroupIcons({ groups, canAdd }) {
       : html`<a class="gi gi-add" href="#/valkommen" title="Gå med i eller skapa en grupp" aria-label="Gå med i eller skapa en grupp"><span class="group-add">+</span></a>`)}
     ${groups.slice(0, shown).map((g) => html`<a class="gi" href=${'#/grupp/' + g.id} key=${g.id}
       title=${g.name + (g.member_verified ? ' - verifierad medlem' : '') + (g.role === 'admin' && !g.locked ? ' - admin' : '')}>
-      <span class=${'group-ring small' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '') + (g.locked ? ' editorial' : '')}><${Avatar} src=${g.avatar_url} name=${g.name} size=${40} /></span>
+      <span class=${'group-ring small' + (g.verified_at ? ' verified' : '') + (g.actor ? ' actor' : '') + (editorialRing(g) ? ' editorial' : '')}><${Avatar} src=${g.avatar_url} name=${g.name} size=${40} /></span>
       ${g.member_verified && html`<span class="gi-badge"><${VerifiedBadge} title=${`Verifierad i ${g.name}`} /></span>`}
       ${g.role === 'admin' && !g.locked && html`<span class="gi-admin">admin</span>`}</a>`)}
   </div>`;

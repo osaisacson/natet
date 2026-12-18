@@ -1,4 +1,5 @@
 // Delade komponenter: ikoner, avatarer, inläggskort, kommentarer m.m.
+import { EDITORIAL_RING } from './config.js';
 import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 
@@ -617,6 +618,8 @@ const Corner = ({ only, badge, children = null }) => html`${only && html`<${Only
 export const VerifiedBadge = ({ title = 'Verifierad medlem', size = 14 }) => html`<span class="verified-badge" title=${title} aria-label=${title}><${Icon} name="verified" size=${size} /></span>`;
 // Verifierad grupp: Redaktionen har kollat att den sköts av någon som har rätt att tala för den.
 // Då får den samma bock som personer, och bara då kan admins publicera som gruppen. (Redaktionens egen grupp räknas alltid.)
+// Samma ring som Redaktionen: Redaktionen själv (låst) och gruppen Nätet.
+export const editorialRing = (g) => !!g && (!!g.locked || EDITORIAL_RING.includes(g.id));
 export const speaksFor = (g) => !!g && (!!g.speaks_verified_at || !!g.locked);
 export const GroupBadge = ({ group, size }) => speaksFor(group) ? html`<${VerifiedBadge} size=${size} title=${'Verifierad - sköts av någon som har rätt att tala för ' + group.name} />` : null;
 // Bocken på gruppens bild, i hörnet som på personers bilder.

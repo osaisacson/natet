@@ -22,3 +22,6 @@ export const VAPID_PUBLIC_KEY = 'BOFoj6zvGNLT7pK3VM1NZyLTdZwqi_UIogLfv_pma8XtjDf
 
 // Den som skriver Grundprinciperna under Feedback (Åsa Isacson). Samma id står i databasen (is_principles_owner).
 export const PRINCIPLES_OWNER = '052e7410-7946-4b86-8374-324ec679e327';
+
+// Gruppen Nätet: en vanlig grupp, men med samma ring som Redaktionen.
+export const EDITORIAL_RING = ['ece5e374-e3a2-4d9c-ab33-ef2da219dc4a'];

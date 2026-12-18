@@ -2,7 +2,7 @@
 import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, toast, showNamedUrl } from '../store.js';
-import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, SlideThumb, slideImage, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, GroupAvatarBadge, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, chatAsEditorsWithAdmins, Count } from '../ui.js';
+import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, SlideThumb, slideImage, PostGrid, TypedPostGrid, GroupRow, Modal, ImagePicker, Loading, ErrorBox, AddressPicker, ReportForm, MoreMenu, VerifiedBadge, GroupAvatarBadge, editorialRing, linkify, RichText, Sheet, MentionField, FollowButton, MemberButton, GroupPicker, chatWithAdmins, chatAsEditorsWithAdmins, Count } from '../ui.js';
 import { prettyUrl, plainText, panelTitle } from '../util.js';
 import { Comment, LogEntry, BotThread, PanelTop, threadText } from './help.js';
 import { AdminRequestForm } from './roles.js';
@@ -122,7 +122,7 @@ export function GroupView({ id }) {
     !admin && !s.me.is_editor && ['Anmäl gruppen', () => setReporting(true)],
   ].filter(Boolean);
   const gear = admin && html`<a class="iconbtn group-gear" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a>`;
-  const avatar = (size) => html`<span class=${'group-ring' + (grp.verified_at ? ' verified' : '') + (grp.actor ? ' actor' : '') + (grp.locked ? ' editorial' : '')} title=${grp.verified_at ? (grp.actor ? 'Godkänd aktör' : 'Godkänd av Redaktionen') : 'Inte godkänd'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${size} /><${GroupAvatarBadge} group=${grp} size=${size >= 70 ? 20 : 16} /></span>`;
+  const avatar = (size) => html`<span class=${'group-ring' + (grp.verified_at ? ' verified' : '') + (grp.actor ? ' actor' : '') + (editorialRing(grp) ? ' editorial' : '')} title=${grp.verified_at ? (grp.actor ? 'Godkänd aktör' : 'Godkänd av Redaktionen') : 'Inte godkänd'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${size} /><${GroupAvatarBadge} group=${grp} size=${size >= 70 ? 20 : 16} /></span>`;
   const showMembers = () => {
     setBy('alla');
     if (wide) { setFolkOpen(true); requestAnimationFrame(() => document.querySelector('.gs-folk')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })); return; }
