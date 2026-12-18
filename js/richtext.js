@@ -147,7 +147,7 @@ function Tile({ x, big = false }) {
   if (x.kind === 'thread') return html`<a class="emb-tile emb-thread" href=${'#/n/' + (r.forum?.slug || 'feedback') + '/' + r.id} onClick=${stop}>
     <small class="muted">n/${r.forum?.slug || ''}</small><span class="emb-title">${r.title}</span></a>`;
   const img = r.slides?.[0] && r.slides[0].media_type !== 'video' ? r.slides[0].thumb_url || r.slides[0].image_url : null;
-  const who = r.as_group && r.group ? r.group : r.author;
+  const who = r.as_group && r.group && (r.group.verified_at || r.group.locked) ? r.group : r.author;
   const text = plainText(r.title || r.caption);
   const badge = r.is_event ? t('Evenemang') : postType(r) !== 'vanlig' ? t(stanceBadge(r)) : null;
   return html`<a class=${'emb-tile' + (img ? ' has-img' : ' emb-text') + (big ? ' big' : '')} href=${'#/post/' + r.id} onClick=${stop}>

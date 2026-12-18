@@ -49,8 +49,9 @@ function route({ parts: [a, b, c], query }, visitor) {
     case undefined: return html`<${Home} />`;
     case 'om':
     case 'hjalp': return html`<${Help} />`;
-    case 'feedback': return b ? html`<${ThreadView} id=${b} key=${b} />` : html`<${ForumView} slug="feedback" />`;   // gamla länkar
-    case 'n': case 'o': return c ? html`<${ThreadView} id=${c} key=${c} />` : html`<${ForumView} slug=${decodeURIComponent(b || 'feedback')} startNew=${query.get('ny')} key=${b} />`;
+    case 'feedback': return b ? html`<${ThreadView} id=${b} key=${b} />` : html`<${Home} tab="feedback" key="feedback" startNew=${!!query.get('ny')} />`;
+    case 'n': case 'o': return c ? html`<${ThreadView} id=${c} key=${c} />` : !b || b === 'feedback' ? html`<${Home} tab="feedback" key="feedback" startNew=${!!query.get('ny')} />`   // n/feedback är fliken Feedback
+      : html`<${ForumView} slug=${decodeURIComponent(b)} startNew=${query.get('ny')} key=${b} />`;
     case 'n-nytt': case 'o-nytt': return html`<${NewForum} name=${query.get('namn')} />`;
     case 'sok': return html`<${SokRedirect} tab=${query.get('flik')} tag=${query.get('tagg')} />`;   // UX-test: sök finns överst i flödet
     case 'bibliotek':

@@ -3,7 +3,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshBadges, onRefresh, refreshMe } from '../store.js';
 
-import { ForumHome, forumHere } from './forum.js';
+import { ForumHome, forumHere, FeedbackTab } from './forum.js';
 import { tabSeen, markTab, postSeen, markPost } from '../seen.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
@@ -198,7 +198,7 @@ function SinceLast() {
 
 // På datorn ligger kalendern, kartan, nätverket och folk i en spalt till höger i stället för som flikar.
 const SIDE_TABS = ['evenemang', 'karta', 'natverk', 'folk'];
-const TABS = [['flode', 'Flöde'], ['marknad', 'Marknad'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['bibliotek', 'Bibliotek'], ['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk']];
+const TABS = [['flode', 'Flöde'], ['marknad', 'Marknad'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['bibliotek', 'Bibliotek'], ['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk'], ['feedback', 'Feedback']];
 
 // Överst under Pengar behövs: hur mycket man själv har lovat, så att man inte lovar för mycket.
 function PledgeSummary() {
@@ -232,7 +232,7 @@ function FeedSettings() {
   const startAt = { ...homeChain(home), level: algoPlace(algo.scope, home).level };
   const nFollow = st.follows.list.length;
   return html`<div class="feed-settings">
-    <p class="algo-why">Algoritmen är öppen och transparent. Du bestämmer själv hur du vill att din ska funka.
+    <p class="algo-why">Algoritmen är transparent. Du bestämmer själv hur du vill att din ska funka.
       För att prata om vilka val vi vill ha här (eller t.ex. om algoritmer ska bort helt), prata i <a href=${'#/n/feedback/' + ALGO_THREAD}>tråden</a>.</p>
     <div class="algo-sec">
       <div class="label">Startläge</div>
@@ -325,7 +325,7 @@ function sinceFor(tab, lastVisit) {
   return sinceMemo.tabs[tab];
 }
 
-export function Home({ tab: startTab }) {
+export function Home({ tab: startTab, startNew = false }) {
   const s = useStore();
   // Tillbaka till samma ställe i flödet. Sparas medan man scrollar, återställs när sidan visas igen.
   useEffect(() => {
@@ -559,6 +559,7 @@ export function Home({ tab: startTab }) {
           zoomOut=${place.level !== 'world' && html`<button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`} />`
       : tab === 'bibliotek' ? html`<${Memory} embedded place=${place} />`
       : tab === 'forum' ? html`<${ForumHome} place=${place} sort=${algo.sort} q=${q} />`
+      : tab === 'feedback' ? html`<${FeedbackTab} startNew=${startNew} />`
       : tab === 'evenemang' ? html`<${EventsList} place=${place} match=${(p) => matches(p)} empty=${html`<p class="empty">Inga kommande evenemang i ${where}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`} />`
       : posts.loading && !posts.data ? html`<${FeedSkeleton} />` : posts.error ? html`<${ErrorBox} error=${posts.error} />`
@@ -566,7 +567,7 @@ export function Home({ tab: startTab }) {
       : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om finansiering', lokal: 'Inget i Commons', marknad: { kopes: 'Inget efterfrågat', saljes: 'Inget till salu', skankes: 'Inget som skänks bort', bytes: 'Inget som byts bort' }[stances.marknad] || 'Inget på marknaden' }[tab]} i ${where}${(fn || cost || q.trim() || (tab === 'marknad' && (priceOn || stances.marknad !== 'alla'))) ? ' som matchar' : ' än'}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
       : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`${i === caughtUp && html`<div class="caught-up" key="ikapp"><span>Du är ikapp</span></div>`}<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
-    ${!['evenemang', 'forum', 'karta', 'natverk', 'folk', 'bibliotek'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
+    ${!['evenemang', 'forum', 'karta', 'natverk', 'folk', 'bibliotek', 'feedback'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
     </div>
     ${wide && html`<aside class="home-side">
       <section class="hs-block">

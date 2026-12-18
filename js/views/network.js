@@ -69,7 +69,7 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
       const W = el.clientWidth || el.parentElement?.clientWidth || 360, H = el.clientHeight || Math.max(340, Math.round(innerHeight * (focus ? 0.5 : 0.62)));
       const svg = d3.select(el).append('svg').attr('width', '100%').attr('height', '100%').attr('viewBox', [-W / 2, -H / 2, W, H]);
       const defs = svg.append('defs');
-      defs.append('marker').attr('id', 'net-arrow').attr('viewBox', '0 -4 8 8').attr('refX', 8).attr('markerWidth', 7).attr('markerHeight', 7).attr('orient', 'auto')
+      defs.append('marker').attr('id', 'net-arrow').attr('viewBox', '0 -4 8 8').attr('refX', 8).attr('markerWidth', 4).attr('markerHeight', 4).attr('orient', 'auto')
         .append('path').attr('d', 'M0,-4L8,0L0,4').attr('class', 'net-arrowhead');
       nodes.forEach((n, i) => {
         defs.append('clipPath').attr('id', 'net-c' + i).append('circle').attr('r', n.r);

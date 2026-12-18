@@ -1,4 +1,5 @@
 // natet.org/app (#/app): lägg till appen på hemskärmen. En knapp där webbläsaren kan fråga, annars stegen för just den webbläsaren.
+// Appen är bara för telefonen (och surfplattan): på datorn står bara länken att öppna i telefonen.
 import { html, useState, useEffect } from '../lib.js';
 import { useStore, toast } from '../store.js';
 import { Icon, Header } from '../ui.js';
@@ -46,6 +47,7 @@ export function InstallPage() {
   const list = steps(env);
   const howto = (l) => html`<ol class="install-steps">${l.map((x, i) => html`<li key=${i}><span>${x}</span></li>`)}</ol>`;
   const body = isStandalone() ? html`<p><b>Du använder redan appen från hemskärmen.</b></p>`
+    : desktop ? html`<p>I telefonen: öppna <a class="link strong" href=${LINK}>natet.org/app</a>.</p>`
     : done ? html`<p><b>Klart!</b> Öppna Nätet från ikonen${desktop ? '' : ' på hemskärmen'}.</p>`
     : env.inApp ? html`<p>Du har öppnat länken inuti en annan app, och därifrån går det inte att spara till hemskärmen. Öppna den i ${env.ios ? 'Safari' : 'Chrome'} först.</p>
         <a class="btn primary block" href=${env.ios ? 'x-safari-' + LINK : 'intent://natet.org/app#Intent;scheme=https;package=com.android.chrome;end'}>${env.ios ? 'Öppna i Safari' : 'Öppna i Chrome'}</a>
@@ -57,12 +59,11 @@ export function InstallPage() {
     : html`<p>Den här webbläsaren kan inte installera appen. Öppna ${B('natet.org/app')} i telefonen, eller i Chrome, Edge eller Safari på datorn.</p>`;
   const arrow = env.os === 'iphone' && env.browser === 'safari' && !env.inApp && !isStandalone();
   return html`<div class="page install-page">
-    <${Header} title=${desktop ? 'Installera appen' : 'Lägg till på hemskärmen'} back />
+    <${Header} title="Lägg till på hemskärmen" back />
     <div class="pad install-body">
       <img class="install-icon" src="/icons/maskable-512.png?v=4" width="88" height="88" alt="Nätets ikon" />
       ${body}
       ${isStandalone() && s.me && !s.me.visitor && html`<${PushSetting} settings />`}
-      ${desktop && !done && !isStandalone() && list && html`<p class="hint">I telefonen: öppna ${B('natet.org/app')}.</p>`}
     </div>
     ${arrow && html`<span class=${'install-arrow' + (env.version >= 26 ? ' right' : '')} aria-hidden="true">↓</span>`}
   </div>`;

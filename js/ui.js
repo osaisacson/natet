@@ -619,7 +619,7 @@ export const VerifiedBadge = ({ title = 'Verifierad medlem' }) => html`<span cla
 function PostHead({ post: p, children }) {
   const g = p.group, a = p.author;
   const when = html`<span class="head-time" title=${new Date(p.created_at).toLocaleString(locale)}> · ${timeAgo(p.created_at)}</span>`;
-  if (p.as_group && g) return html`<div class="post-head">
+  if (p.as_group && g && (g.verified_at || g.locked)) return html`<div class="post-head">
     <a href=${'#/grupp/' + g.id}><${Avatar} src=${g.avatar_url} name=${g.name} size=${36} /></a>
     <div class="who"><span class="who-line"><a class="strong" href=${'#/grupp/' + g.id}>${g.name}</a>${when}</span><a class="by" href=${'#/profil/' + a.id}>via ${a.name}</a></div>
     ${children}</div>`;
@@ -1338,7 +1338,7 @@ export function AppMenu({ nav = false } = {}) {
         <span>Språk</span><small translate="no">${LANGS.find(([k]) => k === lang)?.[1]} ${langs ? '▾' : '›'}</small></button>
       ${langs && html`<div class="app-menu-langs" translate="no">${LANGS.map(([k, label]) => html`<button type="button" key=${k} role="menuitemradio" aria-checked=${k === lang}
         class=${'app-menu-item sub' + (k === lang ? ' on' : '')} onClick=${() => k !== lang ? setLang(k) : setOpen(false)}>${label}${k === lang ? ' ✓' : ''}</button>`)}</div>`}
-      ${!isStandalone() && item('#/app', /mac|dator/.test(installEnv().os) ? 'Installera appen' : 'Lägg till på hemskärmen')}
+      ${!isStandalone() && !/mac|dator/.test(installEnv().os) && item('#/app', 'Lägg till på hemskärmen')}
       ${item('#/algoritm', 'Algoritm')}
       ${item('#/om', 'Om')}
       ${item('#/n/feedback', 'Ge feedback')}

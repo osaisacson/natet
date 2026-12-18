@@ -186,6 +186,7 @@ export function EditorList({ id }) {
   return html`<div class="page feedback forum">
     ${head}
     <${PanelTop} chats=${[['Samtal med Redaktionen', () => chatWithEditors()]]} q=${q} setQ=${setQ} searchLabel="Sök i Redaktionens tråd" />
+    <p class="ed-intro">Att verifiera en grupp betyder att Redaktionen har kollat att den sköts av någon som har rätt att tala för gruppen. Vem som helst kan starta en grupp och posta i den, men bara admins i verifierade grupper kan publicera som gruppen.</p>
     <div class="fb-comments ed-timeline admin-timeline">
       ${rows.map((r) => r.l
         ? html`<${LogEntry} key=${r.id} l=${r.l} chip=${logChip(r.l)} />`

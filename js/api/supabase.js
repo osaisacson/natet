@@ -1,7 +1,7 @@
 // Riktig backend: Supabase (Postgres + inloggning + bildlagring). Se supabase/setup.sql för tabeller och regler.
 // Biblioteket laddas av api/index.js som en enda fil (window.supabase).
 const { createClient } = window.supabase;
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, PRINCIPLES_OWNER } from '../config.js';
 import { postThemes, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, tinyPlaceholder, videoFrame, forumSlug, eventColumns } from '../util.js';
 
 // Kommer man hit via länken i ett "återställ lösenord"-mejl står det type=recovery i adressen.
@@ -103,7 +103,7 @@ async function uploadVideoThumb(file) {
 }
 
 const PROFILE = 'id,name,avatar_url';
-const POST_SELECT = `*, author:profiles!posts_author_id_fkey(${PROFILE}), group:groups(id,name,avatar_url,city,region,country,postcode), slides:post_slides(id,position,image_url,thumb_url,placeholder,text,media_type), post_likes(user_id), comments(id,applied_amount,status,body,created_at,parent_id,author:profiles!comments_author_id_fkey(id,name),group:groups(id,name)), memory_votes(user_id,theme,themes,created_at), event_rsvps(user_id,status)`;
+const POST_SELECT = `*, author:profiles!posts_author_id_fkey(${PROFILE}), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked), slides:post_slides(id,position,image_url,thumb_url,placeholder,text,media_type), post_likes(user_id), comments(id,applied_amount,status,body,created_at,parent_id,author:profiles!comments_author_id_fkey(id,name),group:groups(id,name)), memory_votes(user_id,theme,themes,created_at), event_rsvps(user_id,status)`;
 
 function shapePost(p) {
   const cs = p.comments || [];
@@ -286,7 +286,7 @@ export const api = {
     return ok(await query).map(({ group_members, ...g }) => ({ ...g, member_count: group_members.length, member_ids: group_members.map((m) => m.user_id), is_member: group_members.some((m) => m.user_id === meId) }));
   },
   async myGroups() {
-    const rows = ok(await sb.from('group_members').select('role, verified, group:groups(id,name,avatar_url,city,region,country,postcode,locked)').eq('user_id', needMe()));
+    const rows = ok(await sb.from('group_members').select('role, verified, group:groups(id,name,avatar_url,city,region,country,postcode,locked,verified_at)').eq('user_id', needMe()));
     return rows.map((r) => ({ ...r.group, role: r.role, verified: !!r.verified })).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
   },
   // natet.org/namn: vem eller vilken grupp namnet hör till (personer och grupper delar namnen).
@@ -730,11 +730,11 @@ export const api = {
 
   // ---- Forum: samtal (n/namn) med trådar. Feedbacken är samtalet n/feedback. ----
   async listForums() {
-    const rows = ok(await sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode), feedback(count)').order('pinned', { ascending: false }).order('last_activity_at', { ascending: false }).limit(300));
+    const rows = ok(await sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked), feedback(count)').order('pinned', { ascending: false }).order('last_activity_at', { ascending: false }).limit(300));
     return rows.map(({ feedback: t = [], ...f }) => ({ ...f, thread_count: t[0]?.count ?? 0 }));
   },
   async getForum(slug) {
-    const f = ok(await sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode)').eq('slug', forumSlug(slug)).maybeSingle());
+    const f = ok(await sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked)').eq('slug', forumSlug(slug)).maybeSingle());
     if (!f) throw new Error(`Samtalet n/${forumSlug(slug)} finns inte.`);
     return f;
   },
@@ -760,18 +760,18 @@ export const api = {
     const t = q.trim().replace(/[%,()]/g, ' ');
     if (!t) return { forums: [], threads: [] };
     const [forums, threads] = await Promise.all([
-      sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode)').or(`slug.ilike.%${forumSlug(t) || t}%,description.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(20),
-      sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode), feedback_votes(user_id,value), feedback_comments(count)`).or(`title.ilike.%${t}%,body.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(30),
+      sb.from('forums').select('*, group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked)').or(`slug.ilike.%${forumSlug(t) || t}%,description.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(20),
+      sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked), feedback_votes(user_id,value), feedback_comments(count)`).or(`title.ilike.%${t}%,body.ilike.%${t}%`).order('last_activity_at', { ascending: false }).limit(30),
     ]);
     return { forums: ok(forums), threads: ok(threads).map(shapeFeedback) };
   },
   async listFeedback(forumId = null) {
-    let q = sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode), feedback_votes(user_id,value), feedback_comments(count)`).order('last_activity_at', { ascending: false }).limit(300);
+    let q = sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked), feedback_votes(user_id,value), feedback_comments(count)`).order('last_activity_at', { ascending: false }).limit(300);
     if (forumId) q = q.eq('forum_id', forumId);
     return ok(await q).map(shapeFeedback);
   },
   async getFeedback(id) {
-    const f = ok(await sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode), feedback_votes(user_id,value), feedback_comments(count)`).eq('id', id).maybeSingle());
+    const f = ok(await sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,locked), feedback_votes(user_id,value), feedback_comments(count)`).eq('id', id).maybeSingle());
     if (!f) throw new Error('Tråden finns inte (längre).');
     const comments = ok(await sb.from('feedback_comments').select(`*, author:profiles!feedback_comments_author_id_fkey(${PROFILE})`).eq('feedback_id', id).order('created_at'));
     return { ...shapeFeedback(f), comments };
@@ -817,13 +817,16 @@ export const api = {
       ok(await q);
     }
   },
-  async createFeedback({ title, body, forumId = null, audience = null }) {
+  async createFeedback({ title, body, forumId = null, audience = null, kind = 'forslag' }) {
     if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
     const forum_id = forumId || (await api.getForum('feedback')).id;
-    const f = ok(await sb.from('feedback').insert({ title: title.trim(), body: (body || '').trim(), author_id: needMe(), forum_id, ...(audience ? threadAudience(audience) : {}) }).select('id').single());
-    ok(await sb.from('feedback_votes').insert({ feedback_id: f.id, user_id: needMe(), value: 1 }));
+    const f = ok(await sb.from('feedback').insert({ title: title.trim(), body: (body || '').trim(), author_id: needMe(), forum_id, ...(kind === 'princip' ? { kind } : {}), ...(audience ? threadAudience(audience) : {}) }).select('id').single());
+    if (kind !== 'princip') ok(await sb.from('feedback_votes').insert({ feedback_id: f.id, user_id: needMe(), value: 1 }));   // grundprinciper har inga röster
     return f.id;
   },
+  // Grundprinciperna: bara den som skriver dem (Åsa) ändrar ordningen.
+  principlesOwner: PRINCIPLES_OWNER,
+  async setPrincipleOrder(ids) { ok(await sb.rpc('set_principle_order', { p_ids: ids })); },
   async voteFeedback(id, value) {
     if (!value) ok(await sb.from('feedback_votes').delete().eq('feedback_id', id).eq('user_id', needMe()));
     else ok(await sb.from('feedback_votes').upsert({ feedback_id: id, user_id: needMe(), value }, { onConflict: 'feedback_id,user_id' }));

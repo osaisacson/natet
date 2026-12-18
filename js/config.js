@@ -19,3 +19,6 @@ export const GOOGLE_CLIENT_ID = '935989663000-ajkv8uf9goscnoddpirua7lufss4jt4r.a
 
 // Publik nyckel för push-notiser (den privata ligger bara i databasens app_settings, aldrig i koden).
 export const VAPID_PUBLIC_KEY = 'BOFoj6zvGNLT7pK3VM1NZyLTdZwqi_UIogLfv_pma8XtjDfkisH0FuvByhR4AvVL7Vz1xZkJPWqg2c-OfsbqGnU';
+
+// Den som skriver Grundprinciperna under Feedback (Åsa Isacson). Samma id står i databasen (is_principles_owner).
+export const PRINCIPLES_OWNER = '052e7410-7946-4b86-8374-324ec679e327';

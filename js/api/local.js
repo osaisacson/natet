@@ -35,12 +35,13 @@ db.feedbackVotes ??= db.feedback.flatMap((f, i) => db.profiles.slice(0, 4 - i * 
 db.feedbackComments ??= [];
 // Forum: samtal (n/namn). Feedbacken är n/feedback, fäst överst.
 db.forums ??= [
-  { id: uuid0(), slug: 'feedback', description: 'Förslag och problem med appen. Rösta upp det du också vill ha - Redaktionen flyttar det som ska göras till Planerade och sedan Klara.', pinned: true, created_by: null, created_at: new Date(Date.now() - 30 * 864e5).toISOString() },
+  { id: uuid0(), slug: 'feedback', description: 'Nätet ägs inte av någon, utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst. Grundprinciperna som vi lutar oss emot kommer från forskning om vad som definierar teknologi som är i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.', pinned: true, created_by: null, created_at: new Date(Date.now() - 30 * 864e5).toISOString() },
   { id: uuid0(), slug: 'solceller', description: 'Allt om solceller: leverantörer, bidrag, gemensamma inköp.', pinned: false, created_by: db.profiles[2]?.id || null, created_at: new Date(Date.now() - 5 * 864e5).toISOString() },
 ];
 db.feedback = db.feedback.filter((f) => f.id !== 'a1a0a1a0-0000-4000-8000-000000000001');
 if (!db.feedback.some((f) => f.id === '72b399a5-60cf-46dc-97a4-dbc3d731cec2')) db.feedback.push({ id: '72b399a5-60cf-46dc-97a4-dbc3d731cec2', author_id: db.profiles[0]?.id, title: 'Gör en algoritm', body: 'Hemskärmen har en enkel algoritm: du väljer utgångsläge och sortering. Hur vill du att den ska fungera?', status: null, created_at: new Date().toISOString() });
-for (const f of db.feedback) { f.forum_id ??= db.forums[0].id; f.last_activity_at ??= f.created_at; }
+for (const f of db.feedback) { f.forum_id ??= db.forums[0].id; f.last_activity_at ??= f.created_at; f.kind ??= 'forslag'; }
+{ const fb = db.forums.find((x) => x.slug === 'feedback'); if (fb && /^Förslag och problem med appen/.test(fb.description || '')) fb.description = 'Nätet ägs inte av någon, utan är en allmänning. Det är ett gemensamt verktyg som vi kan forma på det sätt som passar oss bäst. Grundprinciperna som vi lutar oss emot kommer från forskning om vad som definierar teknologi som är i vår tjänst (convivial technology) från teknologi som behandlar människor som resurser att utvinna.'; }
 db.pollVotes ??= []; db.follows ??= []; db.messageFiles ??= [];
 for (const fo of db.forums) fo.last_activity_at ??= db.feedback.filter((f) => f.forum_id === fo.id).map((f) => f.last_activity_at).sort().at(-1) || fo.created_at;
 db.postLikes ??= [];
@@ -112,6 +113,8 @@ function notifyMentions(text, me, post, what, once = false) {
     notify(u, 'mention', what, { actor_id: me, post_id: post.id });
   }
 }
+// Publicera som gruppen: admin i en grupp som Redaktionen verifierat (samma regel som can_speak_for i databasen).
+function canSpeak(gid) { const g = db.groups.find((x) => x.id === gid); return !!g && (!!g.verified_at || !!g.locked) && membership(gid, db.session)?.role === 'admin'; }
 function needAdmin(gid) {
   const me = needMe();
   const noAdmin = !db.members.some((m) => m.group_id === gid && m.role === 'admin');
@@ -138,7 +141,7 @@ const profileOf = (id) => {
 };
 const groupOf = (id) => {
   const g = id && db.groups.find((x) => x.id === id);
-  return g ? { id: g.id, name: g.name, avatar_url: g.avatar_url, city: g.city || null, region: g.region || null, country: g.country || null, postcode: g.postcode || null } : null;
+  return g ? { id: g.id, name: g.name, avatar_url: g.avatar_url, city: g.city || null, region: g.region || null, country: g.country || null, postcode: g.postcode || null, verified_at: g.verified_at || null, locked: !!g.locked } : null;
 };
 
 function shapePost(p) {
@@ -529,7 +532,7 @@ export const api = {
     if (v.groupId && !membership(v.groupId, me)) throw new Error('Du kan bara posta i grupper du är med i.');
     const t = now();
     const post = {
-      id: uuid(), author_id: me, group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && membership(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
+      id: uuid(), author_id: me, group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && canSpeak(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event),
       fin_total: v.finance?.total ?? null, fin_mode: v.finance?.mode ?? null, fin_expires_at: v.finance?.expiresAt ?? null, fin_closed: false,
       created_at: t, updated_at: t, last_activity_at: t, slides: await buildSlides(v.slides),
@@ -547,7 +550,7 @@ export const api = {
     const v = normalizePostInput(input);
     if (p.fin_total != null && !v.finance) throw new Error('Ett finansieringsinlägg kan inte byta typ. Stäng det i stället via ··· på inlägget.');
     if (v.groupId && v.groupId !== p.group_id && !membership(v.groupId, me)) throw new Error('Du kan bara posta i grupper du är med i.');
-    Object.assign(p, { group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && membership(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: now(),
+    Object.assign(p, { group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && canSpeak(v.groupId, me)?.role === 'admin', visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: now(),
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event) });
     if (v.finance) {
       if (p.fin_total == null) Object.assign(p, { fin_total: v.finance.total, fin_mode: v.finance.mode });
@@ -1225,16 +1228,25 @@ export const api = {
     if (on) db.follows.push({ follower_id: me, user_id: userId, group_id: groupId, created_at: now() });
     persist();
   },
-  async createFeedback({ title, body, forumId = null, audience = null }) {
+  async createFeedback({ title, body, forumId = null, audience = null, kind = 'forslag' }) {
     const me = needMe();
     if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
+    if (kind === 'princip' && me !== api.principlesOwner) throw new Error('Bara den som skriver grundprinciperna kan lägga till en.');
     const forum_id = forumId || db.forums.find((x) => x.slug === 'feedback').id;
-    const f = { id: uuid(), author_id: me, forum_id, title: title.trim(), body: (body || '').trim(), status: null, created_at: now(), ...(audience ? threadAudienceLocal(audience) : {}) };
-    db.feedback.push(f); db.feedbackVotes.push({ feedback_id: f.id, user_id: me, value: 1 }); touchThread(f);
+    const f = { id: uuid(), author_id: me, forum_id, kind, position: null, title: title.trim(), body: (body || '').trim(), status: null, created_at: now(), ...(audience ? threadAudienceLocal(audience) : {}) };
+    db.feedback.push(f); if (kind !== 'princip') db.feedbackVotes.push({ feedback_id: f.id, user_id: me, value: 1 }); touchThread(f);
     persist(); return f.id;
+  },
+  // I demoläget skriver demo-admin (Leila Haddad) grundprinciperna.
+  principlesOwner: 'a0000000-0000-4000-8000-000000000003',
+  async setPrincipleOrder(ids) {
+    if (needMe() !== api.principlesOwner) throw new Error('Bara den som skriver grundprinciperna kan ändra ordningen.');
+    ids.forEach((id, i) => { const f = db.feedback.find((x) => x.id === id && x.kind === 'princip'); if (f) f.position = i + 1; });
+    persist();
   },
   async voteFeedback(id, value) {
     const me = needMe();
+    if (db.feedback.find((x) => x.id === id)?.kind === 'princip') throw new Error('Grundprinciperna går inte att rösta på.');
     db.feedbackVotes = db.feedbackVotes.filter((v) => !(v.feedback_id === id && v.user_id === me));
     if (value) db.feedbackVotes.push({ feedback_id: id, user_id: me, value });
     persist();

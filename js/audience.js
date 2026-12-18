@@ -43,13 +43,16 @@ export function useAudience({ initialGroup = null, editing = false, noun = 'post
   const groupById = (id) => (placeGroups.data || []).find((g) => g.id === id) || myGroups.find((g) => g.id === id);
   const group = isPersonal ? null : groupById(groupId) || null;
   const isAdmin = !isPersonal && s.adminOf.has(groupId);
+  // Publicera som gruppen: bara i grupper som Redaktionen verifierat (att gruppen sköts av någon som får tala för den).
+  const gv = !isPersonal && groupById(groupId);
+  const speaks = isAdmin && !!gv && (!!gv.verified_at || !!gv.locked);
   // Vilka grupper som ser det: gruppen det relaterar till, eller de man valt.
   const visNow = vis === 'group' && isPersonal ? 'all' : vis;
   const shownTo = visNow === 'group' ? [groupId] : visNow === 'following' ? [FOLLOWING_ID] : visNow === 'pick' ? visibleTo : [];
   const onlyGroups = shownTo.map(groupById).filter(Boolean);
 
   return {
-    s, myGroups, noGroups, isPersonal, group, groupId, where, placeMissing, placeGroups, isAdmin,
+    s, myGroups, noGroups, isPersonal, group, groupId, where, placeMissing, placeGroups, isAdmin, speaks,
     asGroup, vis: visNow, visibleTo, onlyGroups, joining, noun, step,
     setGroupId, setStep, setPersonal, setAsGroup, setWhere, setVis, setVisibleTo, setJoining,
     touch: () => { groupTouched.current = true; },
@@ -62,7 +65,7 @@ export function useAudience({ initialGroup = null, editing = false, noun = 'post
     payload: () => ({
       groupId: isPersonal ? null : groupId,
       place: isPersonal ? where : null,
-      asGroup: isAdmin && asGroup,
+      asGroup: speaks && asGroup,
       visibleTo: shownTo.filter(Boolean),
     }),
     // Fyll i från något som redigeras (inlägg, tråd eller samtal).
@@ -103,9 +106,10 @@ export function AudienceFields({ a, allowAsGroup = true }) {
           }}>Gå med</button></div>`}
         ${isPersonal && a.placeMissing && html`<${HomePlaceFields} value=${a.where} onChange=${a.setWhere} groups=${placeGroups.data} legend=${`Var gäller ${a.noun}?`} chooseLevel=${false} />`}
 
-        ${allowAsGroup && a.isAdmin && html`<label class="check aud-check">
+        ${allowAsGroup && a.speaks && html`<label class="check aud-check">
           <input type="checkbox" checked=${a.asGroup} onChange=${(e) => a.setAsGroup(e.target.checked)} />
           <span><b>Publicera som gruppen (bara admin)</b><small>Gruppen visas som huvudavsändare, inte du</small></span></label>`}
+        ${allowAsGroup && a.isAdmin && !a.speaks && html`<small class="muted aud-unverified">Du kan publicera som gruppen när Redaktionen har verifierat den.</small>`}
 
       </div>
     </div>
@@ -179,9 +183,10 @@ export function AudienceSteps({ a, allowAsGroup = true, only = null, visN = 2, v
           <${Avatar} src=${me.avatar_url} name=${me.name} size=${28} /><strong>${me.name} <span class="muted bara-mig">(bara mig)</span></strong><span class="rel-dot"></span></button>
       </div>
       ${relPicked && isPersonal && a.placeMissing && html`<${HomePlaceFields} value=${a.where} onChange=${a.setWhere} groups=${a.placeGroups.data} legend=${`Var gäller ${a.noun}?`} chooseLevel=${false} />`}`}
-      ${relPicked && allowAsGroup && a.isAdmin && html`<label class="check aud-check">
+      ${relPicked && allowAsGroup && a.speaks && html`<label class="check aud-check">
         <input type="checkbox" checked=${a.asGroup} onChange=${(e) => a.setAsGroup(e.target.checked)} />
         <span><b>Publicera som gruppen (bara admin)</b><small>Gruppen visas som huvudavsändare, inte du</small></span></label>`}
+      ${relPicked && allowAsGroup && a.isAdmin && !a.speaks && html`<small class="muted aud-unverified">Du kan publicera som gruppen när Redaktionen har verifierat den.</small>`}
     </section>`}
 
     ${only !== 'rel' && html`<section class=${'aud-step' + (visOpen ? ' open' : '')}>

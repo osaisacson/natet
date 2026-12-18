@@ -153,7 +153,7 @@ export function AuthView() {
     ${reset
       ? html`<p class="center"><button class="link strong" onClick=${() => switchTo('login')}>Tillbaka till inloggningen</button></p>`
       : signup && html`<p class="center">Har du redan ett konto? <button class="link strong" onClick=${() => switchTo('login')}>Logga in</button></p>`}
-    ${!isStandalone() && html`<p class="center"><a class="link strong" href="#/app">${/mac|dator/.test(installEnv().os) ? 'Installera appen' : 'Lägg till på hemskärmen'}</a></p>`}
+    ${!isStandalone() && !/mac|dator/.test(installEnv().os) && html`<p class="center"><a class="link strong" href="#/app">Lägg till på hemskärmen</a></p>`}
     <p class="hint center"><a href="integritet.html">Integritet</a></p>
     ${api.mode === 'demo' && html`<p class="hint center">Demoläge: konton och inlägg sparas bara i den här webbläsaren.</p>`}
   </div>`;

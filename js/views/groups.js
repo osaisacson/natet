@@ -95,7 +95,18 @@ export function GroupView({ id }) {
   const knownMember = grp.members.some((m) => m.user.id === s.me.id && (m.verified || m.role === 'admin'));
   const canPriv = knownMember || admin;
   const isPriv = (p) => (p.visible_to || []).includes(id);
-  const list = !canPriv ? allPosts : allPosts.filter((p) => priv === isPriv(p));
+  // Upplagt av: alla, gruppens admins (även det som publicerats som gruppen), verifierade medlemmar eller allmänheten
+  // (de som postat om gruppen utan att vara med). Karta, nätverk och folk räknas som upplagt av admins.
+  const [by, setBy] = useState('alla');
+  const adminIds = new Set(grp.members.filter((m) => m.role === 'admin').map((m) => m.user.id));
+  const memberIds = new Set(approved.filter((m) => m.role !== 'admin').map((m) => m.user.id));
+  const byOf = (p) => { const a = p.author?.id || p.author_id; return p.as_group || adminIds.has(a) ? 'admins' : memberIds.has(a) ? 'medlemmar' : 'allmanheten'; };
+  const byOk = (p) => by === 'alla' || byOf(p) === by;
+  const adminish = by === 'alla' || by === 'admins';
+  const list = (!canPriv ? allPosts : allPosts.filter((p) => priv === isPriv(p))).filter(byOk);
+  const bySwitch = html`<div class="by-switch" role="radiogroup" aria-label="Upplagt av"><span class="muted">Upplagt av:</span>
+    ${[['alla', 'Alla'], ['admins', 'Admins'], ['medlemmar', 'Medlemmar'], ['allmanheten', 'Allmänheten']].map(([v, label]) => html`<button type="button" role="radio" key=${v}
+      aria-checked=${by === v} class=${by === v ? 'on' : ''} onClick=${() => { setBy(v); setTab(undefined); }}>${label}</button>`)}</div>`;
   const privSwitch = canPriv && html`<div class="stance-switch priv-switch" role="radiogroup" aria-label="Visa">${[[false, 'Publikt'], [true, 'Privat']].map(([v, label]) => html`<button type="button" role="radio" key=${label}
     aria-checked=${priv === v} class=${priv === v ? 'on' : ''} onClick=${() => { setPriv(v); setTab(undefined); }}>${label}</button>`)}</div>`;
   // Meddelande: alla sätt att skriva till gruppen samlade (det fanns förut också ett ··· uppe till höger).
@@ -113,6 +124,7 @@ export function GroupView({ id }) {
   const gear = admin && html`<a class="iconbtn group-gear" href=${`#/grupp/${id}/installningar`} aria-label="Inställningar" title="Inställningar"><${Icon} name="gear" /></a>`;
   const avatar = (size) => html`<span class=${'group-ring' + (grp.verified_at ? ' verified' : '') + (grp.actor ? ' actor' : '') + (grp.locked ? ' editorial' : '')} title=${grp.verified_at ? (grp.actor ? 'Verifierad aktör' : 'Verifierad av Redaktionen') : 'Inte verifierad'}><${Avatar} src=${grp.avatar_url} name=${grp.name} size=${size} /></span>`;
   const showMembers = () => {
+    setBy('alla');
     if (wide) { setFolkOpen(true); requestAnimationFrame(() => document.querySelector('.gs-folk')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })); return; }
     setTab('medlemmar'); requestAnimationFrame(() => document.querySelector('.typed-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
@@ -140,12 +152,11 @@ export function GroupView({ id }) {
       <//>`}`;
   const askForm = asking && html`<${AdminRequestForm} group=${grp} onClose=${() => setAsking(false)} onDone=${() => { setAsking(false); mine.reload(); }} />`;
   const showFriends = grp.friends_enabled !== false && (admin || grp.friends.length > 0);
-  const friendInfoText = friendInfo && html`<p class="hint pad-x small friend-info">Andra grupper och aktörer som ${grp.name} hänger ihop med. <b>Med bock</b> är kopplingen bekräftad från båda hållen. Utan bock har bara ${grp.name} valt dem.</p>`;
+  const friendInfoText = friendInfo && html`<p class="hint pad-x small friend-info">Andra grupper och aktörer som ${grp.name} hänger ihop med. En streckad linje i nätverket betyder att den andra gruppen inte har bekräftat kopplingen än.</p>`;
   const friendRow = html`<div class="row-scroll friends">
       ${admin && html`<button class="mini friend friend-new" onClick=${() => setAddingFriend(true)} aria-label="Lägg till en koppling"><span class="hl-cover new small">+</span><span class="member-name">Lägg till</span></button>`}
       ${grp.friends.map((f) => html`<span class="mini friend" key=${f.id}>
-        <a href=${'#/grupp/' + f.id} title=${f.verified ? `${f.name} - bekräftad från båda hållen` : `${f.name} - inte bekräftad av ${f.name} än`}><span class="friend-av"><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '') + (f.locked ? ' editorial' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span>
-          ${f.verified && html`<span class="gi-badge"><${VerifiedBadge} title="Bekräftad från båda hållen" /></span>`}</span>
+        <a href=${'#/grupp/' + f.id} title=${f.verified ? `${f.name} - bekräftad från båda hållen` : `${f.name} - inte bekräftad av ${f.name} än`}><span class="friend-av"><span class=${'group-ring small' + (f.verified_at ? ' verified' : '') + (f.actor ? ' actor' : '') + (f.locked ? ' editorial' : '')}><${Avatar} src=${f.avatar_url} name=${f.name} size=${40} /></span></span>
           <span class="member-name">${f.name}</span></a>
         ${admin && html`<button class="friend-x" aria-label=${`Ta bort kopplingen till ${f.name}`} onClick=${async () => { if (confirm(`Ta bort kopplingen till ${f.name}?`) && await attempt(() => api.setFriend(id, f.id, false))) g.reload(); }}>×</button>`}</span>`)}
     </div>`;
@@ -156,7 +167,7 @@ export function GroupView({ id }) {
         placeholder="Skriv namnet på en grupp eller aktör…" onChange=${async (fid) => { setAddingFriend(false); if (await attempt(() => api.setFriend(id, fid, true), 'Tillagd som koppling')) g.reload(); }} /></div>
     <//>`;
   const showProjects = member || grp.highlights.length > 0;
-  const netText = html`<p class="hint small friend-info">Kopplingar ${grp.name} har till andra grupper. Syns sen under 'Nätverk' nedan. <b>Med bock</b> är kopplingen bekräftad från båda hållen.</p>`;
+  const netText = html`<p class="hint small friend-info">Kopplingar ${grp.name} har till andra grupper. Syns sen under 'Nätverk' nedan. En streckad linje betyder att den andra gruppen inte har bekräftat kopplingen än.</p>`;
   // Admins: Nätverk (gruppens vänner) överst (ovanför Projekt), hopfällt - där lägger man till och ser gruppens vänner.
   const adminFriends = admin && grp.friends_enabled !== false && html`<details class="gs-fold admin-friends">
       <summary><span>Nätverk</span></summary>
@@ -197,30 +208,27 @@ export function GroupView({ id }) {
         ${adminFriends}
         ${showProjects && html`<section class="gs-projects"><div class="gs-label">Projekt</div>${projectRow}</section>`}
         <div class="gs-posts">
+          ${bySwitch}
           <${TypedPostGrid} posts=${list} showAuthor skip=${['evenemang']} tab=${tab} onTab=${setTab}
             empty=${member ? 'Inga inlägg än - lägg upp det första.' : 'Gruppen har inga inlägg än.'} />
         </div>
       </div>
       <aside class="gs-side">
         <section class="gs-cal">
-          <${EventsList} place=${{ level: 'world' }} subscribe=${false} ownGroup=${id} match=${(p) => (p.group_id || p.group?.id) === id && (!canPriv || priv === isPriv(p))}
+          <${EventsList} place=${{ level: 'world' }} subscribe=${false} ownGroup=${id} match=${(p) => (p.group_id || p.group?.id) === id && (!canPriv || priv === isPriv(p)) && byOk(p)}
             empty=${html`<p class="gs-quiet">Inga kommande evenemang.${member ? html` <a class="link" href=${'#/ny?flik=evenemang&grupp=' + id}>Lägg upp ett</a>` : ''}</p>`} />
           <${PastEvents} posts=${list} ownGroup=${id} />
         </section>
+        ${adminish && html`
         ${mapGroups.length ? html`<div class="gs-map"><${MapPanel} groups=${mapGroups} zoom=${14} compact /></div>`
           : admin && html`<a class="gs-empty" href=${`#/grupp/${id}/installningar`}><${Icon} name="map" size=${18} /> Lägg till en adress så syns gruppen på kartan</a>`}
         ${placeText(grp) && html`<div class="gs-place">${placeText(grp)}</div>`}
         ${admin && grp.friends_enabled !== false && !grp.friends.length && html`<button type="button" class="gs-empty" onClick=${() => setAddingFriend(true)}><${Icon} name="add" size=${18} /> Lägg till en koppling</button>`}
         ${grp.friends.length > 0 && html`<div class="gs-block"><div class="gs-label">Nätverk</div><div class="gs-net"><${NetworkPanel} focus=${id} /></div></div>`}
-        ${!admin && showFriends && grp.friends.length > 0 && html`<details class="gs-fold">
-          <summary><span>Kopplingar</span><span class="gs-n">${grp.friends.length}</span>${friendInfoBtn}</summary>
-          ${friendInfoText}
-          ${friendRow}
-        </details>`}
         <details class="gs-fold gs-folk" open=${folkOpen} onToggle=${(e) => setFolkOpen(e.currentTarget.open)}>
           <summary><span>Folk</span><span class="gs-n">${approved.length}</span></summary>
           ${members()}
-        </details>
+        </details>`}
       </aside>
     </div>
   </div>`;
@@ -243,14 +251,15 @@ export function GroupView({ id }) {
     ${adminFriends}
     ${showProjects && html`<div class="label pad-x label-caps">Projekt</div>${projectRow}`}
     <div class="grid-sep"></div>
+    ${bySwitch}
     <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab} ownGroup=${id}
-      extra=${[...(mapGroups.length ? [['karta', 'Karta', mapGroups.length, () => html`<${MapPanel} groups=${mapGroups} zoom=${14} compact />`]] : []),
+      extra=${!adminish ? [] : [...(mapGroups.length ? [['karta', 'Karta', mapGroups.length, () => html`<${MapPanel} groups=${mapGroups} zoom=${14} compact />`]] : []),
         // Nätverket och under det Vännerna; att lägga till en vän görs uppe till höger i fliken.
-        ...(links > 0 || showFriends ? [['natverk', 'Nätverk', links, () => html`<div class="net-sec">
+        ...(links > 0 ? [['natverk', 'Nätverk', links, () => html`<div class="net-sec">
           ${admin && grp.friends_enabled !== false && html`<div class="net-sec-head"><button type="button" class="link small hs-add" onClick=${() => setAddingFriend(true)}>+ Lägg till</button></div>`}
           ${links > 0 ? html`<${NetworkPanel} focus=${id} />` : html`<div class="pad-x net-empty">${netText}</div>`}
-          ${showFriends && grp.friends.length > 0 && html`<div class="label pad-x label-info">Kopplingar ${friendInfoBtn}</div>${friendInfoText}${friendRow}`}</div>`]] : []),
-        ['medlemmar', 'Folk', approved.length, members]]} />
+          ${admin && showFriends && grp.friends.length > 0 && html`<div class="label pad-x label-info">Kopplingar ${friendInfoBtn}</div>${friendInfoText}${friendRow}`}</div>`]] : []),
+        ...(approved.length ? [['medlemmar', 'Folk', approved.length, members]] : [])]} />
     </div>`}
     ${friendSheet}
 
