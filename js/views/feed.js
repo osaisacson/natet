@@ -1051,7 +1051,9 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
 const TAB_TYPE = { flode: 'vanlig', evenemang: 'evenemang', finansiering: 'finansiering', lokal: 'lokal', marknad: 'marknad' };
 const TYPE_TAB = { vanlig: 'flode', evenemang: 'evenemang', finansiering: 'finansiering', lokal: 'lokal', marknad: 'marknad' };
 export const tabForType = (t) => TYPE_TAB[t] || null;
-const POST_TABS = TABS.filter(([k]) => !['forum', 'karta', 'natverk', 'folk'].includes(k));   // de har sitt eget + (nytt samtal, ny grupp, ny koppling)
+// Forum, Karta och Nätverk har sitt eget + (nytt samtal, ny grupp, ny koppling). Bibliotek och Feedback går inte att lägga upp i
+// härifrån: Biblioteket kurerar inlägg som redan finns, och feedback skrivs i Feedback-fliken. + där blir ett vanligt inlägg.
+const POST_TABS = TABS.filter(([k]) => !['forum', 'karta', 'natverk', 'folk', 'bibliotek', 'feedback'].includes(k));
 export function NewPost({ tab: startTab, stance, groupId, switchable = false }) {
   const [tab, setTab] = useState(POST_TABS.some(([k]) => k === startTab) ? startTab : 'flode');
   const bar = useRef();
