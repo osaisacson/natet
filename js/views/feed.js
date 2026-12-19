@@ -732,7 +732,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   useEffect(() => {
     if (!editing) return;
     api.getPost(editId).then((p) => {
-      if (p.author_id !== s.me.id) return go('/post/' + editId);
+      if (p.author_id !== s.me.id && !p.anon_mine) return go('/post/' + editId);
       setType(p.is_event ? 'evenemang' : postType(p));
       setSlides(p.slides.map((x) => ({ key: x.id, id: x.id, image_url: x.image_url, thumb_url: x.thumb_url || null, placeholder: x.placeholder || null, media_type: x.media_type || 'image', preview: x.image_url, text: x.text || '' })));
       setCaption(p.caption || ''); a.load(p);
@@ -850,7 +850,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           onCancel=${() => setCropping(null)}
           onDone=${(file) => { update(cropping, { file, preview: URL.createObjectURL(file), media_type: 'image' }); setCropping(null); }} />`}
 
-      <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar />
+      <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${a.anon ? ['poster', 'omrostning'] : ['poster', 'omrostning', 'fil']} toolbar />
 
       ${raising && html`<section class="field fin-form simple raise-form">
         <div class="inline2">
@@ -921,7 +921,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       </div>
       ${err && html`<p class="error">${err}</p>`}
       <div class="publish-bar"><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>` : html`
-      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} only="rel" />
+      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} only="rel" allowAnon=${type !== 'finansiering'} />
       <div class="aud-steps more-steps">
       <${StepSection} n=${2} label="Bild eller video" state=${a.step < 1 ? 'later' : !started || mediaOpen ? 'open' : 'done'}
         value=${mode === 'text' ? 'Bara text' : html`<span class="step-thumbs">${slides.slice(0, 4).map((sl) => html`<img src=${sl.preview} alt="" key=${sl.key} />`)}</span>`}
@@ -1033,7 +1033,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       </div>`}
       ${mode === 'text' && html`<input class="title-input" value=${title} maxlength="140" onInput=${(e) => setTitle(e.target.value)} placeholder="Rubrik" aria-label="Rubrik" />`}
 
-      <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar />
+      <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${a.anon ? ['poster', 'omrostning'] : ['poster', 'omrostning', 'fil']} toolbar />
 
       <//>
       <${AudienceSteps} a=${a} only="vis" visN=${hasDetails ? 5 : 4} visReady=${started && !mediaOpen} />

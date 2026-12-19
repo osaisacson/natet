@@ -225,7 +225,7 @@ function AutoVideo({ src, active = true, label }) {
 
 function FinanceBox({ post, onApply }) {
   const f = post.finance;
-  const mine = post.author_id === state.me.id;
+  const mine = post.author_id === state.me.id || !!post.anon_mine;
   const pct = (n) => `${Math.min(100, (n / f.total) * 100)}%`;
   const status = f.closed ? 'Stängd' : f.expired ? 'Tiden har gått ut' : f.remaining <= 0 ? 'Allt är fördelat' : f.expires_at ? `Öppen t.o.m. ${fmtDate(f.expires_at)}` : 'Öppen';
   return html`<div class="fin">
@@ -450,7 +450,7 @@ function PostMenu({ post, onChange }) {
   const [req, setReq] = useState(null);
   const [reporting, setReporting] = useState(false);
   const [moving, setMoving] = useState(false);
-  const mine = post.author_id === state.me.id;
+  const mine = post.author_id === state.me.id || !!post.anon_mine;
   const editor = state.me.is_editor;
   const admin = post.group_id && state.adminOf.has(post.group_id);
   async function del() {
@@ -469,9 +469,10 @@ function PostMenu({ post, onChange }) {
       async () => { if (await attempt(() => api.setFinanceClosed(post.id, !post.fin_closed))) onChange?.(); }]);
     items.push(['Ta bort', del, 'danger']);
   } else {
-    items.push(['Be om ändring', () => setReq('edit')]);
+    // Anonyma inlägg har ingen att skicka ett meddelande till - där finns bara Anmäl.
+    if (!post.anonymous) items.push(['Be om ändring', () => setReq('edit')]);
     // Den som själv kan ta bort (gruppadmin, Redaktionen) får inte "be om borttagning" eller anmäla till sig själv.
-    if (!editor && !admin) items.push(['Be om borttagning', () => setReq('remove')]);
+    if (!editor && !admin && !post.anonymous) items.push(['Be om borttagning', () => setReq('remove')]);
     if (!editor) items.push(['Anmäl till Redaktionen', () => setReporting(true)]);
     if (admin) items.push(['Ta bort (som gruppadmin)', del, 'danger']);
     else if (editor) items.push(['Ta bort (Redaktionen)', async () => {
@@ -625,9 +626,16 @@ export const speaksFor = (g) => !!g && (!!g.speaks_verified_at || !!g.locked);
 export const GroupBadge = ({ group, size }) => speaksFor(group) ? html`<${VerifiedBadge} size=${size} title=${'Verifierad - sköts av någon som har rätt att tala för ' + group.name} />` : null;
 // Bocken på gruppens bild, i hörnet som på personers bilder.
 export const GroupAvatarBadge = ({ group, size }) => speaksFor(group) ? html`<span class="gi-badge"><${GroupBadge} group=${group} size=${size} /></span>` : null;
+// Anonymt: en grå figur i stället för en bild, och inga länkar (det finns ingen profil).
+export const AnonAvatar = ({ size = 32 }) => html`<span class="avatar anon-avatar" style=${`width:${size}px;height:${size}px`} aria-hidden="true">
+  <svg viewBox="0 0 24 24" width=${Math.round(size * 0.62)} height=${Math.round(size * 0.62)}><circle cx="12" cy="8.5" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z" fill="currentColor"/></svg></span>`;
 function PostHead({ post: p, children }) {
   const g = p.group, a = p.author;
   const when = html`<span class="head-time" title=${new Date(p.created_at).toLocaleString(locale)}> · ${timeAgo(p.created_at)}</span>`;
+  if (p.anonymous) return html`<div class="post-head">
+    <span class="head-avatar"><${AnonAvatar} size=${36} /></span>
+    <div class="who"><span class="who-line"><span class="strong">Anonym</span>${when}</span>${p.anon_mine && html`<span class="by">Du lade upp det här anonymt - bara du ser det</span>`}</div>
+    ${children}</div>`;
   if (p.as_group && speaksFor(g)) return html`<div class="post-head">
     <a href=${'#/grupp/' + g.id}><${Avatar} src=${g.avatar_url} name=${g.name} size=${36} /></a>
     <div class="who"><span class="who-line"><a class="strong" href=${'#/grupp/' + g.id}>${g.name}</a><${GroupBadge} group=${g} />${when}</span><a class="by" href=${'#/profil/' + a.id}>via ${a.name}</a></div>
@@ -826,12 +834,12 @@ function MarketInfo({ post: p }) {
     p.amount != null && !giving && (buying ? `Kan betala ${fmtPrice(p.amount, p.unit)}` : fmtPrice(p.amount, p.unit)),
     p.quantity != null && !soldOut && (buying ? `Vill ha ${fmtQty(p.quantity, p.unit)}` : `${fmtQty(p.quantity, p.unit)} kvar`),
   ].filter(Boolean);
-  const mine = p.author_id === state.me?.id;
+  const mine = p.author_id === state.me?.id || !!p.anon_mine;
   // Bara pris/mängd/slutsålt och knappen - Säljes, Köpes … står redan i märket på inlägget.
   if (!soldOut && !parts.length && mine) return null;
   return html`<div class=${'market-info' + (soldOut ? ' sold-out' : '')}>
     ${(soldOut || parts.length > 0) && html`<span>${soldOut ? html`<b>${swapping ? 'Bytt' : giving ? 'Skänkt' : 'Slutsålt'}</b>` : parts.map((x, i) => html`${i > 0 && ' · '}${i === 0 ? html`<b>${x}</b>` : x}`)}</span>`}
-    ${!mine && !soldOut && html`<a class="btn small" href=${'#/meddelanden/' + p.author_id}>${borrowing ? 'Jag kan låna ut' : buying ? 'Jag har' : swapping ? 'Jag vill byta' : giving ? 'Jag vill ha' : 'Köp'}</a>`}
+    ${!mine && !soldOut && !p.anonymous && html`<a class="btn small" href=${'#/meddelanden/' + p.author_id}>${borrowing ? 'Jag kan låna ut' : buying ? 'Jag har' : swapping ? 'Jag vill byta' : giving ? 'Jag vill ha' : 'Köp'}</a>`}
   </div>`;
 }
 
@@ -957,7 +965,7 @@ function CommentNode({ c, post, children, depth, onChange, since }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState(c.body);
-  const mine = post.author_id === state.me.id;
+  const mine = post.author_id === state.me.id || !!post.anon_mine;
   const own = c.author.id === state.me.id && !c.status;
   const kids = children[c.id] || [];
   async function saveEdit(e) {
@@ -1125,7 +1133,7 @@ export function PostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.
     ${p.slides[0] ? html`<${SlideThumb} slide=${p.slides[0]} />` : html`<span class="tile-text">${p.title && html`<b class="tile-title">${p.title}</b>`}${plainText(p.caption)}</span>`}
     ${p.slides.length > 1 && html`<span class="tile-icon"><${Icon} name="layers" size=${18} /></span>`}
     ${(p.is_event || postType(p) !== 'vanlig') && html`<span class="tile-kind">${p.is_event ? 'Evenemang' : { finansiering: 'Finansiering', lokal: 'Resurs', marknad: stanceBadge(p) }[postType(p)]}</span>`}
-    ${showAuthor && html`<span class="tile-author"><${Avatar} src=${p.author.avatar_url} name=${p.author.name} size=${20} /></span>`}
+    ${showAuthor && html`<span class="tile-author">${p.anonymous ? html`<${AnonAvatar} size=${20} />` : html`<${Avatar} src=${p.author.avatar_url} name=${p.author.name} size=${20} />`}</span>`}
   </a>`)}</div>`;
 }
 

@@ -489,7 +489,9 @@ export function normalizePostInput(input) {
   }
   const place = input.place ? { country: input.place.country || null, region: input.place.region || null, city: input.place.city || null, postcode: input.place.postcode || null } : null;
   const visibleTo = [...new Set((input.visibleTo || []).filter(Boolean))];
-  return { title, stance, amount, deadline, unit, quantity, swish, swishName, visibleTo, place, groupId: input.groupId || null, asGroup: !!(input.asGroup && input.groupId), caption, slides, kind, categories, isResource: kind !== 'vanlig' || categories.length > 0, finance, space, event };
+  // Anonymt: ingen grupp och inte finansiering (insamlingar behöver någon som står för dem).
+  const anonymous = !!input.anonymous && kind !== 'finansiering';
+  return { title, stance, amount, deadline, unit, quantity, swish, swishName, visibleTo, place, anonymous, groupId: anonymous ? null : input.groupId || null, asGroup: !anonymous && !!(input.asGroup && input.groupId), caption, slides, kind, categories, isResource: kind !== 'vanlig' || categories.length > 0, finance, space, event };
 }
 
 // En bild ur en video (en halv sekund in, eller mitten på en kortare video) som JPEG - blir videons miniatyrbild.

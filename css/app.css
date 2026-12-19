@@ -2531,3 +2531,6 @@ img[src*="/icons/natet-grupp.png"], image[href*="/icons/natet-grupp.png"], [styl
 }
 .ic-wait { display: flex; justify-content: center; padding: 8px 0 4px; }
 .ic-wait .spinner { width: 18px; height: 18px; border-width: 2px; }
+
+/* Anonyma inlägg: en grå figur i stället för en bild */
+.anon-avatar { display: inline-flex; align-items: center; justify-content: center; background: var(--bg-soft); color: var(--muted); border: 1px solid var(--line); }

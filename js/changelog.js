@@ -4,6 +4,7 @@
 // (1.N, ett steg upp från raden under). Tiden skrivs ÅÅÅÅ-MM-DDTTT:MM: "16 december" går inte att läsa som en tid och raden syns
 // aldrig. Kör node scripts/kolla-andringar.mjs före publicering.
 export const CHANGES = [
+  ['2026-12-20T00:32', 'Du kan lägga upp inlägg anonymt - det sista valet under Relaterar till. Ingen ser vem som lagt upp det, och det syns inte på någon profil, bara i flikarna där det hör hemma.', '1.249'],
   ['2026-12-20T00:18', 'Bara en kommentarsruta är öppen åt gången - trycker man Svara stängs den andra. Alla rutor har både Avbryt och Skicka.', '1.248'],
   ['2026-12-20T00:13', 'Kommentarsfälten ser likadana ut överallt, med en ram runt det man skriver. @ och # lägger bara till tecknet där markören står, och plus öppnar ett sökfält för att lägga till inlägg.', '1.247'],
   ['2026-12-20T00:00', 'Textfälten är renare: inga exempeltexter, och knapparna under texten är @, #, plus för att lägga till inlägg, omröstning och gem för filer. Snedstrecket öppnar inte längre en lista.', '1.246'],

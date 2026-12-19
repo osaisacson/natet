@@ -157,6 +157,8 @@ function shapePost(p) {
     like_count: db.postLikes.filter((l) => l.post_id === p.id).length, liked: db.postLikes.some((l) => l.post_id === p.id && l.user_id === db.session),
     author_verified: !!p.group_id && db.members.some((m) => m.user_id === p.author_id && m.verified && m.group_id === p.group_id),
     visible_names: (p.visible_to || []).filter((g) => g !== p.group_id).map((g) => groupOf(g)?.name).filter(Boolean),
+    // Anonymt: ingen författare syns (ägaren sparas, som i post_owners).
+    ...(p.anonymous ? { author: { id: null, name: 'Anonym', avatar_url: null, anonymous: true }, author_id: null, group: null, group_id: null, author_verified: false, anon_mine: p.author_id === db.session } : {}),
   });
 }
 // Insamlingar: alla ser summan och antalet, bara personen själv sitt eget belopp.
@@ -517,7 +519,7 @@ export const api = {
     q = q.trim().toLowerCase();
     let ps = db.posts.filter((p) => canSee(p) &&
       (!kind || (p.kind || 'vanlig') === kind) && (!tag || p.categories.includes(tag)) &&
-      (!groupId || p.group_id === groupId) && (!authorId || p.author_id === authorId) &&
+      (!groupId || p.group_id === groupId) && (!authorId || (p.author_id === authorId && !p.anonymous)) &&
       (!q || p.caption.toLowerCase().includes(q) || p.slides.some((s) => s.text.toLowerCase().includes(q))));
     ps = ps.filter((p) => !before || p.created_at < before).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit).map(shapePost);
     return feed ? ps.filter(visibleInFeed) : ps;
@@ -539,7 +541,7 @@ export const api = {
     if (v.groupId && !membership(v.groupId, me)) throw new Error('Du kan bara posta i grupper du är med i.');
     const t = now();
     const post = {
-      id: uuid(), author_id: me, group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && canSpeak(v.groupId), visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
+      id: uuid(), author_id: me, anonymous: v.anonymous, group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && canSpeak(v.groupId), visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event),
       fin_total: v.finance?.total ?? null, fin_mode: v.finance?.mode ?? null, fin_expires_at: v.finance?.expiresAt ?? null, fin_closed: false,
       created_at: t, updated_at: t, last_activity_at: t, slides: await buildSlides(v.slides),
@@ -559,6 +561,7 @@ export const api = {
     if (v.groupId && v.groupId !== p.group_id && !membership(v.groupId, me)) throw new Error('Du kan bara posta i grupper du är med i.');
     Object.assign(p, { group_id: v.groupId, country: v.place?.country ?? null, region: v.place?.region ?? null, city: v.place?.city ?? null, postcode: v.place?.postcode ?? null, as_group: v.asGroup && canSpeak(v.groupId), visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: now(),
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event) });
+    if (p.anonymous) Object.assign(p, { group_id: null, as_group: false });
     if (v.finance) {
       if (p.fin_total == null) Object.assign(p, { fin_total: v.finance.total, fin_mode: v.finance.mode });
       p.fin_expires_at = v.finance.expiresAt;

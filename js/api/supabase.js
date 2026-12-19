@@ -40,13 +40,24 @@ function translate(msg) {
   return msg;
 }
 function needMe() { if (!meId) throw new Error('Du är inte inloggad.'); return meId; }
+// Bilder i anonyma inlägg läggs i mappen anon/ - ens egen mapp har ens id i namnet.
+let anonUpload = false;
+const mediaDir = () => (anonUpload ? 'anon' : needMe());
+// Mina anonyma inlägg (bara jag kan läsa vilka de är). Hämtas en gång per inloggning.
+let myAnon = null;
+async function loadMyAnon() {
+  if (!meId) return new Set();
+  myAnon ||= sb.from('post_owners').select('post_id').eq('user_id', meId).then((r) => new Set((r.data || []).map((x) => x.post_id)), () => new Set());
+  return myAnon;
+}
+let myAnonSet = new Set();
 
 // Videor laddas upp som de är (ingen omkodning i webbläsaren). Supabase tar emot högst 50 MB per fil.
 const VIDEO_MAX = 50 * 1024 * 1024;
 async function uploadVideo(file) {
   if (file.size > VIDEO_MAX) throw new Error('Videon är för stor - högst 50 MB. Korta den eller spela in i lägre kvalitet.');
   const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
-  const path = `${needMe()}/${crypto.randomUUID()}.${ext}`;
+  const path = `${mediaDir()}/${crypto.randomUUID()}.${ext}`;
   ok(await sb.storage.from('media').upload(path, file, { contentType: file.type || 'video/mp4', cacheControl: '31536000' }));
   return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
 }
@@ -55,6 +66,7 @@ async function uploadVideo(file) {
 const readUpTo = new Map();   // samtal → senaste meddelandet vi markerat som läst
 async function markVerified(posts) {
   if (!posts.length) return posts;
+  await markAnon(posts);
   const gids = [...new Set(posts.map((p) => p.group_id).filter(Boolean))];
   const rows = gids.length ? ok(await sb.from('group_members').select('group_id, user_id').in('group_id', gids).eq('verified', true)) : [];
   const v = new Set(rows.map((r) => r.group_id + '|' + r.user_id));
@@ -77,7 +89,7 @@ async function upload(file, max = 1280) {
 }
 // Bilder i inlägg: en stor (1280 px), en liten (640 px) för mindre skärmar och en suddig förhandsbild som visas direkt.
 async function uploadPostImage(file) {
-  const id = crypto.randomUUID(), dir = needMe();
+  const id = crypto.randomUUID(), dir = mediaDir();
   const [big, small] = await Promise.all([resizeImage(file, 1280, 0.8), resizeImage(file, 640, 0.74)]);
   const put = async (name, blob) => { ok(await sb.storage.from('media').upload(`${dir}/${name}`, blob, { contentType: 'image/jpeg', cacheControl: FOREVER })); return sb.storage.from('media').getPublicUrl(`${dir}/${name}`).data.publicUrl; };
   const [image_url, thumb_url] = await Promise.all([put(`${id}.jpg`, big), put(`${id}-640.jpg`, small)]);
@@ -93,7 +105,7 @@ async function uploadVideoThumb(file) {
   const frame = await videoFrame(file, 640, 0.74);
   if (!frame) return { thumb_url: null, placeholder: null };
   try {
-    const path = `${needMe()}/${crypto.randomUUID()}-640.jpg`;
+    const path = `${mediaDir()}/${crypto.randomUUID()}-640.jpg`;
     ok(await sb.storage.from('media').upload(path, frame, { contentType: 'image/jpeg', cacheControl: FOREVER }));
     const local = URL.createObjectURL(frame);
     const placeholder = await tinyPlaceholder(local).catch(() => null);
@@ -105,7 +117,16 @@ async function uploadVideoThumb(file) {
 const PROFILE = 'id,name,avatar_url';
 const POST_SELECT = `*, author:profiles!posts_author_id_fkey(${PROFILE}), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,speaks_verified_at,locked), slides:post_slides(id,position,image_url,thumb_url,placeholder,text,media_type), post_likes(user_id), comments(id,applied_amount,status,body,created_at,parent_id,author:profiles!comments_author_id_fkey(id,name),group:groups(id,name)), memory_votes(user_id,theme,themes,created_at), event_rsvps(user_id,status)`;
 
+// Anonyma inlägg: ingen författare syns. Mina egna märks anon_mine (så att jag kan ändra och ta bort dem).
+async function markAnon(posts) {
+  if (!posts.some((p) => p.anonymous)) return posts;
+  myAnonSet = await loadMyAnon();
+  for (const p of posts) if (p.anonymous) p.anon_mine = myAnonSet.has(p.id);
+  return posts;
+}
+const ANON_AUTHOR = { id: null, name: 'Anonym', avatar_url: null, anonymous: true };
 function shapePost(p) {
+  if (p.anonymous) p = { ...p, author: ANON_AUTHOR, author_id: null, group: null, group_id: null };
   const cs = p.comments || [];
   const { comments, ...rest } = p;
   const votes = p.memory_votes || [];
@@ -147,7 +168,11 @@ async function located({ country, region, city, address, postcode, lat, lng }) {
 async function ensureCategories(cats) {
   if (cats.length) ok(await sb.from('categories').upsert(cats.map((name) => ({ name })), { onConflict: 'name', ignoreDuplicates: true }));
 }
-async function writeSlides(postId, slides) {
+async function writeSlides(postId, slides, anon = false) {
+  anonUpload = anon;
+  try { await writeSlidesNow(postId, slides); } finally { anonUpload = false; }
+}
+async function writeSlidesNow(postId, slides) {
   const keep = slides.filter((s) => s.id).map((s) => s.id);
   let del = sb.from('post_slides').delete().eq('post_id', postId);
   if (keep.length) del = del.not('id', 'in', `(${keep.join(',')})`);
@@ -201,7 +226,7 @@ export const api = {
   },
   async getMe() {
     const { data: { session } } = await sb.auth.getSession();
-    meId = session?.user?.id ?? null;
+    meId = session?.user?.id ?? null; myAnon = null; myAnonSet = new Set();
     if (!meId) return null;
     const [me, home, editor] = await Promise.all([
       sb.from('profiles').select('*').eq('id', meId).maybeSingle().then(ok),
@@ -217,7 +242,7 @@ export const api = {
     // Platsen följer med kontot och sparas av databasen när kontot skapas (även om e-posten måste bekräftas först).
     const data = ok(await sb.auth.signUp({ email: email.trim(), password, options: { data: { name: name.trim(), nickname: (nickname || '').trim(), home: home ? cleanHome(home) : null, understood: true } } }));
     if (!data.session) return { needsConfirmation: true };
-    meId = data.user.id;
+    meId = data.user.id; myAnon = null; myAnonSet = new Set();
     if (avatarFile) await api.updateProfile({ avatarFile });
     return { needsConfirmation: false };
   },
@@ -230,7 +255,7 @@ export const api = {
     try { localStorage.removeItem('feed-cache-' + this.mode); } catch { /* ok */ }
     try { await sb.auth.signOut(); } catch { /* tas bort nedan */ }
     if ((await sb.auth.getSession()).data.session) await sb.auth.signOut({ scope: 'local' }).catch(() => {});
-    meId = null;
+    meId = null; myAnon = null; myAnonSet = new Set();
   },
   // Från Googles egen knapp: Google ger en signerad biljett (ID-token) som Supabase byter mot en inloggning.
   async signInWithGoogleToken(token, nonce) { ok(await sb.auth.signInWithIdToken({ provider: 'google', token, nonce })); },
@@ -421,18 +446,21 @@ export const api = {
   async createPost(input) {
     const v = normalizePostInput(input);
     await ensureCategories(v.categories);
+    const anon = !!v.anonymous;
+    needMe();
     const post = ok(await sb.from('posts').insert({
-      author_id: needMe(), group_id: v.groupId, as_group: v.asGroup, visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, ...placeCols(v), caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
+      author_id: anon ? null : meId, anonymous: anon, group_id: anon ? null : v.groupId, as_group: anon ? false : v.asGroup, visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, ...placeCols(v), caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event),
       fin_total: v.finance?.total ?? null, fin_mode: v.finance?.mode ?? null, fin_expires_at: v.finance?.expiresAt ?? null,
     }).select('id').single());
-    await writeSlides(post.id, v.slides);
+    if (anon) { myAnon = null; myAnonSet.add(post.id); }
+    await writeSlides(post.id, v.slides, anon);
     return post.id;
   },
   async updatePost(id, input) {
     const v = normalizePostInput(input);
     await ensureCategories(v.categories);
-    const current = ok(await sb.from('posts').select('fin_total').eq('id', id).single());
+    const current = ok(await sb.from('posts').select('fin_total, anonymous').eq('id', id).single());
     if (current.fin_total != null && !v.finance) throw new Error('Ett finansieringsinlägg kan inte byta typ. Stäng det i stället via ··· på inlägget.');
     const patch = { group_id: v.groupId, as_group: v.asGroup, visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, ...placeCols(v), caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories, updated_at: new Date().toISOString(),
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event) };
@@ -440,8 +468,9 @@ export const api = {
       if (current.fin_total == null) Object.assign(patch, { fin_total: v.finance.total, fin_mode: v.finance.mode });
       patch.fin_expires_at = v.finance.expiresAt;
     }
+    if (current.anonymous) Object.assign(patch, { group_id: null, as_group: false });
     ok(await sb.from('posts').update(patch).eq('id', id));
-    await writeSlides(id, v.slides);
+    await writeSlides(id, v.slides, current.anonymous);
   },
   async deletePost(id) {
     const rows = ok(await sb.from('posts').delete().eq('id', id).select('id'));
@@ -467,7 +496,7 @@ export const api = {
   },
   async listEvents() {
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    return ok(await sb.from('posts').select(POST_SELECT).eq('is_event', true).gte('event_start', today.toISOString()).order('event_start').limit(300)).map(shapePost);
+    return markAnon(ok(await sb.from('posts').select(POST_SELECT).eq('is_event', true).gte('event_start', today.toISOString()).order('event_start').limit(300)).map(shapePost));
   },
   // Spara i Biblioteket med en kategori, eller ta bort om man redan sparat.
   // Biblioteket: lägg till (den första väljer kategori) eller ta bort (den som lade till, eller Redaktionen).
@@ -729,7 +758,7 @@ export const api = {
       for (let i = 0; i < paths.length; i += 100) await sb.storage.from(bucket).remove(paths.slice(i, i + 100)).catch(() => {});
     }
     ok(await sb.rpc('delete_my_account'));
-    await sb.auth.signOut(); meId = null;
+    await sb.auth.signOut(); meId = null; myAnon = null; myAnonSet = new Set();
   },
 
   // ---- Forum: samtal (n/namn) med trådar. Feedbacken är samtalet n/feedback. ----

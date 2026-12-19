@@ -475,4 +475,9 @@ export default {
   'Textfälten är renare: inga exempeltexter, och knapparna under texten är @, #, plus för att lägga till inlägg, omröstning och gem för filer. Snedstrecket öppnar inte längre en lista.': 'Text fields are cleaner: no example texts, and the buttons below the text are @, #, a plus to add posts, a poll and a paperclip for files. The slash no longer opens a list.',
   'Kommentarsfälten ser likadana ut överallt, med en ram runt det man skriver. @ och # lägger bara till tecknet där markören står, och plus öppnar ett sökfält för att lägga till inlägg.': 'Comment fields look the same everywhere, with a frame around what you write. @ and # just add the character where the cursor is, and the plus opens a search field for adding posts.',
   'Bara en kommentarsruta är öppen åt gången - trycker man Svara stängs den andra. Alla rutor har både Avbryt och Skicka.': 'Only one comment box is open at a time - pressing Reply closes the other one. Every box has both Cancel and Send.',
+  'Anonym': 'Anonymous',
+  'Ingen ser vem som lagt upp det, och det syns inte på din profil - bara i flikarna där det hör hemma.': 'Nobody sees who posted it, and it doesn’t show on your profile - only in the tabs where it belongs.',
+  'Du lade upp det här anonymt - bara du ser det': 'You posted this anonymously - only you can see that',
+  'Ett anonymt inlägg förblir anonymt.': 'An anonymous post stays anonymous.',
+  'Du kan lägga upp inlägg anonymt - det sista valet under Relaterar till. Ingen ser vem som lagt upp det, och det syns inte på någon profil, bara i flikarna där det hör hemma.': 'You can post anonymously - the last choice under Related to. Nobody sees who posted it, and it doesn’t show on any profile, only in the tabs where it belongs.',
 };
