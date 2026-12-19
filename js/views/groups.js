@@ -402,6 +402,8 @@ function AdminThread({ id, grp, onChange }) {
           friend ? ['Ta bort kopplingen', () => act(tid, () => api.setFriend(id, tid, false), `Kopplingen till ${t.name} är borttagen`), 'danger']
             : asks ? ['Bekräfta kopplingen', () => act(tid, () => api.setFriend(id, tid, true), `Ni är kopplade till ${t.name}`), 'ok']
             : ['Lägg till som koppling', () => act(tid, () => api.setFriend(id, tid, true), `${t.name} är tillagd som koppling`), 'ok'],
+          // Neka: förfrågan tas bort, och den andra gruppen får ingen notis.
+          ...(asks && !friend ? [['Neka kopplingen', () => act(tid, () => api.declineFriend(id, tid), `Kopplingen från ${t.name} är nekad`), 'warn']] : []),
         ],
       };
     }

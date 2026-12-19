@@ -4,6 +4,7 @@
 // (1.N, ett steg upp från raden under). Tiden skrivs ÅÅÅÅ-MM-DDTTT:MM: "16 december" går inte att läsa som en tid och raden syns
 // aldrig. Kör node scripts/kolla-andringar.mjs före publicering.
 export const CHANGES = [
+  ['2026-12-19T23:45', 'En grupps admins kan neka en kopplingsförfrågan i gruppens panel. Den andra gruppen får ingen notis om det.', '1.245'],
   ['2026-12-19T23:43', 'Marknad heter nu Torget, och valen är Sälj, Köp, Skänk, Byt och Låna - Låna är för det du vill låna av någon.', '1.244'],
   ['2026-12-18T22:45', 'Redaktionen godkänner nya grupper och aktörer (de får sin ring) och verifierar de grupper som sköts av någon som har rätt att tala för dem (de får bocken, som personer har). Bara admins i verifierade grupper kan publicera som gruppen.', '1.243'],
   ['2026-12-18T22:03', 'Feedback har en egen flik efter Folk: Forma, där alla kan föreslå och rösta och Redaktionen sätter märken (filtrera på Nya, Behöver mer diskussion, Planerade, Klara och Stängda), och Grundprinciper, som alla kan kommentera.', '1.242'],

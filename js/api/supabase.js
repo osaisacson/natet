@@ -333,6 +333,8 @@ export const api = {
     if (on) { const { error } = await sb.from('group_friends').insert({ group_id: groupId, friend_id: friendId, created_by: needMe() }); if (error && error.code !== '23505') throw new Error(translate(error.message)); }
     else ok(await sb.from('group_friends').delete().eq('group_id', groupId).eq('friend_id', friendId));
   },
+  // Neka en kopplingsförfrågan: den tas bort, utan notis till den andra gruppen.
+  async declineFriend(groupId, fromId) { ok(await sb.rpc('decline_group_friend', { p_group: groupId, p_from: fromId })); },
   async listFriendships() { return ok(await sb.from('group_friends').select('group_id, friend_id')); },
   // Gruppadmin: medlemmar att verifiera i de grupper man är admin för (en rad per grupp i notiserna).
   async adminGroupsTodo() {

@@ -424,6 +424,13 @@ export const api = {
       adminLog(groupId, on ? 'friend' : 'unfriend', friendId, !on ? `tog bort kopplingen till ${name}` : mutual ? `bekräftade kopplingen med ${name}` : `skickade en kopplingsförfrågan till ${name}`);
       if (on && mutual) adminLog(friendId, 'friend', groupId, 'bekräftade kopplingen');
     } db.groupFriends = db.groupFriends.filter((f) => !(f.group_id === groupId && f.friend_id === friendId)); if (on) db.groupFriends.push({ group_id: groupId, friend_id: friendId, created_at: now() }); persist(); },
+  // Neka en kopplingsförfrågan: den tas bort, utan notis till den andra gruppen.
+  async declineFriend(groupId, fromId) {
+    needAdmin(groupId); db.groupFriends ??= [];
+    if (!db.groupFriends.some((f) => f.group_id === fromId && f.friend_id === groupId)) return;
+    db.groupFriends = db.groupFriends.filter((f) => !(f.group_id === fromId && f.friend_id === groupId));
+    adminLog(groupId, 'unfriend', fromId, `nekade kopplingen från ${groupOf(fromId)?.name || 'en grupp'}`); persist();
+  },
   async listFriendships() { return clone(db.groupFriends || []); },
   async adminGroupsTodo() {
     const me = db.session; if (!me) return [];
