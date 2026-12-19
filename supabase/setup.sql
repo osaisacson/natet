@@ -4020,3 +4020,9 @@ update public.editor_log set summary = replace(replace(replace(summary, 'verifie
 where action in ('group_review', 'group_verify');
 update public.group_admin_log set summary = replace(replace(replace(summary, 'verifierade gruppen som aktör (Redaktionen)', 'godkände gruppen som aktör (Redaktionen)'), 'verifierade gruppen (Redaktionen)', 'godkände gruppen (Redaktionen)'), 'tog bort verifieringen av gruppen', 'tog bort godkännandet av gruppen')
 where kind = 'settings' and summary like '%verifier%gruppen%';
+
+
+-- ---------- 079: Torget, Låna ----------
+-- 079: Torget (förut Marknad) får valet Låna - någon vill låna något (inget pris).
+alter table public.posts drop constraint if exists posts_stance_check;
+alter table public.posts add constraint posts_stance_check check (stance is null or stance in ('behovs', 'finns', 'tips', 'saljes', 'kopes', 'skankes', 'bytes', 'lanas'));

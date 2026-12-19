@@ -1,6 +1,6 @@
 import { locale, lang } from './i18n.js';
 // Typ av inlägg.
-const POST_TYPES = { vanlig: 'Vanlig post', finansiering: 'Tillgänglig finansiering', lokal: 'Resurs att låna eller hyra', marknad: 'Marknad' };
+const POST_TYPES = { vanlig: 'Vanlig post', finansiering: 'Tillgänglig finansiering', lokal: 'Resurs att låna eller hyra', marknad: 'Torget' };
 export const postType = (p) => p.kind || (p.fin_total != null ? 'finansiering' : 'vanlig');
 
 // Resurser (sparas som typen "lokal"): vad det är och vad det kostar. Lokaler, verktyg, maskiner, mark, fordon …
@@ -10,11 +10,13 @@ export const SPACE_COSTS = { gratis: 'Gratis', gentjanst: 'Mot gentjänst', kost
 // Commons (lokal) har bara det som finns att låna - äldre "behövs"-inlägg visas inte där.
 export const STANCES = {
   finansiering: { behovs: 'Behövs', finns: 'Finns', tips: 'Tips' },
-  marknad: { saljes: 'Säljes', kopes: 'Köpes', skankes: 'Bortskänkes', bytes: 'Bortbytes' },
+  marknad: { saljes: 'Säljes', kopes: 'Köpes', skankes: 'Bortskänkes', bytes: 'Bortbytes', lanas: 'Lånas' },
 };
+// Torget: valen i listorna (filter och nytt inlägg). Märket på inlägget säger fortfarande Säljes, Köpes …
+export const MARKET_CHOICES = { saljes: 'Sälj', kopes: 'Köp', skankes: 'Skänk', bytes: 'Byt', lanas: 'Låna' };
 // Förvalt läge per typ.
 // Marknad utan pris: det som skänks eller byts bort.
-export const FREE_STANCES = ['skankes', 'bytes'];
+export const FREE_STANCES = ['skankes', 'bytes', 'lanas'];   // Lånas: någon vill låna något
 export const STANCE_DEFAULT = { finansiering: 'finns', lokal: 'finns', marknad: 'saljes' };
 export const stanceOf = (p) => p.stance || STANCE_DEFAULT[postType(p)] || null;
 // Marknad: "40 kr/kg", "25 kg" (enheten bara om den finns).

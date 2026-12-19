@@ -163,7 +163,7 @@ export function AuthView() {
 // Det man skriver begränsar alla flikar samtidigt; siffran på varje flik visar hur många träffar den har.
 // Samma ordning som flikarna i flödet: Flöde, Forum, Kalender, Finansiering, Resurser, Marknad - plus grupper, folk och minnet.
 const SEARCH_TABS = [['grupper', 'Grupper'], ['folk', 'Folk'], ['poster', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'],
-  ['finansiering', 'Finansiering'], ['lokaler', 'Commons'], ['marknad', 'Marknad'], ['minne', 'Bibliotek']];
+  ['finansiering', 'Finansiering'], ['lokaler', 'Commons'], ['marknad', 'Torget'], ['minne', 'Bibliotek']];
 const OLD_TABS = { inlagg: 'poster', personer: 'folk' };
 
 export function Search({ tab: initialTab, tags: initialTags }) {

@@ -819,7 +819,7 @@ function RaiseBox({ post: p, full = false, onChange }) {
 
 // Marknad: pris, mängd och en knapp för att höra av sig till säljaren (eller köparen).
 function MarketInfo({ post: p }) {
-  const buying = stanceOf(p) === 'kopes', swapping = stanceOf(p) === 'bytes', giving = stanceOf(p) === 'skankes' || swapping;
+  const borrowing = stanceOf(p) === 'lanas', buying = stanceOf(p) === 'kopes' || borrowing, swapping = stanceOf(p) === 'bytes', giving = stanceOf(p) === 'skankes' || swapping;
   const soldOut = !buying && p.quantity != null && Number(p.quantity) === 0;
   const parts = [
     p.amount != null && !giving && (buying ? `Kan betala ${fmtPrice(p.amount, p.unit)}` : fmtPrice(p.amount, p.unit)),
@@ -830,7 +830,7 @@ function MarketInfo({ post: p }) {
   if (!soldOut && !parts.length && mine) return null;
   return html`<div class=${'market-info' + (soldOut ? ' sold-out' : '')}>
     ${(soldOut || parts.length > 0) && html`<span>${soldOut ? html`<b>${swapping ? 'Bortbytt' : giving ? 'Bortskänkt' : 'Slutsålt'}</b>` : parts.map((x, i) => html`${i > 0 && ' · '}${i === 0 ? html`<b>${x}</b>` : x}`)}</span>`}
-    ${!mine && !soldOut && html`<a class="btn small" href=${'#/meddelanden/' + p.author_id}>${buying ? 'Jag har' : swapping ? 'Jag vill byta' : giving ? 'Jag vill ha' : 'Köp'}</a>`}
+    ${!mine && !soldOut && html`<a class="btn small" href=${'#/meddelanden/' + p.author_id}>${borrowing ? 'Jag kan låna ut' : buying ? 'Jag har' : swapping ? 'Jag vill byta' : giving ? 'Jag vill ha' : 'Köp'}</a>`}
   </div>`;
 }
 
@@ -1001,7 +1001,7 @@ function CommentNode({ c, post, children, depth, onChange, since }) {
 }
 
 // Inlägg på en profil eller grupp, uppdelade som flikarna i flödet. Bara flikar med inlägg visas.
-const TYPE_TABS = [['flode', 'Flöde'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['marknad', 'Marknad']];
+const TYPE_TABS = [['flode', 'Flöde'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['marknad', 'Torget']];
 const typeTab = (p) => (p.is_event ? 'evenemang' : postType(p) === 'vanlig' ? 'flode' : postType(p));
 // extra: egna flikar längst till höger, t.ex. [['medlemmar', 'Medlemmar', 12, () => html`…`]]. tab/onTab: styr vald flik utifrån.
 // Bred skärm (från 1100 px): grupp-, aktörs- och personsidor blir egna webbsidor. Smalare: den vanliga layouten.

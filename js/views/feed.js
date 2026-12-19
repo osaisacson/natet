@@ -9,7 +9,7 @@ import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields, AudienceSteps, StepSection } from '../audience.js';
 import { useMyPledges, raiseState, useWide, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow, GroupAvatarBadge, editorialRing } from '../ui.js';
-import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, STANCE_DEFAULT, FREE_STANCES, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
+import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, MARKET_CHOICES, STANCE_DEFAULT, FREE_STANCES, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
 
@@ -198,7 +198,7 @@ function SinceLast() {
 
 // På datorn ligger kalendern, kartan, nätverket och folk i en spalt till höger i stället för som flikar.
 const SIDE_TABS = ['evenemang', 'karta', 'natverk', 'folk'];
-const TABS = [['flode', 'Flöde'], ['marknad', 'Marknad'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['bibliotek', 'Bibliotek'], ['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk'], ['feedback', 'Feedback']];
+const TABS = [['flode', 'Flöde'], ['marknad', 'Torget'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['bibliotek', 'Bibliotek'], ['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk'], ['feedback', 'Feedback']];
 
 // Överst under Pengar behövs: hur mycket man själv har lovat, så att man inte lovar för mycket.
 function PledgeSummary() {
@@ -549,7 +549,7 @@ export function Home({ tab: startTab, startNew = false }) {
       <div class="chips">${chipList([['', 'Allt'], ...Object.values(SPACE_COSTS).map((v) => [v, v])], cost, setCost)}</div>
     <//>`}
     ${tab === 'marknad' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök på marknaden" open=${showFilters} setOpen=${setShowFilters} active=${stances.marknad !== 'alla' || priceOn} addTab="marknad">
-      <div class="chips">${chipList([['alla', 'Allt'], ...Object.entries(STANCES.marknad)], stances.marknad, (v) => setStance('marknad', v))}</div>
+      <div class="chips">${chipList([['alla', 'Allt'], ...Object.entries(MARKET_CHOICES)], stances.marknad, (v) => setStance('marknad', v))}</div>
     <//>`}
 
     ${tab === 'karta' ? html`<div class="map-wrap"><${MapPanel} place=${place} groups=${(groups.data || []).filter(groupMatch)} />
@@ -564,7 +564,7 @@ export function Home({ tab: startTab, startNew = false }) {
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`} />`
       : posts.loading && !posts.data ? html`<${FeedSkeleton} />` : posts.error ? html`<${ErrorBox} error=${posts.error} />`
       : shown.length === 0 && !posts.done ? html`<${FeedSkeleton} n=${1} />`
-      : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om finansiering', lokal: 'Inget i Commons', marknad: { kopes: 'Inget efterfrågat', saljes: 'Inget till salu', skankes: 'Inget som skänks bort', bytes: 'Inget som byts bort' }[stances.marknad] || 'Inget på marknaden' }[tab]} i ${where}${(fn || cost || q.trim() || (tab === 'marknad' && (priceOn || stances.marknad !== 'alla'))) ? ' som matchar' : ' än'}.
+      : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om finansiering', lokal: 'Inget i Commons', marknad: { kopes: 'Inget efterfrågat', saljes: 'Inget till salu', skankes: 'Inget som skänks bort', bytes: 'Inget som byts bort', lanas: 'Inget som någon vill låna' }[stances.marknad] || 'Inget på torget' }[tab]} i ${where}${(fn || cost || q.trim() || (tab === 'marknad' && (priceOn || stances.marknad !== 'alla'))) ? ' som matchar' : ' än'}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
       : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`${i === caughtUp && html`<div class="caught-up" key="ikapp"><span>Du är ikapp</span></div>`}<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
     ${!['evenemang', 'forum', 'karta', 'natverk', 'folk', 'bibliotek', 'feedback'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
@@ -629,10 +629,10 @@ export function PostView({ id }) {
 const plusDays = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
 
 // Typerna man väljer mellan när man lägger upp något. Evenemang sparas som ett vanligt inlägg med datum, tid och plats.
-const FORM_TYPES = { vanlig: 'Vanlig post', evenemang: 'Evenemang', finansiering: 'Tillgänglig finansiering', lokal: 'Resurs att låna eller hyra', marknad: 'Marknad' };
+const FORM_TYPES = { vanlig: 'Vanlig post', evenemang: 'Evenemang', finansiering: 'Tillgänglig finansiering', lokal: 'Resurs att låna eller hyra', marknad: 'Torget' };
 // Korta namn i typväljaren överst i formuläret.
-const TYPE_SHORT = { vanlig: 'Inlägg', evenemang: 'Evenemang', finansiering: 'Finansiering', lokal: 'Resurs', marknad: 'Marknad' };
-const TYPE_TITLE = { vanlig: 'Nytt inlägg', evenemang: 'Nytt evenemang', finansiering: 'Finansiering', lokal: 'Resurs', marknad: 'Marknad' };
+const TYPE_SHORT = { vanlig: 'Inlägg', evenemang: 'Evenemang', finansiering: 'Finansiering', lokal: 'Resurs', marknad: 'Torget' };
+const TYPE_TITLE = { vanlig: 'Nytt inlägg', evenemang: 'Nytt evenemang', finansiering: 'Finansiering', lokal: 'Resurs', marknad: 'Torget' };
 
 // Chips att välja bland. Plus-chippen först öppnar ett litet fält: börja skriva för att välja ett befintligt eller lägga till ett nytt.
 function ChipPicker({ options, selected, onChange, placeholder }) {
@@ -810,9 +810,9 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           class=${type === k ? 'on' : ''} onClick=${() => setType(k)}>${label}</button>`)}
       </div>`}
 
-      ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Säljes, köpes eller bortskänkes' }[type]}>
+      ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Sälj, köp, skänk, byt eller låna' }[type]}>
         ${Object.entries(STANCES[type]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stance === k}
-          class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, marknad: { saljes: 'Säljes', kopes: 'Köpes', skankes: 'Bortskänkes', bytes: 'Bortbytes' } }[type][k]}</button>`)}
+          class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, marknad: MARKET_CHOICES }[type][k]}</button>`)}
       </div>`}
 
       <div class="mode-switch" role="radiogroup" aria-label="Bild eller text">
@@ -846,7 +846,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
 
       <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
         placeholder=${((type === 'finansiering' ? { behovs: 'Vad behöver ni pengar till, och varför?', finns: 'Vad kan pengarna sökas för, vem kan söka och hur?', tips: 'Vilken fond, vilket bidrag eller stöd? Klistra in en länk.' }[stance]
-          : type === 'marknad' ? (stance === 'bytes' ? 'Vad byter du bort, och vad vill du ha i stället? T.ex. "Byter tomatplantor mot squashplantor."' : stance === 'skankes' ? 'Vad skänker du bort, och hur får man tag på det? T.ex. "Två kartonger barnkläder, hämtas i Hägersten."' : stance === 'kopes' ? 'Vad vill du köpa? T.ex. "Köper 10 kg äpplen till must."' : 'Vad säljer du, och hur får man tag på det? T.ex. "Ekologiska ägg från gården, hämtas i Sanna."')
+          : type === 'marknad' ? (stance === 'lanas' ? 'Vad vill du låna, och hur länge? T.ex. "Lånar en släpkärra en helg i maj."' : stance === 'bytes' ? 'Vad byter du bort, och vad vill du ha i stället? T.ex. "Byter tomatplantor mot squashplantor."' : stance === 'skankes' ? 'Vad skänker du bort, och hur får man tag på det? T.ex. "Två kartonger barnkläder, hämtas i Hägersten."' : stance === 'kopes' ? 'Vad vill du köpa? T.ex. "Köper 10 kg äpplen till must."' : 'Vad säljer du, och hur får man tag på det? T.ex. "Ekologiska ägg från gården, hämtas i Sanna."')
           : type === 'lokal' ? 'Var finns det, när går det att låna och hur bokar man?'
           : type === 'evenemang' ? 'Vad händer? Vem är välkommen?' : null) || 'Skriv något…') + ' @någon · # tagga · / fler val'} />
 
@@ -952,9 +952,9 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           onDone=${(file) => { update(cropping, { file, preview: URL.createObjectURL(file), media_type: 'image' }); setCropping(null); }} />`}`}
       <//>
       ${hasDetails && html`<${StepSection} n=${3} label="Detaljer" state=${a.step < 1 || !started ? 'later' : mediaOpen ? 'next' : 'open'} onHead=${mediaOpen ? () => setMediaOpen(false) : null}>
-      ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Säljes, köpes eller bortskänkes' }[type]}>
+      ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Sälj, köp, skänk, byt eller låna' }[type]}>
         ${Object.entries(STANCES[type]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stance === k}
-          class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, marknad: { saljes: 'Säljes', kopes: 'Köpes', skankes: 'Bortskänkes', bytes: 'Bortbytes' } }[type][k]}</button>`)}
+          class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, marknad: MARKET_CHOICES }[type][k]}</button>`)}
       </div>`}
 
       ${raising && html`<section class="field fin-form simple raise-form">
@@ -1033,7 +1033,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
 
       <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
         placeholder=${((type === 'finansiering' ? { behovs: 'Vad behöver ni pengar till, och varför?', finns: 'Vad kan pengarna sökas för, vem kan söka och hur?', tips: 'Vilken fond, vilket bidrag eller stöd? Klistra in en länk.' }[stance]
-          : type === 'marknad' ? (stance === 'bytes' ? 'Vad byter du bort, och vad vill du ha i stället? T.ex. "Byter tomatplantor mot squashplantor."' : stance === 'skankes' ? 'Vad skänker du bort, och hur får man tag på det? T.ex. "Två kartonger barnkläder, hämtas i Hägersten."' : stance === 'kopes' ? 'Vad vill du köpa? T.ex. "Köper 10 kg äpplen till must."' : 'Vad säljer du, och hur får man tag på det? T.ex. "Ekologiska ägg från gården, hämtas i Sanna."')
+          : type === 'marknad' ? (stance === 'lanas' ? 'Vad vill du låna, och hur länge? T.ex. "Lånar en släpkärra en helg i maj."' : stance === 'bytes' ? 'Vad byter du bort, och vad vill du ha i stället? T.ex. "Byter tomatplantor mot squashplantor."' : stance === 'skankes' ? 'Vad skänker du bort, och hur får man tag på det? T.ex. "Två kartonger barnkläder, hämtas i Hägersten."' : stance === 'kopes' ? 'Vad vill du köpa? T.ex. "Köper 10 kg äpplen till must."' : 'Vad säljer du, och hur får man tag på det? T.ex. "Ekologiska ägg från gården, hämtas i Sanna."')
           : type === 'lokal' ? 'Var finns det, när går det att låna och hur bokar man?'
           : type === 'evenemang' ? 'Vad händer? Vem är välkommen?' : null) || 'Skriv något…') + ' @någon · # tagga · / fler val'} />
 
