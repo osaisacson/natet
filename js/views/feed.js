@@ -668,6 +668,9 @@ function ChipPicker({ options, selected, onChange, placeholder }) {
   </div>`;
 }
 
+// Förvalt när man lägger upp något: på Torget är det Låna. (Gamla inlägg utan val räknas fortfarande som Säljes.)
+const NEW_STANCE = { ...STANCE_DEFAULT, marknad: 'lanas' };
+
 export function Compose({ groupId: initialGroup, type: initialType, stance: initialStance, editId, embedded = false }) {
   const s = useStore();
   const editing = !!editId;
@@ -692,12 +695,12 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   const [cost, setCost] = useState('gratis');
   const [price, setPrice] = useState('');
   // Finansiering och resurser: behövs / finns (/ tips), plus valfritt belopp och sista dag.
-  const [stance, setStance] = useState(initialStance || STANCE_DEFAULT[initialType] || 'finns');
+  const [stance, setStance] = useState(initialStance || NEW_STANCE[initialType] || 'finns');
   const [unit, setUnit] = useState('');
   const [quantity, setQuantity] = useState('');
   const [amount, setAmount] = useState('');
   // Byter man typ och valet saknas där (t.ex. Tips för resurser) blir det Finns.
-  useEffect(() => { if (!STANCES[type]?.[stance]) setStance(STANCE_DEFAULT[type] || 'finns'); }, [type]);
+  useEffect(() => { if (!STANCES[type]?.[stance]) setStance(NEW_STANCE[type] || 'finns'); }, [type]);
   const [deadline, setDeadline] = useState('');
   const [timed, setTimed] = useState(false);   // Marknad: tidsbestämt, med slutdatum
   // Pengar behövs = insamling: vart pengarna ska swishas (förifyllt med det man använde senast).
@@ -845,7 +848,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           onDone=${(file) => { update(cropping, { file, preview: URL.createObjectURL(file), media_type: 'image' }); setCropping(null); }} />`}
 
       <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
-        placeholder=${((type === 'finansiering' ? { behovs: 'Vad behöver ni pengar till, och varför?', finns: 'Vad kan pengarna sökas för, vem kan söka och hur?', tips: 'Vilken fond, vilket bidrag eller stöd? Klistra in en länk.' }[stance]
+        placeholder=${type === 'marknad' ? '' : ((type === 'finansiering' ? { behovs: 'Vad behöver ni pengar till, och varför?', finns: 'Vad kan pengarna sökas för, vem kan söka och hur?', tips: 'Vilken fond, vilket bidrag eller stöd? Klistra in en länk.' }[stance]
           : type === 'marknad' ? (stance === 'lanas' ? 'Vad vill du låna, och hur länge? T.ex. "Lånar en släpkärra en helg i maj."' : stance === 'bytes' ? 'Vad byter du bort, och vad vill du ha i stället? T.ex. "Byter tomatplantor mot squashplantor."' : stance === 'skankes' ? 'Vad skänker du bort, och hur får man tag på det? T.ex. "Två kartonger barnkläder, hämtas i Hägersten."' : stance === 'kopes' ? 'Vad vill du köpa? T.ex. "Köper 10 kg äpplen till must."' : 'Vad säljer du, och hur får man tag på det? T.ex. "Ekologiska ägg från gården, hämtas i Sanna."')
           : type === 'lokal' ? 'Var finns det, när går det att låna och hur bokar man?'
           : type === 'evenemang' ? 'Vad händer? Vem är välkommen?' : null) || 'Skriv något…') + ' @någon · # tagga · / fler val'} />
@@ -1032,7 +1035,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       ${mode === 'text' && html`<input class="title-input" value=${title} maxlength="140" onInput=${(e) => setTitle(e.target.value)} placeholder="Rubrik" aria-label="Rubrik" />`}
 
       <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
-        placeholder=${((type === 'finansiering' ? { behovs: 'Vad behöver ni pengar till, och varför?', finns: 'Vad kan pengarna sökas för, vem kan söka och hur?', tips: 'Vilken fond, vilket bidrag eller stöd? Klistra in en länk.' }[stance]
+        placeholder=${type === 'marknad' ? '' : ((type === 'finansiering' ? { behovs: 'Vad behöver ni pengar till, och varför?', finns: 'Vad kan pengarna sökas för, vem kan söka och hur?', tips: 'Vilken fond, vilket bidrag eller stöd? Klistra in en länk.' }[stance]
           : type === 'marknad' ? (stance === 'lanas' ? 'Vad vill du låna, och hur länge? T.ex. "Lånar en släpkärra en helg i maj."' : stance === 'bytes' ? 'Vad byter du bort, och vad vill du ha i stället? T.ex. "Byter tomatplantor mot squashplantor."' : stance === 'skankes' ? 'Vad skänker du bort, och hur får man tag på det? T.ex. "Två kartonger barnkläder, hämtas i Hägersten."' : stance === 'kopes' ? 'Vad vill du köpa? T.ex. "Köper 10 kg äpplen till must."' : 'Vad säljer du, och hur får man tag på det? T.ex. "Ekologiska ägg från gården, hämtas i Sanna."')
           : type === 'lokal' ? 'Var finns det, när går det att låna och hur bokar man?'
           : type === 'evenemang' ? 'Vad händer? Vem är välkommen?' : null) || 'Skriv något…') + ' @någon · # tagga · / fler val'} />
