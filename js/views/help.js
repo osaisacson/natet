@@ -173,7 +173,7 @@ export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Läg
     <${MentionField} autofocus rows="3" value=${body} onChange=${setBody} aria-label=${placeholder} toolbar />
     <div class="fb-compose-actions">
       <button type="button" class="btn small" onClick=${() => { setOpen(false); setBody(''); onCancel?.(); }}>Avbryt</button>
-      <button class="btn small primary" disabled=${busy || !body.trim()}>${busy ? 'Skickar…' : submitLabel || (placeholder.startsWith('Svara') ? 'Svara' : 'Kommentera')}</button></div>
+      <button class="btn small primary" disabled=${busy || !body.trim()}>${busy ? 'Skickar…' : submitLabel || 'Skicka'}</button></div>
   </form>`;
 }
 
@@ -286,7 +286,7 @@ export function BotThread({ id = null, at, name, href = null, text, actions = []
       <div class="fb-c-text">${href ? html`<a class="adm-name" href=${href}>${name}</a>` : html`<strong>${name}</strong>`}${text ? ' ' : ''}${text}</div>
       <${ActionPicker} actions=${actions} status=${todo ? null : status} statusIcon=${todo ? null : statusIcon} busy=${busy} />
       <div class="fb-c-actions"><button onClick=${() => setReplying(true)}><${Icon} name="chat" size=${15} /> Svara</button></div>
-      ${replying && html`<${Reply} autofocus placeholder="Svara" submitLabel="Svara"
+      ${replying && html`<${Reply} autofocus placeholder="Svara"
         onSend=${async (body) => { const ok = await attempt(() => onReply(body)); if (ok) { setReplying(false); reload(); } return ok; }} onCancel=${() => setReplying(false)} />`}
       ${items.map((it) => it.type === 'event'
         ? html`<${LogEntry} key=${it.l.id} l=${it.l} chip=${chipOf(it.l)} onUndo=${undoOf(it.l)} />`

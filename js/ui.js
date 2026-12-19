@@ -911,7 +911,7 @@ function InlineComments({ id, onCount }) {
       : post.data.comments.length > 0 && html`<${Comments} post=${post.data} onChange=${post.reload} since=${prev?.at || null} />`}
     <form class="comment-form inline" onSubmit=${send}>
       <${MentionField} as="input" value=${body} onChange=${setBody} aria-label="Kommentar" toolbar autofocus />
-      <button class="link strong" disabled=${!body.trim() || busy}>Publicera</button>
+      <button class="link strong" disabled=${!body.trim() || busy}>Skicka</button>
     </form></div>`;
 }
 

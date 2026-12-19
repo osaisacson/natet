@@ -619,7 +619,7 @@ export function PostView({ id }) {
           </section>
           <form class="comment-form" onSubmit=${send}>
             <${MentionField} as="input" value=${body} onChange=${setBody} aria-label="Kommentar" toolbar />
-            <button class="link strong" disabled=${!body.trim() || busy}>Publicera</button>
+            <button class="link strong" disabled=${!body.trim() || busy}>Skicka</button>
           </form>
         </div>
       </div>`}
