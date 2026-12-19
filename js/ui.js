@@ -908,7 +908,10 @@ function InlineComments({ id, onCount, onClose }) {
   const [prev] = useState(() => postSeen(id));
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
-  const box = useCommentBox();
+  // Öppnar man kommentarerna (eller trycker i rutan) blir det här rutan som är öppen - andra svarsrutor stängs.
+  const key = 'c:' + id;
+  const box = useCommentBox(key);
+  useEffect(() => { setCommentBox(key); }, [key]);
   useEffect(() => {
     if (!post.data) return;
     const n = post.data.comment_count ?? post.data.comments.length;
@@ -922,7 +925,7 @@ function InlineComments({ id, onCount, onClose }) {
   return html`<div class="inline-comments">
     ${post.loading && !post.data ? html`<${Loading} />` : post.error ? html`<${ErrorBox} error=${post.error} />`
       : post.data.comments.length > 0 && html`<${Comments} post=${post.data} onChange=${post.reload} since=${prev?.at || null} />`}
-    ${!box && html`<form class="comment-form inline" onSubmit=${send}>
+    ${(!box || box === key) && html`<form class="comment-form inline" onSubmit=${send} onFocusCapture=${() => box !== key && setCommentBox(key)}>
       <${MentionField} as="input" value=${body} onChange=${setBody} aria-label="Kommentar" toolbar autofocus />
       <span class="cf-btns"><button type="button" class="link-quiet" onClick=${() => { setBody(''); onClose?.(); }}>Avbryt</button>
         <button class="link strong" disabled=${!body.trim() || busy}>Skicka</button></span>

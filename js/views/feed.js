@@ -8,7 +8,7 @@ import { tabSeen, markTab, postSeen, markPost } from '../seen.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields, AudienceSteps, StepSection } from '../audience.js';
-import { useMyPledges, raiseState, useWide, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow, GroupAvatarBadge, editorialRing, useCommentBox } from '../ui.js';
+import { useMyPledges, raiseState, useWide, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow, GroupAvatarBadge, editorialRing, useCommentBox, setCommentBox } from '../ui.js';
 import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, MARKET_CHOICES, STANCE_DEFAULT, FREE_STANCES, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
@@ -601,7 +601,8 @@ export function PostView({ id }) {
   useEffect(() => { if (post.data) markPost(id, post.data.comment_count ?? post.data.comments?.length ?? 0); }, [post.data]);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
-  const box = useCommentBox();
+  const key = 'c:' + id;
+  const box = useCommentBox(key);
   async function send(e) {
     e.preventDefault();
     setBusy(true);
@@ -618,7 +619,7 @@ export function PostView({ id }) {
             <h2 class="section-title">Kommentarer${post.data.finance ? ' och ansökningar' : ''}</h2>
             <${Comments} post=${post.data} onChange=${post.reload} since=${prev?.at || null} />
           </section>
-          ${!box && html`<form class="comment-form" onSubmit=${send}>
+          ${(!box || box === key) && html`<form class="comment-form" onSubmit=${send} onFocusCapture=${() => box !== key && setCommentBox(key)}>
             <${MentionField} as="input" value=${body} onChange=${setBody} aria-label="Kommentar" toolbar />
             <span class="cf-btns"><button type="button" class="link-quiet" disabled=${!body} onClick=${() => setBody('')}>Avbryt</button>
               <button class="link strong" disabled=${!body.trim() || busy}>Skicka</button></span>
