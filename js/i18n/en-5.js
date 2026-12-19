@@ -480,4 +480,5 @@ export default {
   'Du lade upp det här anonymt - bara du ser det': 'You posted this anonymously - only you can see that',
   'Ett anonymt inlägg förblir anonymt.': 'An anonymous post stays anonymous.',
   'Du kan lägga upp inlägg anonymt - det sista valet under Relaterar till. Ingen ser vem som lagt upp det, och det syns inte på någon profil, bara i flikarna där det hör hemma.': 'You can post anonymously - the last choice under Related to. Nobody sees who posted it, and it doesn’t show on any profile, only in the tabs where it belongs.',
+  'Relevant för': 'Relevant to',
 };
