@@ -89,7 +89,8 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
         }
         // Få grupper ska inte bli jättestora cirklar: ingen ritas större än NODE_MAX px i radie på skärmen.
         const rMax = Math.max(...nodes.map((n) => n.r));
-        const pad = 14, k = Math.max(0.1, Math.min(1.5, NODE_MAX / rMax, (W - pad * 2) / (x1 - x0), (H - pad * 2) / (y1 - y0)));
+        // Börjar lite utzoomat (0.8), så nätverket får luft runt sig.
+        const pad = 24, k = Math.max(0.1, 0.8 * Math.min(1.5, NODE_MAX / rMax, (W - pad * 2) / (x1 - x0), (H - pad * 2) / (y1 - y0)));
         svg.call(zoom.transform, d3.zoomIdentity.scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
       };
 
