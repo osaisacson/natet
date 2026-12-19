@@ -234,6 +234,28 @@ function NewThread({ forum, onDone, startNew, kind = 'forslag' }) {
   </form>`;
 }
 
+// Feedback via + längst ner: bara rubrik, text och Skicka. Sedan hamnar man i Feedback-fliken.
+export function FeedbackCompose() {
+  const forum = useAsync(() => api.getForum('feedback'), []);
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault();
+    if (!forum.data || needAccount('skriva i forumet')) return;
+    setBusy(true);
+    const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.data.id, kind: 'forslag' }), 'Publicerat - nu kan andra rösta och kommentera');
+    setBusy(false);
+    if (id) { try { sessionStorage.setItem('tab', 'feedback'); sessionStorage.setItem('fb-part', 'forslag'); } catch { /* ok */ } go('/'); }
+  }
+  return html`<form class="fb-compose fb-compose-new fb-plus" onSubmit=${submit}>
+    <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder="Rubrik" aria-label="Rubrik" />
+    <${MentionField} rows="6" value=${body} onChange=${setBody} aria-label="Text" />
+    <div class="fb-compose-actions">
+      <button class="btn small primary" disabled=${busy || !forum.data || title.trim().length < 3}>${busy ? 'Skickar…' : 'Skicka'}</button></div>
+  </form>`;
+}
+
 // ---------- En tråd ----------
 export function ThreadView({ id }) {
   const s = useStore();

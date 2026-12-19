@@ -3,7 +3,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshBadges, onRefresh, refreshMe } from '../store.js';
 
-import { ForumHome, forumHere, FeedbackTab } from './forum.js';
+import { ForumHome, forumHere, FeedbackTab, FeedbackCompose } from './forum.js';
 import { tabSeen, markTab, postSeen, markPost } from '../seen.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
@@ -1052,8 +1052,8 @@ const TAB_TYPE = { flode: 'vanlig', evenemang: 'evenemang', finansiering: 'finan
 const TYPE_TAB = { vanlig: 'flode', evenemang: 'evenemang', finansiering: 'finansiering', lokal: 'lokal', marknad: 'marknad' };
 export const tabForType = (t) => TYPE_TAB[t] || null;
 // Forum, Karta och Nätverk har sitt eget + (nytt samtal, ny grupp, ny koppling). Bibliotek och Feedback går inte att lägga upp i
-// härifrån: Biblioteket kurerar inlägg som redan finns, och feedback skrivs i Feedback-fliken. + där blir ett vanligt inlägg.
-const POST_TABS = TABS.filter(([k]) => !['forum', 'karta', 'natverk', 'folk', 'bibliotek', 'feedback'].includes(k));
+// härifrån: Biblioteket kurerar inlägg som redan finns (+ där blir ett vanligt inlägg). Feedback är bara rubrik, text och Skicka.
+const POST_TABS = TABS.filter(([k]) => !['forum', 'karta', 'natverk', 'folk', 'bibliotek'].includes(k));
 export function NewPost({ tab: startTab, stance, groupId, switchable = false }) {
   const [tab, setTab] = useState(POST_TABS.some(([k]) => k === startTab) ? startTab : 'flode');
   const bar = useRef();
@@ -1089,6 +1089,6 @@ ${switchable ? html`<div class="type-line" role="tablist" aria-label="Vad vill d
       ${POST_TABS.map(([k, label]) => html`<button type="button" role="tab" key=${k} data-tab=${k} aria-selected=${tab === k} class=${tab === k ? 'on' : ''}
         onClick=${() => choose(k)}>${label}</button>`)}
     </div>` : html`<div ref=${bar} hidden></div>`}
-    ${html`<${Compose} key=${tab} embedded type=${TAB_TYPE[tab]} stance=${tab === startTab ? stance : undefined} groupId=${groupId} />`}
+    ${tab === 'feedback' ? html`<${FeedbackCompose} key="fb" />` : html`<${Compose} key=${tab} embedded type=${TAB_TYPE[tab]} stance=${tab === startTab ? stance : undefined} groupId=${groupId} />`}
   </div>`;
 }
