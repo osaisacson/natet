@@ -224,7 +224,7 @@ export function GroupView({ id }) {
           : admin && html`<a class="gs-empty" href=${`#/grupp/${id}/installningar`}><${Icon} name="map" size=${18} /> Lägg till en adress så syns gruppen på kartan</a>`}
         ${placeText(grp) && html`<div class="gs-place">${placeText(grp)}</div>`}
         ${admin && grp.friends_enabled !== false && !grp.friends.length && html`<button type="button" class="gs-empty" onClick=${() => setAddingFriend(true)}><${Icon} name="add" size=${18} /> Lägg till en koppling</button>`}
-        ${grp.friends.length > 0 && html`<div class="gs-block"><div class="gs-label">Nätverk</div><div class="gs-net"><${NetworkPanel} focus=${id} /></div></div>`}
+        ${grp.friends.length > 0 && html`<div class="gs-block"><div class="gs-label">Nätverk${admin && grp.friends_enabled !== false && html`<button type="button" class="link small hs-add" onClick=${() => setAddingFriend(true)}>+ Lägg till</button>`}</div><div class="gs-net"><${NetworkPanel} focus=${id} /></div></div>`}
         <details class="gs-fold gs-folk" open=${folkOpen} onToggle=${(e) => setFolkOpen(e.currentTarget.open)}>
           <summary><span>Folk</span><span class="gs-n">${approved.length}</span></summary>
           ${members()}
@@ -255,7 +255,8 @@ export function GroupView({ id }) {
     <${TypedPostGrid} posts=${list} showAuthor empty="Gruppen har inga inlägg än." tab=${tab} onTab=${setTab} ownGroup=${id}
       extra=${!adminish ? [] : [...(mapGroups.length ? [['karta', 'Karta', mapGroups.length, () => html`<${MapPanel} groups=${mapGroups} zoom=${14} compact />`]] : []),
         // Nätverket och under det Vännerna; att lägga till en vän görs uppe till höger i fliken.
-        ...(links > 0 ? [['natverk', 'Nätverk', links, () => html`<div class="net-sec">
+        // Admins ser alltid fliken, så de kan lägga till en koppling även när det inte finns några än.
+        ...(links > 0 || (admin && grp.friends_enabled !== false) ? [['natverk', 'Nätverk', links, () => html`<div class="net-sec">
           ${admin && grp.friends_enabled !== false && html`<div class="net-sec-head"><button type="button" class="link small hs-add" onClick=${() => setAddingFriend(true)}>+ Lägg till</button></div>`}
           ${links > 0 ? html`<${NetworkPanel} focus=${id} />` : html`<div class="pad-x net-empty">${netText}</div>`}
           ${admin && showFriends && grp.friends.length > 0 && html`<div class="label pad-x label-info">Kopplingar ${friendInfoBtn}</div>${friendInfoText}${friendRow}`}</div>`]] : []),

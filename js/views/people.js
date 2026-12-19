@@ -285,7 +285,6 @@ export function Profile({ id, showFollows = false }) {
     s.me.is_editor && ['Ta bort användaren', async () => { if (await editorDelete('user', id, `användaren ${user.name} och allt hen lagt upp`)) go('/'); }, 'danger'],
   ]} />`;
   const gear = isMe && html`<a class="iconbtn group-gear" href="#/redigera-profil" aria-label="Redigera profil" title="Redigera profil"><${Icon} name="gear" /></a>`;
-  const badge = user.is_editor && html`<a class="role-badge" href="#/om" title="Redaktionen modererar plattformen">Redaktionen</a>`;
   // Egen profil utan innehåll: samma sida som när den är fylld, med en knapp där innehållet skulle ha stått.
   // Ingen text om en själv än: bara lite luft där texten annars står.
   const bioAdd = !user.bio && html`<span class="bio-space" aria-hidden="true"></span>`;
@@ -314,7 +313,6 @@ export function Profile({ id, showFollows = false }) {
             <div class="gs-av"><${Avatar} src=${user.avatar_url} name=${user.name} size=${140} /></div>
             <div class="gs-info profile-info"><strong>${user.name}</strong>
               ${user.bio && html`<${ClampText} text=${user.bio} lines=${12} className="bio" more="läs mer" tagTab="folk" />`}${bioAdd}
-              ${badge}
             </div>
           </div>
           ${showGroups && html`<section class="gs-projects"><div class="gs-label">Grupper</div><${GroupIcons} groups=${user.groups} canAdd=${isMe} /></section>`}
@@ -347,7 +345,7 @@ export function Profile({ id, showFollows = false }) {
       </div>
     </div>
     <div class="profile-info"><strong>${user.name}</strong>${user.bio && html`<${ClampText} text=${user.bio} lines=${2} className="bio" more="läs mer" tagTab="folk" />`}${bioAdd}
-      ${badge}</div>
+      </div>
     ${!isMe && html`<div class="profile-buttons">
       <${FollowButton} userId=${id} />
       <a class="pbtn" href=${'#/meddelanden/' + id}>Skicka meddelande</a>

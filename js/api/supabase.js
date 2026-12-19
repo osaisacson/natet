@@ -337,7 +337,7 @@ export const api = {
   // Gruppadmin: medlemmar att verifiera i de grupper man är admin för (en rad per grupp i notiserna).
   async adminGroupsTodo() {
     if (!meId) return [];
-    const mine = ok(await sb.from('group_members').select('group:groups(id,name,avatar_url,locked)').eq('user_id', meId).eq('role', 'admin')).map((r) => r.group).filter((g) => g && !g.locked);
+    const mine = ok(await sb.from('group_members').select('group:groups(id,name,avatar_url,locked)').eq('user_id', meId).eq('role', 'admin')).map((r) => r.group).filter(Boolean);   // även Redaktionen, så kopplingsförfrågningar syns
     if (!mine.length) return [];
     const ids = mine.map((g) => g.id);
     const [rows, incoming, outgoing] = await Promise.all([
