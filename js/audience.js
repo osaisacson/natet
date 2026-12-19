@@ -10,8 +10,9 @@ import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 import { useStore, useAsync, attempt, refreshMe } from './store.js';
 import { Avatar, AnonAvatar, GroupPicker, GroupsPicker } from './ui.js';
-import { FOLLOWING_ID, regionName } from './util.js';
-import { HomePlaceFields, checkHome, emptyHome } from './views/place.js';
+import { FOLLOWING_ID, regionName, LEVELS } from './util.js';
+import { HomePlaceFields, checkHome, emptyHome, PlaceDropdown, usePlaceExtras } from './views/place.js';
+import { ZoomSlider } from './views/feed.js';
 
 export function useAudience({ initialGroup = null, editing = false, noun = 'posten' } = {}) {
   const s = useStore();
@@ -61,7 +62,7 @@ export function useAudience({ initialGroup = null, editing = false, noun = 'post
     validate() {
       if (!isPersonal && groupId && !s.memberOf.has(groupId)) return 'Gå med i gruppen först - eller välj en annan grupp.';
       if (visNow === 'pick' && !visibleTo.length) return `Välj vilka grupper som ska se ${noun} - eller välj Alla.`;
-      if (isPersonal && checkHome(where)) return checkHome(where).replace('du håller till i', `${noun} gäller`);
+      if (isPersonal && !anon && checkHome(where)) return checkHome(where).replace('du håller till i', `${noun} gäller`);
       return null;
     },
     payload: () => ({
@@ -90,7 +91,7 @@ export function AudienceFields({ a, allowAsGroup = true }) {
       <div class="set-label">Relaterar till</div>
       <div class="set-body"><div class="rel-choice"><div class="rel-opt on"><${AnonAvatar} size=${28} /><strong>Anonym</strong></div></div>
         <small class="muted">Ett anonymt inlägg förblir anonymt.</small>
-        <${HomePlaceFields} value=${a.where} onChange=${a.setWhere} groups=${placeGroups.data} legend="Relevant för" chooseLevel=${false} /></div>
+        <${RelevantSlider} a=${a} /></div>
     </div>
     <div class="set-row">
       <div class="set-label">Välj vem som ska kunna se posten</div>
@@ -160,9 +161,10 @@ export function AudienceSteps({ a, allowAsGroup = true, allowAnon = false, only 
   // Inget är förvalt: man trycker själv på ett val, och då går man vidare (även om det råkar vara samma som standard).
   const [relPicked, setRelPicked] = useState(a.step > 0);
   const [visPicked, setVisPicked] = useState(a.step > 1);
-  const needsPlace = isPersonal && !!checkHome(a.where);
-  const anon = allowAnon && a.anon;
-  useEffect(() => { if (!allowAnon && a.anon) a.setAnon(false); }, [allowAnon]);
+  const needsPlace = isPersonal && !a.anon && !!checkHome(a.where);
+  // Synlighetssteget ritas för sig (only="vis") - där gäller valet som gjordes i Relaterar till.
+  const anon = (allowAnon || only === 'vis') && a.anon;
+  useEffect(() => { if (only !== 'vis' && !allowAnon && a.anon) a.setAnon(false); }, [allowAnon]);
   const pickRel = (personal, id, anonymous = false) => {
     setRelPicked(true); a.touch(); a.setPersonal(personal); a.setAsGroup(false); a.setAnon(anonymous);
     if (anonymous && a.vis === 'following') a.setVis('all');
@@ -175,7 +177,7 @@ export function AudienceSteps({ a, allowAsGroup = true, allowAnon = false, only 
   // Steget som visas som "på tur": Välj vem som kan se det väntar tills formuläret säger att det är dags (visReady).
   const cur = a.step === 1 && !visReady ? 0.5 : a.step;
   const relOpen = a.step === 0, visOpen = cur === 1;
-  const placeName = a.where.city || (a.where.region && regionName(a.where.region)) || a.where.country || '';
+  const placeName = a.where.city || (a.where.region && regionName(a.where.region)) || a.where.country || (anon ? 'Hela världen' : '');
   const relName = (anon ? 'Anonym' : isPersonal ? s.me.name : a.group?.name || '') + (isPersonal && placeName ? ` · ${placeName}` : '');
   const visName = a.vis === 'all' ? 'Alla' : a.vis === 'group' ? `Bara ${a.group?.name || ''}` : a.vis === 'following' ? 'Bara de jag följer' : a.onlyGroups.map((g) => g.name).join(', ') || 'Välj fritt';
   const head = (n, label, value, avatar) => html`<button type="button" class=${'aud-head' + (cur === n ? ' open' : '') + (cur < n ? ' later' : '')}
@@ -201,7 +203,7 @@ export function AudienceSteps({ a, allowAsGroup = true, allowAnon = false, only 
           <${AnonAvatar} size=${28} /><strong>Anonym</strong><span class="rel-dot"></span></button>`}
       </div>
       ${relPicked && anon && html`<small class="muted aud-anon">Ingen ser vem som lagt upp det, och det syns inte på din profil - bara i flikarna där det hör hemma.</small>`}
-      ${relPicked && isPersonal && html`<${HomePlaceFields} value=${a.where} onChange=${a.setWhere} groups=${a.placeGroups.data} legend="Relevant för" chooseLevel=${false} />
+      ${relPicked && isPersonal && html`${anon ? html`<${RelevantSlider} a=${a} />` : html`<${HomePlaceFields} value=${a.where} onChange=${a.setWhere} groups=${a.placeGroups.data} legend="Relevant för" chooseLevel=${false} />`}
         <div class="aud-done"><button type="button" class="btn small primary" disabled=${needsPlace} onClick=${() => a.setStep((x) => (x === 0 ? 1 : x))}>Klar</button></div>`}`}
       ${relPicked && allowAsGroup && a.speaks && !anon && html`<label class="check aud-check">
         <input type="checkbox" checked=${a.asGroup} onChange=${(e) => a.setAsGroup(e.target.checked)} />
@@ -243,4 +245,28 @@ export function StepSection({ n, label, state, value, onHead, children }) {
     </button>
     ${state === 'open' && html`<div class="step-body">${children}</div>`}
   </section>`;
+}
+
+// Anonymt: Relevant för väljs med samma reglage som överst i flödet - från stadsdelen ut till hela världen.
+// Förifyllt med ens egen plats. Trycker man på namnet (eller den tomma ringen) väljer man en annan plats.
+const levelOf = (w) => (w.postcode || w.district ? 'district' : w.city ? 'city' : w.region ? 'region' : w.country ? 'country' : 'world');
+const upTo = (p, level) => {
+  const i = LEVELS.indexOf(level);
+  return { ...emptyHome(), country: i >= 1 ? p.country || null : null, region: i >= 2 ? p.region || null : null, city: i >= 3 ? p.city || null : null,
+    postcode: i >= 4 ? p.postcode || null : null, district: i >= 4 ? p.district || null : null };
+};
+function RelevantSlider({ a }) {
+  const s = useStore();
+  const extras = usePlaceExtras();
+  const [base, setBase] = useState(() => ({ ...(s.me.home || {}), ...Object.fromEntries(Object.entries(a.where).filter(([, v]) => v)) }));
+  const [level, setLevel] = useState(() => levelOf(a.where));
+  const [picking, setPicking] = useState(null);
+  const view = { ...base, level };
+  const use = (p, l) => { setLevel(l); a.setWhere(upTo(p, l)); };
+  return html`<fieldset class="aud-relevant"><legend>Relevant för</legend>
+    <div class="zoom-row"><${ZoomSlider} view=${view} onChange=${(v) => use(base, v.level)} onPick=${setPicking} /></div>
+    ${picking && html`<${PlaceDropdown} level=${picking} place=${view} groups=${a.placeGroups.data || []} extras=${extras} countries=${s.countries}
+      onPick=${(p) => { const nb = { ...base, ...p }; for (const k of LEVELS.slice(LEVELS.indexOf(p.level) + 1)) { if (k === 'district') { nb.postcode = p.postcode || null; nb.district = p.district || null; } else nb[k] = p[k] || ''; } setBase(nb); use(nb, p.level); }}
+      onClose=${() => setPicking(null)} />`}
+  </fieldset>`;
 }

@@ -269,7 +269,7 @@ const zoomSteps = (v) => LEVELS.filter((l) => hasLevel(v, l));
 const nextLevel = (steps) => LEVELS[LEVELS.indexOf(steps[steps.length - 1]) + 1] || null;
 const LEVEL_WORD = { country: 'land', region: 'region', city: 'stad', district: 'stadsdel' };
 // fixed: bara nivåerna (i Algoritm) - ingen lista att byta plats i och ingen tom ring för nästa nivå.
-function ZoomSlider({ view, onChange, onPick, fixed = false }) {
+export function ZoomSlider({ view, onChange, onPick, fixed = false }) {
   const steps = zoomSteps(view);
   const more = fixed ? null : nextLevel(steps);
   const all = more ? [...steps, more] : steps;

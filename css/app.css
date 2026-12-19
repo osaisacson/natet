@@ -2539,3 +2539,8 @@ img[src*="/icons/natet-grupp.png"], image[href*="/icons/natet-grupp.png"], [styl
 .fb-plus { margin: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .fb-plus > input, .fb-plus > .ed { border: 1px solid var(--line) !important; border-radius: 12px; padding: 10px 12px; background: var(--card, transparent); }
 .fb-plus > input { font-weight: 600; }
+.aud-relevant { border: 0; padding: 0; margin: 12px 0 0; }
+.aud-relevant legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.aud-relevant .zoom-row { padding: 4px 0 0; }
+.form .zoom-track input[type=range] { background: transparent !important; border: 0 !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.aud-relevant .zoom-row { padding: 4px 0 6px; }
