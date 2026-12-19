@@ -10,7 +10,7 @@ export const SPACE_COSTS = { gratis: 'Gratis', gentjanst: 'Mot gentjänst', kost
 // Commons (lokal) har bara det som finns att låna - äldre "behövs"-inlägg visas inte där.
 export const STANCES = {
   finansiering: { behovs: 'Behövs', finns: 'Finns', tips: 'Tips' },
-  marknad: { lanas: 'Lånas', bytes: 'Bortbytes', skankes: 'Bortskänkes', saljes: 'Säljes', kopes: 'Köpes' },
+  marknad: { lanas: 'Lånas', bytes: 'Bytes', skankes: 'Skänkes', saljes: 'Säljes', kopes: 'Köpes' },
 };
 // Torget: valen i listorna (filter och nytt inlägg). Märket på inlägget säger fortfarande Säljes, Köpes …
 export const MARKET_CHOICES = { lanas: 'Låna', bytes: 'Byt', skankes: 'Skänk', saljes: 'Sälj', kopes: 'Köp' };

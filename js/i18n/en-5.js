@@ -468,4 +468,6 @@ export default {
   'Kopplingen från {} är nekad': 'The connection from {} is declined',
   'En grupps admins kan neka en kopplingsförfrågan i gruppens panel. Den andra gruppen får ingen notis om det.': 'A group’s admins can decline a connection request in the group’s panel. The other group isn’t notified.',
   'Låna, byt, skänk, sälj eller köp': 'Borrow, swap, give away, sell or buy',
+  'Bytes': 'Swap',
+  'Skänkes': 'Free',
 };
