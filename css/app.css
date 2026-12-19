@@ -2522,3 +2522,10 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .cf-btns .link-quiet:disabled { opacity: .4; }
 .cf-btns .link { color: var(--accent); }
 .cf-btns .link:disabled { opacity: .4; }
+
+/* Nätet-gruppens logga: svart nät på vitt i ljust läge, vitt på svart i mörkt (bilden är vit på svart, så den vänds i ljust läge). */
+img[src*="/icons/natet-grupp.png"], image[href*="/icons/natet-grupp.png"] { filter: invert(1); }
+:root[data-theme="dark"] img[src*="/icons/natet-grupp.png"], :root[data-theme="dark"] image[href*="/icons/natet-grupp.png"] { filter: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) img[src*="/icons/natet-grupp.png"], :root:not([data-theme="light"]) image[href*="/icons/natet-grupp.png"] { filter: none; }
+}
