@@ -829,7 +829,7 @@ function MarketInfo({ post: p }) {
   // Bara pris/mängd/slutsålt och knappen - Säljes, Köpes … står redan i märket på inlägget.
   if (!soldOut && !parts.length && mine) return null;
   return html`<div class=${'market-info' + (soldOut ? ' sold-out' : '')}>
-    ${(soldOut || parts.length > 0) && html`<span>${soldOut ? html`<b>${swapping ? 'Bortbytt' : giving ? 'Bortskänkt' : 'Slutsålt'}</b>` : parts.map((x, i) => html`${i > 0 && ' · '}${i === 0 ? html`<b>${x}</b>` : x}`)}</span>`}
+    ${(soldOut || parts.length > 0) && html`<span>${soldOut ? html`<b>${swapping ? 'Bytt' : giving ? 'Skänkt' : 'Slutsålt'}</b>` : parts.map((x, i) => html`${i > 0 && ' · '}${i === 0 ? html`<b>${x}</b>` : x}`)}</span>`}
     ${!mine && !soldOut && html`<a class="btn small" href=${'#/meddelanden/' + p.author_id}>${borrowing ? 'Jag kan låna ut' : buying ? 'Jag har' : swapping ? 'Jag vill byta' : giving ? 'Jag vill ha' : 'Köp'}</a>`}
   </div>`;
 }

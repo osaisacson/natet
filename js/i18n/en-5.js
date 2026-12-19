@@ -470,4 +470,6 @@ export default {
   'Låna, byt, skänk, sälj eller köp': 'Borrow, swap, give away, sell or buy',
   'Bytes': 'Swap',
   'Skänkes': 'Free',
+  'Bytt': 'Swapped',
+  'Skänkt': 'Given away',
 };
