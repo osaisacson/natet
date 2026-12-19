@@ -10,7 +10,7 @@ import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 import { useStore, useAsync, attempt, refreshMe } from './store.js';
 import { Avatar, AnonAvatar, GroupPicker, GroupsPicker } from './ui.js';
-import { FOLLOWING_ID } from './util.js';
+import { FOLLOWING_ID, regionName } from './util.js';
 import { HomePlaceFields, checkHome, emptyHome } from './views/place.js';
 
 export function useAudience({ initialGroup = null, editing = false, noun = 'posten' } = {}) {
@@ -61,7 +61,7 @@ export function useAudience({ initialGroup = null, editing = false, noun = 'post
     validate() {
       if (!isPersonal && groupId && !s.memberOf.has(groupId)) return 'Gå med i gruppen först - eller välj en annan grupp.';
       if (visNow === 'pick' && !visibleTo.length) return `Välj vilka grupper som ska se ${noun} - eller välj Alla.`;
-      if (isPersonal && placeMissing && checkHome(where)) return checkHome(where).replace('du håller till i', `${noun} gäller`);
+      if (isPersonal && checkHome(where)) return checkHome(where).replace('du håller till i', `${noun} gäller`);
       return null;
     },
     payload: () => ({
@@ -89,7 +89,8 @@ export function AudienceFields({ a, allowAsGroup = true }) {
   if (a.anon) return html`<div class="set-row">
       <div class="set-label">Relaterar till</div>
       <div class="set-body"><div class="rel-choice"><div class="rel-opt on"><${AnonAvatar} size=${28} /><strong>Anonym</strong></div></div>
-        <small class="muted">Ett anonymt inlägg förblir anonymt.</small></div>
+        <small class="muted">Ett anonymt inlägg förblir anonymt.</small>
+        <${HomePlaceFields} value=${a.where} onChange=${a.setWhere} groups=${placeGroups.data} legend="Relevant för" chooseLevel=${false} /></div>
     </div>
     <div class="set-row">
       <div class="set-label">Välj vem som ska kunna se posten</div>
@@ -119,7 +120,7 @@ export function AudienceFields({ a, allowAsGroup = true }) {
             if (await attempt(() => api.joinGroup(groupId), `Du är med i ${a.group?.name || 'gruppen'}`)) await refreshMe();
             a.setJoining(false);
           }}>Gå med</button></div>`}
-        ${isPersonal && a.placeMissing && html`<${HomePlaceFields} value=${a.where} onChange=${a.setWhere} groups=${placeGroups.data} legend="Relevant för" chooseLevel=${false} />`}
+        ${isPersonal && html`<${HomePlaceFields} value=${a.where} onChange=${a.setWhere} groups=${placeGroups.data} legend="Relevant för" chooseLevel=${false} />`}
 
         ${allowAsGroup && a.speaks && html`<label class="check aud-check">
           <input type="checkbox" checked=${a.asGroup} onChange=${(e) => a.setAsGroup(e.target.checked)} />
@@ -159,7 +160,7 @@ export function AudienceSteps({ a, allowAsGroup = true, allowAnon = false, only 
   // Inget är förvalt: man trycker själv på ett val, och då går man vidare (även om det råkar vara samma som standard).
   const [relPicked, setRelPicked] = useState(a.step > 0);
   const [visPicked, setVisPicked] = useState(a.step > 1);
-  const needsPlace = isPersonal && a.placeMissing && !!checkHome(a.where);
+  const needsPlace = isPersonal && !!checkHome(a.where);
   const anon = allowAnon && a.anon;
   useEffect(() => { if (!allowAnon && a.anon) a.setAnon(false); }, [allowAnon]);
   const pickRel = (personal, id, anonymous = false) => {
@@ -167,19 +168,15 @@ export function AudienceSteps({ a, allowAsGroup = true, allowAnon = false, only 
     if (anonymous && a.vis === 'following') a.setVis('all');
     if (!personal) a.setGroupId(id);
     if (a.vis === 'group' && personal) a.setVis('all');
-    const ok = personal ? !(a.placeMissing && checkHome(a.where)) : s.memberOf.has(id);
-    if (ok) later(() => a.setStep((x) => (x === 0 ? 1 : x)));
+    // En grupp: platsen är gruppens, så steget fälls ihop direkt. Från en själv eller anonymt: man väljer först vad det
+    // är relevant för (förifyllt med ens egen plats) och trycker Klar.
+    if (!personal && s.memberOf.has(id)) later(() => a.setStep((x) => (x === 0 ? 1 : x)));
   };
-  // Saknas ens plats: när man valt en giltig plats fälls steget ihop av sig självt.
-  const hadPlaceGap = useRef(needsPlace);
-  useEffect(() => {
-    if (hadPlaceGap.current && !needsPlace && isPersonal && a.step === 0) later(() => a.setStep((x) => (x === 0 ? 1 : x)));
-    hadPlaceGap.current = needsPlace;
-  }, [needsPlace]);
   // Steget som visas som "på tur": Välj vem som kan se det väntar tills formuläret säger att det är dags (visReady).
   const cur = a.step === 1 && !visReady ? 0.5 : a.step;
   const relOpen = a.step === 0, visOpen = cur === 1;
-  const relName = anon ? 'Anonym' : isPersonal ? s.me.name : a.group?.name || '';
+  const placeName = a.where.city || (a.where.region && regionName(a.where.region)) || a.where.country || '';
+  const relName = (anon ? 'Anonym' : isPersonal ? s.me.name : a.group?.name || '') + (isPersonal && placeName ? ` · ${placeName}` : '');
   const visName = a.vis === 'all' ? 'Alla' : a.vis === 'group' ? `Bara ${a.group?.name || ''}` : a.vis === 'following' ? 'Bara de jag följer' : a.onlyGroups.map((g) => g.name).join(', ') || 'Välj fritt';
   const head = (n, label, value, avatar) => html`<button type="button" class=${'aud-head' + (cur === n ? ' open' : '') + (cur < n ? ' later' : '')}
       aria-expanded=${cur === n} disabled=${cur < n}
@@ -204,7 +201,8 @@ export function AudienceSteps({ a, allowAsGroup = true, allowAnon = false, only 
           <${AnonAvatar} size=${28} /><strong>Anonym</strong><span class="rel-dot"></span></button>`}
       </div>
       ${relPicked && anon && html`<small class="muted aud-anon">Ingen ser vem som lagt upp det, och det syns inte på din profil - bara i flikarna där det hör hemma.</small>`}
-      ${relPicked && isPersonal && a.placeMissing && html`<${HomePlaceFields} value=${a.where} onChange=${a.setWhere} groups=${a.placeGroups.data} legend="Relevant för" chooseLevel=${false} />`}`}
+      ${relPicked && isPersonal && html`<${HomePlaceFields} value=${a.where} onChange=${a.setWhere} groups=${a.placeGroups.data} legend="Relevant för" chooseLevel=${false} />
+        <div class="aud-done"><button type="button" class="btn small primary" disabled=${needsPlace} onClick=${() => a.setStep((x) => (x === 0 ? 1 : x))}>Klar</button></div>`}`}
       ${relPicked && allowAsGroup && a.speaks && !anon && html`<label class="check aud-check">
         <input type="checkbox" checked=${a.asGroup} onChange=${(e) => a.setAsGroup(e.target.checked)} />
         <span><b>Publicera som gruppen (bara admin)</b><small>Gruppen visas som huvudavsändare, inte du</small></span></label>`}

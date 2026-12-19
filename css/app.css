@@ -2534,3 +2534,4 @@ img[src*="/icons/natet-grupp.png"], image[href*="/icons/natet-grupp.png"], [styl
 
 /* Anonyma inlägg: en grå figur i stället för en bild */
 .anon-avatar { display: inline-flex; align-items: center; justify-content: center; background: var(--bg-soft); color: var(--muted); border: 1px solid var(--line); }
+.aud-done { display: flex; justify-content: flex-end; margin: 10px 0 4px; }
