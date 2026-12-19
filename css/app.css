@@ -1138,7 +1138,7 @@ button.imgpick-btn { background: none; border: 0; font: inherit; color: inherit;
 .ed .ProseMirror p.is-editor-empty:first-child::before, .ed-loading:empty::before { content: attr(data-placeholder); color: var(--muted); float: left; height: 0; pointer-events: none; }
 .ed-loading:empty::before { content: attr(data-ph); }
 .ed-multi .ProseMirror, .ed-multi .ed-loading { min-height: calc(var(--rows, 3) * 1.45em); }
-.form .ed-multi, .fb-reply .ed-multi { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft); }
+.form .ed-multi { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft); }
 .compose > .ed-multi, .fb-compose > .ed-multi { padding: 4px 0 10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
 .fb-compose > .ed-multi { padding: 4px 6px 8px; }
 .ed-single .ProseMirror, .ed-single .ed-loading { padding: 6px 0; max-height: 140px; overflow-y: auto; }
@@ -2166,7 +2166,7 @@ body:has(.zoom-row) .dd { top: var(--dd-top, 120px); bottom: auto; max-height: m
 
 /* Minimalistiskt överallt (mobil och dator): inga skiljelinjer mellan rader och sektioner, inga ramar runt rutor.
    Luft skiljer saker åt i stället. Kvar: fält att skriva i, knappar och val man trycker på, aktiv flik, bubblor i chatten. */
-.app, .topbar, .bottomnav, .stories, .filterbar, .zoom-row, .post, .comment-form, .fin-form, .grid-sep, .todo,
+.app, .topbar, .bottomnav, .stories, .filterbar, .zoom-row, .post, .fin-form, .grid-sep, .todo,
 .modal-head, .sheet-item, .ta-item, .cal-item, .scale, .help-sec, .help-sec:last-of-type, .fb-card, .fb-post, .history li,
 .dd-zoom, .set-row + .set-row, .raise-list li, .forum-row, .picker-bar, .attached, .help-lang, .type-line,
 .app-menu-langs, .app-menu-out, .aud-steps, .gs-bar, .gs-fold, .gs-projects, .gs-posts, .gs-push, .pp-top,
@@ -2502,3 +2502,22 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .story-ring, .group-ring { position: relative; }
 .story-ring .gi-badge { top: 3px; right: 3px; }
 .group-ring .gi-badge { top: 2px; right: 2px; }
+
+/* Kommentarsfältet ser likadant ut överallt (i flödet, på inlägget, svar och ändringar): en ram runt det man skriver,
+   knapparna under texten och Publicera/Skicka nere till höger. */
+.comment-form, .comment-form.inline, .reply-form { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px 10px;
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.comment-form { margin: 8px 14px; }
+.comment-form.inline { margin: 8px 0 4px; padding: 6px 12px; }
+.reply-form { margin-top: 8px; }
+.reply-form .ed-single { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.comment-form > .ed, .reply-form > .ed { grid-column: 1; grid-row: 1 / span 2; min-width: 0; }
+.comment-form > button, .reply-form > button { grid-column: 2; grid-row: 2; align-self: end; padding: 6px 0; }
+.reply-form > button.link-quiet { grid-row: 1; align-self: start; }
+.comment-form:focus-within, .reply-form:focus-within { border-color: var(--accent); }
+.picker-sheet.pp-empty .post-picker-list { display: none; }
+.reply-form > button.link { color: var(--accent); }
+.reply-form > button.link:disabled { opacity: .4; }
+.fb-reply { padding: 8px 12px; border-color: var(--line); border-radius: 12px; }
+.fb-reply:focus-within { border-color: var(--accent); }
+.fb-reply .ed-multi { padding: 2px 0; border: 0; background: transparent; }

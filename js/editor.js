@@ -80,6 +80,7 @@ const cache = new Map();
 const cached = (key, fn) => { if (!cache.has(key)) cache.set(key, fn().catch(() => [])); setTimeout(() => cache.delete(key), 30000); return cache.get(key); };
 async function mentionItems(query) {
   const q = query.trim();
+  if (!q) return [];
   const [us, gs, ps, ts] = await Promise.all([
     cached('u:' + q, () => api.listUsers(q)),
     cached('g:' + q, () => api.listGroups(q)),
@@ -100,6 +101,7 @@ let tagList = null;
 async function tagItems(query) {
   tagList ||= api.listCategories().catch(() => []);
   const q = query.toLowerCase();
+  if (!q) return [];
   const all = [...new Set((await tagList).map((t) => t.toLowerCase()))];
   const hits = all.filter((t) => t.startsWith(q)).concat(all.filter((t) => !t.startsWith(q) && t.includes(q))).slice(0, 6);
   return q && !hits.includes(q) && /^[\p{L}\p{N}_-]+$/u.test(q) ? [q, ...hits.slice(0, 5)] : hits;
@@ -158,12 +160,17 @@ function PostPicker({ initial = [], onDone }) {
   const [dq, setDq] = useState('');
   const [chosen, setChosen] = useState(initial);
   const [list, setList] = useState(null);
+  const inp = useRef();
+  useEffect(() => { requestAnimationFrame(() => inp.current?.focus()); }, []);
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 220); return () => clearTimeout(t); }, [q]);
+  // Bara ett sökfält: inget visas förrän man skriver något.
   useEffect(() => {
     let alive = true;
+    if (!dq) { setList(null); return; }
+    setList(null);
     Promise.all([
-      api.listPosts({ q: dq, limit: 24 }).catch(() => []),
-      (dq ? api.searchForum(dq).then((r) => r.threads) : api.listFeedback().then((xs) => xs.slice(0, 10))).catch(() => []),
+      api.listPosts({ q: dq, limit: 12 }).catch(() => []),
+      api.searchForum(dq).then((r) => r.threads.slice(0, 6)).catch(() => []),
     ]).then(([ps, ts]) => alive && setList([
       ...ps.map((p) => ({ kind: 'post', id: p.id, at: p.created_at, title: plainText(p.title || p.caption) || 'Utan text', sub: `${KIND_LABEL(p)} · ${p.group?.name || p.author?.name || ''}`,
         thumb: p.slides?.[0] && p.slides[0].media_type !== 'video' ? p.slides[0].thumb_url || p.slides[0].image_url : null })),
@@ -174,11 +181,11 @@ function PostPicker({ initial = [], onDone }) {
   const has = (x) => chosen.some((c) => c.kind === x.kind && c.id === x.id);
   const toggle = (x) => setChosen((cs) => (has(x) ? cs.filter((c) => !(c.kind === x.kind && c.id === x.id)) : [...cs, { kind: x.kind, id: x.id }].slice(0, 12)));
   return html`<div class="modal-bg sheet-bg" onClick=${(e) => e.target === e.currentTarget && onDone(null)}>
-    <div class="sheet picker-sheet" role="dialog" aria-label="Lägg till poster">
+    <div class=${'sheet picker-sheet' + (dq ? '' : ' pp-empty')} role="dialog" aria-label="Lägg till poster">
       <div class="sheet-grip" aria-hidden="true"></div>
-      <div class="post-picker-head"><input type="search" autofocus value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök bland inlägg och trådar" aria-label="Sök bland inlägg och trådar" /></div>
+      <div class="post-picker-head"><input ref=${inp} type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök bland inlägg och trådar" aria-label="Sök bland inlägg och trådar" /></div>
       <div class="post-picker-list">
-        ${!list ? html`<${Loading} />` : !list.length ? html`<p class="muted small pad-x">Inget matchar.</p>`
+        ${!dq ? null : !list ? html`<${Loading} />` : !list.length ? html`<p class="muted small pad-x">Inget matchar.</p>`
           : list.map((x) => html`<button type="button" key=${x.kind + x.id} class=${'pp-item' + (has(x) ? ' on' : '')} aria-pressed=${has(x)} onClick=${() => toggle(x)}>
             ${x.thumb ? html`<img src=${x.thumb} alt="" loading="lazy" />` : html`<span class="pp-text">${x.title.slice(0, 40)}</span>`}
             <span class="pp-main"><span class="pp-cap">${x.title.slice(0, 90)}</span><small class="muted">${x.sub}</small></span>
@@ -437,8 +444,6 @@ export function Editor({ value, onChange, placeholder = '', as = 'textarea', row
     <div ref=${host} class="ed-host" onClick=${() => ed.current && !ed.current.isFocused && ed.current.commands.focus('end')}></div>
     ${!ready && html`<div class="ed-content ed-loading">${plainText(value) || ''}</div>`}
     ${toolbar && focus && html`<div class="ed-bar" onPointerDown=${(e) => e.preventDefault()}>
-      <button type="button" class=${ed.current?.isActive('bold') ? 'on' : ''} aria-label="Fet" onClick=${run((c) => c.toggleBold().run())}><b>B</b></button>
-      <button type="button" class=${ed.current?.isActive('italic') ? 'on' : ''} aria-label="Kursiv" onClick=${run((c) => c.toggleItalic().run())}><i>I</i></button>
       <button type="button" aria-label="Nämn någon" onClick=${type('@')}>@</button>
       <button type="button" aria-label="Tagga" onClick=${type('#')}>#</button>
       ${commands.map((k) => html`<button type="button" key=${k} aria-label=${COMMANDS[k].label} title=${COMMANDS[k].label}
