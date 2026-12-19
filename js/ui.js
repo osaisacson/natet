@@ -883,7 +883,7 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
       </div>
       ${!full && !talk && p.first_comment && html`<a class="first-comment" href=${'#/post/' + p.id} onClick=${(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); setTalk(true); }}><strong>${p.first_comment.group?.name || p.first_comment.author.name}</strong> <span translate="no">${plainText(p.first_comment.body)}</span></a>`}
       ${edited && html`<div class="time">Redigerad</div>`}
-      ${!full && talk && html`<${InlineComments} id=${p.id} onCount=${setCount} onClose=${() => setTalk(false)} />`}
+      ${!full && talk && html`<${InlineComments} id=${p.id} count=${count} onCount=${setCount} onClose=${() => setTalk(false)} />`}
     </div>
     ${applying && html`<${ApplyForm} post=${p} onClose=${() => setApplying(false)}
       onDone=${() => { setApplying(false); onChange?.(); if (!full) go('/post/' + p.id); }} />`}
@@ -903,7 +903,7 @@ export function setCommentBox(key) { boxOpen = key; for (const f of boxSubs) f()
 export const closeCommentBox = (key) => boxOpen === key && setCommentBox(null);
 
 // Kommentarerna under ett inlägg i flödet: läs, svara och skriv utan att lämna sidan.
-function InlineComments({ id, onCount, onClose }) {
+function InlineComments({ id, count = 0, onCount, onClose }) {
   const post = useAsync(() => api.getPost(id), [id]);
   const [prev] = useState(() => postSeen(id));
   const [body, setBody] = useState('');
@@ -922,8 +922,10 @@ function InlineComments({ id, onCount, onClose }) {
     if (await attempt(() => api.addComment(id, body))) { setBody(''); post.reload(); }
     setBusy(false);
   }
+  // Rutan syns direkt. Medan kommentarerna hämtas visas bara en liten snurra (ingen alls om det inte finns några).
   return html`<div class="inline-comments">
-    ${post.loading && !post.data ? html`<${Loading} />` : post.error ? html`<${ErrorBox} error=${post.error} />`
+    ${post.loading && !post.data ? count > 0 && html`<div class="ic-wait" aria-label="Hämtar kommentarerna"><span class="spinner"></span></div>`
+      : post.error ? html`<${ErrorBox} error=${post.error} />`
       : post.data.comments.length > 0 && html`<${Comments} post=${post.data} onChange=${post.reload} since=${prev?.at || null} />`}
     ${(!box || box === key) && html`<form class="comment-form inline" onSubmit=${send} onFocusCapture=${() => box !== key && setCommentBox(key)}>
       <${MentionField} as="input" value=${body} onChange=${setBody} aria-label="Kommentar" toolbar autofocus />

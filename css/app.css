@@ -2524,8 +2524,10 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .cf-btns .link:disabled { opacity: .4; }
 
 /* Nätet-gruppens logga: svart nät på vitt i ljust läge, vitt på svart i mörkt (bilden är vit på svart, så den vänds i ljust läge). */
-img[src*="/icons/natet-grupp.png"], image[href*="/icons/natet-grupp.png"] { filter: invert(1); }
-:root[data-theme="dark"] img[src*="/icons/natet-grupp.png"], :root[data-theme="dark"] image[href*="/icons/natet-grupp.png"] { filter: none; }
+img[src*="/icons/natet-grupp.png"], image[href*="/icons/natet-grupp.png"], [style*="/icons/natet-grupp.png"] { filter: invert(1); }
+:root[data-theme="dark"] img[src*="/icons/natet-grupp.png"], :root[data-theme="dark"] image[href*="/icons/natet-grupp.png"], :root[data-theme="dark"] [style*="/icons/natet-grupp.png"] { filter: none; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) img[src*="/icons/natet-grupp.png"], :root:not([data-theme="light"]) image[href*="/icons/natet-grupp.png"] { filter: none; }
+  :root:not([data-theme="light"]) img[src*="/icons/natet-grupp.png"], :root:not([data-theme="light"]) image[href*="/icons/natet-grupp.png"], :root:not([data-theme="light"]) [style*="/icons/natet-grupp.png"] { filter: none; }
 }
+.ic-wait { display: flex; justify-content: center; padding: 8px 0 4px; }
+.ic-wait .spinner { width: 18px; height: 18px; border-width: 2px; }
