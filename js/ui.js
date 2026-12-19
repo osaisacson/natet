@@ -19,6 +19,7 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+  poll: '<path d="M5 20V11M12 20V5M19 20v-6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   coin: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.2 0-2.1-.5-2.6-1.5M12 6.5V8M12 16v1.5"/>',
   // "adjustments" från Tabler Icons (tabler.io, MIT - se THIRD-PARTY-NOTICES.md).
@@ -909,7 +910,7 @@ function InlineComments({ id, onCount }) {
     ${post.loading && !post.data ? html`<${Loading} />` : post.error ? html`<${ErrorBox} error=${post.error} />`
       : post.data.comments.length > 0 && html`<${Comments} post=${post.data} onChange=${post.reload} since=${prev?.at || null} />`}
     <form class="comment-form inline" onSubmit=${send}>
-      <${MentionField} as="input" value=${body} onChange=${setBody} placeholder="Kommentera… @ # /" aria-label="Kommentar" autofocus />
+      <${MentionField} as="input" value=${body} onChange=${setBody} aria-label="Kommentar" toolbar autofocus />
       <button class="link strong" disabled=${!body.trim() || busy}>Publicera</button>
     </form></div>`;
 }
@@ -974,7 +975,7 @@ function CommentNode({ c, post, children, depth, onChange, since }) {
           ${c.status && html`<span class=${'badge ' + c.status}>${STATUS[c.status]}</span>`}
           ${c.applied_amount != null && html`<span class="amount">${fmtKr(c.applied_amount)}</span>`}</div>
         ${!collapsed && editing && html`<form class="reply-form" onSubmit=${saveEdit}>
-          <${MentionField} as="input" value=${draft} onChange=${setDraft} aria-label="Ändra kommentaren" autofocus />
+          <${MentionField} as="input" value=${draft} onChange=${setDraft} aria-label="Ändra kommentaren" toolbar autofocus />
           <button type="button" class="link-quiet" onClick=${() => { setEditing(false); setDraft(c.body); }}>Avbryt</button>
           <button class="link strong" disabled=${!draft.trim() || busy}>Spara</button></form>`}
         ${!collapsed && !editing && html`<p class="c-body">${linkify(c.body)}${c.edited_at && html` <span class="muted small">(ändrad)</span>`}</p>
@@ -992,7 +993,7 @@ function CommentNode({ c, post, children, depth, onChange, since }) {
         ${!collapsed && c.author.id === state.me.id && c.status === 'applied' && html`<div class="c-actions">
           <button class="link-quiet" onClick=${withdraw}>Dra tillbaka ansökan</button></div>`}
         ${replying && html`<form class="reply-form" onSubmit=${reply}>
-          <${MentionField} as="input" value=${text} onChange=${setText} placeholder=${`Svara ${asGroup ? c.group.name : c.author.name}…`} aria-label="Svar" autofocus />
+          <${MentionField} as="input" value=${text} onChange=${setText} aria-label="Svar" toolbar autofocus />
           <button class="link strong" disabled=${!text.trim() || busy}>Skicka</button></form>`}
       </div>
     </div>

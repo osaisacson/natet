@@ -618,7 +618,7 @@ export function PostView({ id }) {
             <${Comments} post=${post.data} onChange=${post.reload} since=${prev?.at || null} />
           </section>
           <form class="comment-form" onSubmit=${send}>
-            <${MentionField} as="input" value=${body} onChange=${setBody} placeholder="Kommentera… @ # /" aria-label="Kommentar" />
+            <${MentionField} as="input" value=${body} onChange=${setBody} aria-label="Kommentar" toolbar />
             <button class="link strong" disabled=${!body.trim() || busy}>Publicera</button>
           </form>
         </div>
@@ -847,11 +847,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           onCancel=${() => setCropping(null)}
           onDone=${(file) => { update(cropping, { file, preview: URL.createObjectURL(file), media_type: 'image' }); setCropping(null); }} />`}
 
-      <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
-        placeholder=${type === 'marknad' ? '' : ((type === 'finansiering' ? { behovs: 'Vad behöver ni pengar till, och varför?', finns: 'Vad kan pengarna sökas för, vem kan söka och hur?', tips: 'Vilken fond, vilket bidrag eller stöd? Klistra in en länk.' }[stance]
-          : type === 'marknad' ? (stance === 'lanas' ? 'Vad vill du låna, och hur länge? T.ex. "Lånar en släpkärra en helg i maj."' : stance === 'bytes' ? 'Vad byter du bort, och vad vill du ha i stället? T.ex. "Byter tomatplantor mot squashplantor."' : stance === 'skankes' ? 'Vad skänker du bort, och hur får man tag på det? T.ex. "Två kartonger barnkläder, hämtas i Hägersten."' : stance === 'kopes' ? 'Vad vill du köpa? T.ex. "Köper 10 kg äpplen till must."' : 'Vad säljer du, och hur får man tag på det? T.ex. "Ekologiska ägg från gården, hämtas i Sanna."')
-          : type === 'lokal' ? 'Var finns det, när går det att låna och hur bokar man?'
-          : type === 'evenemang' ? 'Vad händer? Vem är välkommen?' : null) || 'Skriv något…') + ' @någon · # tagga · / fler val'} />
+      <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar />
 
       ${raising && html`<section class="field fin-form simple raise-form">
         <div class="inline2">
@@ -1034,11 +1030,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       </div>`}
       ${mode === 'text' && html`<input class="title-input" value=${title} maxlength="140" onInput=${(e) => setTitle(e.target.value)} placeholder="Rubrik" aria-label="Rubrik" />`}
 
-      <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
-        placeholder=${type === 'marknad' ? '' : ((type === 'finansiering' ? { behovs: 'Vad behöver ni pengar till, och varför?', finns: 'Vad kan pengarna sökas för, vem kan söka och hur?', tips: 'Vilken fond, vilket bidrag eller stöd? Klistra in en länk.' }[stance]
-          : type === 'marknad' ? (stance === 'lanas' ? 'Vad vill du låna, och hur länge? T.ex. "Lånar en släpkärra en helg i maj."' : stance === 'bytes' ? 'Vad byter du bort, och vad vill du ha i stället? T.ex. "Byter tomatplantor mot squashplantor."' : stance === 'skankes' ? 'Vad skänker du bort, och hur får man tag på det? T.ex. "Två kartonger barnkläder, hämtas i Hägersten."' : stance === 'kopes' ? 'Vad vill du köpa? T.ex. "Köper 10 kg äpplen till must."' : 'Vad säljer du, och hur får man tag på det? T.ex. "Ekologiska ägg från gården, hämtas i Sanna."')
-          : type === 'lokal' ? 'Var finns det, när går det att låna och hur bokar man?'
-          : type === 'evenemang' ? 'Vad händer? Vem är välkommen?' : null) || 'Skriv något…') + ' @någon · # tagga · / fler val'} />
+      <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar />
 
       <//>
       <${AudienceSteps} a=${a} only="vis" visN=${hasDetails ? 5 : 4} visReady=${started && !mediaOpen} />

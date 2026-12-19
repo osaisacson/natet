@@ -137,7 +137,7 @@ export function NewForum({ name, embedded = false }) {
           <span class="slug-field"><span class="muted">n/</span><input required autofocus aria-label="Namn" value=${slug} maxlength="40" onInput=${(e) => setSlug(forumSlug(e.target.value) + (/[\s-]$/.test(e.target.value) ? '-' : ''))} placeholder="t.ex. solceller" /></span>
         <//>
         <${StepSection} n=${3} label=${html`Vad handlar det om? <small class="muted">(valfritt)</small>`} state=${a.step < 1 ? 'later' : 'open'}>
-          <${MentionField} rows="3" maxlength="500" value=${desc} onChange=${setDesc} placeholder="En mening om vad som hör hemma här." />
+          <${MentionField} rows="3" maxlength="500" value=${desc} onChange=${setDesc} aria-label="Beskrivning" />
         <//>
         <${AudienceSteps} a=${a} allowAsGroup=${false} only="vis" visN=${4} />
       </div></div>
@@ -226,8 +226,7 @@ function NewThread({ forum, onDone, startNew, kind = 'forslag' }) {
   return html`<form class="fb-compose fb-compose-new" onSubmit=${submit} ref=${box}>
     ${!isFeedback && html`<div class="fb-compose-title">Ny tråd i <b>n/${forum.slug}</b></div>`}
     <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder="Rubrik" aria-label="Rubrik" />
-    <${MentionField} rows="4" value=${body} onChange=${setBody} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar
-      placeholder=${isFeedback ? 'Text' : 'Text (valfritt) @någon · # tagga · / fler val'} />
+    <${MentionField} rows="4" value=${body} onChange=${setBody} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar />
     ${err && html`<p class="error">${err}</p>`}
     <div class="fb-compose-actions">
       <button type="button" class="btn small" onClick=${() => setOpen(false)}>Avbryt</button>
@@ -270,7 +269,7 @@ export function ThreadView({ id }) {
           · ${timeAgo(x.created_at)} <${StatusChip} status=${x.status} />${x.visible_to?.length ? html` <${OnlyFor} names=${x.group && x.visible_to.includes(x.group.id) ? [x.group.name] : []} />` : ''}</span>
         ${editing ? html`<form class="fb-compose" onSubmit=${saveEdit}>
             <input required autofocus maxlength="140" value=${draft.title} onInput=${(e) => setDraft({ ...draft, title: e.target.value })} aria-label="Rubrik" />
-            <${MentionField} rows="5" value=${draft.body} onChange=${(v) => setDraft((d) => ({ ...d, body: v }))} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar placeholder="Text (valfritt) @någon · # tagga · / fler val" />
+            <${MentionField} rows="5" value=${draft.body} onChange=${(v) => setDraft((d) => ({ ...d, body: v }))} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar />
             <div class="fb-compose-actions"><button type="button" class="btn small" onClick=${() => setEditing(false)}>Avbryt</button>
               <button class="btn small primary" disabled=${draft.title.trim().length < 3}>Spara</button></div></form>`
           : html`<h2>${x.title}</h2>

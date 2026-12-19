@@ -2,7 +2,7 @@
 // Texten ser ut som den blir: fet (⌘B / **), kursiv (⌘I / *) och radbrytningar.
 //   @  nämn en person, grupp, aktör, ett inlägg eller en tråd
 //   #  tagga (taggarna sparas som taggar på inlägget)
-//   /  fler val: lägg till poster, omröstning, fil
+//   knappar: lägg till poster (+), omröstning, fil (gem)
 // Det som sparas är vanlig text (se toDoc/fromDoc), så att sök, notiser och förhandsvisningar fungerar som förut.
 // Själva redigeraren (Tiptap/ProseMirror) laddas först när ett textfält visas.
 import { html, render, useState, useEffect, useRef } from './lib.js';
@@ -287,15 +287,15 @@ function chooseFile() {
 
 // ---------- Redigeraren ----------
 const COMMANDS = {
-  poster: { label: 'Lägg till poster', async run(editor) {
+  poster: { label: 'Lägg till poster', icon: 'plus', async run(editor) {
     const items = await pickPosts();
     if (items?.length) editor.chain().focus().insertContent([{ type: 'posts', attrs: { items } }, { type: 'paragraph' }]).run();
   } },
-  omrostning: { label: 'Omröstning', run(editor) {
+  omrostning: { label: 'Omröstning', icon: 'poll', run(editor) {
     editor.chain().focus().insertContent([{ type: 'poll', attrs: { id: crypto.randomUUID(), options: ['', ''] } }, { type: 'paragraph' }]).run();
     requestAnimationFrame(() => editor.view.dom.closest('.ed')?.querySelector('.ed-poll input')?.focus());
   } },
-  fil: { label: 'Fil', async run(editor, setBusy) {
+  fil: { label: 'Fil', icon: 'clip', async run(editor, setBusy) {
     const file = await chooseFile();
     if (!file) return;
     if (file.size > FILE_MAX) return toast('Filen är för stor - högst 10 MB.');
@@ -348,24 +348,9 @@ function makeExtensions(lib, { placeholder, commands, setBusy }) {
       })];
     },
   });
-  const Slash = Extension.create({
-    name: 'slash',
-    addProseMirrorPlugins() {
-      return [Suggestion({
-        editor: this.editor, char: '/', pluginKey: new PluginKey('slash'),
-        items: ({ query }) => {
-          const q = query.toLowerCase();
-          const list = commands.map((k) => ({ key: k, label: COMMANDS[k].label }));
-          return q ? list.filter((c) => c.label.toLowerCase().startsWith(q)).concat(list.filter((c) => !c.label.toLowerCase().startsWith(q) && c.label.toLowerCase().includes(q))) : list;
-        },
-        command: ({ editor, range, props }) => { editor.chain().focus().deleteRange(range).run(); COMMANDS[props.key].run(editor, setBusy); },
-        render: popup('slash'),
-      })];
-    },
-  });
   return [
     lib.Document, lib.Paragraph, lib.Text, lib.Bold, lib.Italic, lib.HardBreak, lib.History,
-    lib.Placeholder.configure({ placeholder: t(placeholder) }),
+    // Inga platshållartexter i textfälten.
     lib.Mention.configure({
       HTMLAttributes: { class: 'mention' },
       renderText: ({ node }) => '@' + node.attrs.label,
@@ -378,7 +363,6 @@ function makeExtensions(lib, { placeholder, commands, setBusy }) {
       },
     }),
     Tags, Hash,
-    ...(commands.length ? [Slash] : []),
     block('posts', { items: [] }, PostsEdit),
     block('poll', { id: '', options: [] }, PollEdit),
     block('file', { url: '', name: '', size: 0 }, FileEdit),
@@ -388,7 +372,7 @@ function makeExtensions(lib, { placeholder, commands, setBusy }) {
 // Samma egenskaper som ett vanligt textfält: value, onChange, placeholder, rows, autofocus, aria-label.
 // as="input": en rad (som kommentarer). autoGrow: växer med texten (meddelanden).
 // onKeyDown: får Enter (utan Shift) på dator - t.ex. för att skicka ett meddelande.
-// commands: vad som finns under / (poster, omrostning, fil).
+// commands: knapparna i verktygsraden (poster, omrostning, fil).
 export function Editor({ value, onChange, placeholder = '', as = 'textarea', rows = 3, autoGrow = false, autofocus = false, onKeyDown = null,
   commands = ['poster'], toolbar = false, class: cls = '', className = '', ...rest }) {
   const host = useRef();
@@ -451,13 +435,14 @@ export function Editor({ value, onChange, placeholder = '', as = 'textarea', row
   return html`<div class=${['ed', single ? 'ed-single' : 'ed-multi', autoGrow && 'ed-grow', focus && 'ed-focus', cls, className].filter(Boolean).join(' ')}
     style=${single || autoGrow ? '' : `--rows:${rows}`}>
     <div ref=${host} class="ed-host" onClick=${() => ed.current && !ed.current.isFocused && ed.current.commands.focus('end')}></div>
-    ${!ready && html`<div class="ed-content ed-loading" data-ph=${placeholder}>${plainText(value) || ''}</div>`}
+    ${!ready && html`<div class="ed-content ed-loading">${plainText(value) || ''}</div>`}
     ${toolbar && focus && html`<div class="ed-bar" onPointerDown=${(e) => e.preventDefault()}>
       <button type="button" class=${ed.current?.isActive('bold') ? 'on' : ''} aria-label="Fet" onClick=${run((c) => c.toggleBold().run())}><b>B</b></button>
       <button type="button" class=${ed.current?.isActive('italic') ? 'on' : ''} aria-label="Kursiv" onClick=${run((c) => c.toggleItalic().run())}><i>I</i></button>
       <button type="button" aria-label="Nämn någon" onClick=${type('@')}>@</button>
       <button type="button" aria-label="Tagga" onClick=${type('#')}>#</button>
-      ${commands.length > 0 && html`<button type="button" aria-label="Fler val" onClick=${type('/')}>/</button>`}
+      ${commands.map((k) => html`<button type="button" key=${k} aria-label=${COMMANDS[k].label} title=${COMMANDS[k].label}
+        onClick=${(ev) => { ev.preventDefault(); ed.current && COMMANDS[k].run(ed.current, setBusy); }}><${Icon} name=${COMMANDS[k].icon} size=${17} /></button>`)}
     </div>`}
     ${busy && html`<p class="ed-busy muted small">${busy}</p>`}
   </div>`;

@@ -463,7 +463,7 @@ export default {
   'Inget som någon vill låna': 'Nothing anyone wants to borrow',
   'Jag kan låna ut': 'I can lend it',
   'Vad vill du låna, och hur länge? T.ex. "Lånar en släpkärra en helg i maj."': 'What do you want to borrow, and for how long? E.g. "Borrowing a trailer one weekend in May."',
-  'Marknad heter nu Torget, och valen är Sälj, Köp, Skänk, Byt och Låna - Låna är för det du vill låna av någon.': 'Market is now called the Square, and the choices are Sell, Buy, Give away, Swap and Borrow - Borrow is for things you want to borrow from someone.',
+  'Marknad heter nu Torget, och valen är Låna, Byt, Skänk, Sälj och Köp - Låna är för det du vill låna av någon.': 'Market is now called the Square, and the choices are Borrow, Swap, Give away, Sell and Buy - Borrow is for things you want to borrow from someone.',
   'Neka kopplingen': 'Decline the connection',
   'Kopplingen från {} är nekad': 'The connection from {} is declined',
   'En grupps admins kan neka en kopplingsförfrågan i gruppens panel. Den andra gruppen får ingen notis om det.': 'A group’s admins can decline a connection request in the group’s panel. The other group isn’t notified.',
@@ -472,4 +472,5 @@ export default {
   'Skänkes': 'Free',
   'Bytt': 'Swapped',
   'Skänkt': 'Given away',
+  'Textfälten är renare: inga exempeltexter, och knapparna under texten är @, #, plus för att lägga till inlägg, omröstning och gem för filer. Snedstrecket öppnar inte längre en lista.': 'Text fields are cleaner: no example texts, and the buttons below the text are @, #, a plus to add posts, a poll and a paperclip for files. The slash no longer opens a list.',
 };
