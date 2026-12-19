@@ -58,9 +58,8 @@ export function NetworkPanel({ place = { level: 'world' }, focus = null }) {
       }
       const links = [...pairs.values()];
       const ids = new Set(links.flatMap((l) => [l.source, l.target]));
-      const degree = {};
-      for (const l of links) { degree[l.source] = (degree[l.source] || 0) + 1; degree[l.target] = (degree[l.target] || 0) + 1; }
-      const nodes = [...ids].map((id) => ({ id, g: byId.get(id), r: 16 + Math.min(14, (degree[id] || 0) * 3) }));
+      // Alla grupper och aktörer lika stora - antalet kopplingar ska inte synas i storleken.
+      const nodes = [...ids].map((id) => ({ id, g: byId.get(id), r: 22 }));
       setInfo({ nodes: nodes.length, links: links.length, mutual: links.filter((l) => l.mutual).length });
       if (!nodes.length) return;
 
