@@ -810,7 +810,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           class=${type === k ? 'on' : ''} onClick=${() => setType(k)}>${label}</button>`)}
       </div>`}
 
-      ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Sälj, köp, skänk, byt eller låna' }[type]}>
+      ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Låna, byt, skänk, sälj eller köp' }[type]}>
         ${Object.entries(STANCES[type]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stance === k}
           class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, marknad: MARKET_CHOICES }[type][k]}</button>`)}
       </div>`}
@@ -952,7 +952,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           onDone=${(file) => { update(cropping, { file, preview: URL.createObjectURL(file), media_type: 'image' }); setCropping(null); }} />`}`}
       <//>
       ${hasDetails && html`<${StepSection} n=${3} label="Detaljer" state=${a.step < 1 || !started ? 'later' : mediaOpen ? 'next' : 'open'} onHead=${mediaOpen ? () => setMediaOpen(false) : null}>
-      ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Sälj, köp, skänk, byt eller låna' }[type]}>
+      ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Låna, byt, skänk, sälj eller köp' }[type]}>
         ${Object.entries(STANCES[type]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stance === k}
           class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, marknad: MARKET_CHOICES }[type][k]}</button>`)}
       </div>`}
