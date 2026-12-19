@@ -3,7 +3,7 @@ import { EDITOR_POWERS } from './roles.js';
 import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, toast } from '../store.js';
-import { Icon, Avatar, Header, Loading, linkify, MentionField, LangSwitch } from '../ui.js';
+import { Icon, Avatar, Header, Loading, linkify, MentionField, LangSwitch, useCommentBox, setCommentBox, closeCommentBox } from '../ui.js';
 import { timeAgo } from '../util.js';
 import { needAccount } from '../visitor.js';
 import { CONTACT_EMAIL } from '../config.js';
@@ -159,8 +159,12 @@ export function Votes({ f, onChange }) {
 }
 
 // Skrivfältet för kommentarer och svar: litet tills man trycker i det.
-export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Lägg till en kommentar', initial = '', submitLabel = null }) {
-  const [open, setOpen] = useState(autofocus);
+// box: rutan är en av kommentarsrutorna där bara en är öppen åt gången (se useCommentBox).
+export function Reply({ onSend, onCancel, autofocus = false, placeholder = 'Lägg till en kommentar', initial = '', submitLabel = null, box = null }) {
+  const [own, setOwn] = useState(autofocus);
+  const active = useCommentBox(box);
+  const open = box ? active === box : own;
+  const setOpen = (v) => (box ? (v ? setCommentBox(box) : closeCommentBox(box)) : setOwn(v));
   const [body, setBody] = useState(initial);
   const [busy, setBusy] = useState(false);
   async function send(e) {
@@ -195,9 +199,13 @@ export function LogEntry({ l, chip = null, onUndo = null }) {
 
 // En kommentar med svar i trådar. Används i forumet och i admintrådarna (då med egna "ops").
 export function Comment({ c, kids, me, editor, feedbackId, reload, ops = null, since = null }) {
-  const [replying, setReplying] = useState(false);
+  const rKey = 'fr:' + c.id, eKey = 'fe:' + c.id;
+  const box = useCommentBox(rKey);
+  useCommentBox(eKey);
+  const replying = box === rKey, editing = box === eKey;
+  const setReplying = (v) => (v ? setCommentBox(rKey) : closeCommentBox(rKey));
+  const setEditing = (v) => (v ? setCommentBox(eKey) : closeCommentBox(eKey));
   const [collapsed, setCollapsed] = useState(false);
-  const [editing, setEditing] = useState(false);
   const o = ops || {
     reply: (b, parentId) => api.commentFeedback(feedbackId, b, parentId),
     update: (id, b) => api.updateForumComment(id, b),

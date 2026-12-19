@@ -883,19 +883,32 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
       </div>
       ${!full && !talk && p.first_comment && html`<a class="first-comment" href=${'#/post/' + p.id} onClick=${(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); setTalk(true); }}><strong>${p.first_comment.group?.name || p.first_comment.author.name}</strong> <span translate="no">${plainText(p.first_comment.body)}</span></a>`}
       ${edited && html`<div class="time">Redigerad</div>`}
-      ${!full && talk && html`<${InlineComments} id=${p.id} onCount=${setCount} />`}
+      ${!full && talk && html`<${InlineComments} id=${p.id} onCount=${setCount} onClose=${() => setTalk(false)} />`}
     </div>
     ${applying && html`<${ApplyForm} post=${p} onClose=${() => setApplying(false)}
       onDone=${() => { setApplying(false); onChange?.(); if (!full) go('/post/' + p.id); }} />`}
   </article>`;
 }
 
+// Bara en skrivruta för kommentarer är öppen åt gången: öppnar man Svara stängs den andra.
+// null = ingen svarsruta öppen, då syns huvudrutan under kommentarerna.
+const boxSubs = new Set();
+let boxOpen = null;
+export function useCommentBox(key = null) {
+  const [, tick] = useState(0);
+  useEffect(() => { const f = () => tick((n) => n + 1); boxSubs.add(f); return () => { boxSubs.delete(f); if (key && boxOpen === key) setCommentBox(null); }; }, [key]);
+  return boxOpen;
+}
+export function setCommentBox(key) { boxOpen = key; for (const f of boxSubs) f(); }
+export const closeCommentBox = (key) => boxOpen === key && setCommentBox(null);
+
 // Kommentarerna under ett inlägg i flödet: läs, svara och skriv utan att lämna sidan.
-function InlineComments({ id, onCount }) {
+function InlineComments({ id, onCount, onClose }) {
   const post = useAsync(() => api.getPost(id), [id]);
   const [prev] = useState(() => postSeen(id));
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
+  const box = useCommentBox();
   useEffect(() => {
     if (!post.data) return;
     const n = post.data.comment_count ?? post.data.comments.length;
@@ -909,10 +922,11 @@ function InlineComments({ id, onCount }) {
   return html`<div class="inline-comments">
     ${post.loading && !post.data ? html`<${Loading} />` : post.error ? html`<${ErrorBox} error=${post.error} />`
       : post.data.comments.length > 0 && html`<${Comments} post=${post.data} onChange=${post.reload} since=${prev?.at || null} />`}
-    <form class="comment-form inline" onSubmit=${send}>
+    ${!box && html`<form class="comment-form inline" onSubmit=${send}>
       <${MentionField} as="input" value=${body} onChange=${setBody} aria-label="Kommentar" toolbar autofocus />
-      <button class="link strong" disabled=${!body.trim() || busy}>Skicka</button>
-    </form></div>`;
+      <span class="cf-btns"><button type="button" class="link-quiet" onClick=${() => { setBody(''); onClose?.(); }}>Avbryt</button>
+        <button class="link strong" disabled=${!body.trim() || busy}>Skicka</button></span>
+    </form>`}</div>`;
 }
 
 const STATUS = { applied: 'Ansökt', granted: 'Beviljad', denied: 'Avslagen', paid: 'Utbetald' };
@@ -929,10 +943,14 @@ export function Comments({ post, onChange, since = null }) {
 
 function CommentNode({ c, post, children, depth, onChange, since }) {
   const [collapsed, setCollapsed] = useState(false);
-  const [replying, setReplying] = useState(false);
+  const rKey = 'r:' + c.id, eKey = 'e:' + c.id;
+  const box = useCommentBox(rKey);
+  useCommentBox(eKey);
+  const replying = box === rKey, editing = box === eKey;
+  const setReplying = (f) => { const v = typeof f === 'function' ? f(replying) : f; v ? setCommentBox(rKey) : closeCommentBox(rKey); };
+  const setEditing = (v) => (v ? setCommentBox(eKey) : closeCommentBox(eKey));
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(c.body);
   const mine = post.author_id === state.me.id;
   const own = c.author.id === state.me.id && !c.status;
@@ -976,8 +994,8 @@ function CommentNode({ c, post, children, depth, onChange, since }) {
           ${c.applied_amount != null && html`<span class="amount">${fmtKr(c.applied_amount)}</span>`}</div>
         ${!collapsed && editing && html`<form class="reply-form" onSubmit=${saveEdit}>
           <${MentionField} as="input" value=${draft} onChange=${setDraft} aria-label="Ändra kommentaren" toolbar autofocus />
-          <button type="button" class="link-quiet" onClick=${() => { setEditing(false); setDraft(c.body); }}>Avbryt</button>
-          <button class="link strong" disabled=${!draft.trim() || busy}>Spara</button></form>`}
+          <span class="cf-btns"><button type="button" class="link-quiet" onClick=${() => { setEditing(false); setDraft(c.body); }}>Avbryt</button>
+          <button class="link strong" disabled=${!draft.trim() || busy}>Spara</button></span></form>`}
         ${!collapsed && !editing && html`<p class="c-body">${linkify(c.body)}${c.edited_at && html` <span class="muted small">(ändrad)</span>`}</p>
           ${c.payout && html`<div class="payout" title="Syns bara för den som sökt och den som delar ut"><${Icon} name="eye" size=${13} /> ${c.payout}</div>`}`}
         <div class="c-meta">${timeAgo(c.created_at)}
@@ -994,7 +1012,8 @@ function CommentNode({ c, post, children, depth, onChange, since }) {
           <button class="link-quiet" onClick=${withdraw}>Dra tillbaka ansökan</button></div>`}
         ${replying && html`<form class="reply-form" onSubmit=${reply}>
           <${MentionField} as="input" value=${text} onChange=${setText} aria-label="Svar" toolbar autofocus />
-          <button class="link strong" disabled=${!text.trim() || busy}>Skicka</button></form>`}
+          <span class="cf-btns"><button type="button" class="link-quiet" onClick=${() => { setText(''); setReplying(false); }}>Avbryt</button>
+          <button class="link strong" disabled=${!text.trim() || busy}>Skicka</button></span></form>`}
       </div>
     </div>
     ${!collapsed && kids.length > 0 && html`<div class="thread">${kids.map((k) => html`<${CommentNode} key=${k.id} c=${k} post=${post} children=${children} depth=${depth + 1} onChange=${onChange} since=${since} />`)}</div>`}

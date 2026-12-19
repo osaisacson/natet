@@ -2512,12 +2512,13 @@ html, body, a, button, label, input, summary, [role="button"] { -webkit-tap-high
 .reply-form { margin-top: 8px; }
 .reply-form .ed-single { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .comment-form > .ed, .reply-form > .ed { grid-column: 1; grid-row: 1 / span 2; min-width: 0; }
-.comment-form > button, .reply-form > button { grid-column: 2; grid-row: 2; align-self: end; padding: 6px 0; }
-.reply-form > button.link-quiet { grid-row: 1; align-self: start; }
 .comment-form:focus-within, .reply-form:focus-within { border-color: var(--accent); }
 .picker-sheet.pp-empty .post-picker-list { display: none; }
-.reply-form > button.link { color: var(--accent); }
-.reply-form > button.link:disabled { opacity: .4; }
 .fb-reply { padding: 8px 12px; border-color: var(--line); border-radius: 12px; }
 .fb-reply:focus-within { border-color: var(--accent); }
 .fb-reply .ed-multi { padding: 2px 0; border: 0; background: transparent; }
+.comment-form > .cf-btns, .reply-form > .cf-btns { grid-column: 2; grid-row: 2; align-self: end; display: flex; align-items: center; gap: 14px; padding: 6px 0; }
+.cf-btns .link-quiet { font-size: 14px; }
+.cf-btns .link-quiet:disabled { opacity: .4; }
+.cf-btns .link { color: var(--accent); }
+.cf-btns .link:disabled { opacity: .4; }

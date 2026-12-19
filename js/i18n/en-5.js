@@ -474,4 +474,5 @@ export default {
   'Skänkt': 'Given away',
   'Textfälten är renare: inga exempeltexter, och knapparna under texten är @, #, plus för att lägga till inlägg, omröstning och gem för filer. Snedstrecket öppnar inte längre en lista.': 'Text fields are cleaner: no example texts, and the buttons below the text are @, #, a plus to add posts, a poll and a paperclip for files. The slash no longer opens a list.',
   'Kommentarsfälten ser likadana ut överallt, med en ram runt det man skriver. @ och # lägger bara till tecknet där markören står, och plus öppnar ett sökfält för att lägga till inlägg.': 'Comment fields look the same everywhere, with a frame around what you write. @ and # just add the character where the cursor is, and the plus opens a search field for adding posts.',
+  'Bara en kommentarsruta är öppen åt gången - trycker man Svara stängs den andra. Alla rutor har både Avbryt och Skicka.': 'Only one comment box is open at a time - pressing Reply closes the other one. Every box has both Cancel and Send.',
 };
