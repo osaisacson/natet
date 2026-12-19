@@ -214,7 +214,7 @@ function NewThread({ forum, onDone, startNew, kind = 'forslag' }) {
   async function submit(e) {
     e.preventDefault(); setErr('');
     setBusy(true);
-    const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.id, kind }), kind === 'princip' ? 'Publicerat' : 'Publicerat - nu kan andra rösta och kommentera');
+    const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.id, kind }), kind === 'princip' ? 'Publicerat' : null);
     setBusy(false);
     if (id) { setTitle(''); setBody(''); setOpen(false); onDone(); }
   }
@@ -244,7 +244,7 @@ export function FeedbackCompose() {
     e.preventDefault();
     if (!forum.data || needAccount('skriva i forumet')) return;
     setBusy(true);
-    const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.data.id, kind: 'forslag' }), 'Publicerat - nu kan andra rösta och kommentera');
+    const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.data.id, kind: 'forslag' }));
     setBusy(false);
     if (id) { try { sessionStorage.setItem('tab', 'feedback'); sessionStorage.setItem('fb-part', 'forslag'); } catch { /* ok */ } go('/'); }
   }
