@@ -41,8 +41,7 @@ function translate(msg) {
 }
 function needMe() { if (!meId) throw new Error('Du är inte inloggad.'); return meId; }
 // Bilder i anonyma inlägg läggs i mappen anon/ - ens egen mapp har ens id i namnet.
-let anonUpload = false;
-const mediaDir = () => (anonUpload ? 'anon' : needMe());
+const mediaDir = () => needMe();
 // Mina anonyma inlägg (bara jag kan läsa vilka de är). Hämtas en gång per inloggning.
 let myAnon = null;
 async function loadMyAnon() {
@@ -54,31 +53,44 @@ let myAnonSet = new Set();
 
 // Videor laddas upp som de är (ingen omkodning i webbläsaren). Supabase tar emot högst 50 MB per fil.
 const VIDEO_MAX = 50 * 1024 * 1024;
-async function uploadVideo(file) {
+async function uploadVideo(file, dir = mediaDir()) {
   if (file.size > VIDEO_MAX) throw new Error('Videon är för stor - högst 50 MB. Korta den eller spela in i lägre kvalitet.');
   const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
-  const path = `${mediaDir()}/${crypto.randomUUID()}.${ext}`;
+  const path = `${dir}/${crypto.randomUUID()}.${ext}`;
   ok(await sb.storage.from('media').upload(path, file, { contentType: file.type || 'video/mp4', cacheControl: '31536000' }));
   return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
 }
 // Märker vilka författare som är verifierade medlemmar i inläggets grupp.
 // Verifierad = verifierad medlem i inläggets grupp, eller med i Redaktionen (som alltid är verifierad).
 const readUpTo = new Map();   // samtal → senaste meddelandet vi markerat som läst
+// Vilka som är verifierade i en grupp och vad grupper heter ändras sällan: det sparas i fem minuter, så att
+// varje ny omgång inlägg inte behöver fråga databasen igen. Frågorna som behövs går samtidigt, inte efter varandra.
+const VERIFIED_TTL = 5 * 60 * 1000;
+const verifiedIn = new Map();   // grupp → { at, users: Set }
+const groupNames = new Map();   // grupp → namn
 async function markVerified(posts) {
   if (!posts.length) return posts;
-  await markAnon(posts);
-  const gids = [...new Set(posts.map((p) => p.group_id).filter(Boolean))];
-  const rows = gids.length ? ok(await sb.from('group_members').select('group_id, user_id').in('group_id', gids).eq('verified', true)) : [];
-  const v = new Set(rows.map((r) => r.group_id + '|' + r.user_id));
-  for (const p of posts) p.author_verified = !!p.group_id && v.has(p.group_id + '|' + p.author_id);
+  const now = Date.now();
+  const gids = [...new Set(posts.map((p) => p.group_id).filter(Boolean))].filter((g) => !(now - (verifiedIn.get(g)?.at || 0) < VERIFIED_TTL));
   // Namnen på andra grupper ett inlägg är synligt för ("Syns bara för gruppen, X").
-  const other = [...new Set(posts.flatMap((p) => (p.visible_to || []).filter((g) => g !== p.group_id)))];
-  if (other.length) {
-    const names = Object.fromEntries(ok(await sb.from('groups').select('id, name').in('id', other)).map((g) => [g.id, g.name]));
-    for (const p of posts) p.visible_names = (p.visible_to || []).filter((g) => g !== p.group_id).map((g) => names[g]).filter(Boolean);
+  const other = [...new Set(posts.flatMap((p) => (p.visible_to || []).filter((g) => g !== p.group_id)))].filter((g) => !groupNames.has(g));
+  await Promise.all([
+    markAnon(posts),
+    gids.length && sb.from('group_members').select('group_id, user_id').in('group_id', gids).eq('verified', true).then((r) => {
+      const rows = ok(r);
+      for (const g of gids) verifiedIn.set(g, { at: now, users: new Set() });
+      for (const x of rows) verifiedIn.get(x.group_id).users.add(x.user_id);
+    }),
+    other.length && sb.from('groups').select('id, name').in('id', other).then((r) => { for (const g of ok(r)) groupNames.set(g.id, g.name); }),
+  ]);
+  for (const p of posts) {
+    p.author_verified = !!p.group_id && !!verifiedIn.get(p.group_id)?.users.has(p.author_id);
+    if (p.visible_to?.length) p.visible_names = p.visible_to.filter((g) => g !== p.group_id).map((g) => groupNames.get(g)).filter(Boolean);
   }
   return posts;
 }
+// När någon blir verifierad (eller inte längre är det) ska det synas direkt.
+const forgetVerified = (groupId) => { if (groupId) verifiedIn.delete(groupId); else verifiedIn.clear(); };
 // Filnamnen är unika och ändras aldrig - därför får webbläsaren spara bilderna i ett år.
 const FOREVER = '31536000';
 async function upload(file, max = 1280) {
@@ -88,8 +100,8 @@ async function upload(file, max = 1280) {
   return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
 }
 // Bilder i inlägg: en stor (1280 px), en liten (640 px) för mindre skärmar och en suddig förhandsbild som visas direkt.
-async function uploadPostImage(file) {
-  const id = crypto.randomUUID(), dir = mediaDir();
+async function uploadPostImage(file, dir = mediaDir()) {
+  const id = crypto.randomUUID();
   const [big, small] = await Promise.all([resizeImage(file, 1280, 0.8), resizeImage(file, 640, 0.74)]);
   const put = async (name, blob) => { ok(await sb.storage.from('media').upload(`${dir}/${name}`, blob, { contentType: 'image/jpeg', cacheControl: FOREVER })); return sb.storage.from('media').getPublicUrl(`${dir}/${name}`).data.publicUrl; };
   const [image_url, thumb_url] = await Promise.all([put(`${id}.jpg`, big), put(`${id}-640.jpg`, small)]);
@@ -101,11 +113,11 @@ async function uploadPostImage(file) {
 
 // Videons miniatyrbild: en bild ur videon, 640 px, plus den suddiga förhandsbilden. Misslyckas det får videon ingen
 // miniatyr (då visas videons första bild i rutnätet i stället).
-async function uploadVideoThumb(file) {
+async function uploadVideoThumb(file, dir = mediaDir()) {
   const frame = await videoFrame(file, 640, 0.74);
   if (!frame) return { thumb_url: null, placeholder: null };
   try {
-    const path = `${mediaDir()}/${crypto.randomUUID()}-640.jpg`;
+    const path = `${dir}/${crypto.randomUUID()}-640.jpg`;
     ok(await sb.storage.from('media').upload(path, frame, { contentType: 'image/jpeg', cacheControl: FOREVER }));
     const local = URL.createObjectURL(frame);
     const placeholder = await tinyPlaceholder(local).catch(() => null);
@@ -168,23 +180,34 @@ async function located({ country, region, city, address, postcode, lat, lng }) {
 async function ensureCategories(cats) {
   if (cats.length) ok(await sb.from('categories').upsert(cats.map((name) => ({ name })), { onConflict: 'name', ignoreDuplicates: true }));
 }
-async function writeSlides(postId, slides, anon = false) {
-  anonUpload = anon;
-  try { await writeSlidesNow(postId, slides); } finally { anonUpload = false; }
+// Bilderna och videorna laddas upp samtidigt (inte en i taget), och raderna skrivs i ett enda anrop.
+const isVideo = (s) => (s.file ? s.file.type.startsWith('video/') : s.media_type === 'video');
+async function slideMedia(s, dir) {
+  if (!s.file) return { image_url: s.image_url, thumb_url: s.thumb_url ?? null, placeholder: s.placeholder ?? null };
+  if (isVideo(s)) { const [image_url, thumb] = await Promise.all([uploadVideo(s.file, dir), uploadVideoThumb(s.file, dir)]); return { image_url, ...thumb }; }
+  return uploadPostImage(s.file, dir);
 }
-async function writeSlidesNow(postId, slides) {
+// Högst tre åt gången, så att telefonen inte behöver hålla många stora bilder i minnet samtidigt.
+async function uploadSlides(slides, anon = false) {
+  const dir = anon ? 'anon' : needMe(), out = new Array(slides.length);
+  let next = 0;
+  const worker = async () => { while (next < slides.length) { const i = next++; out[i] = await slideMedia(slides[i], dir); } };
+  await Promise.all(Array.from({ length: Math.min(3, slides.length) }, worker));
+  return out;
+}
+const slideRow = (postId, s, i, media) => ({ post_id: postId, position: i, text: (s.text || '').trim(), media_type: isVideo(s) ? 'video' : 'image', ...media });
+async function writeSlides(postId, slides, anon = false, { isNew = false, uploaded = null } = {}) {
   const keep = slides.filter((s) => s.id).map((s) => s.id);
-  let del = sb.from('post_slides').delete().eq('post_id', postId);
-  if (keep.length) del = del.not('id', 'in', `(${keep.join(',')})`);
-  ok(await del);
-  for (const [i, s] of slides.entries()) {
-    const video = s.file ? s.file.type.startsWith('video/') : s.media_type === 'video';
-    const media = !s.file ? { image_url: s.image_url, thumb_url: s.thumb_url ?? null, placeholder: s.placeholder ?? null }
-      : video ? { image_url: await uploadVideo(s.file), ...(await uploadVideoThumb(s.file)) } : await uploadPostImage(s.file);
-    const row = { post_id: postId, position: i, text: (s.text || '').trim(), media_type: video ? 'video' : 'image', ...media };
-    if (s.id) ok(await sb.from('post_slides').update(row).eq('id', s.id));
-    else ok(await sb.from('post_slides').insert(row));
-  }
+  let del = null;
+  if (!isNew) { del = sb.from('post_slides').delete().eq('post_id', postId); if (keep.length) del = del.not('id', 'in', `(${keep.join(',')})`); }
+  // Gamla bilder tas bort medan de nya laddas upp - men innan de nya raderna skrivs.
+  const [, medias] = await Promise.all([del && del.then(ok), uploaded || uploadSlides(slides, anon)]);
+  const rows = slides.map((s, i) => slideRow(postId, s, i, medias[i]));
+  const fresh = rows.filter((_, i) => !slides[i].id);
+  await Promise.all([
+    ...slides.map((s, i) => s.id && sb.from('post_slides').update(rows[i]).eq('id', s.id).then(ok)),
+    fresh.length && sb.from('post_slides').insert(fresh).then(ok),
+  ]);
 }
 
 // Bilder och filer i meddelanden: privat lagring, tas bort 24 timmar efter att mottagaren sett dem.
@@ -434,27 +457,36 @@ export const api = {
     return feed ? ps.filter(visibleInFeed) : ps;
   },
   async getPost(id) {
-    const p = ok(await sb.from('posts').select(POST_SELECT).eq('id', id).maybeSingle());
+    // Inlägget och kommentarerna hämtas samtidigt; sedan utbetalningar och verifieringar, också samtidigt.
+    const [pr, cr] = await Promise.all([
+      sb.from('posts').select(POST_SELECT).eq('id', id).maybeSingle(),
+      sb.from('comments').select(`*, author:profiles!comments_author_id_fkey(${PROFILE}), group:groups(id,name,avatar_url), comment_likes(user_id)`).eq('post_id', id).order('created_at'),
+    ]);
+    const p = ok(pr), comments = ok(cr);
     if (!p) throw new Error('Inlägget finns inte (längre).');
-    const comments = ok(await sb.from('comments').select(`*, author:profiles!comments_author_id_fkey(${PROFILE}), group:groups(id,name,avatar_url), comment_likes(user_id)`).eq('post_id', id).order('created_at'));
     const ids = comments.filter((c) => c.status).map((c) => c.id);
-    const payouts = ids.length ? ok(await sb.from('payouts').select('*').in('comment_id', ids)) : [];
+    const [payouts, [post]] = await Promise.all([
+      ids.length ? sb.from('payouts').select('*').in('comment_id', ids).then(ok) : [],
+      markVerified([shapePost(p)]),
+    ]);
     const byId = Object.fromEntries(payouts.map((x) => [x.comment_id, x.details]));
-    const [post] = await markVerified([shapePost(p)]);
     return { ...post, comments: comments.map(({ comment_likes: cl = [], ...c }) => ({ ...c, payout: byId[c.id] ?? null, like_count: cl.length, liked: cl.some((l) => l.user_id === meId) })) };
   },
   async createPost(input) {
     const v = normalizePostInput(input);
-    await ensureCategories(v.categories);
     const anon = !!v.anonymous;
     needMe();
-    const post = ok(await sb.from('posts').insert({
+    // Bilderna börjar laddas upp, kategorierna sparas och inlägget skrivs - allt på en gång.
+    const uploading = uploadSlides(v.slides, anon);
+    uploading.catch(() => {});
+    const [, pr] = await Promise.all([ensureCategories(v.categories), sb.from('posts').insert({
       author_id: anon ? null : meId, anonymous: anon, group_id: anon ? null : v.groupId, as_group: anon ? false : v.asGroup, visible_to: v.visibleTo?.length ? v.visibleTo : null, title: v.title, stance: v.stance, amount: v.amount, deadline: v.deadline, unit: v.unit, quantity: v.quantity, swish: v.swish, swish_name: v.swishName, ...placeCols(v), caption: v.caption, kind: v.kind, is_resource: v.isResource, categories: v.categories,
       space_functions: v.space?.functions || [], space_cost: v.space?.cost ?? null, space_price: v.space?.price ?? null, ...eventColumns(v.event),
       fin_total: v.finance?.total ?? null, fin_mode: v.finance?.mode ?? null, fin_expires_at: v.finance?.expiresAt ?? null,
-    }).select('id').single());
+    }).select('id').single()]);
+    const post = ok(pr);
     if (anon) { myAnon = null; myAnonSet.add(post.id); }
-    await writeSlides(post.id, v.slides, anon);
+    await writeSlides(post.id, v.slides, anon, { isNew: true, uploaded: uploading });
     return post.id;
   },
   async updatePost(id, input) {
@@ -642,7 +674,7 @@ export const api = {
 
   // ---- Verifiering ----
   async setGroupVerified(id, on) { ok(await sb.rpc('set_group_verified', { p_group: id, p_on: on })); },
-  async setMemberVerified(groupId, userId, on) { ok(await sb.rpc('set_member_verified', { p_group: groupId, p_user: userId, p_on: on })); },
+  async setMemberVerified(groupId, userId, on) { ok(await sb.rpc('set_member_verified', { p_group: groupId, p_user: userId, p_on: on })); forgetVerified(groupId); },
 
   // ---- Samtal med flera / med en hel grupp ----
   async listChats() { return ok(await sb.rpc('my_chats')); },
