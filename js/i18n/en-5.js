@@ -482,4 +482,5 @@ export default {
   'Du kan lägga upp inlägg anonymt - det sista valet under Relaterar till. Ingen ser vem som lagt upp det, och det syns inte på någon profil, bara i flikarna där det hör hemma.': 'You can post anonymously - the last choice under Related to. Nobody sees who posted it, and it doesn’t show on any profile, only in the tabs where it belongs.',
   'Relevant för': 'Relevant to',
   'Appen är snabbare: inlägg och kommentarer öppnas fortare, och när du lägger upp något laddas bilderna upp samtidigt i stället för en i taget.': 'The app is faster: posts and comments open quicker, and when you post something the pictures upload at the same time instead of one by one.',
+  'Appen startar snabbare, och inlägg och profiler visas direkt när man trycker på dem. Kommentarer och resten fylls på strax efter.': 'The app starts faster, and posts and profiles show right away when you tap them. Comments and the rest fill in just after.',
 };

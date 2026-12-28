@@ -275,6 +275,7 @@ export const api = {
 
   // ---- Konto ----
   onAuthChange(cb) { subs.add(cb); return () => subs.delete(cb); },
+  async signedIn() { return db.session || null; },
   async getMe() {
     const me = db.session && db.profiles.find((p) => p.id === db.session);
     return me ? { ...clone(me), is_editor: db.editors.includes(me.id), editor_invited: db.editorInvites.includes(me.id) } : null;
@@ -1204,7 +1205,7 @@ export const api = {
       threads: db.feedback.filter((f) => forumVisible(f.forum_id) && f.title.toLowerCase().includes(t) || (f.body || '').toLowerCase().includes(t)).sort(byActivity).slice(0, 30).map(shapeFeedback),
     };
   },
-  async listFeedback(forumId = null) { return db.feedback.filter((f) => (!forumId || f.forum_id === forumId) && forumVisible(f.forum_id)).map(shapeFeedback).sort(byActivity); },
+  async listFeedback(forumId = null, slug = null) { const bySlug = slug && db.forums.find((x) => x.slug === forumSlug(slug))?.id; return db.feedback.filter((f) => (!forumId || f.forum_id === forumId) && (!slug || f.forum_id === bySlug) && forumVisible(f.forum_id)).map(shapeFeedback).sort(byActivity); },
   async getFeedback(id) {
     const f = db.feedback.find((x) => x.id === id);
     if (!f) throw new Error('Tråden finns inte (längre).');

@@ -4,6 +4,7 @@
 // (1.N, ett steg upp från raden under). Tiden skrivs ÅÅÅÅ-MM-DDTTT:MM: "16 december" går inte att läsa som en tid och raden syns
 // aldrig. Kör node scripts/kolla-andringar.mjs före publicering.
 export const CHANGES = [
+  ['2026-12-28T12:56', 'Appen startar snabbare, och inlägg och profiler visas direkt när man trycker på dem. Kommentarer och resten fylls på strax efter.', '1.251'],
   ['2026-12-27T11:47', 'Appen är snabbare: inlägg och kommentarer öppnas fortare, och när du lägger upp något laddas bilderna upp samtidigt i stället för en i taget.', '1.250'],
   ['2026-12-20T00:32', 'Du kan lägga upp inlägg anonymt - det sista valet under Relaterar till. Ingen ser vem som lagt upp det, och det syns inte på någon profil, bara i flikarna där det hör hemma.', '1.249'],
   ['2026-12-20T00:18', 'Bara en kommentarsruta är öppen åt gången - trycker man Svara stängs den andra. Alla rutor har både Avbryt och Skicka.', '1.248'],

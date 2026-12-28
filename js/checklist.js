@@ -15,29 +15,29 @@ export function markCheckFor(me, k) { if (me && !me.visitor) markCheck(me.id, k)
 export const CHECK_ITEMS = ['plats', 'grupp', 'post', 'skriv', 'koppling', 'zoom', 'feedback'];
 
 // Vad som är gjort: { plats: true, ... }. st = appens state (me, adminOf, myGroups).
+// Det som en gång blivit gjort hämtas inte igen under besöket.
+const doneBefore = { id: null, keys: new Set() };
 export async function checklistDone(st) {
   const me = st.me;
   if (!me || me.visitor) return {};
-  const manual = read(me.id);
+  if (doneBefore.id !== me.id) { doneBefore.id = me.id; doneBefore.keys = new Set(); }
+  const manual = read(me.id), before = doneBefore.keys;
+  // Det man själv bockat i eller ur gäller före det automatiska, så det behöver inte heller hämtas.
+  const ask = (k, fn) => (k in manual || before.has(k) ? before.has(k) : fn().catch(() => false));
   const adminIds = [...(st.adminOf || [])].slice(0, 5);
-  const [posts, convs, chats, groups, feedback] = await Promise.all([
-    api.listPosts({ authorId: me.id, limit: 1 }).catch(() => []),
-    api.listConversations?.().catch(() => []) ?? [],
-    api.listChats?.().catch(() => []) ?? [],
-    Promise.all(adminIds.map((id) => api.getGroup(id).catch(() => null))),
-    api.getForum('feedback').then((f) => api.listFeedback(f.id)).catch(() => []),
-  ]);
-  const auto = {
-    plats: !!me.home?.city,
-    grupp: adminIds.length > 0,
-    post: (posts || []).length > 0,
-    skriv: (convs || []).length > 0 || (chats || []).length > 0,
+  const [post, skriv, koppling, feedback] = await Promise.all([
+    ask('post', async () => (await api.listPosts({ authorId: me.id, limit: 1 })).length > 0),
+    ask('skriv', async () => {
+      const [convs, chats] = await Promise.all([api.listConversations().catch(() => []), api.listChats().catch(() => [])]);
+      return convs.length > 0 || chats.length > 0;
+    }),
     // En grupp man är admin för har en koppling (eller har skickat en kopplingsförfrågan).
-    koppling: (groups || []).some((g) => g && ((g.friends || []).length > 0)),
+    ask('koppling', async () => adminIds.length > 0 && (await api.listFriendships()).some((f) => adminIds.includes(f.group_id))),
     // Skrivit en tråd eller röstat i n/feedback.
-    feedback: (feedback || []).some((t) => t.author_id === me.id || t.my_vote),
-  };
-  // Det man själv bockat i eller ur gäller före det automatiska.
+    ask('feedback', async () => (await api.listFeedback(null, 'feedback')).some((t) => t.author_id === me.id || t.my_vote)),
+  ]);
+  const auto = { plats: !!me.home?.city, grupp: adminIds.length > 0, post, skriv, koppling, feedback };
+  for (const k of ['post', 'skriv', 'koppling', 'feedback']) if (auto[k]) before.add(k);
   return Object.fromEntries(CHECK_ITEMS.map((k) => [k, k in manual ? !!manual[k] : !!auto[k]]));
 }
 const closedKey = (id) => 'checklista-stangd:' + id;
@@ -47,6 +47,9 @@ export const checklistShown = (me) => !!me && !me.visitor && !isClosed(me.id);
 // 1 så länge något är kvar (för klockan), annars 0.
 export async function checklistBadge(st) {
   if (!checklistShown(st.me)) return 0;
+  // Är något kvar som syns utan att fråga databasen räcker det: siffran är 1.
+  const manual = read(st.me.id), left = (k, auto) => !(k in manual ? manual[k] : auto);
+  if (CHECK_ITEMS.some((k) => k in manual && !manual[k]) || left('zoom', false) || left('plats', !!st.me.home?.city) || left('grupp', st.adminOf?.size > 0)) return 1;
   const d = await checklistDone(st);
   return CHECK_ITEMS.every((k) => d[k]) ? 0 : 1;
 }

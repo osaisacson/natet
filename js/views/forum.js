@@ -42,7 +42,7 @@ const threadHref = (t) => `#/n/${t.forum?.slug || 'feedback'}/${t.id}`;
 // ---------- Fliken Forum i flödet: sök överst, n/feedback fäst, sedan alla samtal efter senaste aktivitet ----------
 export function ForumHome({ place = null, sort = 'new', q: outer = null }) {
   const s = useStore();
-  const list = useAsync(() => api.listForums(), []);
+  const list = useAsync(() => api.listForums(), [], { key: 'forums', keep: 60000 });
   const [own, setQ] = useState(() => { try { return sessionStorage.getItem('forum-q') || ''; } catch { return ''; } });
   const q = outer ?? own;   // UX-test: sökfältet överst i flödet
   const [hits, setHits] = useState(null);
@@ -152,11 +152,11 @@ export function NewForum({ name, embedded = false }) {
 // ---------- Ett samtal: trådar ----------
 export function ForumView({ slug, startNew }) {
   const s = useStore();
-  const forum = useAsync(() => api.getForum(slug), [slug]);
+  const forum = useAsync(() => api.getForum(slug), [slug], { key: 'forum:' + forumSlug(slug) });
   const f = forum.data;
   const [ref] = useState(() => tabSeen(forumKey(forumSlug(slug))) || forumTabSeen() || s.lastVisit);
   useEffect(() => { const k = forumKey(forumSlug(slug)); markTab(k); return () => markTab(k); }, [slug]);
-  const threads = useAsync(() => (f ? api.listFeedback(f.id) : Promise.resolve(null)), [f?.id]);
+  const threads = useAsync(() => api.listFeedback(null, slug), [slug], { key: 'threads:' + forumSlug(slug) });
   const [sort, setSort] = useState('nytt');
   const [editing, setEditing] = useState(false);
   const [desc, setDesc] = useState('');
@@ -236,7 +236,7 @@ function NewThread({ forum, onDone, startNew, kind = 'forslag' }) {
 
 // Feedback via + längst ner: bara rubrik, text och Skicka. Sedan hamnar man i Feedback-fliken.
 export function FeedbackCompose() {
-  const forum = useAsync(() => api.getForum('feedback'), []);
+  const forum = useAsync(() => api.getForum('feedback'), [], { key: 'forum:feedback' });
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -259,7 +259,7 @@ export function FeedbackCompose() {
 // ---------- En tråd ----------
 export function ThreadView({ id }) {
   const s = useStore();
-  const f = useAsync(() => api.getFeedback(id), [id]);
+  const f = useAsync(() => api.getFeedback(id), [id], { key: 'thread:' + id });
   const [reporting, setReporting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({ title: '', body: '' });
@@ -327,9 +327,9 @@ export function ThreadView({ id }) {
 const FB_FILTERS = [['ny', 'Nya'], ['diskussion', 'Behöver mer diskussion'], ['planerad', 'Planerade'], ['klar', 'Klara'], ['stangd', 'Stängda']];
 export function FeedbackTab({ startNew = false }) {
   const s = useStore();
-  const forum = useAsync(() => api.getForum('feedback'), []);
+  const forum = useAsync(() => api.getForum('feedback'), [], { key: 'forum:feedback' });
   const f = forum.data;
-  const threads = useAsync(() => (f ? api.listFeedback(f.id) : Promise.resolve(null)), [f?.id]);
+  const threads = useAsync(() => api.listFeedback(null, 'feedback'), [], { key: 'threads:feedback' });
   const [part, setPart] = useState(() => { try { return sessionStorage.getItem('fb-part') || 'forslag'; } catch { return 'forslag'; } });
   const [filter, setFilter] = useState('ny');
   const [ref] = useState(() => tabSeen(forumKey('feedback')) || forumTabSeen() || s.lastVisit);

@@ -3,7 +3,7 @@ import { EDITORIAL_RING } from './config.js';
 import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 
-import { state, go, goBack, toast, refreshBadges, refreshMe, attempt, useAsync, useStore, refreshFollows } from './store.js';
+import { state, go, goBack, toast, refreshBadges, refreshMe, attempt, useAsync, useStore, refreshFollows, glance, forget } from './store.js';
 import { eventTitle, FOLLOWING_ID, fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
 import { newComments, markPost, postSeen } from './seen.js';
 import { useBands } from './bands.js';
@@ -509,6 +509,7 @@ export function MoreMenu({ items }) {
 function EventBox({ post: p }) {
   const [mine, setMine] = useState(p.rsvp_mine);
   const [counts, setCounts] = useState({ interested: p.rsvp_interested || 0, going: p.rsvp_going || 0 });
+  useEffect(() => { setMine(p.rsvp_mine); setCounts({ interested: p.rsvp_interested || 0, going: p.rsvp_going || 0 }); }, [p.rsvp_mine, p.rsvp_interested, p.rsvp_going]);
   const past = new Date(p.event_end || p.event_start) < new Date();
   const url = `${location.origin}/#/post/${p.id}`;
   async function rsvp(status) {
@@ -845,6 +846,8 @@ function MarketInfo({ post: p }) {
 
 export function PostCard({ post: p, onChange, full = false, priority = false }) {
   const [applying, setApplying] = useState(false);
+  glance('post:' + p.id, p);   // så att inlägget visas direkt när man öppnar det
+  if (p.author?.id) glance('user:' + p.author.id, p.author);
   const edited = new Date(p.updated_at) - new Date(p.created_at) > 60e3;
   // Märke uppe till höger på bilden för finansiering och resurser.
   const kind = postType(p);
@@ -884,7 +887,7 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
       ${p.is_event && p.event_start && html`<${EventBox} post=${p} />`}
       ${p.finance && html`<${FinanceBox} post=${p} onApply=${() => setApplying(true)} />`}
       <div class="post-actions">
-        <${LikeButton} liked=${p.liked} count=${p.like_count || 0} likers=${{ kind: 'post', id: p.id }} onToggle=${(on) => api.likePost(p.id, on)} />
+        <${LikeButton} liked=${p.liked} count=${p.like_count || 0} likers=${{ kind: 'post', id: p.id }} onToggle=${async (on) => { await api.likePost(p.id, on); forget(); glance('post:' + p.id, { ...p, liked: on, like_count: (p.like_count || 0) + (on ? 1 : 0) - (p.liked ? 1 : 0) }); }} />
         <button type="button" class="action" aria-label=${`${count} kommentarer`} aria-expanded=${full ? undefined : talk} onClick=${comment}><${Icon} name="chat" size=${22} /><span>${count}</span>${!full && !talk && fresh > 0 && html`<span class="new-c">· ${fresh} ${fresh === 1 ? 'ny' : 'nya'}</span>`}</button>
         <button class="action" aria-label="Dela inlägget" onClick=${() => sharePost(p)}><${Icon} name="share" size=${22} /></button>
         <${MemoryButton} post=${p} onChange=${onChange} />
@@ -912,7 +915,7 @@ export const closeCommentBox = (key) => boxOpen === key && setCommentBox(null);
 
 // Kommentarerna under ett inlägg i flödet: läs, svara och skriv utan att lämna sidan.
 function InlineComments({ id, count = 0, onCount, onClose }) {
-  const post = useAsync(() => api.getPost(id), [id]);
+  const post = useAsync(() => api.getPost(id), [id], { key: 'post:' + id });
   const [prev] = useState(() => postSeen(id));
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -1012,7 +1015,7 @@ function CommentNode({ c, post, children, depth, onChange, since }) {
         ${!collapsed && !editing && html`<p class="c-body">${linkify(c.body)}${c.edited_at && html` <span class="muted small">(ändrad)</span>`}</p>
           ${c.payout && html`<div class="payout" title="Syns bara för den som sökt och den som delar ut"><${Icon} name="eye" size=${13} /> ${c.payout}</div>`}`}
         <div class="c-meta">${timeAgo(c.created_at)}
-          ${!collapsed && html` · <${LikeButton} liked=${c.liked} count=${c.like_count || 0} size=${14} label="kommentaren" likers=${{ kind: 'comment', id: c.id }} onToggle=${(on) => api.likeComment(c.id, on)} />`}
+          ${!collapsed && html` · <${LikeButton} liked=${c.liked} count=${c.like_count || 0} size=${14} label="kommentaren" likers=${{ kind: 'comment', id: c.id }} onToggle=${async (on) => { await api.likeComment(c.id, on); forget(); }} />`}
           ${!collapsed && html` · <button class="link-quiet" onClick=${() => setReplying((x) => !x)}>Svara</button>`}
           ${kids.length > 0 && html` · <button class="link-quiet" onClick=${() => setCollapsed((x) => !x)}>${collapsed ? `Visa ${countAll(c.id)} svar` : 'Dölj svar'}</button>`}
           ${!collapsed && own && !editing && html` · <button class="link-quiet" onClick=${() => { setDraft(c.body); setEditing(true); }}>Ändra</button> · <button class="link-quiet" onClick=${remove}>Ta bort</button>`}</div>
@@ -1129,6 +1132,7 @@ export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg
 
 export function PostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.' }) {
   if (!posts.length) return html`<p class="empty">${empty}</p>`;
+  for (const p of posts) glance('post:' + p.id, p);
   return html`<div class="grid">${posts.map((p) => html`<a class="tile" href=${'#/post/' + p.id} key=${p.id}>
     ${p.slides[0] ? html`<${SlideThumb} slide=${p.slides[0]} />` : html`<span class="tile-text">${p.title && html`<b class="tile-title">${p.title}</b>`}${plainText(p.caption)}</span>`}
     ${p.slides.length > 1 && html`<span class="tile-icon"><${Icon} name="layers" size=${18} /></span>`}
@@ -1260,7 +1264,7 @@ export function GroupRow({ group, action = true, onChange }) {
   </a>`;
 }
 
-export const UserRow = ({ user, href }) => html`<a class="row" href=${href || '#/profil/' + user.id}>
+export const UserRow = ({ user, href }) => glance('user:' + user.id, { id: user.id, name: user.name, avatar_url: user.avatar_url }) || html`<a class="row" href=${href || '#/profil/' + user.id}>
   <${Avatar} src=${user.avatar_url} name=${user.name} size=${44} /><span class="row-main"><strong>${user.name}</strong></span></a>`;
 
 // Bildväljare med förhandsvisning (för profilbild och gruppbild).

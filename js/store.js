@@ -72,11 +72,18 @@ export function toast(msg) {
   toastTimer = setTimeout(() => setState({ toast: null }), 3200);
 }
 
-export async function refreshBadges() {
+// later: efter ett sidbyte får sidans egna frågor gå först, och flera uppdateringar i rad blir en.
+let badgeTimer;
+export function refreshBadges({ later = false } = {}) {
+  clearTimeout(badgeTimer);
+  if (later) { badgeTimer = setTimeout(refreshBadges, 800); return undefined; }
+  return loadBadges();
+}
+async function loadBadges() {
   if (!state.me || state.me.visitor) return;
   try {
     const [badges, check, adminTodo] = await Promise.all([api.badges(), checklistBadge(state).catch(() => 0),
-      state.adminOf?.size ? api.adminGroupsTodo().catch(() => []) : []]);
+      state.adminOf?.size ? api.adminGroupsTodo(state.myGroups.filter((g) => g.role === 'admin')).catch(() => []) : []]);
     // Startchecklistan räknas som en notis tills allt är avbockat.
     badges.notifications = (badges.notifications || 0) + check;
     // Gruppadminpanelerna: de som väntar på att bli godkända och kopplingsförfrågningar räknas på klockan.
@@ -89,15 +96,21 @@ export async function refreshBadges() {
   } catch (e) { console.warn(e); }
 }
 
+let lastId;   // vem som var inloggad senast: byts det glöms allt som sparats i minnet
 export async function refreshMe() {
-  const me = await api.getMe();
+  // Vem man är läses ur webbläsaren; sedan hämtas profil, grupper och länder samtidigt i stället för efter varandra.
+  const id = await api.signedIn();
+  const [me, myGroups, countries] = await Promise.all([api.getMe(), id ? api.myGroups() : [],
+    id || visitorChosen() ? api.listCountries().catch(() => []) : []]);
+  const nowId = me?.id ?? null;
+  if (lastId !== undefined && lastId !== nowId) { forget(); glances.clear(); }
+  lastId = nowId;
   setState({ recovering: !!api.isRecovering?.() });
   // Inloggad: "Bara titta lite" från förut ska inte gälla när man loggar ut igen - då ska man till startsidan.
   if (me) setVisitor(false);
   if (!me) {
     // Besökare ("Bara titta lite"): ser allt som inte är begränsat till en grupp. Sök utgår från Göteborg.
     if (visitorChosen()) {
-      const countries = await api.listCountries().catch(() => []);
       const only = countries.length === 1 ? countries[0] : countries.length ? null : 'Sverige';
       setOnlyCountry(only);
       if (!state.place) setPlace({ ...VISITOR_HOME, level: 'city' });
@@ -105,7 +118,6 @@ export async function refreshMe() {
     }
     return setState({ me: null, myGroups: [], memberOf: new Set(), adminOf: new Set() });
   }
-  const [myGroups, countries] = await Promise.all([api.myGroups(), api.listCountries().catch(() => [])]);
   const only = countries.length === 1 ? countries[0] : countries.length ? null : 'Sverige';
   setOnlyCountry(only);
   setState({ countries, onlyCountry: only });
@@ -146,26 +158,60 @@ export function beginVisit() {
 }
 export const refreshAll = () => Promise.all([...refreshers].map((f) => Promise.resolve(f()).catch(() => {})));
 
-export function useAsync(fn, deps = []) {
-  const [s, set] = useState({ loading: true, data: null, error: null });
+// Det som redan hämtats sparas i minnet (medan appen är öppen) under ett namn, t.ex. 'user:<id>'. Öppnar man samma sida
+// igen visas det direkt och hämtas om i bakgrunden. Ändrar man något (attempt) glöms allt, så att inget gammalt visas.
+const kept = new Map();       // namn → { data, at }
+const underway = new Map();   // namn → fråga som är på väg: två som vill ha samma sak delar på den
+let changes = 0;
+export function forget() { changes++; kept.clear(); underway.clear(); }
+// Det man redan ser i en lista (ett inlägg, en person) räcker för att visa sidan direkt medan resten hämtas.
+const glances = new Map();
+export const glance = (key, data) => { glances.set(key, data); };
+export const glanced = (key) => glances.get(key) || null;
+// Hämta något i förväg, innan sidan som behöver det visas. Svaret delas ut i högst tio sekunder.
+export function preload(key, fn) {
+  const p = fn();
+  underway.set(key, p);
+  const drop = () => { if (underway.get(key) === p) underway.delete(key); };
+  p.then(() => setTimeout(drop, 10000), drop);
+}
+export function takePreload(key) { const p = underway.get(key); underway.delete(key); return p || null; }
+
+// key: spara svaret under det namnet. seed: visas tills svaret kommer. keep: hämta inte om det som är yngre än så (ms).
+export function useAsync(fn, deps = [], { key = null, seed = null, keep = 0 } = {}) {
+  const start = () => (key && kept.get(key)?.data) ?? seed;
+  const [s, set] = useState(() => { const data = start(); return { loading: true, data, error: null, seeded: !!data }; });
   const fnRef = useRef(fn); fnRef.current = fn;
+  const keyRef = useRef(key); keyRef.current = key;
   const token = useRef(0);
-  const run = () => {
-    const t = ++token.current;
-    set((x) => ({ ...x, loading: true }));
-    return fnRef.current().then(
-      (data) => { if (t === token.current) set({ loading: false, data, error: null }); },
-      (error) => { console.error(error); if (t === token.current) set((x) => ({ loading: false, data: x.data, error: x.data ? null : error })); },
+  const run = (first = false) => {
+    const t = ++token.current, k = keyRef.current, old = k && first ? kept.get(k) : null;
+    if (old && Date.now() - old.at < keep) { set({ loading: false, data: old.data, error: null }); return Promise.resolve(); }
+    set((x) => ({ ...x, ...(old ? { data: old.data, seeded: true } : {}), loading: true }));
+    let p = k && first ? underway.get(k) : null;
+    if (!p) {
+      p = fnRef.current();
+      if (k) {
+        underway.set(k, p);
+        const drop = () => { if (underway.get(k) === p) underway.delete(k); };
+        p.then(drop, drop);
+      }
+    }
+    // Har något ändrats sedan frågan ställdes (forget) sparas inte svaret.
+    const asked = changes;
+    return p.then(
+      (data) => { if (k && asked === changes) kept.set(k, { data, at: Date.now() }); if (t === token.current) set({ loading: false, data, error: null }); },
+      (error) => { console.error(error); if (t === token.current) set((x) => ({ loading: false, data: x.data, error: x.data && !x.seeded ? null : error })); },
     );
   };
   const runRef = useRef(run); runRef.current = run;
-  useEffect(() => { runRef.current(); }, deps);
+  useEffect(() => { runRef.current(true); }, deps);
   useEffect(() => { const off = onRefresh(() => runRef.current()); return () => { off(); token.current++; }; }, []);
   return { ...s, reload: () => runRef.current() };
 }
 
 // Kör en åtgärd och visar felet som toast i stället för att krascha.
 export async function attempt(fn, okMsg) {
-  try { const r = await fn(); if (okMsg) toast(okMsg); return r ?? true; }
+  try { const r = await fn(); forget(); if (okMsg) toast(okMsg); return r ?? true; }
   catch (e) { if (!e?.silent) toast(e.message || String(e)); if (e?.report) reportError(e, 'när man gjorde något'); return false; }
 }

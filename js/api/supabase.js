@@ -10,6 +10,7 @@ let recovering = /type=recovery/.test(location.hash);
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let meId = null;
 let meEditor = false;
+let loaded = null;   // { id, at }: när profilen senast hämtades
 let linkError = null;
 
 // Länken i vårt eget återställningsmejl pekar direkt på appen: ?token_hash=…&type=recovery
@@ -241,18 +242,31 @@ export const api = {
   // ---- Konto ----
   onAuthChange(cb) {
     // Supabase rekommenderar att inte göra egna anrop direkt i den här callbacken.
-    const { data } = sb.auth.onAuthStateChange((event) => {
+    const { data } = sb.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') recovering = true;
-      if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED', 'PASSWORD_RECOVERY'].includes(event)) setTimeout(cb, 0);
+      if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED', 'PASSWORD_RECOVERY'].includes(event)) setTimeout(() => {
+        // Supabase säger "inloggad" också vid start och varje gång man kommer tillbaka till fliken. Är det samma person
+        // och allt nyss hämtats behövs det inte en gång till.
+        if (event === 'SIGNED_IN' && loaded && loaded.id === session?.user?.id && Date.now() - loaded.at < 2 * 60 * 1000) return;
+        cb();
+      }, 0);
     });
     return () => data.subscription.unsubscribe();
+  },
+  // Vem som är inloggad, enligt webbläsaren (ingen fråga till databasen om inloggningen inte behöver förnyas).
+  async signedIn() {
+    const { data: { session } } = await sb.auth.getSession();
+    const id = session?.user?.id ?? null;
+    if (id !== meId) { meId = id; myAnon = null; myAnonSet = new Set(); }
+    return meId;
   },
   async getMe() {
     const { data: { session } } = await sb.auth.getSession();
     meId = session?.user?.id ?? null; myAnon = null; myAnonSet = new Set();
+    loaded = meId && { id: meId, at: Date.now() };
     if (!meId) return null;
     const [me, home, editor] = await Promise.all([
-      sb.from('profiles').select('*').eq('id', meId).maybeSingle().then(ok),
+      sb.from('profiles').select('*').eq('id', meId).maybeSingle().then(ok).catch((e) => { loaded = null; throw e; }),
       sb.from('home_places').select('country, region, city, postcode, district').eq('user_id', meId).maybeSingle().then((r) => r.data ?? null, () => null),
       sb.from('editors').select('user_id, accepted_at').eq('user_id', meId).maybeSingle().then((r) => r.data, () => null),
     ]);
@@ -316,9 +330,12 @@ export const api = {
     return ok(await query);
   },
   async getUser(id) {
-    const p = ok(await sb.from('profiles').select(`${PROFILE}, handle, nickname, bio, created_at, group_members!group_members_user_id_fkey(role, verified, group:groups(id,name,avatar_url,verified_at,speaks_verified_at,locked,actor))`).eq('id', id).single());
-    const { group_members, ...rest } = p;
-    const ed = ok(await sb.from('editors').select('accepted_at').eq('user_id', id))[0];
+    const [pr, er] = await Promise.all([
+      sb.from('profiles').select(`${PROFILE}, handle, nickname, bio, created_at, group_members!group_members_user_id_fkey(role, verified, group:groups(id,name,avatar_url,verified_at,speaks_verified_at,locked,actor))`).eq('id', id).single(),
+      sb.from('editors').select('accepted_at').eq('user_id', id),
+    ]);
+    const { group_members, ...rest } = ok(pr);
+    const ed = ok(er)[0];
     const editor = !!ed?.accepted_at;
     return { ...rest, is_editor: editor, editor_invited: !!ed && !ed.accepted_at, groups: group_members.map((m) => ({ ...m.group, role: m.role, member_verified: m.verified })),
       verified_in: group_members.filter((m) => m.verified).map((m) => m.group?.name).filter(Boolean) };
@@ -339,9 +356,8 @@ export const api = {
   },
   // natet.org/namn: vem eller vilken grupp namnet hör till (personer och grupper delar namnen).
   async resolveHandle(h) {
-    const g = ok(await sb.from('groups').select('id').eq('handle', h).maybeSingle());
+    const [g, u] = await Promise.all(['groups', 'profiles'].map((t) => sb.from(t).select('id').eq('handle', h).maybeSingle().then(ok)));
     if (g) return { type: 'group', id: g.id };
-    const u = ok(await sb.from('profiles').select('id').eq('handle', h).maybeSingle());
     return u ? { type: 'user', id: u.id } : null;
   },
   async getGroup(id) {
@@ -385,9 +401,9 @@ export const api = {
   async declineFriend(groupId, fromId) { ok(await sb.rpc('decline_group_friend', { p_group: groupId, p_from: fromId })); },
   async listFriendships() { return ok(await sb.from('group_friends').select('group_id, friend_id')); },
   // Gruppadmin: medlemmar att verifiera i de grupper man är admin för (en rad per grupp i notiserna).
-  async adminGroupsTodo() {
+  async adminGroupsTodo(known = null) {
     if (!meId) return [];
-    const mine = ok(await sb.from('group_members').select('group:groups(id,name,avatar_url,locked)').eq('user_id', meId).eq('role', 'admin')).map((r) => r.group).filter(Boolean);   // även Redaktionen, så kopplingsförfrågningar syns
+    const mine = known || ok(await sb.from('group_members').select('group:groups(id,name,avatar_url,locked)').eq('user_id', meId).eq('role', 'admin')).map((r) => r.group).filter(Boolean);   // även Redaktionen, så kopplingsförfrågningar syns
     if (!mine.length) return [];
     const ids = mine.map((g) => g.id);
     const [rows, incoming, outgoing] = await Promise.all([
@@ -679,9 +695,13 @@ export const api = {
   // ---- Samtal med flera / med en hel grupp ----
   async listChats() { return ok(await sb.rpc('my_chats')); },
   async getChat(id) {
-    const chat = ok(await sb.from('chats').select('*, group:groups!chats_group_id_fkey(id,name,avatar_url), chat_members(user_id, muted, user:profiles!chat_members_user_id_fkey(' + PROFILE + '))').eq('id', id).maybeSingle());
+    const [chr, mr] = await Promise.all([
+      sb.from('chats').select('*, group:groups!chats_group_id_fkey(id,name,avatar_url), chat_members(user_id, muted, user:profiles!chat_members_user_id_fkey(' + PROFILE + '))').eq('id', id).maybeSingle(),
+      sb.from('chat_messages').select(`*, from:profiles!chat_messages_from_id_fkey(${PROFILE}), reactions:chat_reactions(user_id, emoji), files:message_files(*)`).eq('chat_id', id).order('created_at').limit(500),
+    ]);
+    const chat = ok(chr);
     if (!chat) throw new Error('Samtalet finns inte, eller så är du inte med i det.');
-    const msgs = await withFiles(ok(await sb.from('chat_messages').select(`*, from:profiles!chat_messages_from_id_fkey(${PROFILE}), reactions:chat_reactions(user_id, emoji), files:message_files(*)`).eq('chat_id', id).order('created_at').limit(500)));
+    const msgs = await withFiles(ok(mr));
     const lastAt = msgs.at(-1)?.created_at;
     if (lastAt && lastAt !== readUpTo.get(id)) { readUpTo.set(id, lastAt); sb.rpc('mark_chat_read', { p_chat: id }).then(() => {}, () => {}); }
     const { chat_members: cm = [], ...c } = chat;
@@ -830,15 +850,20 @@ export const api = {
     ]);
     return { forums: ok(forums), threads: ok(threads).map(shapeFeedback) };
   },
-  async listFeedback(forumId = null) {
-    let q = sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,speaks_verified_at,locked), feedback_votes(user_id,value), feedback_comments(count)`).order('last_activity_at', { ascending: false }).limit(300);
+  // Trådarna i ett samtal, med samtalets id eller namn (med namnet behöver man inte hämta samtalet först).
+  async listFeedback(forumId = null, slug = null) {
+    let q = sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums${slug ? '!inner' : ''}(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,speaks_verified_at,locked), feedback_votes(user_id,value), feedback_comments(count)`).order('last_activity_at', { ascending: false }).limit(300);
     if (forumId) q = q.eq('forum_id', forumId);
+    if (slug) q = q.eq('forum.slug', forumSlug(slug));
     return ok(await q).map(shapeFeedback);
   },
   async getFeedback(id) {
-    const f = ok(await sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,speaks_verified_at,locked), feedback_votes(user_id,value), feedback_comments(count)`).eq('id', id).maybeSingle());
+    const [fr, cr] = await Promise.all([
+      sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums(id,slug,pinned), group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,speaks_verified_at,locked), feedback_votes(user_id,value), feedback_comments(count)`).eq('id', id).maybeSingle(),
+      sb.from('feedback_comments').select(`*, author:profiles!feedback_comments_author_id_fkey(${PROFILE})`).eq('feedback_id', id).order('created_at'),
+    ]);
+    const f = ok(fr), comments = ok(cr);
     if (!f) throw new Error('Tråden finns inte (längre).');
-    const comments = ok(await sb.from('feedback_comments').select(`*, author:profiles!feedback_comments_author_id_fkey(${PROFILE})`).eq('feedback_id', id).order('created_at'));
     return { ...shapeFeedback(f), comments };
   },
   // Inlägg i den ordning de valdes. Inlägg man inte får se (eller som tagits bort) hoppas över.

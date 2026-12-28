@@ -4,7 +4,7 @@ import { html, render, useState, useEffect, Component } from './lib.js';
 import { api } from './api/index.js';
 import { useStore, useAsync, refreshMe, refreshBadges, refreshAll, toast, go } from './store.js';
 import { Icon, Avatar, Count, Loading, AppMenu } from './ui.js';
-import { Home, PostView, Compose, NewPost, tabForType, feedScroll, AlgoPage } from './views/feed.js';
+import { Home, PostView, Compose, NewPost, tabForType, feedScroll, AlgoPage, preloadHome } from './views/feed.js';
 import { GroupView, GroupAdminPage, GroupSettingsPage, NewGroup, Welcome } from './views/groups.js';
 import { AuthView, Profile, EditProfile, NewPassword } from './views/people.js';
 import { Notifications, FinancePage, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView, Checklist } from './views/inbox.js';
@@ -15,7 +15,7 @@ import { Memory } from './views/memory.js';
 import { InstallPage } from './views/install.js';
 import { startVisits } from './visits.js';
 import { reportError } from './errors.js';   // fångar också fel som ingen annan fångar
-import { needAccount, ACCOUNT_PAGES } from './visitor.js';
+import { needAccount, ACCOUNT_PAGES, visitorChosen } from './visitor.js';
 
 startVisits();
 
@@ -266,7 +266,7 @@ function App() {
   useEffect(() => {
     const onHash = () => {
       cleanPath();
-      setR(parse()); window.scrollTo(0, 0); refreshBadges();
+      setR(parse()); window.scrollTo(0, 0); refreshBadges({ later: true });
       document.body.classList.remove('locked');   // en meny som var öppen när man bytte sida ska inte låsa skärmen
     };
     const linkError = api.takeLinkError?.() || new URLSearchParams(location.hash.slice(1)).get('error_description');
@@ -276,6 +276,8 @@ function App() {
     }
     addEventListener('hashchange', onHash);
     addEventListener('popstate', onHash);   // bakåt från natet.org/namn ändrar sökvägen, inte bara #
+    // Startsidans innehåll börjar hämtas direkt, i stället för först när profilen har kommit.
+    api.signedIn().then((id) => { if ((id || visitorChosen()) && !parse().parts.length) preloadHome(); }).catch(() => {});
     refreshMe().catch(console.error).finally(() => setReady(true));
     const off = api.onAuthChange(() => refreshMe());
     const t = setInterval(() => { if (!document.hidden) refreshBadges(); }, 60000);

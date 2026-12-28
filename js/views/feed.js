@@ -1,7 +1,7 @@
 // Flödet, enskilt inlägg och skapa/redigera inlägg.
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
-import { useStore, useAsync, go, attempt, refreshBadges, onRefresh, refreshMe } from '../store.js';
+import { useStore, useAsync, go, attempt, refreshBadges, onRefresh, refreshMe, forget, glance, glanced, preload, takePreload } from '../store.js';
 
 import { ForumHome, forumHere, FeedbackTab, FeedbackCompose } from './forum.js';
 import { tabSeen, markTab, postSeen, markPost } from '../seen.js';
@@ -30,6 +30,12 @@ const FIRST = 10, PAGE = 20;   // första omgången liten så att flödet syns f
 let feedCache = (() => {   // det man såg senast visas direkt när appen startar, och hämtas om i bakgrunden
   try { const d = JSON.parse(localStorage.getItem('feed-cache-' + api.mode) || 'null'); return d?.length ? { data: d, loading: false, error: null, done: false } : null; } catch { return null; }
 })();
+// Allt startsidan behöver, hämtat i förväg när appen startar (samma namn som i useAsync nedan).
+export function preloadHome() {
+  preload('feed', () => api.listPosts({ before: null, limit: FIRST }));
+  preload('groups', () => api.listGroups()); preload('users', () => api.listUsers());
+  preload('events', () => api.listEvents()); preload('forums', () => api.listForums());
+}
 export const feedScroll = { y: 0 };
 function usePagedPosts() {
   const [st, setSt] = useState(() => feedCache ? { ...feedCache, loading: false } : { data: null, loading: true, error: null, done: false });
@@ -48,7 +54,8 @@ function usePagedPosts() {
       const cur = reset ? [] : ref.current.data || [];
       // Vid omladdning hämtas lika många som redan visas, så att man inte tappar sin plats.
       const limit = reset ? Math.max(FIRST, Math.min((ref.current.data || []).length, 60)) : PAGE;
-      const page = await api.listPosts({ before: cur.length ? cur[cur.length - 1].created_at : null, limit });
+      const early = reset && limit === FIRST ? await takePreload('feed')?.catch(() => null) : null;
+      const page = early || await api.listPosts({ before: cur.length ? cur[cur.length - 1].created_at : null, limit });
       setSt({ data: [...cur, ...page], loading: false, error: null, done: page.length < limit });
     } catch (error) { setSt((x) => ({ ...x, loading: false, error })); }
     busy.current = false;
@@ -304,7 +311,7 @@ export function ZoomSlider({ view, onChange, onPick, fixed = false }) {
 // Fliken Folk: personerna på platsen. Var man bor syns bara för en själv, så folk i ett område är de som är med i
 // grupperna där (samma som under Folk i Sök). För hela världen: alla.
 function FolkPanel({ place, groups, where, zoomOut, match = () => true, limit = null }) {
-  const users = useAsync(() => api.listUsers(), []);
+  const users = useAsync(() => api.listUsers(), [], { key: 'users', keep: 60000 });
   const [shown, setShown] = useState(limit);
   if (users.loading && !users.data) return html`<${Loading} />`;
   if (users.error) return html`<${ErrorBox} error=${users.error} />`;
@@ -347,8 +354,8 @@ export function Home({ tab: startTab, startNew = false }) {
   const [searching, setSearching] = useState(() => !!q);
   const closeSearch = () => { setQ(''); setSearching(false); };
   // För siffrorna vid flikarna när man söker: evenemang, personer och träffar i forumet.
-  const allEvents = useAsync(() => api.listEvents(), []);
-  const allUsers = useAsync(() => api.listUsers(), []);
+  const allEvents = useAsync(() => api.listEvents(), [], { key: 'events', keep: 60000 });
+  const allUsers = useAsync(() => api.listUsers(), [], { key: 'users', keep: 60000 });
   const [forumHits, setForumHits] = useState(null);
   useEffect(() => {
     if (!q.trim()) { setForumHits(null); return; }
@@ -360,7 +367,7 @@ export function Home({ tab: startTab, startNew = false }) {
   const [priceRange, setPriceRange] = useState(null);
   const [finStance, setFinStance] = useState('alla');   // Finansiering: Allt, Behövs, Finns eller Tips   // Marknad: [lägst, högst] kr, null = alla priser
   useEffect(() => { setShowFilters(false); }, [tab]);   // UX-test: sökningen följer med mellan flikarna
-  const groups = useAsync(() => api.listGroups(), []);
+  const groups = useAsync(() => api.listGroups(), [], { key: 'groups', keep: 60000 });
   const posts = usePagedPosts();
   // Insamlingar vars sista dag passerat avgörs varje timme - men direkt när man tittar under Finansiering.
   useEffect(() => { if (tab === 'finansiering') api.settlePledges(); }, [tab]);
@@ -447,7 +454,7 @@ export function Home({ tab: startTab, startNew = false }) {
   useEffect(() => { markTab(tab); }, [tab]);
   useEffect(() => () => markTab(tabRef.current), []);
   const since = sinceFor(tab, s.lastVisit);
-  const forums = useAsync(() => api.listForums(), []);
+  const forums = useAsync(() => api.listForums(), [], { key: 'forums', keep: 60000 });
   // Säljes / Köpes i Marknad - kommer ihåg valet under besöket.
   const [stances, setStances] = useState(() => { const d = { ...STANCE_DEFAULT, marknad: 'alla' }; try { return { ...d, ...JSON.parse(sessionStorage.getItem('stances') || '{}') }; } catch { return d; } });
   const setStance = (t, k) => setStances((x) => { const n = { ...x, [t]: k }; try { sessionStorage.setItem('stances', JSON.stringify(n)); } catch {} return n; });
@@ -595,10 +602,12 @@ export function Home({ tab: startTab, startNew = false }) {
 }
 
 export function PostView({ id }) {
-  const post = useAsync(() => api.getPost(id), [id]);
+  // Inlägget man tryckte på visas direkt; kommentarerna (och det senaste) hämtas under tiden.
+  const post = useAsync(() => api.getPost(id), [id], { key: 'post:' + id, seed: glanced('post:' + id) });
+  const whole = !!post.data?.comments;
   // Senast man öppnade inlägget: nya kommentarer sen dess markeras. Sedan räknas de som sedda.
   const [prev] = useState(() => postSeen(id));
-  useEffect(() => { if (post.data) markPost(id, post.data.comment_count ?? post.data.comments?.length ?? 0); }, [post.data]);
+  useEffect(() => { if (whole) markPost(id, post.data.comment_count ?? post.data.comments.length); }, [post.data]);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const key = 'c:' + id;
@@ -617,7 +626,8 @@ export function PostView({ id }) {
         <div class="post-side">
           <section class="comments-section">
             <h2 class="section-title">Kommentarer${post.data.finance ? ' och ansökningar' : ''}</h2>
-            <${Comments} post=${post.data} onChange=${post.reload} since=${prev?.at || null} />
+            ${whole ? html`<${Comments} post=${post.data} onChange=${post.reload} since=${prev?.at || null} />`
+              : post.data.comment_count > 0 && html`<div class="ic-wait" aria-label="Hämtar kommentarerna"><span class="spinner"></span></div>`}
           </section>
           ${(!box || box === key) && html`<form class="comment-form" onSubmit=${send} onFocusCapture=${() => box !== key && setCommentBox(key)}>
             <${MentionField} as="input" value=${body} onChange=${setBody} aria-label="Kommentar" toolbar />
@@ -799,8 +809,8 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
         event: type === 'evenemang' ? (() => { const e2 = evPlace(); const pl = postPlace({ ...eventColumns(e2), group: a.group }); return { ...e2, region: e2.region || pl?.region || null, country: e2.country || pl?.country || null }; })() : null,
       };
       if (raising) try { localStorage.setItem('swish', swish.trim()); localStorage.setItem('swish-name', swishName.trim()); } catch {}
-      if (editing) { await api.updatePost(editId, payload); go('/post/' + editId); }
-      else { const id = await api.createPost(payload); refreshBadges(); go('/post/' + id); }
+      if (editing) { await api.updatePost(editId, payload); forget(); glance('post:' + editId, null); go('/post/' + editId); }
+      else { const id = await api.createPost(payload); forget(); refreshBadges(); go('/post/' + id); }
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   }
 

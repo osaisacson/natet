@@ -2,7 +2,7 @@
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { AUTH_PROVIDERS, GOOGLE_CLIENT_ID } from '../config.js';
-import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state, showNamedUrl } from '../store.js';
+import { useStore, useAsync, go, attempt, refreshMe, refreshBadges, setState, toast, state, showNamedUrl, glanced } from '../store.js';
 import { setVisitor } from '../visitor.js';
 import { pushSupported, subscribePush, unsubscribePush } from '../push.js';
 import { isStandalone, installEnv } from '../install.js';
@@ -263,9 +263,10 @@ function GroupIcons({ groups, canAdd }) {
 export function Profile({ id, showFollows = false }) {
   const s = useStore();
   const [follows, setFollows] = useState(!!showFollows && id === s.me.id);
-  const u = useAsync(() => api.getUser(id), [id]);
-  const posts = useAsync(() => api.listPosts({ authorId: id }), [id]);
   const isMe = id === s.me.id;
+  // Namn och bild visas direkt om man redan sett personen någonstans; texten, grupperna och inläggen hämtas under tiden.
+  const u = useAsync(() => api.getUser(id), [id], { key: 'user:' + id, seed: isMe ? { id, name: s.me.name, avatar_url: s.me.avatar_url } : glanced('user:' + id) });
+  const posts = useAsync(() => api.listPosts({ authorId: id }), [id], { key: 'posts:user:' + id });
   useEffect(() => showNamedUrl(u.data?.handle, /^#\/profil\/[^/?]+$/), [u.data?.handle]);
   const [reporting, setReporting] = useState(false);
   const [inviting, setInviting] = useState(false);
@@ -274,9 +275,10 @@ export function Profile({ id, showFollows = false }) {
   const canBack = !isMe || (history.state?.idx ?? 0) > 0;
   if (u.loading && !u.data) return html`<div class="page"><${Header} title="" back=${canBack} /><${Loading} /></div>`;
   if (u.error) return html`<div class="page"><${Header} title="" back /><${ErrorBox} error=${u.error} /></div>`;
-  const user = u.data;
+  const whole = !!u.data.groups;
+  const user = whole ? u.data : { ...u.data, groups: [] };
   const editorAct = async (fn, msg) => { if (await attempt(fn, msg)) { await refreshMe(); u.reload(); } };
-  const moreMenu = html`<${MoreMenu} items=${isMe ? [] : [
+  const moreMenu = html`<${MoreMenu} items=${isMe || !whole ? [] : [
     !s.me.is_editor && ['Anmäl användaren', () => setReporting(true)],
     s.me.is_editor && (user.is_editor
       ? ['Ta bort ur Redaktionen', () => confirm(`Ta bort ${user.name} ur Redaktionen?`) && editorAct(() => api.setEditor(id, false), `${user.name} är inte längre med i Redaktionen`)]
@@ -288,7 +290,7 @@ export function Profile({ id, showFollows = false }) {
   // Egen profil utan innehåll: samma sida som när den är fylld, med en knapp där innehållet skulle ha stått.
   // Ingen text om en själv än: bara lite luft där texten annars står.
   const bioAdd = !user.bio && html`<span class="bio-space" aria-hidden="true"></span>`;
-  const showGroups = isMe || user.groups.length > 0;
+  const showGroups = whole && (isMe || user.groups.length > 0);
   const emptyMine = isMe && posts.data && !posts.data.length && html`<div class="typed-grid">
       <div class="filterbar profile-tabs" role="tablist"><button role="tab" aria-selected="true" class="on"><span class="tab-label">Flöde</span> <span class="tab-n">0</span></button></div>
       <div class="grid"><a class="tile tile-add" href="#/ny"><span class="tile-add-plus">+</span><span>Lägg upp något</span></a></div>
@@ -340,7 +342,7 @@ export function Profile({ id, showFollows = false }) {
       <${Avatar} src=${user.avatar_url} name=${user.name} size=${84} />
       <div class="stats">
         <div><b>${posts.data?.length ?? '-'}</b><span>inlägg</span></div>
-        <div><b>${user.groups.length}</b><span>grupper</span></div>
+        <div><b>${whole ? user.groups.length : '-'}</b><span>grupper</span></div>
         ${isMe && html`<button type="button" class="stat-btn" onClick=${() => setFollows(true)}><b>${s.follows.list.length}</b><span>följer</span></button>`}
       </div>
     </div>
@@ -350,7 +352,7 @@ export function Profile({ id, showFollows = false }) {
       <${FollowButton} userId=${id} />
       <a class="pbtn" href=${'#/meddelanden/' + id}>Skicka meddelande</a>
     </div>`}
-    ${isMe && !user.groups.length && html`<div class="label pad-x label-caps groups-head">Grupper</div>`}
+    ${isMe && whole && !user.groups.length && html`<div class="label pad-x label-caps groups-head">Grupper</div>`}
     ${showGroups && html`<${GroupIcons} groups=${user.groups} canAdd=${isMe} />`}
     ${follows && html`<${FollowsSheet} onClose=${() => setFollows(false)} />`}
     ${isMe && html`<${PushSetting} />`}

@@ -1,7 +1,7 @@
 // Evenemang: kommande evenemang, filtrerade på vald plats (världen, land, region, stad eller stadsdel).
 import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
-import { useAsync, toast } from '../store.js';
+import { useAsync, toast, glance } from '../store.js';
 import { Avatar, Loading, ErrorBox, EventRows } from '../ui.js';
 import { postVisibleAt, eventTitle, calendarSubscribed } from '../util.js';
 
@@ -47,10 +47,11 @@ export function CalendarSetting({ prompt = false }) {
 
 // Fliken Kalender i flödet: kommande evenemang i vald plats, dag för dag.
 export function EventsList({ place, empty, match = () => true, subscribe = true, limit = null, ownGroup = null }) {
-  const events = useAsync(() => api.listEvents(), []);
+  const events = useAsync(() => api.listEvents(), [], { key: 'events', keep: 60000 });
   // Med limit visas de första; "Visa fler" tar fram fler i taget (t.ex. i högerspalten på datorn).
   const [shown, setShown] = useState(limit);
   const all = (events.data || []).filter((p) => postVisibleAt(p, place) && match(p));
+  for (const p of all) glance('post:' + p.id, p);
   const list = shown ? all.slice(0, shown) : all;
 
   return html`<div class="events">

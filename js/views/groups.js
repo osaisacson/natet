@@ -38,8 +38,8 @@ const placeText = (g) => (g.address ? (g.city && !g.address.toLowerCase().includ
 
 export function GroupView({ id }) {
   const s = useStore();
-  const g = useAsync(() => api.getGroup(id), [id]);
-  const posts = useAsync(() => api.listPosts({ groupId: id }), [id]);
+  const g = useAsync(() => api.getGroup(id), [id], { key: 'group:' + id });
+  const posts = useAsync(() => api.listPosts({ groupId: id }), [id], { key: 'posts:group:' + id });
   useEffect(() => showNamedUrl(g.data?.handle, /^#\/grupp\/[^/?]+$/), [g.data?.handle]);
   const [hl, setHl] = useState(null); // { highlight, edit }
   const [reporting, setReporting] = useState(false);
@@ -50,7 +50,7 @@ export function GroupView({ id }) {
   const [friendInfo, setFriendInfo] = useState(false);
   const [folkOpen, setFolkOpen] = useState(false);
   const wide = useWide();
-  const all = useAsync(() => api.listGroups(), [id]);   // för Lägg till vän och kartan
+  const all = useAsync(() => api.listGroups(), [id], { key: 'groups', keep: 60000 });   // för Lägg till vän och kartan
   const mine = useAsync(() => api.myAdminRequests(), [id]);
   // Finns inte gruppen: kanske är den borttagen och inläggen flyttade till Biblioteket.
   const gone = useAsync(() => (g.error ? api.getDeletedGroup(id) : Promise.resolve(null)), [g.error]);

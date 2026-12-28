@@ -2,7 +2,7 @@
 import { lang } from '../i18n.js';
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
-import { useStore, useAsync, go, goBack, attempt, refreshBadges, toast, state } from '../store.js';
+import { useStore, useAsync, go, goBack, attempt, refreshBadges, toast, state, glanced } from '../store.js';
 import { Icon, VerifiedBadge, Avatar, Header, UserRow, Loading, ErrorBox, linkify, useMyPledges, pledgesChanged, swishNote, MentionField, editorDelete, chatWithAdmins, chatWithEditors } from '../ui.js';
 import { FileCard, FILE_MAX } from '../editor.js';
 import { fmtKr, timeAgo, plainText, panelTitle } from '../util.js';
@@ -449,7 +449,7 @@ export function Inbox() {
 
 export function Thread({ userId }) {
   const s = useStore();
-  const u = useAsync(() => api.getUser(userId), [userId]);
+  const u = useAsync(() => api.getUser(userId), [userId], { key: 'user:' + userId, seed: glanced('user:' + userId) });
   const t = useAsync(() => api.getThread(userId), [userId]);
   const [body, setBody] = useState('');
   const [files, setFiles] = useState([]);
