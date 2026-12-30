@@ -361,7 +361,7 @@ export const plainText = (t) => String(t ?? '').replace(BLOCK_RE, '').replace(ME
   .replace(/\\\*/g, '\u0001').replace(/\*/g, '').replace(/\u0001/g, '*').replace(/\n{3,}/g, '\n\n').trim();
 // Taggar skrivs direkt i texten: #odling. Inte i webbadresser (…/#ankare) eller mitt i ord.
 const TAG_RE = /(^|[^\p{L}\p{N}_&/#\\])#([\p{L}\p{N}_][\p{L}\p{N}_-]{0,39})/gu;
-function extractTags(text) {
+export function extractTags(text) {
   const t = plainText(String(text ?? '').replace(MENTION_RE, ' ')).replace(/https?:\/\/\S+|www\.\S+/g, ' ');
   const out = [];
   for (const m of t.matchAll(TAG_RE)) { const tag = m[2].replace(/-+$/, ''); if (tag && !out.some((x) => x.toLowerCase() === tag.toLowerCase())) out.push(tag); }
@@ -399,6 +399,31 @@ export function parseInline(line) {
     else out.push({ ...k, b, i });
   }
   return out;
+}
+// Diskussioner: taggarna skrivs i ett eget fält och sparas som en sista rad i texten (#odling #vatten), som alla andra taggar.
+const TAG_LINE = /^\s*(#[\p{L}\p{N}_][\p{L}\p{N}_-]*[\s,]*)+$/u;
+export const cleanTag = (s) => String(s || '').trim().replace(/^#+/, '').replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '').replace(/^-+/, '').slice(0, 40).replace(/-+$/, '');
+export const sameTag = (a, b) => a.toLowerCase() === b.toLowerCase();
+export function splitTags(body) {
+  const lines = String(body || '').trimEnd().split('\n');
+  if (!TAG_LINE.test(lines[lines.length - 1])) return { body: body || '', tags: [] };
+  const tags = extractTags(lines.pop());
+  return { body: lines.join('\n').trimEnd(), tags };
+}
+export function joinTags(body, tags) {
+  const text = (body || '').trim(), had = extractTags(text);
+  return [text, tags.filter((t) => !had.some((h) => sameTag(h, t))).map((t) => '#' + t).join(' ')].filter(Boolean).join('\n');
+}
+// En tråd som den visas i flödet, bland inläggen. Trådar från de gamla samtalen (n/namn) har samtalets namn som tagg,
+// och följer samtalets grupp, plats och synlighet.
+export const DISCUSSIONS = 'diskussioner';
+export function asDiscussion(t) {
+  const f = t.forum || {}, tags = extractTags(t.body);
+  if (f.slug && f.slug !== DISCUSSIONS && !tags.some((x) => sameTag(x, f.slug))) tags.push(f.slug);
+  const own = t.group || t.country || t.city;
+  return { ...t, discussion: true, kind: 'diskussion', categories: tags, slides: [], group: t.group || f.group || null, group_id: t.group_id || f.group?.id || null,
+    visible_to: t.visible_to?.length ? t.visible_to : f.visible_to || null,
+    ...(own ? {} : { country: f.country, region: f.region, city: f.city, postcode: f.postcode }) };
 }
 export const plainLabel = (s) => String(s || '').replace(MENTION_RE, '$1').replace(/[\[\]()\n{}|*]/g, ' ').replace(/\s+/g, ' ').trim();
 export function timeAgo(iso) {
@@ -443,8 +468,8 @@ export function normalizePostInput(input) {
   const clean = (xs) => [...new Set((xs || []).map((c) => c.trim()).filter(Boolean))];
   const slides = input.slides || [];
   const caption = (input.caption || '').trim();
-  // Textinlägg har en rubrik (inlägg med bild eller video har ingen).
-  const title = slides.length ? null : String(input.title || '').replace(/\s+/g, ' ').trim().slice(0, 140) || null;
+  // Evenemang: första raden i texten är rubriken. Andra textinlägg har en egen rubrik (med bild eller video ingen).
+  const title = input.event ? eventParts({ caption }).title : slides.length ? null : String(input.title || '').replace(/\s+/g, ' ').trim().slice(0, 140) || null;
   // Taggarna står i texten (#odling).
   const categories = extractTags(caption);
   if (!slides.length && !caption && !title) throw new Error('Skriv en rubrik eller lite text - eller lägg till en bild.');
@@ -479,7 +504,7 @@ export function normalizePostInput(input) {
   let event = null;
   if (input.event && kind !== 'finansiering') {
     const e = input.event;
-    if (!e.date || !e.start) throw new Error('Ange datum och starttid för evenemanget.');
+    if (!e.date || !e.start) throw new Error('Ange datum och starttid för eventet.');
     const start = new Date(`${e.date}T${e.start}`);
     const end = e.end ? new Date(`${e.date}T${e.end}`) : null;
     if (isNaN(start)) throw new Error('Datum eller tid ser inte rätt ut.');
@@ -521,6 +546,19 @@ export async function videoFrame(file, max = 1280, quality = 0.82) {
     URL.revokeObjectURL(url);
   }
 }
+
+// Rörliga bilder (GIF eller WebP med flera bildrutor) laddas upp som de är. Ritas de om blir de stillbilder.
+export const MOVING_MAX = 20 * 1024 * 1024;
+export async function isMoving(file) {
+  if (!file || !/^image\/(gif|webp)$/.test(file.type)) return false;
+  const b = new Uint8Array(await file.arrayBuffer());
+  if (file.type === 'image/webp') return b.length > 20 && String.fromCharCode(...b.subarray(12, 16)) === 'VP8X' && (b[20] & 2) !== 0;
+  let n = 0;   // en GIF har ett sånt här block före varje bildruta
+  for (let i = 0; i < b.length - 8; i++) if (b[i] === 0x21 && b[i + 1] === 0xF9 && b[i + 2] === 4 && b[i + 7] === 0 && (b[i + 8] === 0x2C || b[i + 8] === 0x21) && ++n > 1) return true;
+  return false;
+}
+// Uppladdade bilder är alltid .jpg utom de rörliga.
+export const isMovingUrl = (url) => /\.(gif|webp)$/i.test(url || '') || /^data:image\/(gif|webp)/.test(url || '');
 
 export async function resizeImage(file, max = 1280, quality = 0.82) {
   const url = URL.createObjectURL(file);
@@ -587,7 +625,21 @@ export const eventColumns = (ev) => ev ? {
 } : { is_event: false, event_start: null, event_end: null, event_address: null, event_postcode: null, event_city: null,
   event_region: null, event_country: null, event_lat: null, event_lng: null, event_rsvp: true };
 
-export const eventTitle = (p) => p.title || plainText(p.caption || '').split(/\n|(?<=[.!?])\s/)[0].slice(0, 80) || 'Evenemang';
+// Evenemang: första raden i texten är rubriken, resten är brödtext (som i Obsidian). Hela texten ligger i caption; rubriken
+// sparas också i title. Äldre evenemang utan bild har rubriken bara i title. En första rad över 140 tecken är inte en rubrik.
+export const TITLE_MAX = 140;
+const oneLine = (s) => plainText(s).replace(/\s+/g, ' ').trim();
+export function eventParts(p) {
+  const caption = (p.caption || '').trim();
+  const i = caption.indexOf('\n');
+  const first = i < 0 ? caption : caption.slice(0, i), title = oneLine(first);
+  const ok = !!title && title.length <= TITLE_MAX;
+  if (p.title && !(ok && title === oneLine(p.title))) return { title: p.title, line: p.title, body: caption };
+  return ok ? { title, line: first.trim(), body: i < 0 ? '' : caption.slice(i + 1).trim() } : { title: null, line: null, body: caption };
+}
+// Hela texten så som den skrivs i redigeraren: rubriken på första raden.
+export const eventText = (p) => { const e = eventParts(p); return [e.line, e.body].filter(Boolean).join('\n'); };
+export const eventTitle = (p) => eventParts(p).title || plainText(p.caption || '').split(/\n|(?<=[.!?])\s/)[0].slice(0, 80) || 'Event';
 export const fmtEventTime = (p) => {
   const s = new Date(p.event_start), e = p.event_end ? new Date(p.event_end) : null;
   const day = s.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });

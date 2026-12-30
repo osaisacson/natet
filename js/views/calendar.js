@@ -1,4 +1,4 @@
-// Evenemang: kommande evenemang, filtrerade på vald plats (världen, land, region, stad eller stadsdel).
+// Evenemang: kommande events, filtrerade på vald plats (världen, land, region, stad eller stadsdel).
 import { html, useState, useEffect } from '../lib.js';
 import { api } from '../api/index.js';
 import { useAsync, toast, glance } from '../store.js';
@@ -25,7 +25,7 @@ export function CalendarSetting({ prompt = false }) {
   const webcal = url && url.replace(/^https:/, 'webcal:');
   const google = url && `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
   async function copy() { try { await navigator.clipboard.writeText(url); toast('Länken är kopierad'); } catch { window.prompt('Kopiera länken:', url); } mark(); }
-  const intro = html`<span><b>Vill du se evenemang i din egen kalender?</b> Det du trycker <b>Intresserad</b> eller <b>Kommer</b> på (och dina egna evenemang) hamnar automatiskt i din vanliga kalender - och uppdateras om tid eller plats ändras.</span>`;
+  const intro = html`<span><b>Vill du se events i din egen kalender?</b> Det du trycker <b>Intresserad</b> eller <b>Kommer</b> på (och dina egna events) hamnar automatiskt i din vanliga kalender - och uppdateras om tid eller plats ändras.</span>`;
   if (prompt && !open) return html`<div class="prompt-card">
     <p>${intro}</p>
     <div class="prompt-actions"><button class="btn small primary" onClick=${() => setOpen(true)}>Lägg till</button>
@@ -33,19 +33,19 @@ export function CalendarSetting({ prompt = false }) {
   </div>`;
   return html`<div class=${prompt ? 'prompt-card' : 'setting-row cal-setting'} id=${prompt ? undefined : 'kalender'}>
     ${prompt ? html`<p><b>Välj din kalender</b></p>` : done
-      ? html`<span><b>Du prenumererar på dina evenemang.</b> Det du trycker Intresserad eller Kommer på dyker upp i din kalender. Behöver du lägga till den igen, t.ex. på en ny telefon, välj nedan.</span>`
+      ? html`<span><b>Du prenumererar på dina events.</b> Det du trycker Intresserad eller Kommer på dyker upp i din kalender. Behöver du lägga till den igen, t.ex. på en ny telefon, välj nedan.</span>`
       : intro}
     ${!url ? html`<${Loading} />` : html`<div class=${'btnrow cal-btns' + (prompt ? ' prompt-actions' : '')}>
       <a class="btn small primary" href=${webcal} onClick=${mark}>iPhone, Mac eller Outlook</a>
       <a class="btn small" href=${google} target="_blank" rel="noopener" onClick=${mark}>Google Kalender</a>
       <button class="btn small" onClick=${copy}>Kopiera länk</button>
     </div>
-    <small class="muted">Kalendern hämtar nytt ungefär en gång i timmen (Google Kalender kan ta upp till ett dygn). Dela inte länken - den visar dina evenemang.</small>`}
+    <small class="muted">Kalendern hämtar nytt ungefär en gång i timmen (Google Kalender kan ta upp till ett dygn). Dela inte länken - den visar dina events.</small>`}
     ${prompt && html`<button class="link small muted prompt-later" onClick=${() => { setFlag(DISMISSED); setHidden(true); }}>Inte nu</button>`}
   </div>`;
 }
 
-// Fliken Kalender i flödet: kommande evenemang i vald plats, dag för dag.
+// Fliken Kalender i flödet: kommande events i vald plats, dag för dag.
 export function EventsList({ place, empty, match = () => true, subscribe = true, limit = null, ownGroup = null }) {
   const events = useAsync(() => api.listEvents(), [], { key: 'events', keep: 60000 });
   // Med limit visas de första; "Visa fler" tar fram fler i taget (t.ex. i högerspalten på datorn).
@@ -69,7 +69,7 @@ export function PastEvents({ posts, ownGroup = null }) {
     .sort((a, b) => b.event_start.localeCompare(a.event_start));
   if (!past.length) return null;
   return html`<details class="past-events">
-    <summary>Tidigare evenemang <span class="gs-n">${past.length}</span></summary>
+    <summary>Tidigare events <span class="gs-n">${past.length}</span></summary>
     <div class="events"><${EventRows} posts=${past} ownGroup=${ownGroup} pastHead=${false} /></div>
   </details>`;
 }

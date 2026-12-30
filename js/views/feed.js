@@ -3,13 +3,13 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
 import { useStore, useAsync, go, attempt, refreshBadges, onRefresh, refreshMe, forget, glance, glanced, preload, takePreload } from '../store.js';
 
-import { ForumHome, forumHere, FeedbackTab, FeedbackCompose } from './forum.js';
+import { FeedbackTab, FeedbackCompose, DiscussionCard, NewDiscussion } from './forum.js';
 import { tabSeen, markTab, postSeen, markPost } from '../seen.js';
 import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields, AudienceSteps, StepSection } from '../audience.js';
 import { useMyPledges, raiseState, useWide, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow, GroupAvatarBadge, editorialRing, useCommentBox, setCommentBox } from '../ui.js';
-import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, MARKET_CHOICES, STANCE_DEFAULT, FREE_STANCES, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns } from '../util.js';
+import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, MARKET_CHOICES, STANCE_DEFAULT, FREE_STANCES, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns, eventText, isMoving, isMovingUrl, MOVING_MAX } from '../util.js';
 
 import { CHANGES } from '../changelog.js';
 
@@ -34,7 +34,7 @@ let feedCache = (() => {   // det man såg senast visas direkt när appen starta
 export function preloadHome() {
   preload('feed', () => api.listPosts({ before: null, limit: FIRST }));
   preload('groups', () => api.listGroups()); preload('users', () => api.listUsers());
-  preload('events', () => api.listEvents()); preload('forums', () => api.listForums());
+  preload('events', () => api.listEvents()); preload('discussions', () => api.listDiscussions());
 }
 export const feedScroll = { y: 0 };
 function usePagedPosts() {
@@ -127,42 +127,36 @@ function LoadMore({ posts, short }) {
   return html`<div ref=${el} class="load-more">${posts.loading && html`<span class="spinner" aria-label="Hämtar fler"></span>`}</div>`;
 }
 
-// Filterfält med rullgardin: skriv för att begränsa, eller välj direkt bland det som finns.
-// Sök och filter för Commons och Marknad: en sökruta och en filterknapp till höger som fäller ut valen.
-const fmtNum = (n) => new Intl.NumberFormat('sv-SE').format(n);
 const chipList = (list, value, set) => list.map(([v, label]) => html`<button type="button" key=${v || 'alla'} class=${'chip' + (value === v ? ' on' : '')}
   aria-pressed=${value === v} onClick=${() => set(v)}>${label}</button>`);
-function SearchFilter({ q, setQ, label, open, setOpen, active, children, addTab }) {
-  // Filtren är en flytande ruta under filterknappen: syns bara när den är öppen, stängs med ett tryck utanför.
-  const box = useRef();
-  useEffect(() => {
-    if (!open) return;
-    const close = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('pointerdown', close);
-    return () => document.removeEventListener('pointerdown', close);
-  }, [open]);
-  // Filtren står direkt under flikarna som knappar, utan rubriker och utan filterknapp. Lägga upp görs med + i menyn.
-  return children ? html`<div class="tab-filters">${children}</div>` : null;
+
+// Filtret i flödet: en knapp i full bredd som fälls ut. Först väljer man typ, sedan det som går att välja för den typen
+// (köp, sälj … på Torget, taggar för diskussioner). Valet gäller under besöket.
+const FILTER_KEY = 'feed-filter';
+export const NO_FILTER = { type: '', sub: '' };
+export function loadFilter() {
+  try { const f = JSON.parse(sessionStorage.getItem(FILTER_KEY) || 'null'); return FEED_TYPES.some(([k]) => k === f?.type) ? { type: f.type, sub: f.sub || '' } : NO_FILTER; } catch { return NO_FILTER; }
 }
-// Grön + bredvid sökfältet: lägg upp något i den här fliken (samma som + i menyn längst ner).
-export const PlusMark = ({ size = 14 }) => html`<svg viewBox="0 0 20 20" width=${size} height=${size} aria-hidden="true"><path d="M10 3.5v13M3.5 10h13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-function AddBtn({ tab }) {
-  let stance = null;
-  try { stance = JSON.parse(sessionStorage.getItem('stances') || '{}')[tab] || null; } catch { /* ok */ }
-  const q = new URLSearchParams({ flik: tab });
-  if (stance && stance !== 'alla') q.set('stance', stance);
-  return html`<a class="add-btn" href=${'#/ny?' + q} aria-label="Lägg upp" title="Lägg upp"
-    onClick=${(e) => { if (needAccount('lägga upp något')) e.preventDefault(); }}><${PlusMark} size=${18} /></a>`;
-}
-// Ett reglage med två handtag (lägst och högst).
-function RangeSlider({ min, max, value: [lo, hi], onChange }) {
-  const step = max - min > 1000 ? 10 : 1;
-  const pct = (v) => ((v - min) / (max - min)) * 100;
-  return html`<div class="range2" style=${`--a:${pct(lo)}%;--b:${pct(hi)}%`}>
-    <input type="range" min=${min} max=${max} step=${step} value=${lo} aria-label="Lägsta pris" onInput=${(e) => onChange([Math.min(Number(e.target.value), hi), hi])} />
-    <input type="range" min=${min} max=${max} step=${step} value=${hi} aria-label="Högsta pris" onInput=${(e) => onChange([lo, Math.max(Number(e.target.value), lo)])} />
+export function saveFilter(f) { try { if (f?.type) sessionStorage.setItem(FILTER_KEY, JSON.stringify(f)); else sessionStorage.removeItem(FILTER_KEY); } catch { /* ok */ } }
+const FEED_TYPES = [['vanlig', 'Inlägg'], ['marknad', 'Torget'], ['diskussion', 'Diskussioner'], ['evenemang', 'Events'], ['finansiering', 'Finansiering'], ['lokal', 'Commons']];
+const FEED_SUBS = { marknad: Object.entries(MARKET_CHOICES), finansiering: Object.entries(STANCES.finansiering), lokal: Object.entries(SPACE_COSTS) };
+const feedType = (p) => (p.discussion ? 'diskussion' : p.is_event ? 'evenemang' : postType(p));
+const feedSub = (p, sub) => { const k = feedType(p); return k === 'diskussion' ? p.categories.some((x) => x.toLowerCase() === sub.toLowerCase()) : k === 'lokal' ? p.space_cost === sub : stanceOf(p) === sub; };
+function FeedFilter({ filter, setFilter, tags }) {
+  const [open, setOpen] = useState(false);
+  const subs = filter.type === 'diskussion' ? tags.map((x) => [x, '#' + x]) : FEED_SUBS[filter.type] || [];
+  const label = FEED_TYPES.find(([k]) => k === filter.type)?.[1], subLabel = filter.sub && (subs.find(([k]) => k === filter.sub)?.[1] || filter.sub);
+  return html`<div class=${'feed-filter' + (open ? ' open' : '')}>
+    <button type="button" class=${'feed-filter-btn' + (filter.type ? ' on' : '')} aria-expanded=${open} onClick=${() => setOpen((x) => !x)}>
+      <${Icon} name="sliders" size=${18} /><span>Filter</span>${label && html`<span class="ff-val"><span>${label}</span>${subLabel && html`<span> · </span><span>${subLabel}</span>`}</span>`}
+      <svg class="ff-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d=${open ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    ${open && html`<div class="feed-filter-panel">
+      <div class="chips wrap ff-types">${chipList([['', 'Allt'], ...FEED_TYPES], filter.type, (type) => setFilter({ type, sub: '' }))}</div>
+      ${subs.length > 0 && html`<div class="chips wrap ff-subs">${chipList([['', 'Allt'], ...subs], filter.sub, (sub) => setFilter({ ...filter, sub }))}</div>`}
+    </div>`}
   </div>`;
 }
+export const PlusMark = ({ size = 14 }) => html`<svg viewBox="0 0 20 20" width=${size} height=${size} aria-hidden="true"><path d="M10 3.5v13M3.5 10h13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 
 // Överst i flödet för den som inte är med i någon grupp än: Nätet är gruppbaserat. Stängs med × (för gott, per konto).
 function GroupsBanner() {
@@ -205,7 +199,8 @@ function SinceLast() {
 
 // På datorn ligger kalendern, kartan, nätverket och folk i en spalt till höger i stället för som flikar.
 const SIDE_TABS = ['evenemang', 'karta', 'natverk', 'folk'];
-const TABS = [['flode', 'Flöde'], ['marknad', 'Torget'], ['forum', 'Forum'], ['evenemang', 'Kalender'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['bibliotek', 'Bibliotek'], ['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk'], ['feedback', 'Feedback']];
+// Torget, diskussioner, events, finansiering och Commons ligger i Flöde och väljs med filtret. Events har också fliken Kalender.
+const TABS = [['flode', 'Flöde'], ['evenemang', 'Kalender'], ['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk'], ['feedback', 'Feedback'], ['bibliotek', 'Bibliotek']];
 
 // Överst under Pengar behövs: hur mycket man själv har lovat, så att man inte lovar för mycket.
 function PledgeSummary() {
@@ -347,30 +342,20 @@ export function Home({ tab: startTab, startNew = false }) {
   const wide = useWide();
   // På datorn visas kalender, karta, nätverk och folk i högerspalten - utom när man öppnat dem som egen sida (#/karta …).
   const tab = wide && SIDE_TABS.includes(tabState) && !startTab ? 'flode' : tabState;
-  const [fn, setFn] = useState('');        // Resurser: vad det är (ett av valen i filtret)
-  const [cost, setCost] = useState('');    // Resurser: kostnad (Gratis, Mot gentjänst, Kostar)
+  const [filter, setFilterState] = useState(loadFilter);
+  const setFilter = (f) => { setFilterState(f); saveFilter(f); };
   // UX-test: ett sökfält för alla flikar (fälls ut under raden överst). Gamla sök-sidan skickar hit med texten.
   const [q, setQ] = useState(() => { try { const t = sessionStorage.getItem('feed-q') || ''; sessionStorage.removeItem('feed-q'); return t; } catch { return ''; } });
   const [searching, setSearching] = useState(() => !!q);
   const closeSearch = () => { setQ(''); setSearching(false); };
-  // För siffrorna vid flikarna när man söker: evenemang, personer och träffar i forumet.
+  // För siffrorna vid flikarna när man söker: events och personer.
   const allEvents = useAsync(() => api.listEvents(), [], { key: 'events', keep: 60000 });
   const allUsers = useAsync(() => api.listUsers(), [], { key: 'users', keep: 60000 });
-  const [forumHits, setForumHits] = useState(null);
-  useEffect(() => {
-    if (!q.trim()) { setForumHits(null); return; }
-    let alive = true;
-    const t = setTimeout(() => api.searchForum(q).then((r) => alive && setForumHits(r), () => {}), 200);
-    return () => { alive = false; clearTimeout(t); };
-  }, [q]);
-  const [showFilters, setShowFilters] = useState(false);
-  const [priceRange, setPriceRange] = useState(null);
-  const [finStance, setFinStance] = useState('alla');   // Finansiering: Allt, Behövs, Finns eller Tips   // Marknad: [lägst, högst] kr, null = alla priser
-  useEffect(() => { setShowFilters(false); }, [tab]);   // UX-test: sökningen följer med mellan flikarna
+  const talks = useAsync(() => api.listDiscussions(), [], { key: 'discussions', keep: 60000 });
   const groups = useAsync(() => api.listGroups(), [], { key: 'groups', keep: 60000 });
   const posts = usePagedPosts();
   // Insamlingar vars sista dag passerat avgörs varje timme - men direkt när man tittar under Finansiering.
-  useEffect(() => { if (tab === 'finansiering') api.settlePledges(); }, [tab]);
+  useEffect(() => { if (filter.type === 'finansiering') api.settlePledges(); }, [filter.type]);
   // Den valda fliken syns alltid i raden (raden går att svepa i sidled).
   useEffect(() => {
     const bar = document.querySelector('.filterbar'), on = bar?.querySelector('[aria-selected="true"]');
@@ -454,41 +439,32 @@ export function Home({ tab: startTab, startNew = false }) {
   useEffect(() => { markTab(tab); }, [tab]);
   useEffect(() => () => markTab(tabRef.current), []);
   const since = sinceFor(tab, s.lastVisit);
-  const forums = useAsync(() => api.listForums(), [], { key: 'forums', keep: 60000 });
-  // Säljes / Köpes i Marknad - kommer ihåg valet under besöket.
-  const [stances, setStances] = useState(() => { const d = { ...STANCE_DEFAULT, marknad: 'alla' }; try { return { ...d, ...JSON.parse(sessionStorage.getItem('stances') || '{}') }; } catch { return d; } });
-  const setStance = (t, k) => setStances((x) => { const n = { ...x, [t]: k }; try { sessionStorage.setItem('stances', JSON.stringify(n)); } catch {} return n; });
   // Bara de man följer (personer, grupper, aktörer - och ens egna grupper), om man valt det i algoritmen.
   const followed = (p) => p.author_id === s.me.id || s.follows.users.has(p.author_id) || (p.group_id && (s.follows.groups.has(p.group_id) || s.memberOf.has(p.group_id)));
   const here = (posts.data || []).filter((p) => postVisibleAt(p, place) && (algo.show !== 'following' || followed(p)));
-  // Flödet är vanliga inlägg; finansiering, resurser och evenemang har egna flikar.
-  const plain = here.filter((p) => postType(p) === 'vanlig' && !p.is_event);
-  const finance = here.filter((p) => postType(p) === 'finansiering');   // alla - märket på inlägget säger Pengar behövs/finns/tips
-  const spaces = here.filter((p) => postType(p) === 'lokal' && stanceOf(p) !== 'behovs');
-  const market = here.filter((p) => postType(p) === 'marknad' && (stances.marknad === 'alla' || stanceOf(p) === stances.marknad));
-  // Prisreglaget går från det billigaste till det dyraste som finns på marknaden här.
-  const prices = market.map((p) => Number(p.amount)).filter((n) => Number.isFinite(n) && n >= 0);
-  const priceMin = prices.length ? Math.floor(Math.min(...prices)) : 0, priceMax = prices.length ? Math.ceil(Math.max(...prices)) : 0;
-  const [lo, hi] = priceRange ? [Math.max(priceMin, priceRange[0]), Math.min(priceMax, priceRange[1])] : [priceMin, priceMax];
-  const priceOn = !!priceRange && (lo > priceMin || hi < priceMax);
-  const functions = [...new Set(spaces.flatMap((p) => p.space_functions || []))].sort((a, b) => a.localeCompare(b, 'sv'));
+  // Flödet visar allt: inlägg, Torget, diskussioner, events, finansiering och Commons. Inläggen hämtas en omgång i taget, så
+  // diskussioner som är äldre än det sista hämtade inlägget väntar tills man kommit dit (utom när man bara tittar på diskussioner).
+  const mine = (p) => postVisibleAt(p, place) && (algo.show !== 'following' || followed(p));
+  // En diskussion utan plats gäller överallt.
+  const talksHere = (talks.data || []).filter((t) => (!t.group && !t.country && !t.city ? algo.show !== 'following' || followed(t) : mine(t)));
+  const loadedTo = posts.done || !posts.data?.length ? '' : posts.data[posts.data.length - 1].created_at;
+  const feed = [...here.filter((p) => !(postType(p) === 'lokal' && stanceOf(p) === 'behovs')), ...talksHere].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const tagCount = {};
+  for (const t of talksHere) for (const x of t.categories) (tagCount[x.toLowerCase()] ||= { x, n: 0 }).n++;
+  const talkTags = Object.values(tagCount).sort((a, b) => b.n - a.n || a.x.localeCompare(b.x, 'sv')).slice(0, 30).map((t) => t.x);
   const has = (text, needle) => text.toLowerCase().includes(needle.trim().toLowerCase());
   const matches = (p, extra = []) => !q.trim() || has([p.caption, p.title, p.body, ...extra, p.group?.name, p.author?.name, ...(p.categories || []).map((c) => '#' + c),
     ...(p.slides || []).map((x) => x.text), p.event_title, p.event_address, p.event_city].filter(Boolean).join(' '), q);
   const qOn = !!q.trim();
   const groupMatch = (g) => !qOn || has([g.name, g.description, g.city, g.region, g.address, ...(g.tags || []).map((t) => '#' + t)].filter(Boolean).join(' '), q);
   const userMatch = (u) => !qOn || has([u.name, ...(u.tags || []).map((t) => '#' + t)].filter(Boolean).join(' '), q);
-  const shown = tab === 'finansiering' ? finance.filter((p) => (finStance === 'alla' || stanceOf(p) === finStance) && matches(p))
-    : tab === 'marknad' ? market.filter((p) => matches(p, [p.unit]) && (!priceOn || (Number(p.amount) >= lo && Number(p.amount) <= hi)))
-    : tab === 'lokal' ? spaces.filter((p) => (!fn || (p.space_functions || []).includes(fn)) && (!cost || SPACE_COSTS[p.space_cost] === cost) && matches(p, p.space_functions || []))
-    : plain.filter((p) => matches(p));
+  const shown = feed.filter((p) => (filter.type ? feedType(p) === filter.type && (!filter.sub || feedSub(p, filter.sub)) : true)
+    && (filter.type === 'diskussion' || p.created_at >= loadedTo) && matches(p, [p.unit, ...(p.space_functions || [])]));
   if (algo.sort === 'comments') shown.sort((a, b) => (b.comment_count || 0) - (a.comment_count || 0) || b.created_at.localeCompare(a.created_at));
   // Grön prick på en flik när något nytt (från någon annan) kommit dit sen man tittade där sist.
   const isFresh = (at, k) => { const t = tabSeen(k) || s.lastVisit; return !!t && !!at && new Date(at) > t; };
   const byOthers = (list, k) => list.some((p) => p.author_id !== s.me.id && isFresh(p.created_at, k));
-  const tabHasNew = (k) => k === 'flode' ? byOthers(plain, k) : k === 'evenemang' ? byOthers(here.filter((p) => p.is_event), k)
-    : k === 'finansiering' ? byOthers(finance, k) : k === 'lokal' ? byOthers(spaces, k) : k === 'marknad' ? byOthers(here.filter((p) => postType(p) === 'marknad'), k)
-    : k === 'forum' ? (forums.data || []).some((f) => forumHere(f, place) && isFresh(f.last_activity_at, k)) : false;
+  const tabHasNew = (k) => (k === 'flode' ? byOthers(feed, k) : k === 'evenemang' ? byOthers(here.filter((p) => p.is_event), k) : false);
   // Linjen "Du är ikapp": före det första inlägget man redan sett, om det finns nya (från andra) ovanför.
   const seenFrom = since && algo.sort !== 'comments' ? shown.findIndex((p) => new Date(p.created_at) <= since) : -1;
   const caughtUp = seenFrom > 0 && shown.slice(0, seenFrom).some((p) => p.author_id !== s.me.id) ? seenFrom : -1;
@@ -498,12 +474,8 @@ export function Home({ tab: startTab, startNew = false }) {
   const where = placeLabel(place);
   const memberIds = new Set(localGroups.flatMap((g) => g.member_ids || []));
   const counts = !qOn ? {} : {
-    flode: plain.filter((p) => matches(p)).length,
-    marknad: market.filter((p) => matches(p, [p.unit])).length,
-    forum: forumHits ? (forumHits.forums || []).filter((f) => forumHere(f, place)).length + (forumHits.threads || []).length : null,
+    flode: feed.filter((p) => matches(p, [p.unit, ...(p.space_functions || [])])).length,
     evenemang: (allEvents.data || []).filter((p) => postVisibleAt(p, place) && matches(p)).length,
-    finansiering: finance.filter((p) => matches(p)).length,
-    lokal: spaces.filter((p) => matches(p, p.space_functions || [])).length,
     karta: localGroups.filter(groupMatch).length,
     folk: (allUsers.data || []).filter((u) => (place.level === 'world' || memberIds.has(u.id)) && userMatch(u)).length,
   };
@@ -547,17 +519,8 @@ export function Home({ tab: startTab, startNew = false }) {
     </div>
     ${tab === 'flode' && html`<${GroupsBanner} />`}
     ${tab === 'flode' && posts.data && html`<${SinceLast} />`}
-    ${tab === 'finansiering' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i finansiering" open=${showFilters} setOpen=${setShowFilters} active=${finStance !== 'alla'} addTab="finansiering">
-      <div class="chips">${chipList([['alla', 'Allt'], ...Object.entries(STANCES.finansiering)], finStance, setFinStance)}</div>
-    <//>`}
-    ${tab === 'finansiering' && html`<div class="tab-head"><${PledgeSummary} /></div>`}
-    ${tab === 'evenemang' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i kalendern" addTab="evenemang" />`}
-    ${tab === 'lokal' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök i Commons" open=${showFilters} setOpen=${setShowFilters} active=${!!(fn || cost)} addTab="lokal">
-      <div class="chips">${chipList([['', 'Allt'], ...Object.values(SPACE_COSTS).map((v) => [v, v])], cost, setCost)}</div>
-    <//>`}
-    ${tab === 'marknad' && html`<${SearchFilter} q=${q} setQ=${setQ} label="Sök på marknaden" open=${showFilters} setOpen=${setShowFilters} active=${stances.marknad !== 'alla' || priceOn} addTab="marknad">
-      <div class="chips">${chipList([['alla', 'Allt'], ...Object.entries(MARKET_CHOICES)], stances.marknad, (v) => setStance('marknad', v))}</div>
-    <//>`}
+    ${tab === 'flode' && html`<${FeedFilter} filter=${filter} setFilter=${setFilter} tags=${talkTags} />`}
+    ${tab === 'flode' && filter.type === 'finansiering' && html`<div class="tab-head"><${PledgeSummary} /></div>`}
 
     ${tab === 'karta' ? html`<div class="map-wrap"><${MapPanel} place=${place} groups=${(groups.data || []).filter(groupMatch)} />
         <a class="map-add" href="#/ny-grupp" aria-label="Ny grupp" title="Ny grupp" onClick=${(e) => { if (needAccount('starta en grupp')) e.preventDefault(); }}><${PlusMark} size=${16} /></a></div>`
@@ -565,21 +528,21 @@ export function Home({ tab: startTab, startNew = false }) {
       : tab === 'folk' ? html`<${FolkPanel} place=${place} groups=${groups.data || []} where=${where} match=${userMatch}
           zoomOut=${place.level !== 'world' && html`<button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`} />`
       : tab === 'bibliotek' ? html`<${Memory} embedded place=${place} />`
-      : tab === 'forum' ? html`<${ForumHome} place=${place} sort=${algo.sort} q=${q} />`
       : tab === 'feedback' ? html`<${FeedbackTab} startNew=${startNew} />`
-      : tab === 'evenemang' ? html`<${EventsList} place=${place} match=${(p) => matches(p)} empty=${html`<p class="empty">Inga kommande evenemang i ${where}.
+      : tab === 'evenemang' ? html`<${EventsList} place=${place} match=${(p) => matches(p)} empty=${html`<p class="empty">Inga kommande events i ${where}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`} />`
-      : posts.loading && !posts.data ? html`<${FeedSkeleton} />` : posts.error ? html`<${ErrorBox} error=${posts.error} />`
-      : shown.length === 0 && !posts.done ? html`<${FeedSkeleton} n=${1} />`
-      : shown.length === 0 ? html`<p class="empty">${{ flode: 'Inga inlägg', finansiering: 'Inget om finansiering', lokal: 'Inget i Commons', marknad: { kopes: 'Inget efterfrågat', saljes: 'Inget till salu', skankes: 'Inget som skänks bort', bytes: 'Inget som byts bort', lanas: 'Inget som någon vill låna' }[stances.marknad] || 'Inget på torget' }[tab]} i ${where}${(fn || cost || q.trim() || (tab === 'marknad' && (priceOn || stances.marknad !== 'alla'))) ? ' som matchar' : ' än'}.
+      : (posts.loading && !posts.data) || (filter.type === 'diskussion' && talks.loading && !talks.data) ? html`<${FeedSkeleton} />` : posts.error ? html`<${ErrorBox} error=${posts.error} />`
+      : filter.type === 'diskussion' && talks.error ? html`<${ErrorBox} error=${talks.error} />`
+      : shown.length === 0 && !posts.done && filter.type !== 'diskussion' ? html`<${FeedSkeleton} n=${1} />`
+      : shown.length === 0 ? html`<p class="empty">${{ finansiering: 'Inget om finansiering', lokal: 'Inget i Commons', diskussion: 'Inga diskussioner', evenemang: 'Inga events', marknad: { kopes: 'Inget efterfrågat', saljes: 'Inget till salu', skankes: 'Inget som skänks bort', bytes: 'Inget som byts bort', lanas: 'Inget som någon vill låna' }[filter.sub] || 'Inget på torget' }[filter.type] || 'Inga inlägg'} i ${where}${filter.sub || q.trim() ? ' som matchar' : ' än'}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
-      : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`${i === caughtUp && html`<div class="caught-up" key="ikapp"><span>Du är ikapp</span></div>`}<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`)}</div>`}
-    ${!['evenemang', 'forum', 'karta', 'natverk', 'folk', 'bibliotek', 'feedback'].includes(tab) && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
+      : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`${i === caughtUp && html`<div class="caught-up" key="ikapp"><span>Du är ikapp</span></div>`}${p.discussion ? html`<${DiscussionCard} key=${p.id} t=${p} onChange=${talks.reload} />` : html`<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`}`)}</div>`}
+    ${tab === 'flode' && filter.type !== 'diskussion' && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
     </div>
     ${wide && html`<aside class="home-side">
       <section class="hs-block">
         <${EventsList} place=${place} match=${(p) => matches(p)} subscribe=${false} limit=${5}
-          empty=${html`<p class="gs-quiet">Inga kommande evenemang i ${where}.</p>`} />
+          empty=${html`<p class="gs-quiet">Inga kommande events i ${where}.</p>`} />
       </section>
       ${tab !== 'karta' && html`<section class="hs-block">
         <div class="hs-head hs-head-end">
@@ -642,10 +605,9 @@ export function PostView({ id }) {
 const plusDays = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
 
 // Typerna man väljer mellan när man lägger upp något. Evenemang sparas som ett vanligt inlägg med datum, tid och plats.
-const FORM_TYPES = { vanlig: 'Vanlig post', evenemang: 'Evenemang', finansiering: 'Tillgänglig finansiering', lokal: 'Resurs att låna eller hyra', marknad: 'Torget' };
+const FORM_TYPES = { vanlig: 'Vanlig post', evenemang: 'Events', finansiering: 'Tillgänglig finansiering', lokal: 'Resurs att låna eller hyra', marknad: 'Torget' };
 // Korta namn i typväljaren överst i formuläret.
-const TYPE_SHORT = { vanlig: 'Inlägg', evenemang: 'Evenemang', finansiering: 'Finansiering', lokal: 'Resurs', marknad: 'Torget' };
-const TYPE_TITLE = { vanlig: 'Nytt inlägg', evenemang: 'Nytt evenemang', finansiering: 'Finansiering', lokal: 'Resurs', marknad: 'Torget' };
+const TYPE_SHORT = { vanlig: 'Inlägg', evenemang: 'Events', finansiering: 'Finansiering', lokal: 'Resurs', marknad: 'Torget' };
 
 // Chips att välja bland. Plus-chippen först öppnar ett litet fält: börja skriva för att välja ett befintligt eller lägga till ett nytt.
 function ChipPicker({ options, selected, onChange, placeholder }) {
@@ -694,6 +656,8 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   const [type, setType] = useState(FORM_TYPES[initialType] ? initialType : 'vanlig');
   const [slides, setSlides] = useState([]);
   const [caption, setCaption] = useState('');
+  // Typen väljs i första steget (NewPost). Byter man den behålls det man redan fyllt i.
+  useEffect(() => { if (!editing && FORM_TYPES[initialType]) setType(initialType); }, [initialType]);
   // Bild eller video - eller bara text (då med en rubrik).
   const [mode, setMode] = useState('media');
   const [title, setTitle] = useState('');
@@ -744,8 +708,8 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
     api.getPost(editId).then((p) => {
       if (p.author_id !== s.me.id && !p.anon_mine) return go('/post/' + editId);
       setType(p.is_event ? 'evenemang' : postType(p));
-      setSlides(p.slides.map((x) => ({ key: x.id, id: x.id, image_url: x.image_url, thumb_url: x.thumb_url || null, placeholder: x.placeholder || null, media_type: x.media_type || 'image', preview: x.image_url, text: x.text || '' })));
-      setCaption(p.caption || ''); a.load(p);
+      setSlides(p.slides.map((x) => ({ key: x.id, id: x.id, image_url: x.image_url, thumb_url: x.thumb_url || null, placeholder: x.placeholder || null, media_type: x.media_type || 'image', moving: isMovingUrl(x.image_url), preview: x.image_url, text: x.text || '' })));
+      setCaption(p.is_event ? eventText(p) : p.caption || ''); a.load(p);
       setMode(p.slides.length ? 'media' : 'text'); setTitle(p.title || '');
       setFunctions(p.space_functions || []); setCost(p.space_cost || 'gratis'); setPrice(p.space_price || '');
       if (p.is_event && p.event_start) {
@@ -773,15 +737,20 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   const update = (i, patch) => setSlides((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const remove = (i) => setSlides((xs) => xs.filter((_, j) => j !== i));
   const move = (i, d) => setSlides((xs) => { const a = [...xs]; [a[i], a[i + d]] = [a[i + d], a[i]]; return a; });
-  function addFiles(e) {
+  async function addFiles(e) {
     const files = [...(e.files || e.target.files)];
+    if (e.target) e.target.value = '';
     const big = files.find((f) => f.type.startsWith('video/') && f.size > 50 * 1024 * 1024);
     if (big) setErr(`${big.name} är för stor - videor får vara högst 50 MB.`);
-    setSlides((xs) => [...xs, ...files.filter((f) => f !== big).map((file) => ({ key: crypto.randomUUID(), file, media_type: file.type.startsWith('video/') ? 'video' : 'image', preview: URL.createObjectURL(file), text: '' }))]);
+    // Rörliga bilder (GIF) beskärs inte - då skulle de bli stillbilder.
+    const moving = new Set();
+    for (const f of files) if (await isMoving(f).catch(() => false)) moving.add(f);
+    const heavy = files.find((f) => moving.has(f) && f.size > MOVING_MAX);
+    if (heavy) setErr(`${heavy.name} är för stor - rörliga bilder får vara högst 20 MB.`);
+    setSlides((xs) => [...xs, ...files.filter((f) => f !== big && !(moving.has(f) && f.size > MOVING_MAX)).map((file) => ({ key: crypto.randomUUID(), file, moving: moving.has(file), media_type: file.type.startsWith('video/') ? 'video' : 'image', preview: URL.createObjectURL(file), text: '' }))]);
     // En enda bild: beskärningen öppnas direkt (som på Instagram). Flera bilder beskärs en i taget med knappen.
-    if (files.length === 1 && files[0].type.startsWith('image/')) setCropping(slides.length);
+    if (files.length === 1 && files[0].type.startsWith('image/') && !moving.has(files[0])) setCropping(slides.length);
     if (files.length) setSel(null);
-    if (e.target) e.target.value = '';
   }
   // Bilder valda direkt när man tryckte på + (js/picker.js).
   const usePicked = (files) => { if (!files?.length) return; addFiles({ files }); setMode('media'); setStarted(true); setMediaOpen(true); };
@@ -797,7 +766,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
     e.preventDefault(); setErr('');
     const bad = a.validate();
     if (bad) return setErr(bad);
-    if (type === 'evenemang' && evPlaceMode === 'other' && !ev.address && !ev.city) return setErr('Skriv var evenemanget är - eller välj gruppens plats.');
+    if (type === 'evenemang' && evPlaceMode === 'other' && !ev.address && !ev.city) return setErr('Skriv var eventet är - eller välj gruppens plats.');
     setBusy(true);
     try {
       const payload = {
@@ -836,7 +805,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           class=${mode === k ? 'on' : ''} onClick=${() => setMode(k)}>${label}</button>`)}
       </div>
 
-      ${mode === 'text' && html`<input class="title-input" value=${title} maxlength="140" onInput=${(e) => setTitle(e.target.value)} placeholder="Rubrik" aria-label="Rubrik" />`}
+      ${mode === 'text' && type !== 'evenemang' && html`<input class="title-input" value=${title} maxlength="140" onInput=${(e) => setTitle(e.target.value)} placeholder="Rubrik" aria-label="Rubrik" />`}
 
       ${mode === 'media' && html`<div class="media-strip">
         ${slides.map((sl, i) => html`<div class=${'media-tile' + (sel === i ? ' sel' : '')} key=${sl.key} onClick=${() => setSel(sel === i ? null : i)}>
@@ -850,7 +819,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       ${mode === 'media' && sel != null && slides[sel] && html`<div class="media-edit">
         <input value=${slides[sel].text} onInput=${(e) => update(sel, { text: e.target.value })} placeholder=${`Text till ${slides[sel].media_type === 'video' ? 'videon' : 'bilden'} (valfritt)`} />
         <div class="se-actions">
-          ${slides[sel].media_type !== 'video' && html`<button type="button" class="link" onClick=${() => setCropping(sel)}>Beskär och zooma</button>`}
+          ${slides[sel].media_type !== 'video' && !slides[sel].moving && html`<button type="button" class="link" onClick=${() => setCropping(sel)}>Beskär och zooma</button>`}
           ${sel > 0 && html`<button type="button" class="link" onClick=${() => { move(sel, -1); setSel(sel - 1); }}>← Flytta</button>`}
           ${sel < slides.length - 1 && html`<button type="button" class="link" onClick=${() => { move(sel, 1); setSel(sel + 1); }}>Flytta →</button>`}
         </div>
@@ -860,7 +829,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           onCancel=${() => setCropping(null)}
           onDone=${(file) => { update(cropping, { file, preview: URL.createObjectURL(file), media_type: 'image' }); setCropping(null); }} />`}
 
-      <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${a.anon ? ['poster', 'omrostning'] : ['poster', 'omrostning', 'fil']} toolbar />
+      <${MentionField} key=${type === 'evenemang' ? 'ev' : 'txt'} titleLine=${type === 'evenemang'} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${a.anon ? ['poster', 'omrostning'] : ['poster', 'omrostning', 'fil']} toolbar />
 
       ${raising && html`<section class="field fin-form simple raise-form">
         <div class="inline2">
@@ -916,7 +885,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
         ${type === 'evenemang' && html`<div class="set-row">
           <div class="set-label">Plats</div>
           <div class="set-body">
-            ${groupAddr && html`<div class="rel-choice compact" role="radiogroup" aria-label="Var är evenemanget?">
+            ${groupAddr && html`<div class="rel-choice compact" role="radiogroup" aria-label="Var är eventet?">
               <label class="check"><input type="radio" name="evplace" checked=${evPlaceMode === 'group'} onChange=${() => setEvPlaceMode('group')} />
                 <span>Gruppens plats <small>${groupAddr}</small></span></label>
               <label class="check"><input type="radio" name="evplace" checked=${evPlaceMode === 'other'} onChange=${() => setEvPlaceMode('other')} /><span>Byt plats</span></label>
@@ -931,9 +900,9 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       </div>
       ${err && html`<p class="error">${err}</p>`}
       <div class="publish-bar"><button class="btn primary" disabled=${busy}>${busy ? 'Sparar…' : editing ? 'Spara ändringar' : 'Publicera'}</button></div>` : html`
-      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} only="rel" allowAnon=${type !== 'finansiering'} />
+      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} only="rel" relN=${2} allowAnon=${type !== 'finansiering'} />
       <div class="aud-steps more-steps">
-      <${StepSection} n=${2} label="Bild eller video" state=${a.step < 1 ? 'later' : !started || mediaOpen ? 'open' : 'done'}
+      <${StepSection} n=${3} label="Bild eller video" state=${a.step < 1 ? 'later' : !started || mediaOpen ? 'open' : 'done'}
         value=${mode === 'text' ? 'Bara text' : html`<span class="step-thumbs">${slides.slice(0, 4).map((sl) => html`<img src=${sl.preview} alt="" key=${sl.key} />`)}</span>`}
         onHead=${started ? () => setMediaOpen((x) => !x) : null}>
         ${!started || mode === 'text' ? html`
@@ -953,7 +922,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
       ${mode === 'media' && sel != null && slides[sel] && html`<div class="media-edit">
         <input value=${slides[sel].text} onInput=${(e) => update(sel, { text: e.target.value })} placeholder=${`Text till ${slides[sel].media_type === 'video' ? 'videon' : 'bilden'} (valfritt)`} />
         <div class="se-actions">
-          ${slides[sel].media_type !== 'video' && html`<button type="button" class="link" onClick=${() => setCropping(sel)}>Beskär och zooma</button>`}
+          ${slides[sel].media_type !== 'video' && !slides[sel].moving && html`<button type="button" class="link" onClick=${() => setCropping(sel)}>Beskär och zooma</button>`}
           ${sel > 0 && html`<button type="button" class="link" onClick=${() => { move(sel, -1); setSel(sel - 1); }}>← Flytta</button>`}
           ${sel < slides.length - 1 && html`<button type="button" class="link" onClick=${() => { move(sel, 1); setSel(sel + 1); }}>Flytta →</button>`}
         </div>
@@ -963,7 +932,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
           onCancel=${() => setCropping(null)}
           onDone=${(file) => { update(cropping, { file, preview: URL.createObjectURL(file), media_type: 'image' }); setCropping(null); }} />`}`}
       <//>
-      ${hasDetails && html`<${StepSection} n=${3} label="Detaljer" state=${a.step < 1 || !started ? 'later' : mediaOpen ? 'next' : 'open'} onHead=${mediaOpen ? () => setMediaOpen(false) : null}>
+      ${hasDetails && html`<${StepSection} n=${4} label="Detaljer" state=${a.step < 1 || !started ? 'later' : mediaOpen ? 'next' : 'open'} onHead=${mediaOpen ? () => setMediaOpen(false) : null}>
       ${STANCES[type] && html`<div class="stance-switch" role="radiogroup" aria-label=${{ finansiering: 'Pengar', marknad: 'Låna, byt, skänk, sälj eller köp' }[type]}>
         ${Object.entries(STANCES[type]).map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${stance === k}
           class=${stance === k ? 'on' : ''} onClick=${() => setStance(k)}>${{ finansiering: { behovs: 'Pengar behövs', finns: 'Pengar finns', tips: 'Tips' }, marknad: MARKET_CHOICES }[type][k]}</button>`)}
@@ -1022,7 +991,7 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
         ${type === 'evenemang' && html`<div class="set-row">
           <div class="set-label">Plats</div>
           <div class="set-body">
-            ${groupAddr && html`<div class="rel-choice compact" role="radiogroup" aria-label="Var är evenemanget?">
+            ${groupAddr && html`<div class="rel-choice compact" role="radiogroup" aria-label="Var är eventet?">
               <label class="check"><input type="radio" name="evplace" checked=${evPlaceMode === 'group'} onChange=${() => setEvPlaceMode('group')} />
                 <span>Gruppens plats <small>${groupAddr}</small></span></label>
               <label class="check"><input type="radio" name="evplace" checked=${evPlaceMode === 'other'} onChange=${() => setEvPlaceMode('other')} /><span>Byt plats</span></label>
@@ -1036,17 +1005,17 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
         </div>`}
       </div>`}
       <//>`}
-      <${StepSection} n=${hasDetails ? 4 : 3} label="Text" state=${a.step < 1 || !started ? 'later' : mediaOpen ? 'next' : 'open'} onHead=${mediaOpen ? () => setMediaOpen(false) : null}>
+      <${StepSection} n=${hasDetails ? 5 : 4} label="Text" state=${a.step < 1 || !started ? 'later' : mediaOpen ? 'next' : 'open'} onHead=${mediaOpen ? () => setMediaOpen(false) : null}>
       ${!fixedType && html`<div class="type-pills" role="radiogroup" aria-label="Typ av inlägg">
         ${Object.entries(TYPE_SHORT).map(([k, label]) => html`<button type="button" role="radio" aria-checked=${type === k} key=${k}
           class=${type === k ? 'on' : ''} onClick=${() => setType(k)}>${label}</button>`)}
       </div>`}
-      ${mode === 'text' && html`<input class="title-input" value=${title} maxlength="140" onInput=${(e) => setTitle(e.target.value)} placeholder="Rubrik" aria-label="Rubrik" />`}
+      ${mode === 'text' && type !== 'evenemang' && html`<input class="title-input" value=${title} maxlength="140" onInput=${(e) => setTitle(e.target.value)} placeholder="Rubrik" aria-label="Rubrik" />`}
 
-      <${MentionField} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${a.anon ? ['poster', 'omrostning'] : ['poster', 'omrostning', 'fil']} toolbar />
+      <${MentionField} key=${type === 'evenemang' ? 'ev' : 'txt'} titleLine=${type === 'evenemang'} rows="4" value=${caption} onChange=${setCaption} aria-label="Text" commands=${a.anon ? ['poster', 'omrostning'] : ['poster', 'omrostning', 'fil']} toolbar />
 
       <//>
-      <${AudienceSteps} a=${a} only="vis" visN=${hasDetails ? 5 : 4} visReady=${started && !mediaOpen} />
+      <${AudienceSteps} a=${a} only="vis" visN=${hasDetails ? 6 : 5} visReady=${started && !mediaOpen} />
       </div></div>
       ${a.step === 2 && started && !mediaOpen && html`
       ${err && html`<p class="error">${err}</p>`}
@@ -1055,50 +1024,32 @@ export function Compose({ groupId: initialGroup, type: initialType, stance: init
   </div>`;
 }
 
-// ---------- Lägg upp något (+ i mitten av menyn) ----------
-// Överst en rad med flikarna (Flöde, Kalender, Finansiering …) som går att svepa: den som hamnar i mitten väljs,
-// och formuläret under byter till den sortens inlägg. Förvalt: fliken man var på när man tryckte på +.
-const TAB_TYPE = { flode: 'vanlig', evenemang: 'evenemang', finansiering: 'finansiering', lokal: 'lokal', marknad: 'marknad' };
-const TYPE_TAB = { vanlig: 'flode', evenemang: 'evenemang', finansiering: 'finansiering', lokal: 'lokal', marknad: 'marknad' };
-export const tabForType = (t) => TYPE_TAB[t] || null;
-// Forum, Karta och Nätverk har sitt eget + (nytt samtal, ny grupp, ny koppling). Bibliotek och Feedback går inte att lägga upp i
-// härifrån: Biblioteket kurerar inlägg som redan finns (+ där blir ett vanligt inlägg). Feedback är bara rubrik, text och Skicka.
-const POST_TABS = TABS.filter(([k]) => !['forum', 'karta', 'natverk', 'folk', 'bibliotek'].includes(k));
-export function NewPost({ tab: startTab, stance, groupId, switchable = false }) {
-  const [tab, setTab] = useState(POST_TABS.some(([k]) => k === startTab) ? startTab : 'flode');
-  const bar = useRef();
-  const auto = useRef(0);   // tid då vi själva scrollade raden (då ska scrollen inte byta flik)
-  const center = (smooth) => {
-    const el = bar.current, on = el?.querySelector('[aria-selected="true"]');
-    if (!el || !on) return;
-    auto.current = Date.now();
-    el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+// ---------- Lägg upp något ----------
+// Första steget är typen. Den är förvald efter var man var när man tryckte på + (Flöde om inget annat) och går att byta.
+const TAB_TYPE = { flode: 'vanlig', evenemang: 'evenemang', finansiering: 'finansiering', lokal: 'lokal', marknad: 'marknad', diskussion: 'diskussion', feedback: 'feedback' };
+export const tabForType = (t) => Object.keys(TAB_TYPE).find((k) => TAB_TYPE[k] === t) || null;
+// Karta och Nätverk har sitt eget + (ny grupp, ny koppling). Biblioteket kurerar inlägg som redan finns.
+const NEW_TYPES = [['vanlig', 'Flöde'], ['marknad', 'Torget'], ['diskussion', 'Diskussioner'], ['evenemang', 'Events'], ['finansiering', 'Finansiering'], ['lokal', 'Commons'], ['feedback', 'Feedback']];
+export function NewPost({ tab: startTab, stance, groupId }) {
+  const preset = TAB_TYPE[startTab] || 'vanlig';
+  const [type, setType] = useState(preset);
+  const [open, setOpen] = useState(false);
+  const choose = (k) => {
+    setType(k);
+    try { sessionStorage.setItem('tab', k === 'evenemang' || k === 'feedback' ? k : 'flode'); } catch { /* ok */ }   // hit kommer man tillbaka
+    setTimeout(() => setOpen(false), 220);   // man hinner se valet innan steget fälls ihop
   };
-  useEffect(() => { center(false); }, []);
-  useEffect(() => { center(true); }, [tab]);
-  useEffect(() => {
-    const el = bar.current;
-    if (!el) return;
-    let timer;
-    const settle = () => {
-      if (Date.now() - auto.current < 500) return;
-      const mid = el.scrollLeft + el.clientWidth / 2;
-      let best = null, dist = Infinity;
-      for (const b of el.children) { const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid); if (d < dist) { dist = d; best = b; } }
-      const k = best?.dataset.tab;
-      if (k) setTab((t) => (t === k ? t : k));
-    };
-    const onScroll = () => { clearTimeout(timer); timer = setTimeout(settle, 140); };
-    el.addEventListener('scroll', onScroll, { passive: true });
-    return () => { el.removeEventListener('scroll', onScroll); clearTimeout(timer); };
-  }, []);
-  const choose = (k) => { setTab(k); try { sessionStorage.setItem('tab', k); } catch { /* ok */ } };
   return html`<div class="page new-post">
     <${Header} title="" back />
-${switchable ? html`<div class="type-line" role="tablist" aria-label="Vad vill du lägga upp?" ref=${bar}>
-      ${POST_TABS.map(([k, label]) => html`<button type="button" role="tab" key=${k} data-tab=${k} aria-selected=${tab === k} class=${tab === k ? 'on' : ''}
-        onClick=${() => choose(k)}>${label}</button>`)}
-    </div>` : html`<div ref=${bar} hidden></div>`}
-    ${tab === 'feedback' ? html`<${FeedbackCompose} key="fb" />` : html`<${Compose} key=${tab} embedded type=${TAB_TYPE[tab]} stance=${tab === startTab ? stance : undefined} groupId=${groupId} />`}
+    <div class="aud-steps type-step">
+      <${StepSection} n=${1} label="Typ" state=${open ? 'open' : 'done'} value=${NEW_TYPES.find(([k]) => k === type)[1]} onHead=${() => setOpen((x) => !x)}>
+        <div class="rel-choice" role="radiogroup" aria-label="Typ">
+          ${NEW_TYPES.map(([k, label]) => html`<button type="button" role="radio" key=${k} aria-checked=${type === k} class=${'rel-opt' + (type === k ? ' on' : '')}
+            onClick=${() => choose(k)}><strong>${label}</strong><span class="rel-dot"></span></button>`)}
+        </div>
+      <//>
+    </div>
+    ${type === 'feedback' ? html`<${FeedbackCompose} />` : type === 'diskussion' ? html`<${NewDiscussion} groupId=${groupId} />`
+      : html`<${Compose} embedded type=${type} stance=${type === preset ? stance : undefined} groupId=${groupId} />`}
   </div>`;
 }

@@ -2,7 +2,7 @@
 // Biblioteket laddas av api/index.js som en enda fil (window.supabase).
 const { createClient } = window.supabase;
 import { SUPABASE_URL, SUPABASE_ANON_KEY, PRINCIPLES_OWNER } from '../config.js';
-import { postThemes, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, tinyPlaceholder, videoFrame, forumSlug, eventColumns } from '../util.js';
+import { postThemes, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, isMoving, tinyPlaceholder, videoFrame, forumSlug, eventColumns, extractTags, asDiscussion, DISCUSSIONS } from '../util.js';
 
 // Kommer man hit via länken i ett "återställ lösenord"-mejl står det type=recovery i adressen.
 // Läses av innan Supabase hinner ta bort det.
@@ -103,9 +103,11 @@ async function upload(file, max = 1280) {
 // Bilder i inlägg: en stor (1280 px), en liten (640 px) för mindre skärmar och en suddig förhandsbild som visas direkt.
 async function uploadPostImage(file, dir = mediaDir()) {
   const id = crypto.randomUUID();
-  const [big, small] = await Promise.all([resizeImage(file, 1280, 0.8), resizeImage(file, 640, 0.74)]);
-  const put = async (name, blob) => { ok(await sb.storage.from('media').upload(`${dir}/${name}`, blob, { contentType: 'image/jpeg', cacheControl: FOREVER })); return sb.storage.from('media').getPublicUrl(`${dir}/${name}`).data.publicUrl; };
-  const [image_url, thumb_url] = await Promise.all([put(`${id}.jpg`, big), put(`${id}-640.jpg`, small)]);
+  // En rörlig bild sparas orörd; bara miniatyren är en stillbild.
+  const moving = await isMoving(file);
+  const [big, small] = await Promise.all([moving ? file : resizeImage(file, 1280, 0.8), resizeImage(file, 640, 0.74)]);
+  const put = async (name, blob) => { ok(await sb.storage.from('media').upload(`${dir}/${name}`, blob, { contentType: blob.type || 'image/jpeg', cacheControl: FOREVER })); return sb.storage.from('media').getPublicUrl(`${dir}/${name}`).data.publicUrl; };
+  const [image_url, thumb_url] = await Promise.all([put(`${id}.${moving ? file.type.slice(6) : 'jpg'}`, big), put(`${id}-640.jpg`, small)]);
   const local = URL.createObjectURL(small);
   const placeholder = await tinyPlaceholder(local).catch(() => null);
   URL.revokeObjectURL(local);
@@ -162,7 +164,8 @@ const placeCols = (v) => ({ country: v.place?.country ?? null, region: v.place?.
 // Ett samtal (n/namn) har också en plats (avsändarens); en tråd ärver samtalets plats men kan publiceras som gruppen.
 const forumAudience = (a) => ({ group_id: a.groupId || null, country: a.place?.country || null, region: a.place?.region || null, city: a.place?.city || null,
   postcode: a.place?.postcode || null, visible_to: a.visibleTo?.length ? a.visibleTo : null });
-const threadAudience = (a) => ({ group_id: a.groupId || null, as_group: !!(a.asGroup && a.groupId), visible_to: a.visibleTo?.length ? a.visibleTo : null });
+const threadAudience = (a) => ({ group_id: a.groupId || null, as_group: !!(a.asGroup && a.groupId), country: a.place?.country || null, region: a.place?.region || null, city: a.place?.city || null,
+  postcode: a.place?.postcode || null, visible_to: a.visibleTo?.length ? a.visibleTo : null });
 const shapeFeedback = ({ feedback_votes: v = [], feedback_comments: c = [], ...f }) => ({
   ...f, score: v.reduce((n, x) => n + x.value, 0), ups: v.filter((x) => x.value > 0).length, downs: v.filter((x) => x.value < 0).length,
   my_vote: v.find((x) => x.user_id === meId)?.value || 0, comment_count: c[0]?.count ?? 0,
@@ -856,6 +859,25 @@ export const api = {
     if (forumId) q = q.eq('forum_id', forumId);
     if (slug) q = q.eq('forum.slug', forumSlug(slug));
     return ok(await q).map(shapeFeedback);
+  },
+  // Diskussionerna i flödet: alla trådar utom feedbacken.
+  async listDiscussions() {
+    const g = 'group:groups(id,name,avatar_url,city,region,country,postcode,verified_at,speaks_verified_at,locked)';
+    return ok(await sb.from('feedback').select(`*, author:profiles!feedback_author_id_fkey(${PROFILE}), forum:forums!inner(id,slug,pinned,visible_to,country,region,city,postcode,${g}), ${g}, feedback_votes(user_id,value), feedback_comments(count)`)
+      .neq('forum.slug', 'feedback').order('created_at', { ascending: false }).limit(500)).map(shapeFeedback).map(asDiscussion);
+  },
+  // Alla nya diskussioner ligger i samma samtal i databasen. Det skapas första gången det behövs.
+  async createDiscussion({ title, body, audience }) {
+    if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
+    const find = async () => ok(await sb.from('forums').select('id').eq('slug', DISCUSSIONS).maybeSingle());
+    let f = await find();
+    if (!f) {
+      const { error } = await sb.from('forums').insert({ slug: DISCUSSIONS, created_by: needMe() });
+      if (error && error.code !== '23505') throw new Error(translate(error.message));   // någon annan hann före: inget fel
+      f = await find();
+    }
+    await ensureCategories(extractTags(body)).catch(() => {});   // så att taggarna föreslås för andra
+    return api.createFeedback({ title, body, forumId: f.id, audience });
   },
   async getFeedback(id) {
     const [fr, cr] = await Promise.all([

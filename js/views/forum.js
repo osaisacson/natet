@@ -1,22 +1,19 @@
-// Forum: ett litet Reddit. Samtal heter n/namn och har trådar med röster och kommentarer.
-// n/feedback (förslag och problem med appen) är fäst överst. Inlägg läggs in i texten med /Lägg till poster eller @.
+// Diskussioner: trådar med röster och kommentarer. De skapas via Lägg upp → Diskussioner och visas i flödet bland inläggen.
+// Feedbacken (förslag och problem med appen) är samma sorts trådar, men har en egen flik.
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
-import { useStore, useAsync, go, attempt, toast } from '../store.js';
-import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, OnlyFor } from '../ui.js';
-import { timeAgo, plainText, forumSlug, postVisibleAt } from '../util.js';
-import { useAudience, AudienceFields, AudienceSteps, StepSection } from '../audience.js';
+import { useStore, useAsync, go, attempt, forget } from '../store.js';
+import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, OnlyFor, PostHead, ClampText, Corner, onlyNames } from '../ui.js';
+import { timeAgo, plainText, eventParts, cleanTag, sameTag, splitTags, joinTags, TITLE_MAX, DISCUSSIONS } from '../util.js';
+import { useAudience, AudienceSteps, StepSection } from '../audience.js';
 import { Votes, Reply, Comment } from './help.js';
 import { needAccount } from '../visitor.js';
 import { tabSeen, markTab, postSeen, markPost } from '../seen.js';
 
-// Vad som är nytt i forumet (sparas i webbläsaren, som flikarna i flödet):
-// - ett samtal med aktivitet sen man senast öppnade det får en grön prick
-// - i samtalet: nya trådar och trådar med nya svar får en grön prick och "Ny" / "2 nya"
+// Vad som är nytt (sparas i webbläsaren, som flikarna i flödet):
+// - i feedbacken: nya trådar och trådar med nya svar får en grön prick och "Ny" / "2 nya"
 // - i tråden: nya svar från andra har grön bakgrund
 const forumKey = (slug) => 'n:' + slug, threadKey = (id) => 't:' + id;
-// Senast man tittade på forumfliken när sidan laddades - så prickarna inte försvinner bara för att man öppnat fliken.
-const forumTabAt = tabSeen('forum'); const forumTabSeen = () => forumTabAt;
 const isAfter = (at, ref) => !!at && !!ref && new Date(at) > new Date(ref);
 // Hur en tråd står sig mot när man såg den/samtalet senast: null, 'ny' eller antal nya svar (true = okänt antal).
 function threadNews(t, ref, meId) {
@@ -33,69 +30,107 @@ const STATUS_LABEL = { planerad: 'Planerad', diskussion: 'Behöver mer diskussio
 const StatusChip = ({ status }) => status ? html`<span class=${'fb-status ' + status}>${STATUS_LABEL[status]}</span>` : null;
 const isPrinciple = (t) => t.kind === 'princip';
 const byVotes = (a, b) => b.score - a.score || b.created_at.localeCompare(a.created_at);
-const byActivity = (a, b) => (b.last_activity_at || b.created_at).localeCompare(a.last_activity_at || a.created_at);
-// Ett samtal utan grupp och plats gäller överallt; annars samma regel som för inlägg (platsväljaren överst).
-// Fästa samtal (n/feedback) syns alltid.
-export const forumHere = (f, place) => f.pinned || (!f.group && !f.country && !f.city) || postVisibleAt(f, place || { level: 'world' });
 const threadHref = (t) => `#/n/${t.forum?.slug || 'feedback'}/${t.id}`;
 
-// ---------- Fliken Forum i flödet: sök överst, n/feedback fäst, sedan alla samtal efter senaste aktivitet ----------
-export function ForumHome({ place = null, sort = 'new', q: outer = null }) {
-  const s = useStore();
-  const list = useAsync(() => api.listForums(), [], { key: 'forums', keep: 60000 });
-  const [own, setQ] = useState(() => { try { return sessionStorage.getItem('forum-q') || ''; } catch { return ''; } });
-  const q = outer ?? own;   // UX-test: sökfältet överst i flödet
-  const [hits, setHits] = useState(null);
-  useEffect(() => {
-    try { sessionStorage.setItem('forum-q', q); } catch {}
-    if (!q.trim()) { setHits(null); return; }
-    let alive = true;
-    const t = setTimeout(() => api.searchForum(q).then((r) => alive && setHits(r), () => {}), 250);
-    return () => { alive = false; clearTimeout(t); };
-  }, [q]);
-  // Samtalen följer hemskärmens algoritm (utgångsläge och sortering); fästa samtal ligger alltid först.
-  const all = (list.data || []).filter((f) => f.slug !== 'feedback' && forumHere(f, place || { level: 'world' }))   // n/feedback har en egen flik
-    .sort((a, b) => (b.pinned - a.pinned) || (sort === 'comments' ? (b.thread_count || 0) - (a.thread_count || 0) : 0) || (b.last_activity_at || '').localeCompare(a.last_activity_at || ''));
-  return html`<div class="forum-home">
-    <div class="forum-top">
-      ${outer == null && html`<label class="forum-search">
-        <${Icon} name="search" size=${18} />
-        <input type="search" value=${q} onInput=${(e) => setQ(e.target.value)} placeholder="Sök samtal och trådar" aria-label="Sök i forumet" />
-        ${q && html`<button type="button" class="link subtle" aria-label="Rensa" onClick=${() => setQ('')}>✕</button>`}
-      </label>`}
-    </div>
-    ${q.trim() ? (!hits ? html`<${Loading} />` : html`
-      ${hits.forums.length > 0 && html`<div class="label pad-x">Samtal</div><div class="forum-list">${hits.forums.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>`}
-      ${hits.threads.length > 0 && html`<div class="label pad-x">Trådar</div><div class="forum-list">${hits.threads.map((t) => html`<${ThreadRow} key=${t.id} t=${t} showForum />`)}</div>`}
-      ${!hits.forums.length && !hits.threads.length && html`<p class="empty">Inget samtal eller tråd matchar ”${q.trim()}”.
-        <br /><a href=${'#/n-nytt?namn=' + encodeURIComponent(forumSlug(q))}>Starta n/${forumSlug(q) || 'ett-samtal'} ›</a></p>`}`)
-    : list.loading && !list.data ? html`<${Loading} />` : list.error ? html`<${ErrorBox} error=${list.error} />`
-    : html`<div class="forum-list">${all.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>`}
+// Sökträffar bland trådarna.
+export function ForumResults({ data }) {
+  return html`${data.threads.length > 0 && html`<div class="label pad-x">Trådar</div><div class="forum-list">${data.threads.map((t) => html`<${ThreadRow} key=${t.id} t=${t} showForum />`)}</div>`}`;
+}
+
+// ---------- En diskussion i flödet: ser ut som ett inlägg med bara text ----------
+export function DiscussionCard({ t, onChange }) {
+  const only = onlyNames(t), href = threadHref(t);
+  const seen = postSeen(threadKey(t.id)), fresh = seen ? Math.max(0, (t.comment_count || 0) - seen.n) : 0;
+  // Samtalets namn (gamla trådar) står inte i texten - då visas det som en tagg under.
+  const extra = (t.categories || []).filter((x) => sameTag(x, t.forum?.slug || '') && t.forum?.slug !== DISCUSSIONS && !plainText(t.body).toLowerCase().includes('#' + x.toLowerCase()));
+  return html`<article class="post discussion">
+    <${PostHead} post=${{ ...t, author: t.author || { name: 'Borttagen' } }} />
+    <div class="textpost titled has-corner"><${Corner} only=${only} badge="Diskussion" />
+      <a href=${href}><h2 class="tp-title">${t.title}</h2></a>
+      ${t.body && html`<${ClampText} text=${t.body} lines=${7} className="tp-body" />`}
+      ${extra.map((x) => html`<a class="htag" key=${x} href=${'#/sok?flik=forum&tagg=' + encodeURIComponent(x.toLowerCase())}>#${x}</a>`)}</div>
+    <div class="post-body"><div class="post-actions">
+      <${Votes} f=${t} onChange=${onChange} />
+      <a class="action" href=${href} aria-label=${`${t.comment_count} kommentarer`}><${Icon} name="chat" size=${22} /><span>${t.comment_count}</span>${fresh > 0 && html`<span class="new-c">· ${fresh} ${fresh === 1 ? 'ny' : 'nya'}</span>`}</a>
+    </div></div>
+  </article>`;
+}
+
+// ---------- Taggar: skriv fritt. Finns taggen redan kommer den upp som förslag. ----------
+export function TagField({ value, onChange }) {
+  const [text, setText] = useState('');
+  const known = useAsync(async () => {
+    const [cats, ts] = await Promise.all([api.listCategories().catch(() => []), api.listDiscussions().catch(() => [])]);
+    const out = [];
+    for (const c of [...ts.flatMap((t) => t.categories), ...cats].map(cleanTag)) if (c && !out.some((x) => sameTag(x, c))) out.push(c);
+    return out;
+  }, []);
+  const q = cleanTag(text).toLowerCase();
+  const has = (x) => value.some((v) => sameTag(v, x));
+  const free = (known.data || []).filter((x) => !has(x));
+  const hits = !q ? [] : [...free.filter((x) => x.toLowerCase().startsWith(q)), ...free.filter((x) => !x.toLowerCase().startsWith(q) && x.toLowerCase().includes(q))].slice(0, 6);
+  const add = (raw) => {
+    const next = [...value];
+    for (const part of String(raw).split(/[,#]/)) {
+      const c = cleanTag(part), same = (known.data || []).find((x) => sameTag(x, c)) || c;
+      if (c && !next.some((x) => sameTag(x, c))) next.push(same);
+    }
+    setText('');
+    if (next.length !== value.length) onChange(next.slice(0, 20));
+  };
+  return html`<div class="tag-field">
+    ${value.map((x) => html`<span class="chip" key=${x}>#${x}<button type="button" aria-label=${`Ta bort ${x}`} onClick=${() => onChange(value.filter((y) => y !== x))}>×</button></span>`)}
+    <span class="chip-input"><input value=${text} maxlength="60" autocapitalize="none" autocomplete="off" enterkeyhint="done" aria-label="Taggar"
+      onInput=${(e) => { const v = e.target.value; if (/,\s*$/.test(v)) add(v); else setText(v); }}
+      onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); add(text); } else if (e.key === 'Backspace' && !text && value.length) onChange(value.slice(0, -1)); }}
+      onBlur=${() => add(text)} />
+      ${hits.length > 0 && html`<span class="chip-hits">${hits.map((h) => html`<button type="button" key=${h} onMouseDown=${(e) => e.preventDefault()} onClick=${() => add(h)}>#${h}</button>`)}</span>`}</span>
   </div>`;
 }
 
-// Sökträffar i forumet (används också på söksidan).
-export function ForumResults({ data }) {
-  return html`${data.forums.length > 0 && html`<div class="label pad-x">Samtal</div><div class="forum-list">${data.forums.map((f) => html`<${ForumRow} key=${f.id} f=${f} />`)}</div>`}
-    ${data.threads.length > 0 && html`<div class="label pad-x">Trådar</div><div class="forum-list">${data.threads.map((t) => html`<${ThreadRow} key=${t.id} t=${t} showForum />`)}</div>`}`;
+// Rubriken är första raden i texten, som för events.
+function threadInput(text, tags) {
+  const { title, body } = eventParts({ caption: text });
+  if (!title && text.trim()) throw new Error(`Rubriken (första raden) får vara högst ${TITLE_MAX} tecken.`);
+  return { title, body: joinTags(body, tags) };
 }
 
-function ForumRow({ f }) {
-  const s = useStore();
-  const fresh = isAfter(f.last_activity_at, tabSeen(forumKey(f.slug)) || forumTabSeen() || s.lastVisit);
-  return html`<a class=${'forum-row' + (f.pinned ? ' pinned' : '') + (fresh ? ' fresh' : '')} href=${'#/n/' + f.slug}>
-    <span class="forum-main">
-      <strong>${fresh && html`<span class="new-dot" aria-label="Nytt"></span>`}n/${f.slug}${f.pinned && html` <span class="pin-tag">Fäst</span>`}</strong>
-      <small class="muted">${f.group ? html`om <b>${f.group.name}</b> · ` : ''}${f.city ? f.city + ' · ' : ''}${f.thread_count != null ? plural(f.thread_count, 'tråd', 'trådar') + ' · ' : ''}aktiv ${timeAgo(f.last_activity_at || f.created_at)}
-        ${f.visible_to?.length ? html` <${OnlyFor} short />` : ''}</small>
-    </span>
-    <span class="fb-go" aria-hidden="true">›</span>
-  </a>`;
+// ---------- Ny diskussion (Lägg upp → Diskussioner) ----------
+export function NewDiscussion({ groupId = null }) {
+  const [text, setText] = useState('');
+  const [tags, setTags] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const a = useAudience({ initialGroup: groupId, noun: 'tråden' });
+  const later = a.step < 1 ? 'later' : 'open';
+  async function submit(e) {
+    e.preventDefault(); setErr('');
+    const bad = a.validate();
+    if (bad) return setErr(bad);
+    setBusy(true);
+    try {
+      const id = await api.createDiscussion({ ...threadInput(text, tags), audience: a.payload() });
+      forget(); go(`/n/${DISCUSSIONS}/${id}`);
+    } catch (x) { setErr(x.message); }
+    setBusy(false);
+  }
+  return html`<div><form class="form pad compose" onSubmit=${submit}>
+    <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} only="rel" relN=${2} />
+    <div class="aud-steps more-steps">
+      <${StepSection} n=${3} label="Text" state=${later}>
+        <${MentionField} titleLine rows="4" value=${text} onChange=${setText} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar />
+      <//>
+      <${StepSection} n=${4} label="Taggar" state=${later}><${TagField} value=${tags} onChange=${setTags} /><//>
+      <${AudienceSteps} a=${a} only="vis" visN=${5} />
+    </div></div>
+    ${a.step === 2 && html`${err && html`<p class="error">${err}</p>`}
+      <div class="publish-bar"><button class="btn primary" disabled=${busy || !text.trim()}>${busy ? 'Publicerar…' : 'Publicera'}</button></div>`}
+  </form></div>`;
 }
 
 function ThreadRow({ t, showForum = false, onChange, news = null }) {
   return html`<a class=${'fb-card' + (news ? ' fresh' : '')} href=${threadHref(t)}>
-    <span class="fb-meta">${showForum && html`<b>n/${t.forum?.slug}</b> · `}<${Sender} t=${t} size=${20} link=${false} /> · ${timeAgo(t.last_activity_at || t.created_at)} <${StatusChip} status=${t.status} />
+    <span class="fb-meta">${showForum && html`<b>${t.forum?.slug === 'feedback' ? 'Feedback' : 'Diskussioner'}</b> · `}<${Sender} t=${t} size=${20} link=${false} /> · ${timeAgo(t.last_activity_at || t.created_at)} <${StatusChip} status=${t.status} />
       ${t.visible_to?.length ? html`<${OnlyFor} short />` : ''}</span>
     <strong class="fb-title">${news && html`<span class="new-dot" aria-hidden="true"></span>`}${t.title}</strong>
     ${t.body && html`<span class="fb-excerpt">${plainText(t.body)}</span>`}
@@ -111,105 +146,16 @@ function Sender({ t, size = 24, link = true }) {
   return html`<${Avatar} src=${who.avatar_url} name=${who.name || '?'} size=${size} /> ${link ? html`<a href=${who.href}>${who.name}</a>` : who.name}${g && t.author ? html` <span class="muted">via ${t.author.name}</span>` : ''}`;
 }
 
-// ---------- Starta ett samtal ----------
-export function NewForum({ name, embedded = false }) {
-  const [slug, setSlug] = useState(forumSlug(name || ''));
-  const [desc, setDesc] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  // Samtalets grupp, plats och räckvidd - samma val som för inlägg. Trådarna i samtalet följer det.
-  const a = useAudience({ noun: 'samtalet' });
-  async function submit(e) {
-    e.preventDefault(); setErr('');
-    const bad = a.validate();
-    if (bad) return setErr(bad);
-    setBusy(true);
-    const s = await attempt(() => api.createForum({ slug, description: desc, audience: a.payload() }), `n/${forumSlug(slug)} är startat`);
-    setBusy(false);
-    if (s) go('/n/' + s);
-  }
-  return html`<div class=${embedded ? '' : 'page'}>
-    ${!embedded && html`<${Header} title="Starta ett samtal" back />`}
-    <form class="form forum-new" onSubmit=${submit}>
-      <div class="settings-block-c aud-block"><${AudienceSteps} a=${a} allowAsGroup=${false} only="rel" />
-      <div class="aud-steps more-steps">
-        <${StepSection} n=${2} label="Namn" state=${a.step < 1 ? 'later' : 'open'}>
-          <span class="slug-field"><span class="muted">n/</span><input required autofocus aria-label="Namn" value=${slug} maxlength="40" onInput=${(e) => setSlug(forumSlug(e.target.value) + (/[\s-]$/.test(e.target.value) ? '-' : ''))} placeholder="t.ex. solceller" /></span>
-        <//>
-        <${StepSection} n=${3} label=${html`Vad handlar det om? <small class="muted">(valfritt)</small>`} state=${a.step < 1 ? 'later' : 'open'}>
-          <${MentionField} rows="3" maxlength="500" value=${desc} onChange=${setDesc} aria-label="Beskrivning" />
-        <//>
-        <${AudienceSteps} a=${a} allowAsGroup=${false} only="vis" visN=${4} />
-      </div></div>
-      ${a.step === 2 && html`
-      ${err && html`<p class="error">${err}</p>`}
-      <p class="muted small">Den som ser samtalet kan skriva trådar, rösta och kommentera. Namnet går inte att ändra efteråt.</p>
-      <button class="btn primary" disabled=${busy || forumSlug(slug).length < 2}>${busy ? 'Startar…' : 'Starta n/' + (forumSlug(slug) || '…')}</button>`}
-    </form>
-  </div>`;
-}
-
-// ---------- Ett samtal: trådar ----------
-export function ForumView({ slug, startNew }) {
-  const s = useStore();
-  const forum = useAsync(() => api.getForum(slug), [slug], { key: 'forum:' + forumSlug(slug) });
-  const f = forum.data;
-  const [ref] = useState(() => tabSeen(forumKey(forumSlug(slug))) || forumTabSeen() || s.lastVisit);
-  useEffect(() => { const k = forumKey(forumSlug(slug)); markTab(k); return () => markTab(k); }, [slug]);
-  const threads = useAsync(() => api.listFeedback(null, slug), [slug], { key: 'threads:' + forumSlug(slug) });
-  const [sort, setSort] = useState('nytt');
-  const [editing, setEditing] = useState(false);
-  const [desc, setDesc] = useState('');
-  const [newSlug, setNewSlug] = useState('');   // samtalets namn (n/namn) - går att byta, utom för fasta samtal som n/feedback
-  const [editErr, setEditErr] = useState('');
-  const a = useAudience({ editing: true, noun: 'samtalet' });
-  const all = threads.data || [];
-  const items = [...all].sort(sort === 'topp' ? byVotes : byActivity);
-  const canEdit = f && (f.created_by === s.me.id || s.me.is_editor);
-  async function saveDesc(e) {
-    e.preventDefault(); setEditErr('');
-    const bad = f.pinned ? null : a.validate();
-    if (bad) return setEditErr(bad);
-    const renamed = !f.pinned && forumSlug(newSlug) !== f.slug ? forumSlug(newSlug) : null;
-    if (await attempt(() => api.updateForum(f.id, { description: desc, audience: f.pinned ? null : a.payload(), slug: renamed }), 'Sparat')) {
-      setEditing(false);
-      if (renamed) location.replace('#/n/' + renamed); else forum.reload();
-    }
-  }
-  return html`<div class="page feedback forum">
-    <${Header} title=${'n/' + forumSlug(slug)} back />
-    ${forum.loading && !f ? html`<${Loading} />` : forum.error ? html`<${ErrorBox} error=${forum.error} />` : html`
-      ${editing ? html`<form class="fb-compose" onSubmit=${saveDesc}>
-          ${!f.pinned && html`<label class="forum-name"><span class="muted">n/</span><input required maxlength="40" value=${newSlug} onInput=${(e) => setNewSlug(e.target.value)} aria-label="Namn" /></label>`}
-          <${MentionField} rows="3" maxlength="500" value=${desc} onChange=${setDesc} aria-label="Beskrivning" />
-          ${!f.pinned && html`<div class="settings-block-c"><${AudienceFields} a=${a} allowAsGroup=${false} /></div>`}
-          ${editErr && html`<p class="error">${editErr}</p>`}
-          <div class="fb-compose-actions"><button type="button" class="btn small" onClick=${() => setEditing(false)}>Avbryt</button><button class="btn small primary">Spara</button></div></form>`
-        : (f.description || canEdit) && html`<p class="fb-intro">${f.description ? linkify(f.description) : html`<span class="muted">Ingen beskrivning än.</span>`}
-          ${canEdit && html` <button class="link small" onClick=${() => { setDesc(f.description || ''); setNewSlug(f.slug); a.load({ ...f, author_id: f.created_by }); setEditing(true); }}>Ändra</button>`}</p>`}
-      ${!editing && (f.group || f.city || f.visible_to?.length) && html`<p class="forum-meta muted small">${f.group ? html`om <a href=${'#/grupp/' + f.group.id}><b>${f.group.name}</b></a>` : ''}${f.group && f.city ? ' · ' : ''}${f.city || ''}
-        ${f.visible_to?.length ? html` <${OnlyFor} names=${f.group ? [f.group.name] : []} />` : ''}</p>`}
-      <div class="fb-compose-wrap"><${NewThread} forum=${f} startNew=${startNew} onDone=${() => { setSort('nytt'); threads.reload(); }} /></div>
-      ${html`<div class="forum-sort"><div class="stance-switch" role="radiogroup" aria-label="Sortera">
-            ${[['nytt', 'Senaste'], ['topp', 'Mest röster']].map(([k, label]) => html`<button type="button" role="radio" aria-checked=${sort === k} class=${sort === k ? 'on' : ''} onClick=${() => setSort(k)}>${label}</button>`)}</div></div>`}
-      ${threads.loading && !threads.data ? html`<${Loading} />` : threads.error ? html`<${ErrorBox} error=${threads.error} />`
-        : !items.length ? html`<p class="empty">Inga trådar än - skriv den första!</p>`
-        : html`<div class="fb-list">${items.map((t) => html`<${ThreadRow} key=${t.id} t=${{ ...t, forum: t.forum || f }} onChange=${threads.reload} news=${threadNews(t, ref, s.me.id)} />`)}</div>`}`}
-  </div>`;
-}
-
-// "Skapa tråd": ser ut som ett fält, öppnas till rubrik, text och vem den är från (som ett inlägg).
+// Nytt förslag eller ny grundprincip i feedbacken: rubrik och text.
 function NewThread({ forum, onDone, startNew, kind = 'forslag' }) {
   const s = useStore();
   const [open, setOpen] = useState(false);
   const box = useRef();
-  // + i menyn när man är i ett samtal: öppna "Ny tråd" direkt.
-  useEffect(() => { if (startNew && !needAccount('skriva i forumet')) { setOpen(true); requestAnimationFrame(() => box.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); } }, [startNew]);
+  // + i menyn när man är i feedbacken: öppna "Ny tråd" direkt.
+  useEffect(() => { if (startNew && !needAccount('skriva i diskussionerna')) { setOpen(true); requestAnimationFrame(() => box.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); } }, [startNew]);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
-  const isFeedback = forum.slug === 'feedback';
-  // Vem som ser tråden och vad den relaterar till bestäms av samtalet - tråden följer det.
   const [err, setErr] = useState('');
   async function submit(e) {
     e.preventDefault(); setErr('');
@@ -218,13 +164,9 @@ function NewThread({ forum, onDone, startNew, kind = 'forslag' }) {
     setBusy(false);
     if (id) { setTitle(''); setBody(''); setOpen(false); onDone(); }
   }
-  // Feedbacken: en tydlig knapp under rubriken. Andra samtal: bara en rad med ett plus framför, ingen ram.
-  if (!open && isFeedback) return html`<button type="button" class="btn primary fb-new" onClick=${() => !needAccount('skriva i forumet') && setOpen(true)}>
+  if (!open) return html`<button type="button" class="btn primary fb-new" onClick=${() => !needAccount('skriva i diskussionerna') && setOpen(true)}>
     <${Icon} name="add" size=${18} /> ${kind === 'princip' ? 'Ny grundprincip' : 'Nytt förslag'}</button>`;
-  if (!open) return html`<button type="button" class="fb-compose-closed" onClick=${() => !needAccount('skriva i forumet') && setOpen(true)}>
-    <${Icon} name="add" size=${20} /><span>${isFeedback ? 'Skriv ett förslag eller problem…' : `Starta en ny tråd i n/${forum.slug}…`}</span></button>`;
   return html`<form class="fb-compose fb-compose-new" onSubmit=${submit} ref=${box}>
-    ${!isFeedback && html`<div class="fb-compose-title">Ny tråd i <b>n/${forum.slug}</b></div>`}
     <input required autofocus maxlength="140" value=${title} onInput=${(e) => setTitle(e.target.value)} placeholder="Rubrik" aria-label="Rubrik" />
     <${MentionField} rows="4" value=${body} onChange=${setBody} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar />
     ${err && html`<p class="error">${err}</p>`}
@@ -242,7 +184,7 @@ export function FeedbackCompose() {
   const [busy, setBusy] = useState(false);
   async function submit(e) {
     e.preventDefault();
-    if (!forum.data || needAccount('skriva i forumet')) return;
+    if (!forum.data || needAccount('skriva i diskussionerna')) return;
     setBusy(true);
     const id = await attempt(() => api.createFeedback({ title, body, forumId: forum.data.id, kind: 'forslag' }));
     setBusy(false);
@@ -262,21 +204,24 @@ export function ThreadView({ id }) {
   const f = useAsync(() => api.getFeedback(id), [id], { key: 'thread:' + id });
   const [reporting, setReporting] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ title: '', body: '' });
+  const [draft, setDraft] = useState({ title: '', body: '', tags: [] });
   const x = f.data;
   const mine = !!x && x.author_id === s.me.id;
   const [since] = useState(() => postSeen(threadKey(id))?.at || null);
   useEffect(() => { if (x) markPost(threadKey(id), x.comments.length); }, [x?.comments.length]);
   async function saveEdit(e) {
     e.preventDefault();
-    if (await attempt(() => api.updateThread(id, draft), 'Ändrat')) { setEditing(false); f.reload(); }
+    if (await attempt(() => api.updateThread(id, talk ? threadInput(draft.body, draft.tags) : draft), 'Ändrat')) { setEditing(false); f.reload(); }
   }
-  const isFeedback = x?.forum?.slug === 'feedback' && !isPrinciple(x);
+  const talk = !!x && x.forum?.slug !== 'feedback';   // en diskussion - annars feedback
+  const oldTag = talk && x.forum && x.forum.slug !== DISCUSSIONS ? x.forum.slug : null;   // gamla samtal (n/namn) visas som en tagg
+  const isFeedback = !!x && !talk && !isPrinciple(x);
+  const edit = () => { const p = splitTags(x.body); setDraft(talk ? { title: x.title, body: [x.title, p.body].filter(Boolean).join('\n'), tags: p.tags } : { title: x.title, body: x.body || '', tags: [] }); setEditing(true); };
   const kids = {};
   for (const c of x?.comments || []) (kids[c.parent_id || 'root'] ||= []).push(c);
   async function del() {
     if (!confirm(mine ? 'Ta bort din tråd?' : 'Ta bort tråden som Redaktionen? Det syns i historiken.')) return;
-    if (await attempt(() => api.deleteFeedback(id), 'Borttaget')) go('/n/' + (x.forum?.slug || 'feedback'));
+    if (await attempt(() => api.deleteFeedback(id), 'Borttaget')) go(talk ? '/' : '/n/feedback');
   }
   // Märket: tryck för att sätta det, tryck på det valda igen för att ta bort det.
   async function setStatus(st) {
@@ -284,24 +229,26 @@ export function ThreadView({ id }) {
     if (await attempt(() => api.setFeedbackStatus(id, st), st ? `Märkt som ${STATUS_LABEL[st].replace('✓ ', '')}` : 'Märket är borttaget')) f.reload();
   }
   return html`<div class="page feedback forum">
-    <${Header} title=${x?.forum ? (x.forum.slug === 'feedback' ? 'Feedback' : 'n/' + x.forum.slug) : 'Forum'} back />
+    <${Header} title=${!x ? '' : talk ? 'Diskussioner' : 'Feedback'} back />
     ${f.loading && !x ? html`<${Loading} />` : f.error ? html`<${ErrorBox} error=${f.error} />` : html`
       <article class="fb-post">
-        <span class="fb-meta"><a href=${'#/n/' + x.forum?.slug}><b>${x.forum?.slug === 'feedback' ? (isPrinciple(x) ? 'Grundprinciper' : 'Forma') : 'n/' + x.forum?.slug}</b></a> · <${Sender} t=${x} />
+        <span class="fb-meta">${!talk && html`<a href="#/n/feedback"><b>${isPrinciple(x) ? 'Grundprinciper' : 'Forma'}</b></a> · `}<${Sender} t=${x} />
           · ${timeAgo(x.created_at)} <${StatusChip} status=${x.status} />${x.visible_to?.length ? html` <${OnlyFor} names=${x.group && x.visible_to.includes(x.group.id) ? [x.group.name] : []} />` : ''}</span>
         ${editing ? html`<form class="fb-compose" onSubmit=${saveEdit}>
-            <input required autofocus maxlength="140" value=${draft.title} onInput=${(e) => setDraft({ ...draft, title: e.target.value })} aria-label="Rubrik" />
-            <${MentionField} rows="5" value=${draft.body} onChange=${(v) => setDraft((d) => ({ ...d, body: v }))} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar />
+            ${!talk && html`<input required autofocus maxlength="140" value=${draft.title} onInput=${(e) => setDraft({ ...draft, title: e.target.value })} aria-label="Rubrik" />`}
+            <${MentionField} titleLine=${talk} rows="5" value=${draft.body} onChange=${(v) => setDraft((d) => ({ ...d, body: v }))} aria-label="Text" commands=${['poster', 'omrostning', 'fil']} toolbar />
+            ${talk && html`<div class="label">Taggar</div><${TagField} value=${draft.tags} onChange=${(tags) => setDraft((d) => ({ ...d, tags }))} />`}
             <div class="fb-compose-actions"><button type="button" class="btn small" onClick=${() => setEditing(false)}>Avbryt</button>
-              <button class="btn small primary" disabled=${draft.title.trim().length < 3}>Spara</button></div></form>`
+              <button class="btn small primary" disabled=${(talk ? draft.body : draft.title).trim().length < 3}>Spara</button></div></form>`
           : html`<h2>${x.title}</h2>
             ${x.body && html`<div class="fb-body">${linkify(x.body)}</div>`}
+            ${oldTag && html`<a class="htag" href=${'#/sok?flik=forum&tagg=' + encodeURIComponent(oldTag)}>#${oldTag}</a>`}
             ${x.edited_at && html`<p class="muted small">Ändrad ${timeAgo(x.edited_at)}</p>`}`}
         <div class="fb-bar">
           ${!isPrinciple(x) && html`<${Votes} f=${x} />`}
           <span class="pill"><${Icon} name="chat" size=${16} /> ${x.comments.length}</span>
           <span class="fb-more">
-            ${mine && !editing && html`<button class="link small muted" onClick=${() => { setDraft({ title: x.title, body: x.body || '' }); setEditing(true); }}>Ändra</button>`}
+            ${mine && !editing && html`<button class="link small muted" onClick=${edit}>Ändra</button>`}
             ${(mine || s.me.is_editor) && html`<button class="link small muted" onClick=${del}>Ta bort</button>`}
             ${!mine && html`<button class="link small muted" onClick=${() => setReporting(true)}>Anmäl</button>`}
           </span>
@@ -332,7 +279,7 @@ export function FeedbackTab({ startNew = false }) {
   const threads = useAsync(() => api.listFeedback(null, 'feedback'), [], { key: 'threads:feedback' });
   const [part, setPart] = useState(() => { try { return sessionStorage.getItem('fb-part') || 'forslag'; } catch { return 'forslag'; } });
   const [filter, setFilter] = useState('ny');
-  const [ref] = useState(() => tabSeen(forumKey('feedback')) || forumTabSeen() || s.lastVisit);
+  const [ref] = useState(() => tabSeen(forumKey('feedback')) || s.lastVisit);
   useEffect(() => { const k = forumKey('feedback'); markTab(k); return () => markTab(k); }, []);
   const choose = (p) => { setPart(p); try { sessionStorage.setItem('fb-part', p); } catch {} };
   const all = threads.data || [];

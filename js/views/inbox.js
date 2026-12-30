@@ -275,6 +275,9 @@ function groupNotifications(list) {
 const names = (as) => { const och = { en: 'and', uk: 'і' }[lang] || 'och', fler = { en: 'more', uk: 'інших' }[lang] || 'till'; return as.length === 1 ? as[0].name : as.length === 2 ? `${as[0].name} ${och} ${as[1].name}` : `${as[0].name} ${och} ${as.length - 1} ${fler}`; };
 const PAGE = 30;
 
+// Notiserna skrivs i databasen med appens gamla ord (forumet, n/namn, evenemang) - här får de dagens.
+const notifText = (body) => plainText(body).replace(/^nämnde dig i en forumtråd/, 'nämnde dig i en diskussion').replace(/^nämnde dig i forumet/, 'nämnde dig i diskussionerna')
+  .replace(/^kommer på ditt evenemang$/, 'kommer på ditt event').replace(/(”) i [no]\/([^\s:]+)/g, (_, q, slug) => q + (slug === 'feedback' ? ' i Feedback' : ''));
 export function Notifications() {
   const s = useStore();
   const [shown, setShown] = useState(PAGE);
@@ -289,7 +292,7 @@ export function Notifications() {
     href=${x.link ? x.link : x.post_id ? '#/post/' + x.post_id : x.group_id ? '#/grupp/' + x.group_id : '#/'}>
     ${x.actors.length ? html`<span class=${'notif-avatars' + (x.actors.length > 1 ? ' multi' : '')}>${x.actors.slice(0, 2).map((a) => html`<${Avatar} key=${a.id} src=${a.avatar_url} name=${a.name} size=${x.actors.length > 1 ? 30 : 40} />`)}</span>`
       : html`<span class="avatar sys">★</span>`}
-    <span class="row-main"><span>${x.actors.length > 0 && html`<strong>${names(x.actors)}</strong> `}${plainText(x.body).replace(/(^|\s)o\/(?=[\w-])/g, '$1n/')}</span>
+    <span class="row-main"><span>${x.actors.length > 0 && html`<strong>${names(x.actors)}</strong> `}${notifText(x.body)}</span>
       <small class="muted">${timeAgo(x.created_at)}</small></span></a>`;
   return html`<div class="page">
     <${Header} title="Notiser" back />

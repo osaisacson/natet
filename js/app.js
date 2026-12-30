@@ -4,12 +4,12 @@ import { html, render, useState, useEffect, Component } from './lib.js';
 import { api } from './api/index.js';
 import { useStore, useAsync, refreshMe, refreshBadges, refreshAll, toast, go } from './store.js';
 import { Icon, Avatar, Count, Loading, AppMenu } from './ui.js';
-import { Home, PostView, Compose, NewPost, tabForType, feedScroll, AlgoPage, preloadHome } from './views/feed.js';
+import { Home, PostView, Compose, NewPost, tabForType, feedScroll, AlgoPage, preloadHome, loadFilter, saveFilter } from './views/feed.js';
 import { GroupView, GroupAdminPage, GroupSettingsPage, NewGroup, Welcome } from './views/groups.js';
 import { AuthView, Profile, EditProfile, NewPassword } from './views/people.js';
 import { Notifications, FinancePage, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView, Checklist } from './views/inbox.js';
 import { Help } from './views/help.js';
-import { ForumView, ThreadView, NewForum } from './views/forum.js';
+import { ThreadView } from './views/forum.js';
 import { RolePrompts } from './views/roles.js';
 import { Memory } from './views/memory.js';
 import { InstallPage } from './views/install.js';
@@ -44,19 +44,19 @@ function parse() {
 
 function route({ parts: [a, b, c], query }, visitor) {
   // Besökare: sidor som kräver ett konto visar frågan om att skapa ett, och flödet bakom.
-  if (visitor && ACCOUNT_PAGES.test(a || '')) { setTimeout(() => needAccount({ ny: 'lägga upp något', 'n-nytt': 'starta ett samtal', 'ny-grupp': 'skapa en grupp', meddelanden: 'skicka meddelanden', samtal: 'skicka meddelanden', notiser: 'få notiser' }[a] || 'göra det'), 0); return html`<${Home} />`; }
+  if (visitor && ACCOUNT_PAGES.test(a || '')) { setTimeout(() => needAccount({ ny: 'lägga upp något', 'n-nytt': 'starta en diskussion', 'ny-grupp': 'skapa en grupp', meddelanden: 'skicka meddelanden', samtal: 'skicka meddelanden', notiser: 'få notiser' }[a] || 'göra det'), 0); return html`<${Home} />`; }
   switch (a) {
     case undefined: return html`<${Home} />`;
     case 'om':
     case 'hjalp': return html`<${Help} />`;
     case 'feedback': return b ? html`<${ThreadView} id=${b} key=${b} />` : html`<${Home} tab="feedback" key="feedback" startNew=${!!query.get('ny')} />`;
     case 'n': case 'o': return c ? html`<${ThreadView} id=${c} key=${c} />` : !b || b === 'feedback' ? html`<${Home} tab="feedback" key="feedback" startNew=${!!query.get('ny')} />`   // n/feedback är fliken Feedback
-      : html`<${ForumView} slug=${decodeURIComponent(b)} startNew=${query.get('ny')} key=${b} />`;
-    case 'n-nytt': case 'o-nytt': return html`<${NewForum} name=${query.get('namn')} />`;
+      : html`<${SokRedirect} tab="forum" tag=${b === 'diskussioner' ? null : decodeURIComponent(b)} filterTag />`;   // de gamla samtalen: diskussionerna med den taggen
+    case 'n-nytt': case 'o-nytt': return html`<${NewPost} tab="diskussion" key="diskussion" />`;
     case 'sok': return html`<${SokRedirect} tab=${query.get('flik')} tag=${query.get('tagg')} />`;   // UX-test: sök finns överst i flödet
     case 'bibliotek':
     case 'minne': return html`<${Memory} theme=${b ? decodeURIComponent(b) : null} />`;
-    case 'ny': return html`<${NewPost} tab=${query.get('flik') || tabForType(query.get('typ')) || 'flode'} stance=${query.get('stance')} groupId=${query.get('grupp')} switchable=${query.get('typer') === '1'} key=${query.toString()} />`;
+    case 'ny': return html`<${NewPost} tab=${query.get('flik') || tabForType(query.get('typ')) || 'flode'} stance=${query.get('stance')} groupId=${query.get('grupp')} key=${query.toString()} />`;
     case 'notiser': return b === 'finansiering' ? html`<${FinancePage} />` : html`<${Notifications} />`;
     case 'karta': return html`<${Home} tab="karta" key="karta" />`;
     case 'natverk': return html`<${Home} tab="natverk" key="natverk" />`;
@@ -94,31 +94,36 @@ function newHere(e) {
   const { parts: [a, b] } = parse();
   if (needAccount('lägga upp något')) return;
   let tab = 'flode', group = null;
-  // Forumet är ett eget fall: i ett samtal blir + en ny tråd där, på forumfliken ett nytt samtal.
-  if (a === 'n' || a === 'o') return go(`/n/${b || 'feedback'}?ny=${Date.now()}`);
+  // I feedbacken blir + ett nytt förslag, i en diskussion en ny diskussion.
+  if ((a === 'n' || a === 'o') && (b || 'feedback') === 'feedback') return go(`/n/feedback?ny=${Date.now()}`);
   if (!a) { try { tab = sessionStorage.getItem('tab') || 'flode'; } catch { /* ok */ } }
-  if (tab === 'forum' || a === 'n-nytt' || a === 'o-nytt') return go('/n-nytt');
   // Karta och Nätverk: + är en ny grupp eller aktör, respektive en ny koppling.
   if (tab === 'karta') return go('/ny-grupp');
   if (tab === 'natverk') return dispatchEvent(new Event('ny-koppling'));
+  let stance = null;
   if (a === 'kalender') tab = 'evenemang';
   else if (a === 'grupp' && b) group = b;
-  let stance = null;
-  try { stance = JSON.parse(sessionStorage.getItem('stances') || '{}')[tab] || null; } catch { /* ok */ }
+  else if (a === 'n' || a === 'o' || a === 'n-nytt') tab = 'diskussion';
+  else if (!a && tab === 'flode') {   // har man filtrerat flödet är den typen förvald
+    const f = loadFilter();
+    tab = tabForType(f.type) || 'flode';
+    if (['marknad', 'finansiering'].includes(f.type)) stance = f.sub || null;
+  }
   const q = new URLSearchParams({ flik: tab });
   if (stance) q.set('stance', stance);
   if (group) q.set('grupp', group);
-  q.set('typer', '1');   // bara + längst ner låter en byta typ av inlägg
   go('/ny?' + q);
 }
 
 // UX-test: den gamla sök-sidan finns inte längre - länkar hit (t.ex. en #tagg) öppnar sökfältet i flödet.
-const SOK_TABS = { grupper: 'karta', folk: 'folk', poster: 'flode', forum: 'forum', marknad: 'marknad', finansiering: 'finansiering', lokaler: 'lokal', evenemang: 'evenemang' };
-function SokRedirect({ tab, tag }) {
+const SOK_TABS = { grupper: 'karta', folk: 'folk', evenemang: 'evenemang' };
+const SOK_TYPES = { forum: 'diskussion', marknad: 'marknad', finansiering: 'finansiering', lokaler: 'lokal' };   // visas i flödet, med filtret inställt
+function SokRedirect({ tab, tag, filterTag = false }) {
   useEffect(() => {
     try {
-      if (tag) sessionStorage.setItem('feed-q', '#' + tag);
-      if (SOK_TABS[tab]) sessionStorage.setItem('tab', SOK_TABS[tab]);
+      if (tag && !filterTag) sessionStorage.setItem('feed-q', '#' + tag);
+      sessionStorage.setItem('tab', SOK_TABS[tab] || 'flode');
+      if (!SOK_TABS[tab]) saveFilter({ type: SOK_TYPES[tab] || '', sub: filterTag && tag ? tag : '' });
     } catch { /* ok */ }
     location.replace('#/');
   }, []);
@@ -253,6 +258,7 @@ const AWAY_MS = 30 * 60 * 1000;   // 30 minuter
 // Hemknappen leder alltid till flödet (fliken Flöde, överst) - även om man redan är på startsidan i en annan flik.
 function goHome() {
   try { sessionStorage.setItem('tab', 'flode'); } catch {}
+  saveFilter(null);
   feedScroll.y = 0;
   dispatchEvent(new Event('go-home'));
 }
@@ -290,6 +296,7 @@ function App() {
       const writing = /^#\/(ny|n-nytt|ny-grupp|redigera-profil)|\/redigera$|\/installningar$/.test(location.hash);
       if (hiddenAt && Date.now() - hiddenAt > AWAY_MS && !writing) {
         try { sessionStorage.setItem('tab', 'flode'); } catch {}
+        saveFilter(null);
         feedScroll.y = 0;
         if (location.hash && location.hash !== '#/') location.hash = '#/';
         setEpoch((n) => n + 1); window.scrollTo(0, 0);

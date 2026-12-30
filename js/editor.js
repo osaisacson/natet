@@ -10,7 +10,7 @@ import { api } from './api/index.js';
 import { state, toast } from './store.js';
 import { Avatar, Icon, Loading } from './ui.js';
 import { t } from './i18n.js';
-import { BLOCK_LINE, parseInline, plainLabel, plainText, postType } from './util.js';
+import { BLOCK_LINE, TITLE_MAX, parseInline, plainLabel, plainText, postType } from './util.js';
 
 let libPromise = null;
 const loadLib = () => (libPromise ||= import('./vendor/editor-lib.js'));
@@ -174,7 +174,7 @@ function PostPicker({ initial = [], onDone }) {
     ]).then(([ps, ts]) => alive && setList([
       ...ps.map((p) => ({ kind: 'post', id: p.id, at: p.created_at, title: plainText(p.title || p.caption) || 'Utan text', sub: `${KIND_LABEL(p)} · ${p.group?.name || p.author?.name || ''}`,
         thumb: p.slides?.[0] && p.slides[0].media_type !== 'video' ? p.slides[0].thumb_url || p.slides[0].image_url : null })),
-      ...ts.map((t) => ({ kind: 'thread', id: t.id, at: t.last_activity_at || t.created_at, title: t.title, sub: `Forum · n/${t.forum?.slug || ''}`, thumb: null })),
+      ...ts.map((t) => ({ kind: 'thread', id: t.id, at: t.last_activity_at || t.created_at, title: t.title, sub: t.forum?.slug === 'feedback' ? 'Feedback' : 'Diskussioner', thumb: null })),
     ].sort((a, b) => (b.at || '').localeCompare(a.at || ''))));
     return () => { alive = false; };
   }, [dq]);
@@ -315,7 +315,7 @@ const COMMANDS = {
   } },
 };
 
-function makeExtensions(lib, { placeholder, commands, setBusy }) {
+function makeExtensions(lib, { placeholder, commands, setBusy, titleLine }) {
   const { Node, Extension, Plugin, PluginKey, Decoration, DecorationSet, Suggestion } = lib;
   const block = (name, attrs, view) => Node.create({
     name, group: 'block', atom: true, selectable: true, draggable: false,
@@ -340,6 +340,20 @@ function makeExtensions(lib, { placeholder, commands, setBusy }) {
             }
           });
           return DecorationSet.create(st.doc, decos);
+        },
+      },
+    })],
+  });
+  // titleLine: första raden är rubriken och ser ut som en sådan medan man skriver (som i Obsidian).
+  const TitleLine = Extension.create({
+    name: 'titleLine',
+    addProseMirrorPlugins: () => [new Plugin({
+      key: new PluginKey('titleLine'),
+      props: {
+        decorations(st) {
+          const n = st.doc.firstChild;
+          if (n?.type.name !== 'paragraph' || n.textContent.trim().length > TITLE_MAX) return null;
+          return DecorationSet.create(st.doc, [Decoration.node(0, n.nodeSize, { class: 'ed-title' + (n.content.size ? '' : ' ed-title-empty'), 'data-label': t('Rubrik') })]);
         },
       },
     })],
@@ -369,7 +383,7 @@ function makeExtensions(lib, { placeholder, commands, setBusy }) {
         render: popup('at'),
       },
     }),
-    Tags, Hash,
+    Tags, Hash, ...(titleLine ? [TitleLine] : []),
     block('posts', { items: [] }, PostsEdit),
     block('poll', { id: '', options: [] }, PollEdit),
     block('file', { url: '', name: '', size: 0 }, FileEdit),
@@ -381,7 +395,7 @@ function makeExtensions(lib, { placeholder, commands, setBusy }) {
 // onKeyDown: får Enter (utan Shift) på dator - t.ex. för att skicka ett meddelande.
 // commands: knapparna i verktygsraden (poster, omrostning, fil).
 export function Editor({ value, onChange, placeholder = '', as = 'textarea', rows = 3, autoGrow = false, autofocus = false, onKeyDown = null,
-  commands = ['poster'], toolbar = false, class: cls = '', className = '', ...rest }) {
+  commands = ['poster'], toolbar = false, titleLine = false, class: cls = '', className = '', ...rest }) {
   const host = useRef();
   const ed = useRef(null);
   const last = useRef(value ?? '');
@@ -398,7 +412,7 @@ export function Editor({ value, onChange, placeholder = '', as = 'textarea', row
       const fine = matchMedia('(pointer: fine)').matches;
       const editor = new lib.Editor({
         element: host.current,
-        extensions: makeExtensions(lib, { placeholder, commands, setBusy }),
+        extensions: makeExtensions(lib, { placeholder, commands, setBusy, titleLine }),
         content: toDoc(value),
         autofocus: autofocus ? 'end' : false,
         editorProps: {

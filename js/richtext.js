@@ -145,11 +145,11 @@ function Tile({ x, big = false }) {
   if (!r) return html`<span class="emb-tile skeleton"></span>`;
   if (r.missing) return html`<span class="emb-tile emb-hidden"><${Icon} name="eye" size=${20} /><small>${r.access === 'restricted' ? t('Bara för en grupp') : t('Finns inte längre')}</small></span>`;
   if (x.kind === 'thread') return html`<a class="emb-tile emb-thread" href=${'#/n/' + (r.forum?.slug || 'feedback') + '/' + r.id} onClick=${stop}>
-    <small class="muted">n/${r.forum?.slug || ''}</small><span class="emb-title">${r.title}</span></a>`;
+    <small class="muted">${t(r.forum?.slug === 'feedback' ? 'Feedback' : 'Diskussioner')}</small><span class="emb-title">${r.title}</span></a>`;
   const img = r.slides?.[0] && r.slides[0].media_type !== 'video' ? r.slides[0].thumb_url || r.slides[0].image_url : null;
   const who = r.as_group && r.group && (r.group.speaks_verified_at || r.group.locked) ? r.group : r.author;
   const text = plainText(r.title || r.caption);
-  const badge = r.is_event ? t('Evenemang') : postType(r) !== 'vanlig' ? t(stanceBadge(r)) : null;
+  const badge = r.is_event ? t('Event') : postType(r) !== 'vanlig' ? t(stanceBadge(r)) : null;
   return html`<a class=${'emb-tile' + (img ? ' has-img' : ' emb-text') + (big ? ' big' : '')} href=${'#/post/' + r.id} onClick=${stop}>
     ${img ? html`<img src=${img} alt="" loading="lazy" decoding="async" />` : html`<span class="emb-title">${text.slice(0, 160)}</span>`}
     ${badge && html`<span class="emb-badge">${badge}</span>`}

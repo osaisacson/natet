@@ -4,7 +4,7 @@ import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 
 import { state, go, goBack, toast, refreshBadges, refreshMe, attempt, useAsync, useStore, refreshFollows, glance, forget } from './store.js';
-import { eventTitle, FOLLOWING_ID, fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
+import { eventTitle, eventParts, isMovingUrl, FOLLOWING_ID, fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
 import { newComments, markPost, postSeen } from './seen.js';
 import { useBands } from './bands.js';
 import { Editor } from './editor.js';
@@ -154,10 +154,11 @@ export function Sheet({ onClose, children }) {
 function PostImg({ s, priority = false }) {
   const [loaded, setLoaded] = useState(false);
   const ref = useRef();
-  const b = useBands(s.image_url, s.placeholder);   // vita eller svarta fält i bilden blir svarta (ljust läge) eller vita (mörkt läge)
+  const moving = isMovingUrl(s.image_url);   // rörliga bilder visas alltid i original, annars står de still
+  const b = useBands(moving ? null : s.image_url, s.placeholder);   // vita eller svarta fält i bilden blir svarta (ljust läge) eller vita (mörkt läge)
   useEffect(() => { if (ref.current?.complete && ref.current.naturalWidth) setLoaded(true); }, [s.image_url]);
   return html`<div class=${'img-wrap' + (loaded ? ' loaded' : '')} style=${b ? `background:${b.color}` : s.placeholder ? `background-image:url(${s.placeholder})` : ''}>
-    <img ref=${ref} src=${b ? b.src : s.image_url} srcset=${s.thumb_url && !b ? `${s.thumb_url} 640w, ${s.image_url} 1280w` : undefined}
+    <img ref=${ref} src=${b ? b.src : s.image_url} srcset=${s.thumb_url && !b && !moving ? `${s.thumb_url} 640w, ${s.image_url} 1280w` : undefined}
       sizes=${s.thumb_url ? '(min-width: 640px) 600px, 100vw' : undefined} alt=${s.text || ''}
       loading=${priority ? 'eager' : 'lazy'} fetchpriority=${priority ? 'high' : 'auto'} decoding="async" onLoad=${() => setLoaded(true)} />
   </div>`;
@@ -173,7 +174,7 @@ function Carousel({ slides, badge = null, only = null, leftBadge = null, priorit
     <div class="frame">
       <div class="track" ref=${ref} onScroll=${onScroll}>
         ${slides.map((s, j) => html`<div class="slide">${s.media_type === 'video'
-          ? html`<${AutoVideo} src=${s.image_url} active=${j === i} label=${s.text || ''} />`
+          ? html`<${AutoVideo} src=${s.image_url} poster=${s.thumb_url} active=${j === i} label=${s.text || ''} />`
           : html`<${PostImg} s=${s} priority=${priority && j === 0} />`}</div>`)}
       </div>
       ${leftBadge && html`<span class="img-badge time-left">${leftBadge}</span>`}
@@ -187,11 +188,11 @@ function Carousel({ slides, badge = null, only = null, leftBadge = null, priorit
 }
 
 // Video i ett inlägg: börjar spela när den syns på skärmen och pausar när man scrollar förbi.
-// Ljudet är avstängt från början. Slår man på (eller av) det med knappen gäller valet alla videor, och sparas till nästa gång.
+// Ljudet är alltid avstängt från början. Slår man på (eller av) det med knappen gäller valet alla videor tills man stänger appen.
 let playing = null;   // bara en video spelar åt gången
-let soundOn = (() => { try { return localStorage.getItem('video-sound') === 'on'; } catch { return false; } })();
+let soundOn = false;
 const soundListeners = new Set();
-function AutoVideo({ src, active = true, label }) {
+function AutoVideo({ src, poster, active = true, label }) {
   const ref = useRef();
   const [muted, setMuted] = useState(!soundOn);
   useEffect(() => { const l = (on) => setMuted(!on); soundListeners.add(l); return () => soundListeners.delete(l); }, []);
@@ -213,12 +214,11 @@ function AutoVideo({ src, active = true, label }) {
   const toggle = (e) => {
     e.stopPropagation();
     soundOn = muted;
-    try { localStorage.setItem('video-sound', soundOn ? 'on' : 'off'); } catch { /* går bra utan */ }
     soundListeners.forEach((l) => l(soundOn));
     if (soundOn) ref.current?.play().catch(() => {});
   };
   return html`<div class="video-wrap">
-    <video ref=${ref} src=${src} muted playsinline loop preload="none" aria-label=${label || 'Video'} onClick=${toggle}></video>
+    <video ref=${ref} src=${src} poster=${poster || undefined} muted playsinline loop preload="none" aria-label=${label || 'Video'} onClick=${toggle}></video>
     <button class="video-sound" aria-label=${muted ? 'Slå på ljudet' : 'Stäng av ljudet'} onClick=${toggle}><${Icon} name=${muted ? 'volumeOff' : 'volumeOn'} size=${18} /></button>
   </div>`;
 }
@@ -608,14 +608,14 @@ function ThemePicker({ onPick, onClose, title = 'Lägg till i Biblioteket', hint
 // Har en admin valt att publicera som gruppen är det tvärtom: gruppen är avsändaren och "via Namn" står under.
 // Inlägg som bara vissa grupper ser får en liten markering.
 // Vilka grupper ett inlägg är begränsat till (tomt = alla ser det).
-const onlyNames = (p) => (p.visible_to?.length ? [p.visible_to.includes(FOLLOWING_ID) ? (p.author_id === state.me?.id ? 'de du följer' : `de ${(p.author?.name || '').split(' ')[0]} följer`) : null,
+export const onlyNames = (p) => (p.visible_to?.length ? [p.visible_to.includes(FOLLOWING_ID) ? (p.author_id === state.me?.id ? 'de du följer' : `de ${(p.author?.name || '').split(' ')[0]} följer`) : null,
   p.group_id && p.visible_to.includes(p.group_id) ? p.group?.name : null, ...(p.visible_names || [])].filter(Boolean) : null);
 // Märkningen på allt som bara vissa grupper ser (inlägg, trådar, samtal): ett öga och gruppernas namn.
 export const OnlyFor = ({ names = [], short = false, cls = 'only-for' }) => html`<span class=${cls} title=${`Bara verifierade medlemmar i ${names.join(', ') || 'gruppen'} ser det här`}>
   <${Icon} name="eye" size=${13} /><span>Syns bara för ${short || !names.length ? 'gruppen' : names.join(', ')}</span></span>`;
 // Märkena uppe till höger på bilden (eller textkortet): "Syns bara för …" överst, sedan typ (Evenemang, Säljes …).
 // "Syns bara för …" sitter kant i kant i hörnet; övriga märken (Evenemang, 1/3) under det.
-const Corner = ({ only, badge, children = null }) => html`${only && html`<${OnlyFor} names=${only} cls="only-badge" />`}
+export const Corner = ({ only, badge, children = null }) => html`${only && html`<${OnlyFor} names=${only} cls="only-badge" />`}
   ${(badge || children) && html`<div class=${'corner' + (only ? ' below-only' : '')}>${badge && html`<span class="img-badge">${badge}</span>`}${children}</div>`}`;
 // Verifierad medlem i inläggets grupp: en liten bock bredvid namnet (gruppens admins verifierar).
 export const VerifiedBadge = ({ title = 'Verifierad medlem', size = 14 }) => html`<span class="verified-badge" title=${title} aria-label=${title}><${Icon} name="verified" size=${size} /></span>`;
@@ -630,7 +630,7 @@ export const GroupAvatarBadge = ({ group, size }) => speaksFor(group) ? html`<sp
 // Anonymt: en grå figur i stället för en bild, och inga länkar (det finns ingen profil).
 export const AnonAvatar = ({ size = 32 }) => html`<span class="avatar anon-avatar" style=${`width:${size}px;height:${size}px`} aria-hidden="true">
   <svg viewBox="0 0 24 24" width=${Math.round(size * 0.62)} height=${Math.round(size * 0.62)}><circle cx="12" cy="8.5" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z" fill="currentColor"/></svg></span>`;
-function PostHead({ post: p, children }) {
+export function PostHead({ post: p, children }) {
   const g = p.group, a = p.author;
   const when = html`<span class="head-time" title=${new Date(p.created_at).toLocaleString(locale)}> · ${timeAgo(p.created_at)}</span>`;
   if (p.anonymous) return html`<div class="post-head">
@@ -851,7 +851,10 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
   const edited = new Date(p.updated_at) - new Date(p.created_at) > 60e3;
   // Märke uppe till höger på bilden för finansiering och resurser.
   const kind = postType(p);
-  const badge = p.is_event ? 'Evenemang' : stanceBadge(p);
+  const badge = p.is_event ? 'Event' : stanceBadge(p);
+  // Evenemang: första raden är rubriken, även när det finns en bild.
+  const ev = p.is_event ? eventParts(p) : null;
+  const title = ev ? ev.title : p.title, text = ev ? ev.body : p.caption;
   // Pengar behövs och tidsbestämd marknad: hur lång tid som är kvar, uppe till vänster.
   const timeLeft = ((kind === 'finansiering' && stanceOf(p) === 'behovs' && !p.pledge_state) || kind === 'marknad') && p.deadline ? (() => {
     const d = dayCount(String(p.deadline).slice(0, 10));
@@ -871,13 +874,14 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
   return html`<article class="post">
     <${PostHead} post=${p}><${PostMenu} post=${p} onChange=${onChange} /><//>
     ${p.slides.length ? html`<${Carousel} slides=${p.slides} badge=${badge} only=${only} leftBadge=${timeLeft} priority=${priority || full} />`
-      : p.title ? html`<div class=${"textpost titled" + (only || badge ? " has-corner" : "")}>${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}<${Corner} only=${only} badge=${badge} />
-          <h2 class="tp-title">${p.title}</h2>${p.caption && html`<${ClampText} text=${p.caption} lines=${7} full=${full} className="tp-body" />`}</div>`
+      : title ? html`<div class=${"textpost titled" + (only || badge ? " has-corner" : "")}>${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}<${Corner} only=${only} badge=${badge} />
+          <h2 class="tp-title">${title}</h2>${text && html`<${ClampText} text=${text} lines=${7} full=${full} className="tp-body" />`}</div>`
       : plainText(p.caption).length > 160 || /\{\{|\n/.test(p.caption || '')
         ? html`<div class=${"textpost long" + (only || badge ? " has-corner" : "")}>${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}<${Corner} only=${only} badge=${badge} /><${ClampText} text=${p.caption} lines=${8} full=${full} /></div>`
         : html`<div class=${"textpost" + (only || badge ? " has-corner" : "")}>${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}<${Corner} only=${only} badge=${badge} />${linkify(p.caption)}</div>`}
     <div class="post-body">
-      ${p.slides.length > 0 && p.caption && html`<${ClampText} text=${p.caption} lines=${4} full=${full} className="caption" />`}
+      ${p.slides.length > 0 && ev?.title && html`<h2 class="tp-title event-title">${ev.title}</h2>`}
+      ${p.slides.length > 0 && text && html`<${ClampText} text=${text} lines=${4} full=${full} className="caption" />`}
       ${kind === 'lokal' && html`<p class="space-info">${stanceOf(p) === 'behovs' && html`<b>Behövs: </b>`}${(p.space_functions || []).join(' · ')}
         ${stanceOf(p) !== 'behovs' && html`<span class="space-cost">${SPACE_COSTS[p.space_cost] || ''}${p.space_cost === 'kostar' && p.space_price ? `: ${p.space_price}` : ''}</span>`}</p>`}
       ${kind === 'marknad' && html`<${MarketInfo} post=${p} />`}
@@ -1074,15 +1078,32 @@ export function downloadIcs(p) {
     'URL:' + location.origin + '/#/post/' + p.id, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
-  a.download = (eventTitle(p) || 'evenemang').slice(0, 40).replace(/[^\p{L}\p{N} -]/gu, '').trim() + '.ics';
+  a.download = (eventTitle(p) || 'event').slice(0, 40).replace(/[^\p{L}\p{N} -]/gu, '').trim() + '.ics';
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
+// Kalenderraden: en video eller rörlig bild spelar (utan ljud) medan raden syns. Den som valt mindre rörelse ser stillbilden.
+const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const moves = (sl) => !!sl && !calmMotion() && (sl.media_type === 'video' || isMovingUrl(sl.image_url));
+function MovingThumb({ slide }) {
+  const ref = useRef();
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    v.muted = true;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { threshold: 0.5 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, [slide.image_url]);
+  if (slide.media_type !== 'video') return html`<img src=${slide.image_url} alt="" loading="lazy" decoding="async" />`;
+  return html`<video ref=${ref} src=${slide.image_url} poster=${slide.thumb_url || undefined} muted playsinline loop preload="none" aria-hidden="true"></video>`;
+}
 function EventRow({ p, ownGroup }) {
-  const img = slideImage(p.slides?.[0]);
+  const slide = p.slides?.[0], moving = moves(slide);
+  const img = moving || slideImage(slide);
   const inset = p.group && p.group.id !== ownGroup && img;
   return html`<a class="cal-item" href=${'#/post/' + p.id}>
-    <span class="cal-side"><span class="cal-thumb">${img ? html`<img src=${img} alt="" loading="lazy" decoding="async" />`
+    <span class="cal-side"><span class="cal-thumb">${moving ? html`<${MovingThumb} slide=${slide} />` : img ? html`<img src=${img} alt="" loading="lazy" decoding="async" />`
       : p.group ? html`<${Avatar} src=${p.group.avatar_url} name=${p.group.name} size=${56} />` : html`<span class="cal-thumb-day">${new Date(p.event_start).getDate()}</span>`}
       ${inset && html`<span class="cal-inset"><${Avatar} src=${p.group.avatar_url} name=${p.group.name} size=${22} /></span>`}</span>
     <span class="cal-time">${evTime(p.event_start)}${p.event_end ? html`<small>${evTime(p.event_end)}</small>` : ''}</span></span>
@@ -1130,13 +1151,14 @@ export function TypedPostGrid({ posts, showAuthor = false, empty = 'Inga inlägg
   </div>`;
 }
 
+const tileTitle = (p) => (p.is_event ? eventParts(p).title : p.title);
 export function PostGrid({ posts, showAuthor = false, empty = 'Inga inlägg än.' }) {
   if (!posts.length) return html`<p class="empty">${empty}</p>`;
   for (const p of posts) glance('post:' + p.id, p);
   return html`<div class="grid">${posts.map((p) => html`<a class="tile" href=${'#/post/' + p.id} key=${p.id}>
-    ${p.slides[0] ? html`<${SlideThumb} slide=${p.slides[0]} />` : html`<span class="tile-text">${p.title && html`<b class="tile-title">${p.title}</b>`}${plainText(p.caption)}</span>`}
+    ${p.slides[0] ? html`<${SlideThumb} slide=${p.slides[0]} />` : html`<span class="tile-text">${tileTitle(p) && html`<b class="tile-title">${tileTitle(p)}</b>`}${plainText(p.is_event ? eventParts(p).body : p.caption)}</span>`}
     ${p.slides.length > 1 && html`<span class="tile-icon"><${Icon} name="layers" size=${18} /></span>`}
-    ${(p.is_event || postType(p) !== 'vanlig') && html`<span class="tile-kind">${p.is_event ? 'Evenemang' : { finansiering: 'Finansiering', lokal: 'Resurs', marknad: stanceBadge(p) }[postType(p)]}</span>`}
+    ${(p.is_event || postType(p) !== 'vanlig') && html`<span class="tile-kind">${p.is_event ? 'Event' : { finansiering: 'Finansiering', lokal: 'Resurs', marknad: stanceBadge(p) }[postType(p)]}</span>`}
     ${showAuthor && html`<span class="tile-author">${p.anonymous ? html`<${AnonAvatar} size=${20} />` : html`<${Avatar} src=${p.author.avatar_url} name=${p.author.name} size=${20} />`}</span>`}
   </a>`)}</div>`;
 }

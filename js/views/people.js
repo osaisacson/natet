@@ -162,7 +162,7 @@ export function AuthView() {
 // Sök: allt inom området som är valt uppe till vänster (samma som i resten av appen), uppdelat i flikar.
 // Det man skriver begränsar alla flikar samtidigt; siffran på varje flik visar hur många träffar den har.
 // Samma ordning som flikarna i flödet: Flöde, Forum, Kalender, Finansiering, Resurser, Marknad - plus grupper, folk och minnet.
-const SEARCH_TABS = [['grupper', 'Grupper'], ['folk', 'Folk'], ['poster', 'Flöde'], ['forum', 'Forum'], ['evenemang', 'Kalender'],
+const SEARCH_TABS = [['grupper', 'Grupper'], ['folk', 'Folk'], ['poster', 'Flöde'], ['forum', 'Diskussioner'], ['evenemang', 'Kalender'],
   ['finansiering', 'Finansiering'], ['lokaler', 'Commons'], ['marknad', 'Torget'], ['minne', 'Bibliotek']];
 const OLD_TABS = { inlagg: 'poster', personer: 'folk' };
 
@@ -183,7 +183,7 @@ export function Search({ tab: initialTab, tags: initialTags }) {
   const users = useAsync(() => api.listUsers(), []);
   const posts = useAsync(() => api.listPosts(), []);
   const events = useAsync(() => api.listEvents(), []);
-  const forum = useAsync(() => (dq.trim() ? api.searchForum(dq) : api.listForums().then((forums) => ({ forums, threads: [] }))), [dq]);
+  const forum = useAsync(() => api.searchForum(dq), [dq]);
 
   const needle = dq.trim().toLowerCase();
   const has = (...xs) => !needle || xs.some((x) => String(x || '').toLowerCase().includes(needle));
@@ -203,7 +203,7 @@ export function Search({ tab: initialTab, tags: initialTags }) {
     grupper: localGroups.filter((g) => has(g.name, g.description, g.city, g.region, g.address) && hasTags(g)),
     folk: people,
     poster: localPosts.filter((p) => postType(p) === 'vanlig' && !p.is_event),
-    forum: [...(forum.data?.forums || []), ...(forum.data?.threads || [])],
+    forum: forum.data?.threads || [],
     marknad: localPosts.filter((p) => postType(p) === 'marknad'),
     finansiering: localPosts.filter((p) => postType(p) === 'finansiering'),
     lokaler: localPosts.filter((p) => postType(p) === 'lokal'),
@@ -213,7 +213,7 @@ export function Search({ tab: initialTab, tags: initialTags }) {
   const loading = { grupper: groups, folk: users, evenemang: events, forum }[tab] || posts;
   const items = lists[tab];
   const where = placeLabel(place);
-  const what = { grupper: 'grupper', folk: 'personer', poster: 'poster', forum: 'samtal eller trådar', marknad: 'marknadsinlägg', finansiering: 'finansiering', lokaler: 'resurser', evenemang: 'kommande evenemang', minne: 'sparat i biblioteket' }[tab];
+  const what = { grupper: 'grupper', folk: 'personer', poster: 'poster', forum: 'trådar', marknad: 'marknadsinlägg', finansiering: 'finansiering', lokaler: 'resurser', evenemang: 'kommande events', minne: 'sparat i biblioteket' }[tab];
   const filterWords = [needle && `”${dq.trim()}”`, ...tags.map((t) => '#' + t)].filter(Boolean).join(' och ');
   const empty = html`<p class="empty">${filterWords ? `Inga ${what} i ${where} som matchar ${filterWords}.` : `Inga ${what} i ${where} än.`}
     ${canZoomOut(place) && html`<br /><span class="small">Tryck på <b>‹</b> uppe till vänster för att söka i ${placeLabel(zoomOut(place))}.</span>`}</p>`;
@@ -323,7 +323,7 @@ export function Profile({ id, showFollows = false }) {
         <aside class="gs-side">
           <section class="gs-cal">
             <${EventsList} place=${{ level: 'world' }} subscribe=${false} match=${(p) => (p.author_id || p.author?.id) === id}
-              empty=${html`<p class="gs-quiet">Inga kommande evenemang.${isMe ? html` <a class="link" href="#/ny?flik=evenemang">Lägg upp ett</a>` : ''}</p>`} />
+              empty=${html`<p class="gs-quiet">Inga kommande events.${isMe ? html` <a class="link" href="#/ny?flik=evenemang">Lägg upp ett</a>` : ''}</p>`} />
             <${PastEvents} posts=${posts.data || []} />
           </section>
           ${isMe && html`<div class="gs-push"><${PushSetting} /></div>`}

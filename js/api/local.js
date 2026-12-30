@@ -1,7 +1,7 @@
 // Demoläge: samma funktioner som supabase.js men allt sparas i webbläsarens localStorage.
 // Reglerna här speglar reglerna i supabase/setup.sql.
 
-import { MENTION_RE, postThemes, MEMORY_THEMES, FOLLOWING_ID, slugify, RESERVED_NAMES, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, blobToDataURL, videoFrame, forumSlug, eventColumns } from '../util.js';
+import { MENTION_RE, postThemes, MEMORY_THEMES, FOLLOWING_ID, slugify, RESERVED_NAMES, financeSummary, visibleInFeed, normalizePostInput, normalizeUrl, geocode, sortCategories, resizeImage, isMoving, blobToDataURL, videoFrame, forumSlug, eventColumns, extractTags, asDiscussion, DISCUSSIONS } from '../util.js';
 import { materializeSeed } from '../seed.js';
 
 const KEY = 'natet-demo-v7';
@@ -220,7 +220,7 @@ function removeUser(id) {
 const threadAudienceLocal = (a) => ({ group_id: a.groupId || null, country: a.place?.country || null, region: a.place?.region || null, city: a.place?.city || null,
   postcode: a.place?.postcode || null, as_group: !!(a.asGroup && a.groupId), visible_to: a.visibleTo?.length ? a.visibleTo : null });
 const forumVisible = (id) => { const f = db.forums.find((x) => x.id === id); return !f || canSee({ visible_to: f.visible_to, author_id: f.created_by }); };
-const forumOf = (id) => { const f = db.forums.find((x) => x.id === id); return f ? { id: f.id, slug: f.slug, pinned: f.pinned } : null; };
+const forumOf = (id) => { const f = db.forums.find((x) => x.id === id); return f ? { id: f.id, slug: f.slug, pinned: f.pinned, visible_to: f.visible_to, country: f.country, region: f.region, city: f.city, postcode: f.postcode, group: f.group_id ? groupOf(f.group_id) : null } : null; };
 const shapeForum = (f) => ({ ...clone(f), group: f.group_id ? groupOf(f.group_id) : null, thread_count: db.feedback.filter((t) => t.forum_id === f.id).length });
 const byActivity = (a, b) => (b.last_activity_at || '').localeCompare(a.last_activity_at || '');
 function touchThread(t) { t.last_activity_at = now(); const fo = db.forums.find((x) => x.id === t.forum_id); if (fo) fo.last_activity_at = t.last_activity_at; }
@@ -234,7 +234,7 @@ const usedAmount = (pid) => db.comments
   .filter((c) => c.post_id === pid && (c.status === 'granted' || c.status === 'paid'))
   .reduce((s, c) => s + Number(c.applied_amount), 0);
 
-async function storeImage(file, max = 1080) { return blobToDataURL(await resizeImage(file, max, 0.72)); }
+async function storeImage(file, max = 1080) { if (await isMoving(file)) return blobToDataURL(file); return blobToDataURL(await resizeImage(file, max, 0.72)); }
 async function sha(s) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -1249,6 +1249,16 @@ export const api = {
     db.follows = db.follows.filter((f) => !(f.follower_id === me && f.user_id === userId && f.group_id === groupId));
     if (on) db.follows.push({ follower_id: me, user_id: userId, group_id: groupId, created_at: now() });
     persist();
+  },
+  async listDiscussions() {
+    return db.feedback.filter((f) => forumVisible(f.forum_id) && canSee({ visible_to: f.visible_to, author_id: f.author_id })).map(shapeFeedback).filter((t) => t.forum?.slug !== 'feedback')
+      .sort((x, y) => y.created_at.localeCompare(x.created_at)).map(asDiscussion);
+  },
+  async createDiscussion({ title, body, audience }) {
+    if ((title || '').trim().length < 3) throw new Error('Skriv en rubrik (minst tre tecken).');
+    if (!db.forums.some((x) => x.slug === DISCUSSIONS)) db.forums.push({ id: uuid(), slug: DISCUSSIONS, description: null, pinned: false, created_by: needMe(), created_at: now(), last_activity_at: now() });
+    addCategories(extractTags(body));
+    return api.createFeedback({ title, body, forumId: db.forums.find((x) => x.slug === DISCUSSIONS).id, audience });
   },
   async createFeedback({ title, body, forumId = null, audience = null, kind = 'forslag' }) {
     const me = needMe();

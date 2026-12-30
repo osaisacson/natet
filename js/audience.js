@@ -152,9 +152,9 @@ export function AudienceFields({ a, allowAsGroup = true }) {
 // Samma val som AudienceFields, men steg för steg: Relaterar till fälls ihop när man valt, sedan vem som kan se det,
 // sedan resten av formuläret (a.step === 2). Rubriken på ett ihopfällt steg öppnar det igen.
 // only: 'rel' (bara Relaterar till) eller 'vis' (bara Välj vem som kan se det) - då kan formuläret lägga vem som ser det sist.
-// visN: numret på Välj vem som kan se det. visReady: false = steget är inte på tur än (grått), fast Relaterar till är klart.
+// relN, visN: numren på Relaterar till och Välj vem som kan se det. visReady: false = steget är inte på tur än (grått), fast Relaterar till är klart.
 // allowAnon: sista valet i Relaterar till är Anonym (inlägg, inte finansiering).
-export function AudienceSteps({ a, allowAsGroup = true, allowAnon = false, only = null, visN = 2, visReady = true }) {
+export function AudienceSteps({ a, allowAsGroup = true, allowAnon = false, only = null, relN = 1, visN = 2, visReady = true }) {
   const { s, myGroups, noGroups, isPersonal, groupId } = a;
   const later = (fn) => setTimeout(fn, 220);   // man hinner se valet innan steget fälls ihop
   // Inget är förvalt: man trycker själv på ett val, och då går man vidare (även om det råkar vara samma som standard).
@@ -182,7 +182,7 @@ export function AudienceSteps({ a, allowAsGroup = true, allowAnon = false, only 
   const head = (n, label, value, avatar) => html`<button type="button" class=${'aud-head' + (cur === n ? ' open' : '') + (cur < n ? ' later' : '')}
       aria-expanded=${cur === n} disabled=${cur < n}
       onClick=${() => { if (a.step !== n) a.setStep(n); else if (n === 0 ? relPicked && !needsPlace : visPicked) a.setStep(n === 0 ? 1 : 2); }}>
-      <span class="aud-num" aria-hidden="true">${cur > n ? html`<svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : (n === 1 ? visN : n + 1)}</span>
+      <span class="aud-num" aria-hidden="true">${cur > n ? html`<svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : (n === 1 ? visN : relN)}</span>
       <span class="aud-label">${label}</span>
       ${cur > n && html`<span class="aud-val">${avatar}<span>${value}</span></span>`}
       ${cur >= n && html`<${Chevron} up=${cur === n} />`}
