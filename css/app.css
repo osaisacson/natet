@@ -2553,18 +2553,21 @@ img[src*="/icons/natet-grupp.png"], image[href*="/icons/natet-grupp.png"], [styl
 .cal-thumb > video { width: 100%; height: 100%; border-radius: 10px; object-fit: cover; display: block; background: var(--bg-soft); pointer-events: none; }
 .cal-main strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-/* Flödet: filterknappen i full bredd, och valen under. */
-.feed-filter { padding: 10px 16px 6px; }
-.feed-filter-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 14px; border-radius: 10px; background: var(--bg-soft); color: var(--text); font-size: 14px; font-weight: 600; text-align: left; }
+/* Flödet: filterknappen kant till kant direkt under flikarna. Texten och pilen står i linje med flikarna och inläggen. */
+.feed-filter { padding: 0; margin: 0; }
+.feed-filter-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 16px; border-radius: 0; background: var(--bg-soft); color: var(--text); font-size: 14px; font-weight: 600; text-align: left; }
 .feed-filter-btn.on { background: var(--accent-soft); color: var(--accent); }
 .ff-val { min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ff-chev { flex: none; margin-left: auto; }
-.feed-filter-panel { padding: 10px 0 4px; }
+.feed-filter-panel { padding: 12px 16px 4px; }
 .feed-filter-panel .chips { flex-wrap: wrap; padding: 0; overflow: visible; }
 .feed-filter-panel .chip { min-height: 34px; }
 .ff-subs { margin-top: 10px; padding-top: 10px !important; border-top: 1px solid var(--line); }
 .ff-subs .chip.on { background: var(--accent); color: #fff; }
-@media (min-width: 760px) { main.wide .feed-filter { padding-inline: 20px; } }
+@media (min-width: 760px) {
+  main.wide .feed-filter { margin-left: calc(-1 * var(--bleed, 0px)); }
+  main.wide .feed-filter-btn, main.wide .feed-filter-panel { padding-left: calc(var(--bleed, 0px) + 20px); padding-right: 20px; }
+}
 
 /* Diskussioner i flödet, och taggfältet. */
 .discussion .tp-title { color: var(--text); }
@@ -2575,3 +2578,22 @@ img[src*="/icons/natet-grupp.png"], image[href*="/icons/natet-grupp.png"], [styl
 .tag-field .chip button { width: 24px; height: 24px; border-radius: 50%; color: inherit; font-size: 16px; line-height: 1; }
 .tag-field .chip-input { flex: 1 1 120px; }
 .tag-field .chip-input input { width: 100% !important; border: 0 !important; background: none !important; padding: 4px !important; border-radius: 0 !important; font-size: 16px; outline: none !important; box-shadow: none !important; }
+
+/* Röd siffra vid Flöde: nya sen sist. */
+.tab-new { display: inline-block; min-width: 18px; height: 18px; margin-left: 5px; padding: 0 5px; border-radius: 9px; background: #e0245e; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; vertical-align: 1px; }
+
+/* Flödet är en överblick: tryck för att öppna. */
+.opens { cursor: pointer; }
+.track.opens:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tp-title a { color: inherit; text-decoration: none; }
+a.see-more { display: inline-block; text-decoration: none; }
+.feed .slide-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.feed .textpost:not(.titled):not(.long) { min-height: 110px; }
+.event-sum { display: flex; flex-direction: column; gap: 3px; margin: 0 0 8px; font-size: 14px; line-height: 1.4; }
+.event-sum.past { opacity: .7; }
+.es-when, .es-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.es-row { color: var(--muted); }
+.event-sum .icon { flex: none; color: var(--accent); }
+.es-place { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.es-people b { color: var(--accent); font-weight: 600; }
+.ff-subs select { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }

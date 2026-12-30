@@ -359,6 +359,9 @@ export const BLOCK_LINE = /^\{\{(poster|omrostning|fil):([^}\n]*)\}\}$/;
 // Text utan formatering: @Namn i stället för @[Namn](id), inga block, inga stjärnor för fet/kursiv.
 export const plainText = (t) => String(t ?? '').replace(BLOCK_RE, '').replace(MENTION_RE, '@$1')
   .replace(/\\\*/g, '\u0001').replace(/\*/g, '').replace(/\u0001/g, '*').replace(/\n{3,}/g, '\n\n').trim();
+// Texten i flödet: löpande, utan tomma rader och block (omröstningar, filer, inlagda poster) - de visas på inläggets sida.
+export const previewText = (t) => String(t ?? '').replace(BLOCK_RE, '').replace(/\s*\n\s*/g, ' ').trim();
+export const hasBlocks = (t) => String(t ?? '').search(BLOCK_RE) >= 0;
 // Taggar skrivs direkt i texten: #odling. Inte i webbadresser (…/#ankare) eller mitt i ord.
 const TAG_RE = /(^|[^\p{L}\p{N}_&/#\\])#([\p{L}\p{N}_][\p{L}\p{N}_-]{0,39})/gu;
 export function extractTags(text) {

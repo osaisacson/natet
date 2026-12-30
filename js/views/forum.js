@@ -2,9 +2,9 @@
 // Feedbacken (förslag och problem med appen) är samma sorts trådar, men har en egen flik.
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { api } from '../api/index.js';
-import { useStore, useAsync, go, attempt, forget } from '../store.js';
-import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, OnlyFor, PostHead, ClampText, Corner, onlyNames } from '../ui.js';
-import { timeAgo, plainText, eventParts, cleanTag, sameTag, splitTags, joinTags, TITLE_MAX, DISCUSSIONS } from '../util.js';
+import { useStore, useAsync, go, attempt, forget, glance, glanced } from '../store.js';
+import { Icon, Avatar, Header, Loading, ErrorBox, linkify, ReportForm, MentionField, OnlyFor, PostHead, ClampText, Corner, onlyNames, opener } from '../ui.js';
+import { timeAgo, plainText, previewText, hasBlocks, eventParts, cleanTag, sameTag, splitTags, joinTags, TITLE_MAX, DISCUSSIONS } from '../util.js';
 import { useAudience, AudienceSteps, StepSection } from '../audience.js';
 import { Votes, Reply, Comment } from './help.js';
 import { needAccount } from '../visitor.js';
@@ -39,15 +39,16 @@ export function ForumResults({ data }) {
 
 // ---------- En diskussion i flödet: ser ut som ett inlägg med bara text ----------
 export function DiscussionCard({ t, onChange }) {
-  const only = onlyNames(t), href = threadHref(t);
+  const only = onlyNames(t), href = threadHref(t), more = hasBlocks(t.body);
+  glance('thread:' + t.id, t);   // så att tråden visas direkt när man öppnar den
   const seen = postSeen(threadKey(t.id)), fresh = seen ? Math.max(0, (t.comment_count || 0) - seen.n) : 0;
   // Samtalets namn (gamla trådar) står inte i texten - då visas det som en tagg under.
   const extra = (t.categories || []).filter((x) => sameTag(x, t.forum?.slug || '') && t.forum?.slug !== DISCUSSIONS && !plainText(t.body).toLowerCase().includes('#' + x.toLowerCase()));
   return html`<article class="post discussion">
     <${PostHead} post=${{ ...t, author: t.author || { name: 'Borttagen' } }} />
-    <div class="textpost titled has-corner"><${Corner} only=${only} badge="Diskussion" />
-      <a href=${href}><h2 class="tp-title">${t.title}</h2></a>
-      ${t.body && html`<${ClampText} text=${t.body} lines=${7} className="tp-body" />`}
+    <div class="textpost titled has-corner opens" onClick=${opener(href)}><${Corner} only=${only} badge="Diskussion" />
+      <h2 class="tp-title"><a href=${href}>${t.title}</a></h2>
+      ${t.body && html`<${ClampText} text=${previewText(t.body)} lines=${2} className="tp-body" href=${href} always=${more} />`}
       ${extra.map((x) => html`<a class="htag" key=${x} href=${'#/sok?flik=forum&tagg=' + encodeURIComponent(x.toLowerCase())}>#${x}</a>`)}</div>
     <div class="post-body"><div class="post-actions">
       <${Votes} f=${t} onChange=${onChange} />
@@ -201,14 +202,14 @@ export function FeedbackCompose() {
 // ---------- En tråd ----------
 export function ThreadView({ id }) {
   const s = useStore();
-  const f = useAsync(() => api.getFeedback(id), [id], { key: 'thread:' + id });
+  const f = useAsync(() => api.getFeedback(id), [id], { key: 'thread:' + id, seed: glanced('thread:' + id) });   // tråden man tryckte på visas direkt, svaren hämtas under tiden
   const [reporting, setReporting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({ title: '', body: '', tags: [] });
-  const x = f.data;
+  const x = f.data, whole = !!x?.comments, replies = x?.comments || [];
   const mine = !!x && x.author_id === s.me.id;
   const [since] = useState(() => postSeen(threadKey(id))?.at || null);
-  useEffect(() => { if (x) markPost(threadKey(id), x.comments.length); }, [x?.comments.length]);
+  useEffect(() => { if (whole) markPost(threadKey(id), replies.length); }, [whole, replies.length]);
   async function saveEdit(e) {
     e.preventDefault();
     if (await attempt(() => api.updateThread(id, talk ? threadInput(draft.body, draft.tags) : draft), 'Ändrat')) { setEditing(false); f.reload(); }
@@ -218,7 +219,7 @@ export function ThreadView({ id }) {
   const isFeedback = !!x && !talk && !isPrinciple(x);
   const edit = () => { const p = splitTags(x.body); setDraft(talk ? { title: x.title, body: [x.title, p.body].filter(Boolean).join('\n'), tags: p.tags } : { title: x.title, body: x.body || '', tags: [] }); setEditing(true); };
   const kids = {};
-  for (const c of x?.comments || []) (kids[c.parent_id || 'root'] ||= []).push(c);
+  for (const c of replies) (kids[c.parent_id || 'root'] ||= []).push(c);
   async function del() {
     if (!confirm(mine ? 'Ta bort din tråd?' : 'Ta bort tråden som Redaktionen? Det syns i historiken.')) return;
     if (await attempt(() => api.deleteFeedback(id), 'Borttaget')) go(talk ? '/' : '/n/feedback');
@@ -246,7 +247,7 @@ export function ThreadView({ id }) {
             ${x.edited_at && html`<p class="muted small">Ändrad ${timeAgo(x.edited_at)}</p>`}`}
         <div class="fb-bar">
           ${!isPrinciple(x) && html`<${Votes} f=${x} />`}
-          <span class="pill"><${Icon} name="chat" size=${16} /> ${x.comments.length}</span>
+          <span class="pill"><${Icon} name="chat" size=${16} /> ${whole ? replies.length : x.comment_count}</span>
           <span class="fb-more">
             ${mine && !editing && html`<button class="link small muted" onClick=${edit}>Ändra</button>`}
             ${(mine || s.me.is_editor) && html`<button class="link small muted" onClick=${del}>Ta bort</button>`}
@@ -260,7 +261,8 @@ export function ThreadView({ id }) {
       </article>
       <div class="fb-comments">
         <${Reply} box=${'m:' + id} onSend=${async (b) => { const ok = await attempt(() => api.commentFeedback(id, b)); if (ok) f.reload(); return ok; }} />
-        ${!x.comments.length && html`<p class="muted small fb-none">Inga kommentarer än. Vad tycker du?</p>`}
+        ${!whole && x.comment_count > 0 && html`<div class="ic-wait" aria-label="Hämtar kommentarerna"><span class="spinner"></span></div>`}
+        ${whole && !replies.length && html`<p class="muted small fb-none">Inga kommentarer än. Vad tycker du?</p>`}
         ${(kids.root || []).map((c) => html`<${Comment} key=${c.id} c=${c} kids=${kids} me=${s.me.id} editor=${s.me.is_editor} feedbackId=${id} reload=${f.reload} since=${since} />`)}
       </div>
       ${reporting && html`<${ReportForm} kind="feedback" id=${id} name=${x.title.slice(0, 60)} onClose=${() => setReporting(false)} />`}`}

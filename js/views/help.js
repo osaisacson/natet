@@ -7,23 +7,28 @@ import { Icon, Avatar, Header, Loading, linkify, MentionField, LangSwitch, useCo
 import { timeAgo } from '../util.js';
 import { needAccount } from '../visitor.js';
 import { CONTACT_EMAIL } from '../config.js';
+import { lang } from '../i18n.js';
 
 const OPEN_COLLECTIVE = 'https://opencollective.com/post-growth-sverige';
 
+// Texten finns på tre språk och översätts inte via ordlistan. Citatet står alltid på engelska.
+const feedbackLink = (label) => html`<a href="#/n/feedback">${label}</a>`;
+const ABOUT = {
+  sv: () => html`<p>Nätet handlar inte så mycket om individer som om grupper - hur vi kan bli större än summan av våra delar. Särskilt grupper av människor som känner att något inte stämmer och behöver förändras - allt från mat och produktion till ekonomi, kultur, arbete, boende... Det handlar om att koppla ihop sådana grupper och ge dem verktyg som gör det lättare för sådana <em>småskaliga omkonfigurationer av samhället</em> att uppstå och utvecklas, och att för det ändamålet hejdlöst lägga beslag på beprövad teknik från tillväxtparadigmet.</p>
+    <p>Så tack, teknofeodalister, för att ni har forskat fram och utvecklat verktyg för att samlas, knyta kontakter och dela under de senaste 20 åren, men nu behöver vi dem.</p>
+    <p>Nätet är en gemensam resurs som ägs av alla som använder den. Hur vi kan slipa den till ett bättre verktyg för oss diskuteras löpande under fliken ${feedbackLink('Feedback')}, och genomförs snabbt. Var med du också.</p>`,
+  en: () => html`<p>Nätet is not so much about individuals, as it is about groups - how we can become bigger than the sum of our parts. Particularly groups of people who feel something is off and needs to change - anything from food and production to economy, culture, work, housing... It’s about connecting such groups, providing tools that make it easier for such <em>small-scale reconfigurations of society</em> to emerge and evolve, wildly appropriating tried-and-tested technology from the growth paradigm to do so.</p>
+    <p>So thanks, technofeudalists, for doing research and development on tools for gathering, connecting and sharing for these last 20 years, but we need them now.</p>
+    <p>Nätet is a common resource, owned by all who use it, and ways to hone it to be a better tool for us are continuously discussed under the ${feedbackLink('Feedback')} tab, and quickly implemented. Do join in.</p>`,
+  uk: () => html`<p>Nätet - це не стільки про окремих людей, скільки про групи: про те, як ми можемо стати чимось більшим за суму наших частин. Передусім про групи людей, які відчувають, що щось не так і має змінитися, - від їжі та виробництва до економіки, культури, праці, житла... Ідеться про те, щоб поєднувати такі групи й давати інструменти, які допомагають таким <em>невеликим перебудовам суспільства</em> виникати й розвиватися, і для цього сміливо привласнювати перевірені технології з парадигми зростання.</p>
+    <p>Тож дякуємо вам, технофеодали, за дослідження й розробку інструментів для того, щоб збиратися, єднатися та ділитися, протягом останніх 20 років, але тепер вони потрібні нам.</p>
+    <p>Nätet - це спільний ресурс, що належить усім, хто ним користується. Як зробити його кращим інструментом для нас, постійно обговорюється у вкладці ${feedbackLink('Відгуки')} і швидко втілюється. Долучайтеся.</p>`,
+};
 function About() {
   return html`<div class="about">
-    <blockquote><p>Growth has costs as well as benefits, but we usually don’t count the costs.</p><cite>Meadows (1999)</cite></blockquote>
-    <blockquote><p>Earth is now well outside of the safe operating space for humanity.</p><cite>Richardson et al. (2023)</cite></blockquote>
-    <p>Vi lever i en tid som präglas av ett akut behov av förändring. Vi behöver omorientera samhället mot ett annat mål, där vi fokuserar på att både hålla oss inom planetens gränser och att ge alla en god levnadsstandard.
-      Men en sådan omställning är ingen liten uppgift. I praktiken innebär det att nästan allt behöver bli annorlunda än i dag:</p>
-    <blockquote><p>…everything will need to be different: different activities, different forms and uses of energy, different relations, different gender roles,
+    <blockquote><p translate="no">…everything will need to be different: different activities, different forms and uses of energy, different relations, different gender roles,
       different allocations of time between paid and non-paid work, different relations with the non-human world.</p><cite>Kallis et al. (2014, s. 33)</cite></blockquote>
-    <p>En sådan omställning är inte lätt att föreställa sig, och samma lösning passar inte alla. Vi behöver hitta sätt att känna att det är hanterbart:
-      jobba i en skala som går att greppa, och pröva oss fram till sätt som passar både förutsättningarna och människorna på platsen.</p>
-    <p>Sverige har fler sådana omställningsplatser än man kanske tror - från ekobyar till byggemenskaper, från makerspaces till stödstrukturer,
-      från konstnärskollektiv till odlingsgrupper. Alla undersöker, på ett eller annat sätt, hur man i praktiken kan göra${' '}<em>småskaliga omkonfigurationer av samhället</em>: hur vi kan bygga, bo, äta, producera, hantera energi och avfall, skapa rättvisa och relationer - annorlunda.</p>
-    <p>Den här plattformen finns för att vi ska bli synliga för varandra och kunna dela det vi gör.</p>
-    <p>För vi är fler än man tror, och tillsammans är vi starka. Hur äter man en elefant? <em>Bit för bit.</em></p>
+    <div translate="no">${(ABOUT[lang] || ABOUT.sv)()}</div>
   </div>`;
 }
 

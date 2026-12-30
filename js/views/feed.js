@@ -46,8 +46,12 @@ function usePagedPosts() {
     try { localStorage.setItem('feed-cache-' + api.mode, JSON.stringify(st.data.slice(0, FIRST))); } catch { /* går bra utan */ }
   }, [st]);
   const busy = useRef(false);
+  const turn = useRef(0);
+  // reset: hämta om från början. Det går alltid före - en påbörjad "hämta fler" slängs då, annars kunde flödet stå kvar på
+  // den sparade kopian när appen startar.
   async function load(reset) {
-    if (busy.current) return;
+    if (busy.current && !reset) return;
+    const mine = ++turn.current;
     busy.current = true;
     setSt((x) => ({ ...x, loading: true }));
     try {
@@ -56,8 +60,9 @@ function usePagedPosts() {
       const limit = reset ? Math.max(FIRST, Math.min((ref.current.data || []).length, 60)) : PAGE;
       const early = reset && limit === FIRST ? await takePreload('feed')?.catch(() => null) : null;
       const page = early || await api.listPosts({ before: cur.length ? cur[cur.length - 1].created_at : null, limit });
+      if (mine !== turn.current) return;
       setSt({ data: [...cur, ...page], loading: false, error: null, done: page.length < limit });
-    } catch (error) { setSt((x) => ({ ...x, loading: false, error })); }
+    } catch (error) { if (mine !== turn.current) return; setSt((x) => ({ ...x, loading: false, error })); }
     busy.current = false;
   }
   useEffect(() => { load(true); return onRefresh(() => { busy.current = false; return load(true); }); }, []);   // vid återkomst: hämtar om lika många som visas
@@ -145,14 +150,18 @@ const feedSub = (p, sub) => { const k = feedType(p); return k === 'diskussion' ?
 function FeedFilter({ filter, setFilter, tags }) {
   const [open, setOpen] = useState(false);
   const subs = filter.type === 'diskussion' ? tags.map((x) => [x, '#' + x]) : FEED_SUBS[filter.type] || [];
-  const label = FEED_TYPES.find(([k]) => k === filter.type)?.[1], subLabel = filter.sub && (subs.find(([k]) => k === filter.sub)?.[1] || filter.sub);
+  const tag = filter.type === 'diskussion' && filter.sub ? subs.find(([k]) => k.toLowerCase() === filter.sub.toLowerCase())?.[0] || filter.sub : '';
+  const label = FEED_TYPES.find(([k]) => k === filter.type)?.[1], subLabel = filter.sub && (subs.find(([k]) => k === filter.sub)?.[1] || (filter.type === 'diskussion' ? '#' : '') + filter.sub);
   return html`<div class=${'feed-filter' + (open ? ' open' : '')}>
     <button type="button" class=${'feed-filter-btn' + (filter.type ? ' on' : '')} aria-expanded=${open} onClick=${() => setOpen((x) => !x)}>
       <${Icon} name="sliders" size=${18} /><span>Filter</span>${label && html`<span class="ff-val"><span>${label}</span>${subLabel && html`<span> · </span><span>${subLabel}</span>`}</span>`}
       <svg class="ff-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d=${open ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     ${open && html`<div class="feed-filter-panel">
       <div class="chips wrap ff-types">${chipList([['', 'Allt'], ...FEED_TYPES], filter.type, (type) => setFilter({ type, sub: '' }))}</div>
-      ${subs.length > 0 && html`<div class="chips wrap ff-subs">${chipList([['', 'Allt'], ...subs], filter.sub, (sub) => setFilter({ ...filter, sub }))}</div>`}
+      ${filter.type === 'diskussion' && subs.length > 0 && html`<div class="ff-subs"><select aria-label="Taggar" value=${tag} onChange=${(e) => setFilter({ ...filter, sub: e.target.value })}>
+        <option value="">Alla taggar</option>
+        ${(tag && !subs.some(([k]) => k === tag) ? [[tag, '#' + tag], ...subs] : subs).map(([k, label]) => html`<option key=${k} value=${k}>${label}</option>`)}</select></div>`}
+      ${filter.type !== 'diskussion' && subs.length > 0 && html`<div class="chips wrap ff-subs">${chipList([['', 'Allt'], ...subs], filter.sub, (sub) => setFilter({ ...filter, sub }))}</div>`}
     </div>`}
   </div>`;
 }
@@ -322,9 +331,26 @@ function FolkPanel({ place, groups, where, zoomOut, match = () => true, limit = 
 let sinceMemo = { visit: null, tabs: {} };
 function sinceFor(tab, lastVisit) {
   const visit = lastVisit ? lastVisit.toISOString() : '';
-  if (sinceMemo.visit !== visit) sinceMemo = { visit, tabs: {} };
-  if (!(tab in sinceMemo.tabs)) sinceMemo.tabs[tab] = tabSeen(tab) || lastVisit || null;
+  // Kontots senaste besök kommer en stund efter att flödet visats. Då behålls det som redan lästs ut - flikarna har hunnit
+  // markeras som sedda, så att läsa om dem skulle ge "nu".
+  if (sinceMemo.visit && sinceMemo.visit !== visit) sinceMemo = { visit, tabs: {} };
+  sinceMemo.visit = visit;
+  sinceMemo.tabs[tab] ??= (tab in sinceMemo.tabs ? null : tabSeen(tab)) || lastVisit || null;
   return sinceMemo.tabs[tab];
+}
+// Ett nytt besök: appen har varit i bakgrunden en stund och börjar om (se js/app.js).
+export function newVisit() { sinceMemo = { visit: null, tabs: {} }; feedReadAt = null; }
+
+// När man läst ikapp i flödet under det här besöket (nådde linjen Du är ikapp, eller gick till en annan flik).
+let feedReadAt = null;
+function CaughtUp({ onSeen }) {
+  const ref = useRef();
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); onSeen?.(); } });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, []);
+  return html`<div class="caught-up" ref=${ref}><span>Du är ikapp</span></div>`;
 }
 
 export function Home({ tab: startTab, startNew = false }) {
@@ -432,12 +458,18 @@ export function Home({ tab: startTab, startNew = false }) {
   }, [view.level, view.postcode, view.district]);
   const place = view.level === 'world' ? { level: 'world' } : withRegion(view);
   const out = zoomOut(view);
-  const choose = (t) => { if (t !== tab) markTab(tab); setTab(t); try { sessionStorage.setItem('tab', t); } catch {} };
+  const [readAt, setReadAt] = useState(feedReadAt);
+  const readFeed = () => { feedReadAt = new Date(); setReadAt(feedReadAt); };
+  const choose = (t) => { if (t !== tab) { markTab(tab); if (tab === 'flode') readFeed(); } setTab(t); try { sessionStorage.setItem('tab', t); } catch {} };
   // Vad som är nytt i varje flik: sen man senast tittade där (på den här enheten), annars sen förra besöket.
   // Fliken man står i räknas som sedd när man öppnar den och när man lämnar den.
   const tabRef = useRef(tab); tabRef.current = tab;
   useEffect(() => { markTab(tab); }, [tab]);
-  useEffect(() => () => markTab(tabRef.current), []);
+  useEffect(() => {
+    const hide = () => { if (document.hidden) markTab(tabRef.current); };   // appen stängs eller läggs i bakgrunden
+    document.addEventListener('visibilitychange', hide);
+    return () => { document.removeEventListener('visibilitychange', hide); markTab(tabRef.current); };
+  }, []);
   const since = sinceFor(tab, s.lastVisit);
   // Bara de man följer (personer, grupper, aktörer - och ens egna grupper), om man valt det i algoritmen.
   const followed = (p) => p.author_id === s.me.id || s.follows.users.has(p.author_id) || (p.group_id && (s.follows.groups.has(p.group_id) || s.memberOf.has(p.group_id)));
@@ -451,7 +483,7 @@ export function Home({ tab: startTab, startNew = false }) {
   const feed = [...here.filter((p) => !(postType(p) === 'lokal' && stanceOf(p) === 'behovs')), ...talksHere].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const tagCount = {};
   for (const t of talksHere) for (const x of t.categories) (tagCount[x.toLowerCase()] ||= { x, n: 0 }).n++;
-  const talkTags = Object.values(tagCount).sort((a, b) => b.n - a.n || a.x.localeCompare(b.x, 'sv')).slice(0, 30).map((t) => t.x);
+  const talkTags = Object.values(tagCount).map((t) => t.x).sort((a, b) => a.localeCompare(b, 'sv'));
   const has = (text, needle) => text.toLowerCase().includes(needle.trim().toLowerCase());
   const matches = (p, extra = []) => !q.trim() || has([p.caption, p.title, p.body, ...extra, p.group?.name, p.author?.name, ...(p.categories || []).map((c) => '#' + c),
     ...(p.slides || []).map((x) => x.text), p.event_title, p.event_address, p.event_city].filter(Boolean).join(' '), q);
@@ -464,7 +496,11 @@ export function Home({ tab: startTab, startNew = false }) {
   // Grön prick på en flik när något nytt (från någon annan) kommit dit sen man tittade där sist.
   const isFresh = (at, k) => { const t = tabSeen(k) || s.lastVisit; return !!t && !!at && new Date(at) > t; };
   const byOthers = (list, k) => list.some((p) => p.author_id !== s.me.id && isFresh(p.created_at, k));
-  const tabHasNew = (k) => (k === 'flode' ? byOthers(feed, k) : k === 'evenemang' ? byOthers(here.filter((p) => p.is_event), k) : false);
+  const tabHasNew = (k) => (k === 'evenemang' ? byOthers(here.filter((p) => p.is_event), k) : false);
+  // Röda siffran vid Flöde: nya från andra, av alla sorter, sen man var där sist. "10+" när fler inte hunnit hämtas.
+  const feedSince = [sinceFor('flode', s.lastVisit), readAt].filter(Boolean).sort((a, b) => b - a)[0] || null;
+  const newCount = feedSince ? feed.filter((p) => p.author_id !== s.me.id && !p.anon_mine && p.created_at >= loadedTo && new Date(p.created_at) > feedSince).length : 0;
+  const newMore = newCount > 0 && !!loadedTo && new Date(loadedTo) > feedSince;
   // Linjen "Du är ikapp": före det första inlägget man redan sett, om det finns nya (från andra) ovanför.
   const seenFrom = since && algo.sort !== 'comments' ? shown.findIndex((p) => new Date(p.created_at) <= since) : -1;
   const caughtUp = seenFrom > 0 && shown.slice(0, seenFrom).some((p) => p.author_id !== s.me.id) ? seenFrom : -1;
@@ -515,11 +551,11 @@ export function Home({ tab: startTab, startNew = false }) {
     </div>
     <div class="filterbar" role="tablist">
       ${TABS.filter(([k]) => !wide || !SIDE_TABS.includes(k) || k === tab).map(([k, label]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => choose(k)}>
-        ${label}${qOn ? counts[k] != null && html`<span class=${'tab-count' + (counts[k] ? '' : ' zero')}>${counts[k]}</span>` : tab !== k && tabHasNew(k) && html`<span class="tab-dot" aria-label="Nytt"></span>`}</button>`)}
+        ${label}${qOn ? counts[k] != null && html`<span class=${'tab-count' + (counts[k] ? '' : ' zero')}>${counts[k]}</span>` : k === 'flode' ? newCount > 0 && html`<span class="tab-new" aria-label=${`${newCount} nya`}>${newCount}${newMore ? '+' : ''}</span>` : tab !== k && tabHasNew(k) && html`<span class="tab-dot" aria-label="Nytt"></span>`}</button>`)}
     </div>
+    ${tab === 'flode' && html`<${FeedFilter} filter=${filter} setFilter=${setFilter} tags=${talkTags} />`}
     ${tab === 'flode' && html`<${GroupsBanner} />`}
     ${tab === 'flode' && posts.data && html`<${SinceLast} />`}
-    ${tab === 'flode' && html`<${FeedFilter} filter=${filter} setFilter=${setFilter} tags=${talkTags} />`}
     ${tab === 'flode' && filter.type === 'finansiering' && html`<div class="tab-head"><${PledgeSummary} /></div>`}
 
     ${tab === 'karta' ? html`<div class="map-wrap"><${MapPanel} place=${place} groups=${(groups.data || []).filter(groupMatch)} />
@@ -536,7 +572,7 @@ export function Home({ tab: startTab, startNew = false }) {
       : shown.length === 0 && !posts.done && filter.type !== 'diskussion' ? html`<${FeedSkeleton} n=${1} />`
       : shown.length === 0 ? html`<p class="empty">${{ finansiering: 'Inget om finansiering', lokal: 'Inget i Commons', diskussion: 'Inga diskussioner', evenemang: 'Inga events', marknad: { kopes: 'Inget efterfrågat', saljes: 'Inget till salu', skankes: 'Inget som skänks bort', bytes: 'Inget som byts bort', lanas: 'Inget som någon vill låna' }[filter.sub] || 'Inget på torget' }[filter.type] || 'Inga inlägg'} i ${where}${filter.sub || q.trim() ? ' som matchar' : ' än'}.
           ${place.level !== 'world' && html`<br /><button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`}</p>`
-      : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`${i === caughtUp && html`<div class="caught-up" key="ikapp"><span>Du är ikapp</span></div>`}${p.discussion ? html`<${DiscussionCard} key=${p.id} t=${p} onChange=${talks.reload} />` : html`<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`}`)}</div>`}
+      : html`<div class="feed"><${FreshPill} posts=${posts} />${shown.map((p, i) => html`${i === caughtUp && html`<${CaughtUp} key="ikapp" onSeen=${filter.type || qOn ? null : readFeed} />`}${p.discussion ? html`<${DiscussionCard} key=${p.id} t=${p} onChange=${talks.reload} />` : html`<${PostCard} key=${p.id} post=${p} priority=${i < 2} onChange=${posts.reload} />`}`)}</div>`}
     ${tab === 'flode' && filter.type !== 'diskussion' && posts.data && html`<${LoadMore} posts=${posts} short=${shown.length < 12} />`}
     </div>
     ${wide && html`<aside class="home-side">

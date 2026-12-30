@@ -4,7 +4,7 @@ import { html, render, useState, useEffect, Component } from './lib.js';
 import { api } from './api/index.js';
 import { useStore, useAsync, refreshMe, refreshBadges, refreshAll, toast, go } from './store.js';
 import { Icon, Avatar, Count, Loading, AppMenu } from './ui.js';
-import { Home, PostView, Compose, NewPost, tabForType, feedScroll, AlgoPage, preloadHome, loadFilter, saveFilter } from './views/feed.js';
+import { Home, PostView, Compose, NewPost, tabForType, feedScroll, AlgoPage, preloadHome, loadFilter, saveFilter, newVisit } from './views/feed.js';
 import { GroupView, GroupAdminPage, GroupSettingsPage, NewGroup, Welcome } from './views/groups.js';
 import { AuthView, Profile, EditProfile, NewPassword } from './views/people.js';
 import { Notifications, FinancePage, EditorList, Inbox, Thread, NewMessage, NewChat, ChatView, Checklist } from './views/inbox.js';
@@ -296,7 +296,7 @@ function App() {
       const writing = /^#\/(ny|n-nytt|ny-grupp|redigera-profil)|\/redigera$|\/installningar$/.test(location.hash);
       if (hiddenAt && Date.now() - hiddenAt > AWAY_MS && !writing) {
         try { sessionStorage.setItem('tab', 'flode'); } catch {}
-        saveFilter(null);
+        saveFilter(null); newVisit();
         feedScroll.y = 0;
         if (location.hash && location.hash !== '#/') location.hash = '#/';
         setEpoch((n) => n + 1); window.scrollTo(0, 0);

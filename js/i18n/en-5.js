@@ -509,4 +509,10 @@ export default {
   'kommer på ditt event': 'is coming to your event',
   'i Feedback': 'in Feedback',
   'Flöde visar nu allt: inlägg, Torget, diskussioner, events, finansiering och Commons, med en filterknapp överst. Forum heter Diskussioner, och du startar en direkt via + med rubrik, text och taggar. Första raden i ett event blir rubriken. Rörliga bilder (GIF) rör sig, videor spelar direkt i kalendern och ljudet är alltid av från början.': 'Feed now shows everything: posts, Square, discussions, events, funding and Commons, with a filter button at the top. Forum is now Discussions, and you start one straight from + with a title, text and tags. The first line of an event becomes its title. Moving pictures (GIFs) move, videos play right away in the calendar, and sound is always off to begin with.',
+  '{n} kommer': '{} going',
+  '{n} intresserad': '{} interested',
+  '{n} intresserade': '{} interested',
+  '{n} nya': '{} new',
+  'Flödet är lättare att överblicka: två rader text per inlägg, och events visar bara när, var och hur många som kommer. Tryck på bilden, rubriken eller texten för att öppna inlägget. En röd siffra vid Flöde visar hur mycket nytt som kommit sen du var där sist.': 'The feed is easier to scan: two lines of text per post, and events only show when, where and how many are going. Tap the picture, title or text to open the post. A red number by Feed shows how much is new since you were last there.',
+  'Alla taggar': 'All tags',
 };

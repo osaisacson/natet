@@ -4,7 +4,7 @@ import { html, useState, useEffect, useRef } from './lib.js';
 import { api } from './api/index.js';
 
 import { state, go, goBack, toast, refreshBadges, refreshMe, attempt, useAsync, useStore, refreshFollows, glance, forget } from './store.js';
-import { eventTitle, eventParts, isMovingUrl, FOLLOWING_ID, fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
+import { eventTitle, previewText, hasBlocks, eventParts, isMovingUrl, FOLLOWING_ID, fmtKr, fmtDate, timeAgo, PAYOUT_BANK_LIMIT, SPACE_COSTS, postType, fmtEventTime, calendarSubscribed, MEMORY_THEMES, stanceBadge, stanceOf, fmtQty, fmtPrice, plainText } from './util.js';
 import { newComments, markPost, postSeen } from './seen.js';
 import { useBands } from './bands.js';
 import { Editor } from './editor.js';
@@ -17,6 +17,7 @@ export { linkify, RichText };
 const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.400 1.700 6 5"/><path d="M15.500 5.200a3.200 3.200 0 0 1 0 5.600M17.500 14.400c1.900.700 3.100 2.200 3.500 4.600"/>',
   sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
   poll: '<path d="M5 20V11M12 20V5M19 20v-6"/>',
@@ -164,7 +165,12 @@ function PostImg({ s, priority = false }) {
   </div>`;
 }
 
-function Carousel({ slides, badge = null, only = null, leftBadge = null, priority = false }) {
+// I flödet leder bilden, rubriken och texten till inläggets sida. Länkar och knappar inuti gör sitt eget.
+export const opener = (href) => (e) => {
+  if (e.defaultPrevented || e.target.closest('a, button, input') || String(getSelection() || '')) return;
+  location.hash = href;
+};
+function Carousel({ slides, badge = null, only = null, leftBadge = null, priority = false, href = null }) {
   const [i, setI] = useState(0);
   const ref = useRef();
   if (!slides.length) return null;
@@ -172,9 +178,10 @@ function Carousel({ slides, badge = null, only = null, leftBadge = null, priorit
   const to = (j) => ref.current.scrollTo({ left: j * ref.current.clientWidth, behavior: 'smooth' });
   return html`<div class="carousel">
     <div class="frame">
-      <div class="track" ref=${ref} onScroll=${onScroll}>
+      <div class=${'track' + (href ? ' opens' : '')} ref=${ref} onScroll=${onScroll} role=${href ? 'link' : undefined} tabindex=${href ? 0 : undefined} aria-label=${href ? 'Gå till inlägget' : undefined}
+        onClick=${href ? opener(href) : undefined} onKeyDown=${href ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) location.hash = href; } : undefined}>
         ${slides.map((s, j) => html`<div class="slide">${s.media_type === 'video'
-          ? html`<${AutoVideo} src=${s.image_url} poster=${s.thumb_url} active=${j === i} label=${s.text || ''} />`
+          ? html`<${AutoVideo} src=${s.image_url} poster=${s.thumb_url} active=${j === i} label=${s.text || ''} tapSound=${!href} />`
           : html`<${PostImg} s=${s} priority=${priority && j === 0} />`}</div>`)}
       </div>
       ${leftBadge && html`<span class="img-badge time-left">${leftBadge}</span>`}
@@ -192,7 +199,7 @@ function Carousel({ slides, badge = null, only = null, leftBadge = null, priorit
 let playing = null;   // bara en video spelar åt gången
 let soundOn = false;
 const soundListeners = new Set();
-function AutoVideo({ src, poster, active = true, label }) {
+function AutoVideo({ src, poster, active = true, label, tapSound = true }) {   // tapSound: tryck på videon slår på ljudet (i flödet öppnar trycket inlägget)
   const ref = useRef();
   const [muted, setMuted] = useState(!soundOn);
   useEffect(() => { const l = (on) => setMuted(!on); soundListeners.add(l); return () => soundListeners.delete(l); }, []);
@@ -218,7 +225,7 @@ function AutoVideo({ src, poster, active = true, label }) {
     if (soundOn) ref.current?.play().catch(() => {});
   };
   return html`<div class="video-wrap">
-    <video ref=${ref} src=${src} poster=${poster || undefined} muted playsinline loop preload="none" aria-label=${label || 'Video'} onClick=${toggle}></video>
+    <video ref=${ref} src=${src} poster=${poster || undefined} muted playsinline loop preload="none" aria-label=${label || 'Video'} onClick=${tapSound ? toggle : undefined}></video>
     <button class="video-sound" aria-label=${muted ? 'Slå på ljudet' : 'Stäng av ljudet'} onClick=${toggle}><${Icon} name=${muted ? 'volumeOff' : 'volumeOn'} size=${18} /></button>
   </div>`;
 }
@@ -505,7 +512,20 @@ export function MoreMenu({ items }) {
   </span>`;
 }
 
-// Evenemang: när, var, anmälan och "lägg till i min kalender".
+// Events i flödet: bara när, var och hur många som kommer. Att anmäla sig och lägga till i kalendern gör man på inläggets sida.
+function EventSummary({ post: p }) {
+  const past = new Date(p.event_end || p.event_start) < new Date();
+  const where = p.event_address || p.event_city;
+  const people = p.event_rsvp && [p.rsvp_going > 0 && `${p.rsvp_going} kommer`, p.rsvp_interested > 0 && `${p.rsvp_interested} ${p.rsvp_interested === 1 ? 'intresserad' : 'intresserade'}`].filter(Boolean);
+  return html`<div class=${'event-sum' + (past ? ' past' : '')}>
+    <div class="es-when"><${Icon} name="calendar" size=${16} /><strong>${fmtEventTime(p)}</strong>${past && html`<span class="muted"> · har varit</span>`}</div>
+    ${where && html`<div class="es-row"><${Icon} name="mapPin" size=${16} /><span class="es-place">${where}</span></div>`}
+    ${people?.length > 0 && html`<div class="es-row es-people"><${Icon} name="users" size=${16} /><span>${people.map((x, i) => html`${i > 0 && ' · '}<span>${x}</span>`)}</span>
+      ${p.rsvp_mine && !past && html`<b>✓ <span>${p.rsvp_mine === 'going' ? 'Kommer' : 'Intresserad'}</span></b>`}</div>`}
+  </div>`;
+}
+
+// Events: när, var, anmälan och "lägg till i min kalender".
 function EventBox({ post: p }) {
   const [mine, setMine] = useState(p.rsvp_mine);
   const [counts, setCounts] = useState({ interested: p.rsvp_interested || 0, going: p.rsvp_going || 0 });
@@ -692,7 +712,8 @@ async function sharePost(p) {
 }
 
 // Lång text: visas med de första raderna och "… se mer" (på inläggets egen sida visas allt).
-export function ClampText({ text, lines = 4, full = false, className = 'caption', more = '… se mer', tagTab = 'poster' }) {
+// href: "se mer" går till inläggets sida i stället för att fälla ut texten (flödet). always: visa "se mer" även om texten får plats.
+export function ClampText({ text, lines = 4, full = false, className = 'caption', more = '… se mer', tagTab = 'poster', href = null, always = false }) {
   const ref = useRef();
   const [open, setOpen] = useState(full);
   const [over, setOver] = useState(false);
@@ -707,7 +728,8 @@ export function ClampText({ text, lines = 4, full = false, className = 'caption'
   }, [text, open]);
   return html`<div class=${className + (open ? '' : ' clamped')}>
     <div ref=${ref} class="clamp-body" style=${open ? '' : `--lines: ${lines}`}><${RichText} text=${text} tagTab=${tagTab} /></div>
-    ${!open && over && html`<button type="button" class="see-more" onClick=${(e) => { e.stopPropagation(); setOpen(true); }}>${more}</button>`}
+    ${!open && href && (over || always) && html`<a class="see-more" href=${href}>${more}</a>`}
+    ${!open && !href && over && html`<button type="button" class="see-more" onClick=${(e) => { e.stopPropagation(); setOpen(true); }}>${more}</button>`}
   </div>`;
 }
 
@@ -854,7 +876,12 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
   const badge = p.is_event ? 'Event' : stanceBadge(p);
   // Evenemang: första raden är rubriken, även när det finns en bild.
   const ev = p.is_event ? eventParts(p) : null;
-  const title = ev ? ev.title : p.title, text = ev ? ev.body : p.caption;
+  const title = ev ? ev.title : p.title, whole = ev ? ev.body : p.caption;
+  // I flödet: högst två rader text. Tryck på bilden, rubriken eller texten för att öppna inlägget.
+  const href = full ? null : '#/post/' + p.id, open = full ? undefined : opener(href);
+  const text = full ? whole : previewText(whole), more = !full && hasBlocks(whole);
+  const heading = (cls) => html`<h2 class=${cls}>${full ? title : html`<a href=${href}>${title}</a>`}</h2>`;
+  const summary = !full && p.is_event && p.event_start;
   // Pengar behövs och tidsbestämd marknad: hur lång tid som är kvar, uppe till vänster.
   const timeLeft = ((kind === 'finansiering' && stanceOf(p) === 'behovs' && !p.pledge_state) || kind === 'marknad') && p.deadline ? (() => {
     const d = dayCount(String(p.deadline).slice(0, 10));
@@ -873,22 +900,23 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
   };
   return html`<article class="post">
     <${PostHead} post=${p}><${PostMenu} post=${p} onChange=${onChange} /><//>
-    ${p.slides.length ? html`<${Carousel} slides=${p.slides} badge=${badge} only=${only} leftBadge=${timeLeft} priority=${priority || full} />`
-      : title ? html`<div class=${"textpost titled" + (only || badge ? " has-corner" : "")}>${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}<${Corner} only=${only} badge=${badge} />
-          <h2 class="tp-title">${title}</h2>${text && html`<${ClampText} text=${text} lines=${7} full=${full} className="tp-body" />`}</div>`
-      : plainText(p.caption).length > 160 || /\{\{|\n/.test(p.caption || '')
-        ? html`<div class=${"textpost long" + (only || badge ? " has-corner" : "")}>${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}<${Corner} only=${only} badge=${badge} /><${ClampText} text=${p.caption} lines=${8} full=${full} /></div>`
-        : html`<div class=${"textpost" + (only || badge ? " has-corner" : "")}>${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}<${Corner} only=${only} badge=${badge} />${linkify(p.caption)}</div>`}
+    ${p.slides.length ? html`<${Carousel} slides=${p.slides} badge=${badge} only=${only} leftBadge=${timeLeft} priority=${priority || full} href=${href} />`
+      : title ? html`<div class=${"textpost titled" + (only || badge ? " has-corner" : "") + (full ? '' : ' opens')} onClick=${open}>${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}<${Corner} only=${only} badge=${badge} />
+          ${heading('tp-title')}${summary && html`<${EventSummary} post=${p} />`}${(text || more) && html`<${ClampText} text=${text} lines=${2} full=${full} className="tp-body" href=${href} always=${more} />`}</div>`
+      : plainText(p.caption).length > (full ? 160 : 70) || /\{\{|\n/.test(p.caption || '')
+        ? html`<div class=${"textpost long" + (only || badge ? " has-corner" : "") + (full ? '' : ' opens')} onClick=${open}>${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}<${Corner} only=${only} badge=${badge} /><${ClampText} text=${text} lines=${2} full=${full} href=${href} always=${more} /></div>`
+        : html`<div class=${"textpost" + (only || badge ? " has-corner" : "") + (full ? '' : ' opens')} onClick=${open}>${timeLeft && html`<span class="img-badge time-left">${timeLeft}</span>`}<${Corner} only=${only} badge=${badge} />${linkify(p.caption)}</div>`}
     <div class="post-body">
-      ${p.slides.length > 0 && ev?.title && html`<h2 class="tp-title event-title">${ev.title}</h2>`}
-      ${p.slides.length > 0 && text && html`<${ClampText} text=${text} lines=${4} full=${full} className="caption" />`}
+      ${p.slides.length > 0 && ev?.title && heading('tp-title event-title')}
+      ${summary && (p.slides.length > 0 || !title) && html`<${EventSummary} post=${p} />`}
+      ${p.slides.length > 0 && (text || more) && html`<div class=${full ? '' : 'opens'} onClick=${open}><${ClampText} text=${text} lines=${2} full=${full} className="caption" href=${href} always=${more} /></div>`}
       ${kind === 'lokal' && html`<p class="space-info">${stanceOf(p) === 'behovs' && html`<b>Behövs: </b>`}${(p.space_functions || []).join(' · ')}
         ${stanceOf(p) !== 'behovs' && html`<span class="space-cost">${SPACE_COSTS[p.space_cost] || ''}${p.space_cost === 'kostar' && p.space_price ? `: ${p.space_price}` : ''}</span>`}</p>`}
       ${kind === 'marknad' && html`<${MarketInfo} post=${p} />`}
       ${kind === 'finansiering' && stanceOf(p) === 'behovs' && p.amount > 0 && html`<${RaiseBox} post=${p} full=${full} onChange=${onChange} />`}
       ${kind === 'finansiering' && !p.finance && !(stanceOf(p) === 'behovs' && p.amount > 0) && (p.amount != null || p.deadline) && html`<p class="money-info">
         ${p.amount != null && html`<b>${fmtKr(p.amount)}</b>`}${p.amount != null && p.deadline && ' · '}${p.deadline && html`<span>Senast ${new Date(p.deadline).toLocaleDateString(locale, { day: 'numeric', month: 'long' })}</span>`}</p>`}
-      ${p.is_event && p.event_start && html`<${EventBox} post=${p} />`}
+      ${full && p.is_event && p.event_start && html`<${EventBox} post=${p} />`}
       ${p.finance && html`<${FinanceBox} post=${p} onApply=${() => setApplying(true)} />`}
       <div class="post-actions">
         <${LikeButton} liked=${p.liked} count=${p.like_count || 0} likers=${{ kind: 'post', id: p.id }} onToggle=${async (on) => { await api.likePost(p.id, on); forget(); glance('post:' + p.id, { ...p, liked: on, like_count: (p.like_count || 0) + (on ? 1 : 0) - (p.liked ? 1 : 0) }); }} />
@@ -897,7 +925,7 @@ export function PostCard({ post: p, onChange, full = false, priority = false }) 
         <${MemoryButton} post=${p} onChange=${onChange} />
       </div>
       ${!full && !talk && p.first_comment && html`<a class="first-comment" href=${'#/post/' + p.id} onClick=${(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); setTalk(true); }}><strong>${p.first_comment.group?.name || p.first_comment.author.name}</strong> <span translate="no">${plainText(p.first_comment.body)}</span></a>`}
-      ${edited && html`<div class="time">Redigerad</div>`}
+      ${full && edited && html`<div class="time">Redigerad</div>`}
       ${!full && talk && html`<${InlineComments} id=${p.id} count=${count} onCount=${setCount} onClose=${() => setTalk(false)} />`}
     </div>
     ${applying && html`<${ApplyForm} post=${p} onClose=${() => setApplying(false)}
