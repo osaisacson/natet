@@ -2597,3 +2597,16 @@ a.see-more { display: inline-block; text-decoration: none; }
 .es-place { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .es-people b { color: var(--accent); font-weight: 600; }
 .ff-subs select { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
+
+/* Fliken Karta: växla mellan kartan, nätverket och folk. */
+.map-switch { padding: 10px 16px; }
+@media (min-width: 760px) { main.wide .map-switch { padding-inline: 20px; } .map-switch .stance-switch { max-width: 420px; } }
+/* Uppdateringar sen sist: ljusgrön rad kant till kant, ovanför filtret. */
+.home-main .since { margin: 0; padding: 0; }
+.home-main .since .since-app { margin: 0; border: 0; border-radius: 0; background: color-mix(in srgb, var(--accent-soft) 70%, var(--bg)); }
+.home-main .since .since-head { padding-left: 16px; }
+.home-main .since .since-x { right: 7px; }
+@media (min-width: 760px) {
+  main.wide .home-main .since { margin-left: calc(-1 * var(--bleed, 0px)); }
+  main.wide .home-main .since .since-head { padding-left: calc(var(--bleed, 0px) + 20px); }
+}

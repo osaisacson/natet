@@ -515,4 +515,6 @@ export default {
   '{n} nya': '{} new',
   'Flödet är lättare att överblicka: två rader text per inlägg, och events visar bara när, var och hur många som kommer. Tryck på bilden, rubriken eller texten för att öppna inlägget. En röd siffra vid Flöde visar hur mycket nytt som kommit sen du var där sist.': 'The feed is easier to scan: two lines of text per post, and events only show when, where and how many are going. Tap the picture, title or text to open the post. A red number by Feed shows how much is new since you were last there.',
   'Alla taggar': 'All tags',
+  'Karta, Nätverk och Folk ligger nu under samma flik, Karta. Växla mellan dem överst.': 'Map, Network and People are now under one tab, Map. Switch between them at the top.',
+  'Karta, nätverk eller folk': 'Map, network or people',
 };

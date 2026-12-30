@@ -209,7 +209,10 @@ function SinceLast() {
 // På datorn ligger kalendern, kartan, nätverket och folk i en spalt till höger i stället för som flikar.
 const SIDE_TABS = ['evenemang', 'karta', 'natverk', 'folk'];
 // Torget, diskussioner, events, finansiering och Commons ligger i Flöde och väljs med filtret. Events har också fliken Kalender.
-const TABS = [['flode', 'Flöde'], ['evenemang', 'Kalender'], ['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk'], ['feedback', 'Feedback'], ['bibliotek', 'Bibliotek']];
+const TABS = [['flode', 'Flöde'], ['evenemang', 'Kalender'], ['karta', 'Karta'], ['feedback', 'Feedback'], ['bibliotek', 'Bibliotek']];
+// Under fliken Karta växlar man mellan kartan, nätverket och folk.
+const MAP_VIEWS = [['karta', 'Karta'], ['natverk', 'Nätverk'], ['folk', 'Folk']];
+const inMap = (k) => MAP_VIEWS.some(([v]) => v === k);
 
 // Överst under Pengar behövs: hur mycket man själv har lovat, så att man inte lovar för mycket.
 function PledgeSummary() {
@@ -364,10 +367,11 @@ export function Home({ tab: startTab, startNew = false }) {
     addEventListener('scroll', save, { passive: true });
     return () => removeEventListener('scroll', save);
   }, []);
-  const [tabState, setTab] = useState(() => { let t; try { t = startTab || sessionStorage.getItem('tab'); } catch { t = startTab; } return TABS.some(([k]) => k === t) ? t : 'flode'; });
+  const [tabState, setTab] = useState(() => { let t; try { t = startTab || sessionStorage.getItem('tab'); } catch { t = startTab; } return TABS.some(([k]) => k === t) || inMap(t) ? t : 'flode'; });
   const wide = useWide();
   // På datorn visas kalender, karta, nätverk och folk i högerspalten - utom när man öppnat dem som egen sida (#/karta …).
   const tab = wide && SIDE_TABS.includes(tabState) && !startTab ? 'flode' : tabState;
+  const mainTab = inMap(tab) ? 'karta' : tab;
   const [filter, setFilterState] = useState(loadFilter);
   const setFilter = (f) => { setFilterState(f); saveFilter(f); };
   // UX-test: ett sökfält för alla flikar (fälls ut under raden överst). Gamla sök-sidan skickar hit med texten.
@@ -512,9 +516,11 @@ export function Home({ tab: startTab, startNew = false }) {
   const counts = !qOn ? {} : {
     flode: feed.filter((p) => matches(p, [p.unit, ...(p.space_functions || [])])).length,
     evenemang: (allEvents.data || []).filter((p) => postVisibleAt(p, place) && matches(p)).length,
-    karta: localGroups.filter(groupMatch).length,
+    kartan: localGroups.filter(groupMatch).length,
     folk: (allUsers.data || []).filter((u) => (place.level === 'world' || memberIds.has(u.id)) && userMatch(u)).length,
   };
+
+  if (qOn) counts.karta = counts.kartan + counts.folk;   // fliken: allt som finns under den
 
   return html`<div class="page">
     <header class=${'topbar brand feed-top zoom-moved' + (tucked && !picking ? ' tucked' : '')}>
@@ -550,14 +556,17 @@ export function Home({ tab: startTab, startNew = false }) {
         <span class="story-name">${g.name}</span></a>`)}
     </div>
     <div class="filterbar" role="tablist">
-      ${TABS.filter(([k]) => !wide || !SIDE_TABS.includes(k) || k === tab).map(([k, label]) => html`<button role="tab" aria-selected=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => choose(k)}>
+      ${TABS.filter(([k]) => !wide || !SIDE_TABS.includes(k) || k === mainTab).map(([k, label]) => html`<button role="tab" aria-selected=${mainTab === k} class=${mainTab === k ? 'on' : ''} onClick=${() => choose(k)}>
         ${label}${qOn ? counts[k] != null && html`<span class=${'tab-count' + (counts[k] ? '' : ' zero')}>${counts[k]}</span>` : k === 'flode' ? newCount > 0 && html`<span class="tab-new" aria-label=${`${newCount} nya`}>${newCount}${newMore ? '+' : ''}</span>` : tab !== k && tabHasNew(k) && html`<span class="tab-dot" aria-label="Nytt"></span>`}</button>`)}
     </div>
+    ${tab === 'flode' && posts.data && html`<${SinceLast} />`}
     ${tab === 'flode' && html`<${FeedFilter} filter=${filter} setFilter=${setFilter} tags=${talkTags} />`}
     ${tab === 'flode' && html`<${GroupsBanner} />`}
-    ${tab === 'flode' && posts.data && html`<${SinceLast} />`}
     ${tab === 'flode' && filter.type === 'finansiering' && html`<div class="tab-head"><${PledgeSummary} /></div>`}
 
+    ${inMap(tab) && html`<div class="map-switch"><div class="stance-switch" role="radiogroup" aria-label="Karta, nätverk eller folk">
+      ${MAP_VIEWS.map(([k, label]) => { const n = qOn ? { karta: counts.kartan, folk: counts.folk }[k] : null; return html`<button type="button" role="radio" key=${k} aria-checked=${tab === k} class=${tab === k ? 'on' : ''} onClick=${() => choose(k)}>
+        <span>${label}</span>${n != null && html`<span class=${'tab-count' + (n ? '' : ' zero')}>${n}</span>`}</button>`; })}</div></div>`}
     ${tab === 'karta' ? html`<div class="map-wrap"><${MapPanel} place=${place} groups=${(groups.data || []).filter(groupMatch)} />
         <a class="map-add" href="#/ny-grupp" aria-label="Ny grupp" title="Ny grupp" onClick=${(e) => { if (needAccount('starta en grupp')) e.preventDefault(); }}><${PlusMark} size=${16} /></a></div>`
       : tab === 'natverk' ? html`<${NetworkPanel} place=${place} />`

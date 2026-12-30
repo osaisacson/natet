@@ -4,6 +4,7 @@
 // (1.N, ett steg upp från raden under). Tiden skrivs ÅÅÅÅ-MM-DDTTT:MM: "16 december" går inte att läsa som en tid och raden syns
 // aldrig. Kör node scripts/kolla-andringar.mjs före publicering.
 export const CHANGES = [
+  ['2026-12-30T13:59', 'Karta, Nätverk och Folk ligger nu under samma flik, Karta. Växla mellan dem överst.', '1.254'],
   ['2026-12-30T13:50', 'Flödet är lättare att överblicka: två rader text per inlägg, och events visar bara när, var och hur många som kommer. Tryck på bilden, rubriken eller texten för att öppna inlägget. En röd siffra vid Flöde visar hur mycket nytt som kommit sen du var där sist.', '1.253'],
   ['2026-12-30T13:13', 'Flöde visar nu allt: inlägg, Torget, diskussioner, events, finansiering och Commons, med en filterknapp överst. Forum heter Diskussioner, och du startar en direkt via + med rubrik, text och taggar. Första raden i ett event blir rubriken. Rörliga bilder (GIF) rör sig, videor spelar direkt i kalendern och ljudet är alltid av från början.', '1.252'],
   ['2026-12-28T12:56', 'Appen startar snabbare, och inlägg och profiler visas direkt när man trycker på dem. Kommentarer och resten fylls på strax efter.', '1.251'],
