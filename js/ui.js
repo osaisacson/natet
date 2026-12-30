@@ -1314,8 +1314,8 @@ export function GroupRow({ group, action = true, onChange }) {
   </a>`;
 }
 
-export const UserRow = ({ user, href }) => glance('user:' + user.id, { id: user.id, name: user.name, avatar_url: user.avatar_url }) || html`<a class="row" href=${href || '#/profil/' + user.id}>
-  <${Avatar} src=${user.avatar_url} name=${user.name} size=${44} /><span class="row-main"><strong>${user.name}</strong></span></a>`;
+export const UserRow = ({ user, href, sub }) => glance('user:' + user.id, { id: user.id, name: user.name, avatar_url: user.avatar_url }) || html`<a class="row" href=${href || '#/profil/' + user.id}>
+  <${Avatar} src=${user.avatar_url} name=${user.name} size=${44} /><span class="row-main"><strong>${user.name}</strong>${sub && html`<small class="muted" translate="no">${sub}</small>`}</span></a>`;
 
 // Bildväljare med förhandsvisning (för profilbild och gruppbild).
 // Välj bild och placera den i en cirkel: dra för att flytta, dra i reglaget (eller nyp/scrolla) för att zooma.

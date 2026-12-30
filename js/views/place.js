@@ -398,3 +398,8 @@ export function checkHome(v) {
   return null;
 }
 export const emptyHome = () => ({ country: '', region: '', city: '', postcode: null, district: null });
+
+// Godkännandet att platsen visas. Samma text överallt där man anger sin plats.
+export const ShowPlaceCheck = ({ checked, onChange, disabled = false }) => html`<label class="check terms-check show-place">
+  <input type="checkbox" name="visa-plats" checked=${checked} disabled=${disabled} onChange=${(e) => onChange(e.target.checked)} />
+  <span>Visa min plats för inloggade, ner till postnummer. Den används bara till det och till var appen startar.</span></label>`;

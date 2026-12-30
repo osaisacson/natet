@@ -139,6 +139,7 @@ const profileOf = (id) => {
   const p = db.profiles.find((x) => x.id === id);
   return p ? { id: p.id, name: p.name, avatar_url: p.avatar_url } : { id, name: 'Borttagen användare', avatar_url: null };
 };
+const shownHome = (p) => (db.session && p.shown_at && p.home ? clone(p.home) : null);
 const groupOf = (id) => {
   const g = id && db.groups.find((x) => x.id === id);
   return g ? { id: g.id, name: g.name, avatar_url: g.avatar_url, city: g.city || null, region: g.region || null, country: g.country || null, postcode: g.postcode || null, verified_at: g.verified_at || null, speaks_verified_at: g.speaks_verified_at || null, locked: !!g.locked } : null;
@@ -278,9 +279,9 @@ export const api = {
   async signedIn() { return db.session || null; },
   async getMe() {
     const me = db.session && db.profiles.find((p) => p.id === db.session);
-    return me ? { ...clone(me), is_editor: db.editors.includes(me.id), editor_invited: db.editorInvites.includes(me.id) } : null;
+    return me ? { ...clone(me), show_place: !!me.shown_at, is_editor: db.editors.includes(me.id), editor_invited: db.editorInvites.includes(me.id) } : null;
   },
-  async signUp({ email, password, name, nickname, avatarFile, home }) {
+  async signUp({ email, password, name, nickname, avatarFile, home, showPlace = false }) {
     email = email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Ange en giltig e-postadress.');
     if (!name.trim()) throw new Error('Skriv ditt namn.');
@@ -288,7 +289,7 @@ export const api = {
     if (db.credentials[email]) throw new Error('Det finns redan ett konto med den e-postadressen.');
     const id = uuid();
     const avatar_url = avatarFile ? await storeImage(avatarFile, 400) : null;
-    db.profiles.push({ id, name: name.trim(), nickname: (nickname || '').trim() || null, avatar_url, home: home ? clone(home) : null, understood: true, created_at: now(), last_seen_at: now() });
+    db.profiles.push({ id, name: name.trim(), nickname: (nickname || '').trim() || null, avatar_url, home: home ? clone(home) : null, shown_at: home && showPlace ? now() : null, understood: true, created_at: now(), last_seen_at: now() });
     db.credentials[email] = { id, hash: await sha(password) };
     db.session = id;
     persist(); emit();
@@ -316,9 +317,10 @@ export const api = {
     return p.prev_visit_at || null;
   },
   async touch() { const p = db.profiles.find((x) => x.id === db.session); if (p) { p.last_seen_at = now(); persist(); } },
-  async updateProfile({ name, nickname, bio, avatarFile, home }) {
+  async updateProfile({ name, nickname, bio, avatarFile, home, showPlace }) {
     const p = db.profiles.find((x) => x.id === needMe());
     if (home) p.home = clone(home);
+    if (showPlace !== undefined) p.shown_at = showPlace ? now() : null;
     if (name?.trim()) p.name = name.trim();
     if (nickname !== undefined) p.nickname = nickname.trim() || null;
     if (bio !== undefined) p.bio = bio.trim().slice(0, 600) || null;
@@ -331,12 +333,12 @@ export const api = {
   async listUsers(q = '') {
     q = q.trim().toLowerCase();
     return db.profiles.filter((p) => !q || p.name.toLowerCase().includes(q))
-      .sort((a, b) => a.name.localeCompare(b.name, 'sv')).map((p) => profileOf(p.id));
+      .sort((a, b) => a.name.localeCompare(b.name, 'sv')).map((p) => ({ ...profileOf(p.id), home: shownHome(p) }));
   },
   async getUser(id) {
     const p = db.profiles.find((x) => x.id === id);
     if (!p) throw new Error('Användaren finns inte.');
-    return clone({ ...profileOf(id), handle: handles().get(id), nickname: p.nickname || null, bio: p.bio || null, created_at: p.created_at, is_editor: db.editors.includes(id),
+    return clone({ ...profileOf(id), home: shownHome(p), handle: handles().get(id), nickname: p.nickname || null, bio: p.bio || null, created_at: p.created_at, is_editor: db.editors.includes(id),
       groups: db.members.filter((m) => m.user_id === id).map((m) => { const g = db.groups.find((x) => x.id === m.group_id); return { ...groupOf(m.group_id), verified_at: g?.verified_at || null, speaks_verified_at: g?.speaks_verified_at || null, locked: !!g?.locked, role: m.role, member_verified: !!m.verified }; }),
       verified_in: db.members.filter((m) => m.user_id === id && m.verified).map((m) => groupOf(m.group_id)?.name).filter(Boolean) });
   },

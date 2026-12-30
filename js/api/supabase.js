@@ -174,6 +174,8 @@ const place = ({ country, region, city }) => ({ country: (country || '').trim() 
 // Plats + adress + kartposition (slås upp automatiskt).
 const cleanHome = (h) => ({ country: (h.country || '').trim() || null, region: (h.region || '').trim() || null, city: (h.city || '').trim() || null,
   postcode: (h.postcode || '').trim() || null, district: h.district || null });
+// Någons plats, bara om personen godkänt att den visas (den egna går alltid att läsa, även när den inte visas).
+const shownHome = (h) => { const x = Array.isArray(h) ? h[0] : h; return x?.shown_at ? cleanHome(x) : null; };
 async function located({ country, region, city, address, postcode, lat, lng }) {
   const p = { ...place({ country, region, city }), address: (address || '').trim() || null,
     // Postnumret (för stadsdelen) tas ur adressen om det inte valts ur adresslistan.
@@ -270,17 +272,17 @@ export const api = {
     if (!meId) return null;
     const [me, home, editor] = await Promise.all([
       sb.from('profiles').select('*').eq('id', meId).maybeSingle().then(ok).catch((e) => { loaded = null; throw e; }),
-      sb.from('home_places').select('country, region, city, postcode, district').eq('user_id', meId).maybeSingle().then((r) => r.data ?? null, () => null),
+      sb.from('home_places').select('*').eq('user_id', meId).maybeSingle().then((r) => r.data ?? null, () => null),
       sb.from('editors').select('user_id, accepted_at').eq('user_id', meId).maybeSingle().then((r) => r.data, () => null),
     ]);
     meEditor = !!editor?.accepted_at;
     // Inbjuden till Redaktionen men inte godkänt än: räknas inte som Redaktionen förrän man godkänt.
-    return me && { ...me, home, understood: !!session.user.user_metadata?.understood, is_editor: meEditor, editor_invited: !!editor && !editor.accepted_at };
+    return me && { ...me, home: home && cleanHome(home), show_place: !!home?.shown_at, understood: !!session.user.user_metadata?.understood, is_editor: meEditor, editor_invited: !!editor && !editor.accepted_at };
   },
-  async signUp({ email, password, name, nickname, avatarFile, home }) {
+  async signUp({ email, password, name, nickname, avatarFile, home, showPlace = false }) {
     if (!name.trim()) throw new Error('Skriv ditt namn.');
     // Platsen följer med kontot och sparas av databasen när kontot skapas (även om e-posten måste bekräftas först).
-    const data = ok(await sb.auth.signUp({ email: email.trim(), password, options: { data: { name: name.trim(), nickname: (nickname || '').trim(), home: home ? cleanHome(home) : null, understood: true } } }));
+    const data = ok(await sb.auth.signUp({ email: email.trim(), password, options: { data: { name: name.trim(), nickname: (nickname || '').trim(), home: home ? cleanHome(home) : null, show_place: !!showPlace, understood: true } } }));
     if (!data.session) return { needsConfirmation: true };
     meId = data.user.id; myAnon = null; myAnonSet = new Set();
     if (avatarFile) await api.updateProfile({ avatarFile });
@@ -316,8 +318,11 @@ export const api = {
   async touch() { if (meId) await sb.rpc('touch'); },
   // Börjar ett besök (om man varit borta mer än 30 min) och svarar när man var här förra gången.
   async beginVisit() { if (!meId) return null; return ok(await sb.rpc('begin_visit')); },
-  async updateProfile({ name, nickname, bio, avatarFile, home }) {
-    if (home) ok(await sb.from('home_places').upsert({ user_id: needMe(), ...cleanHome(home), updated_at: new Date().toISOString() }));
+  async updateProfile({ name, nickname, bio, avatarFile, home, showPlace }) {
+    // shown_at: när man godkände att platsen visas för andra. Tomt = bara man själv kan läsa den.
+    const shown = showPlace === undefined ? {} : { shown_at: showPlace ? new Date().toISOString() : null };
+    if (home) ok(await sb.from('home_places').upsert({ user_id: needMe(), ...cleanHome(home), ...shown, updated_at: new Date().toISOString() }));
+    else if (showPlace !== undefined) ok(await sb.from('home_places').update(shown).eq('user_id', needMe()));
     const patch = {};
     if (name?.trim()) patch.name = name.trim();
     if (nickname !== undefined) patch.nickname = nickname.trim() || null;
@@ -328,19 +333,20 @@ export const api = {
 
   // ---- Personer ----
   async listUsers(q = '') {
-    let query = sb.from('profiles').select(PROFILE + ',tags').order('name');
+    // Platsen följer med för dem som godkänt det. Besökare utan konto får den inte (reglerna i databasen).
+    let query = sb.from('profiles').select(PROFILE + ',tags' + (meId ? ',home:home_places(*)' : '')).order('name');
     if (q.trim()) query = query.ilike('name', `%${q.trim()}%`);
-    return ok(await query);
+    return ok(await query).map((u) => ({ ...u, home: shownHome(u.home) }));
   },
   async getUser(id) {
     const [pr, er] = await Promise.all([
-      sb.from('profiles').select(`${PROFILE}, handle, nickname, bio, created_at, group_members!group_members_user_id_fkey(role, verified, group:groups(id,name,avatar_url,verified_at,speaks_verified_at,locked,actor))`).eq('id', id).single(),
+      sb.from('profiles').select(`${PROFILE}, ${meId ? 'home:home_places(*), ' : ''}handle, nickname, bio, created_at, group_members!group_members_user_id_fkey(role, verified, group:groups(id,name,avatar_url,verified_at,speaks_verified_at,locked,actor))`).eq('id', id).single(),
       sb.from('editors').select('accepted_at').eq('user_id', id),
     ]);
     const { group_members, ...rest } = ok(pr);
     const ed = ok(er)[0];
     const editor = !!ed?.accepted_at;
-    return { ...rest, is_editor: editor, editor_invited: !!ed && !ed.accepted_at, groups: group_members.map((m) => ({ ...m.group, role: m.role, member_verified: m.verified })),
+    return { ...rest, home: shownHome(rest.home), is_editor: editor, editor_invited: !!ed && !ed.accepted_at, groups: group_members.map((m) => ({ ...m.group, role: m.role, member_verified: m.verified })),
       verified_in: group_members.filter((m) => m.verified).map((m) => m.group?.name).filter(Boolean) };
   },
 

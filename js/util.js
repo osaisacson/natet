@@ -693,3 +693,12 @@ export const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 // "Bara de jag följer": ett särskilt id i visible_to (inlägg, trådar, samtal). Då ser de personer den som postar följer,
 // och verifierade medlemmar i grupper den följer. Samma id i databasen (065-bara-de-jag-foljer.sql).
 export const FOLLOWING_ID = '00000000-0000-4000-8000-00000000f011';
+
+// Var en person håller till. Finns bara för den som godkänt att platsen visas (home är annars tom).
+export const livesIn = (u, place) => !!u.home?.country && (place.level === 'country' ? countryKey(u.home.country) === countryKey(place.country) : inPlace({ ...u.home, address: u.home.district }, place));
+// "Stigberget, 414 62 Göteborg, Sverige" - ner till postnummer.
+export function homeText(h, withCountry = true) {
+  if (!h?.country) return '';
+  const city = [h.postcode && fmtPostcode(h.postcode, h.country), h.city].filter(Boolean).join(' ');
+  return [h.district, city || (h.region && regionName(h.region)), withCountry && countryName(h.country)].filter(Boolean).join(', ');
+}

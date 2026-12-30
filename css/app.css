@@ -2610,3 +2610,10 @@ a.see-more { display: inline-block; text-decoration: none; }
   main.wide .home-main .since { margin-left: calc(-1 * var(--bleed, 0px)); }
   main.wide .home-main .since .since-head { padding-left: calc(var(--bleed, 0px) + 20px); }
 }
+.folk-group { margin: 0; padding: 18px 16px 4px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
+.folk-list > section:first-child .folk-group { padding-top: 6px; }
+@media (min-width: 760px) { main.wide .home-main .folk-group { padding-inline: 20px; } .home-side .folk-group { padding-inline: 0; } }
+.place-ask { padding: 10px 40px 10px 12px; }
+.place-ask-where { display: block; margin-bottom: 4px; }
+.place-ask .terms-check, .show-place { font-size: 13.5px; }
+.user-place { display: block; font-size: 13.5px; }

@@ -9,13 +9,14 @@ import { MapPanel } from './map.js';
 import { NetworkPanel } from './network.js';
 import { useAudience, AudienceFields, AudienceSteps, StepSection } from '../audience.js';
 import { useMyPledges, raiseState, useWide, Icon, Avatar, Count, AppMenu, Header, PostCard, Comments, Loading, ErrorBox, AddressPicker, CropModal, MentionField, MoveNotice, UserRow, GroupAvatarBadge, editorialRing, useCommentBox, setCommentBox } from '../ui.js';
-import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, MARKET_CHOICES, STANCE_DEFAULT, FREE_STANCES, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns, eventText, isMoving, isMovingUrl, MOVING_MAX } from '../util.js';
+import { DEFAULT_FUNCTIONS, SPACE_COSTS, postType, placeLabel, inPlace, postPlace, postVisibleAt, zoomOut, fmtKr, visibleInFeed, lookupPostcode, STANCES, MARKET_CHOICES, STANCE_DEFAULT, FREE_STANCES, stanceOf, loadAlgo, saveAlgo, algoPlace, ALGO_THREAD, LEVELS, hasLevel, withRegion, eventColumns, eventText, isMoving, isMovingUrl, MOVING_MAX, countryName, countryKey, placeKey, regionName, regionSortKey, fmtPostcode, livesIn, homeText } from '../util.js';
+import { locale } from '../i18n.js';
 
 import { CHANGES } from '../changelog.js';
 
 
 export { PlaceSwitcher } from './place.js';
-import { PlaceSwitcher, PlaceDropdown, usePlaceExtras } from './place.js';
+import { PlaceSwitcher, PlaceDropdown, usePlaceExtras, ShowPlaceCheck } from './place.js';
 import { EventsList } from './calendar.js';
 import { Memory } from './memory.js';
 import { needAccount } from '../visitor.js';
@@ -206,6 +207,25 @@ function SinceLast() {
   </div>`;
 }
 
+// Under uppdateringarna: den som inte godkänt att platsen visas kan göra det här med ett kryss. × = fråga inte igen.
+function PlaceAsk({ onDone }) {
+  const { me } = useStore();
+  const key = 'visa-plats-nej-' + me.id;
+  const [closed, setClosed] = useState(() => { try { return !!localStorage.getItem(key); } catch { return false; } });
+  const [busy, setBusy] = useState(false);
+  if (me.visitor || me.show_place || closed) return null;
+  const save = async () => {
+    setBusy(true);
+    if (await attempt(() => api.updateProfile({ showPlace: true }), 'Din plats visas nu')) { await refreshMe(); onDone?.(); }
+    setBusy(false);
+  };
+  return html`<div class="since"><div class="since-app place-ask">
+    ${me.home?.country ? html`<b class="place-ask-where" translate="no">${homeText(me.home)}</b><${ShowPlaceCheck} checked=${busy} disabled=${busy} onChange=${save} />`
+      : html`<a class="link" href="#/redigera-profil?del=plats">Ange din plats</a>`}
+    <button class="since-x" aria-label="Dölj" onClick=${() => { try { localStorage.setItem(key, '1'); } catch { /* ok */ } setClosed(true); }}>×</button>
+  </div></div>`;
+}
+
 // På datorn ligger kalendern, kartan, nätverket och folk i en spalt till höger i stället för som flikar.
 const SIDE_TABS = ['evenemang', 'karta', 'natverk', 'folk'];
 // Torget, diskussioner, events, finansiering och Commons ligger i Flöde och väljs med filtret. Events har också fliken Kalender.
@@ -315,17 +335,44 @@ export function ZoomSlider({ view, onChange, onPick, fixed = false }) {
   </div>`;
 }
 
-// Fliken Folk: personerna på platsen. Var man bor syns bara för en själv, så folk i ett område är de som är med i
-// grupperna där (samma som under Folk i Sök). För hela världen: alla.
-function FolkPanel({ place, groups, where, zoomOut, match = () => true, limit = null }) {
-  const users = useAsync(() => api.listUsers(), [], { key: 'users', keep: 60000 });
+// Folk grupperas ett steg närmare än det man tittar på: hela världen → land, land → region, region → stad, stad → postnummer.
+// På postnummer: ingen gruppering.
+const FOLK_STEP = { world: 'country', country: 'region', region: 'city', city: 'postcode' };
+const FOLK_NONE = { country: 'Visar inte sin plats', region: 'Ingen region angiven', city: 'Ingen stad angiven', postcode: 'Inget postnummer angivet' };
+function groupFolk(people, level) {
+  const step = FOLK_STEP[level], abc = (a, b) => a.localeCompare(b, locale, { numeric: true }), byName = (a, b) => abc(a.name || '', b.name || '');
+  if (!step) return [{ key: 'alla', people: [...people].sort(byName) }];
+  const found = new Map();
+  for (const u of people) {
+    const h = u.home, v = h?.[step];
+    const key = !v ? '' : step === 'country' ? countryKey(v) : step === 'postcode' ? fmtPostcode(v, h.country) : placeKey(v, h.country);
+    const g = found.get(key) || { key, people: [], name: !v ? null : step === 'country' ? countryName(v) : step === 'region' ? regionName(v) : step === 'postcode' ? key : v };
+    if (step === 'postcode' && v && h.district) g.district ||= h.district;
+    g.people.push(u); found.set(key, g);
+  }
+  return [...found.values()].map((g) => ({ ...g, none: !g.name && FOLK_NONE[step], name: [g.name, g.district].filter(Boolean).join(' '), people: g.people.sort(byName) }))
+    .sort((a, b) => (a.none ? 1 : 0) - (b.none ? 1 : 0) || abc(regionSortKey(a.name), regionSortKey(b.name)));
+}
+// Folk på platsen, efter vad var och en angett i sin profil och godkänt att visa. Besökare utan konto ser inte var folk
+// håller till: för dem är folk i ett område de som är med i grupperna där, utan gruppering.
+const folkIn = (users, groups, place, visitor) => {
+  if (place.level === 'world') return users;
+  if (!visitor) return users.filter((u) => livesIn(u, place));
+  const ids = new Set(groups.filter((g) => inPlace(g, place)).flatMap((g) => g.member_ids || []));
+  return users.filter((u) => ids.has(u.id));
+};
+function FolkPanel({ users, place, groups, where, zoomOut, match = () => true, limit = null }) {
+  const { me } = useStore();
   const [shown, setShown] = useState(limit);
   if (users.loading && !users.data) return html`<${Loading} />`;
   if (users.error) return html`<${ErrorBox} error=${users.error} />`;
-  const ids = new Set(groups.filter((g) => inPlace(g, place)).flatMap((g) => g.member_ids || []));
-  const people = (users.data || []).filter((u) => (place.level === 'world' || ids.has(u.id)) && match(u));
+  const people = folkIn(users.data || [], groups, place, me.visitor).filter(match);
   if (!people.length) return html`<p class="empty">Inga personer i ${where}.${zoomOut && html`<br />${zoomOut}`}</p>`;
-  return html`<div class="list folk-list">${(shown ? people.slice(0, shown) : people).map((u) => html`<${UserRow} key=${u.id} user=${u} />`)}</div>
+  let left = shown || Infinity;
+  return html`<div class="list folk-list">${groupFolk(people, me.visitor ? null : place.level).map((g) => {
+      const list = g.people.slice(0, left); left -= list.length;
+      return list.length > 0 && html`<section key=${g.key}>${(g.name || g.none) && html`<h2 class="folk-group">${g.none || html`<span translate="no">${g.name}</span>`}</h2>`}
+        ${list.map((u) => html`<${UserRow} key=${u.id} user=${u} sub=${homeText(u.home, false)} />`)}</section>`; })}</div>
     ${shown && people.length > shown && html`<button type="button" class="link small show-more" onClick=${() => setShown((n) => n + limit * 2)}>${`Visa fler (${people.length - shown})`}</button>`}`;
 }
 
@@ -512,12 +559,11 @@ export function Home({ tab: startTab, startNew = false }) {
   const localGroups = (groups.data || []).filter((g) => inPlace(g, place))
     .sort((a, b) => (b.last_post_at || b.last_activity_at || '').localeCompare(a.last_post_at || a.last_activity_at || ''));
   const where = placeLabel(place);
-  const memberIds = new Set(localGroups.flatMap((g) => g.member_ids || []));
   const counts = !qOn ? {} : {
     flode: feed.filter((p) => matches(p, [p.unit, ...(p.space_functions || [])])).length,
     evenemang: (allEvents.data || []).filter((p) => postVisibleAt(p, place) && matches(p)).length,
     kartan: localGroups.filter(groupMatch).length,
-    folk: (allUsers.data || []).filter((u) => (place.level === 'world' || memberIds.has(u.id)) && userMatch(u)).length,
+    folk: folkIn(allUsers.data || [], groups.data || [], place, s.me.visitor).filter(userMatch).length,
   };
 
   if (qOn) counts.karta = counts.kartan + counts.folk;   // fliken: allt som finns under den
@@ -560,6 +606,7 @@ export function Home({ tab: startTab, startNew = false }) {
         ${label}${qOn ? counts[k] != null && html`<span class=${'tab-count' + (counts[k] ? '' : ' zero')}>${counts[k]}</span>` : k === 'flode' ? newCount > 0 && html`<span class="tab-new" aria-label=${`${newCount} nya`}>${newCount}${newMore ? '+' : ''}</span>` : tab !== k && tabHasNew(k) && html`<span class="tab-dot" aria-label="Nytt"></span>`}</button>`)}
     </div>
     ${tab === 'flode' && posts.data && html`<${SinceLast} />`}
+    ${tab === 'flode' && html`<${PlaceAsk} onDone=${allUsers.reload} />`}
     ${tab === 'flode' && html`<${FeedFilter} filter=${filter} setFilter=${setFilter} tags=${talkTags} />`}
     ${tab === 'flode' && html`<${GroupsBanner} />`}
     ${tab === 'flode' && filter.type === 'finansiering' && html`<div class="tab-head"><${PledgeSummary} /></div>`}
@@ -570,7 +617,7 @@ export function Home({ tab: startTab, startNew = false }) {
     ${tab === 'karta' ? html`<div class="map-wrap"><${MapPanel} place=${place} groups=${(groups.data || []).filter(groupMatch)} />
         <a class="map-add" href="#/ny-grupp" aria-label="Ny grupp" title="Ny grupp" onClick=${(e) => { if (needAccount('starta en grupp')) e.preventDefault(); }}><${PlusMark} size=${16} /></a></div>`
       : tab === 'natverk' ? html`<${NetworkPanel} place=${place} />`
-      : tab === 'folk' ? html`<${FolkPanel} place=${place} groups=${groups.data || []} where=${where} match=${userMatch}
+      : tab === 'folk' ? html`<${FolkPanel} users=${allUsers} place=${place} groups=${groups.data || []} where=${where} match=${userMatch}
           zoomOut=${place.level !== 'world' && html`<button class="link small" onClick=${() => setView(out)}>Zooma ut till ${placeLabel(out)}</button>`} />`
       : tab === 'bibliotek' ? html`<${Memory} embedded place=${place} />`
       : tab === 'feedback' ? html`<${FeedbackTab} startNew=${startNew} />`
@@ -602,7 +649,7 @@ export function Home({ tab: startTab, startNew = false }) {
       </section>`}
       <section class="hs-block">
         <div class="gs-label">Folk</div>
-        <${FolkPanel} place=${place} groups=${groups.data || []} where=${where} match=${userMatch} limit=${8} />
+        <${FolkPanel} users=${allUsers} place=${place} groups=${groups.data || []} where=${where} match=${userMatch} limit=${8} />
       </section>
     </aside>`}
     </div>

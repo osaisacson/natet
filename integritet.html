@@ -18,7 +18,7 @@
 <main>
   <p><a href="./">← Till Nätet</a></p>
   <h1>Integritet och dataskydd</h1>
-  <p class="muted">Senast uppdaterad 10 december 2026 (rättslig grund, lagringstid, dina rättigheter och felrapporter)</p>
+  <p class="muted">Senast uppdaterad 30 december 2026 (din plats kan visas för andra om du godkänner det)</p>
 
   <p>Nätet är ett ideellt, öppet verktyg för grupper som gör småskaliga omställningar av vatten, avfall, energi och ekonomi.
     Här står kort vilka uppgifter vi sparar och varför.</p>
@@ -28,7 +28,7 @@
     <li><strong>Konto:</strong> e-postadress, namn, valfritt smeknamn och profilbild. Loggar du in med Google får vi ditt namn, din e-postadress och din profilbild därifrån.</li>
     <li><strong>Det du lägger upp:</strong> inlägg, bilder, kommentarer, grupper du är med i och meddelanden du skickar.</li>
     <li><strong>Finansiering:</strong> söker du pengar sparas belopp och det swishnummer eller bankkonto du anger. Det syns bara för dig och den som delar ut pengarna.</li>
-    <li><strong>Var du håller till:</strong> land, region, stad och postnummer som du anger. Ingen kan se var du bor. Platsen används för att appen ska starta med det som händer nära dig, och orten kan synas som ett val i platslistan (utan ditt namn och utan att visa vem som bor där).</li>
+    <li><strong>Var du håller till:</strong> land, region, stad och postnummer som du anger. Kryssar du i att platsen får visas ser alla inloggade den på din profil och under Folk, ner till postnummer. Besökare utan konto ser den inte. Kryssar du inte i det kan bara du se den. Platsen används bara för att visa ungefär var du håller till och för att appen ska starta med det som händer nära dig. Orten kan också synas som ett val i platslistan (utan ditt namn och utan att visa vem som håller till där).</li>
     <li><strong>Anmälningar och feedback:</strong> anmäler du något sparas anmälan och ditt namn - det syns bara för Redaktionen, inte för den du anmäler. Feedback om appen syns för alla inloggade.</li>
     <li><strong>Senast aktiv:</strong> när du senast använde appen, så att grupper utan aktiva admins kan få en ny.</li>
       <li><b>Felrapporter:</b> går något fel i appen skickas felet, var i appen det hände, appens version och vilken sorts telefon eller dator det var (t.ex. "iOS · Safari"). Inte vem det hände eller vad du skrev. Rapporterna syns i tråden Felrapporter under Feedback.</li>
@@ -44,11 +44,12 @@
   <h2>Var uppgifterna finns</h2>
   <p>Allt lagras hos <a href="https://supabase.com">Supabase</a> på servrar inom EU. Själva appen ligger på GitHub Pages.
     När en grupp anger adress slås den upp hos OpenStreetMap (Nominatim), och när du anger postnummer slås stadsdelens namn upp hos Photon (som bygger på OpenStreetMap). Bara postnumret skickas för att gruppen ska kunna visas på kartan, och kartbilderna hämtas från OpenStreetMap.
-    Inlägg, kommentarer, grupper och profiler syns för alla, även för besökare utan konto, om de inte är gjorda synliga bara för vissa grupper. Meddelanden syns bara för dem som är med i samtalet.</p>
+    Inlägg, kommentarer, grupper och profiler syns för alla, även för besökare utan konto, om de inte är gjorda synliga bara för vissa grupper. Din plats syns bara för inloggade, och bara om du godkänt det. Meddelanden syns bara för dem som är med i samtalet.</p>
 
   <h2>Varför vi får spara uppgifterna</h2>
   <p>Uppgifterna behövs för att ge dig tjänsten du bad om när du skapade kontot - det är den rättsliga grunden (avtal, artikel 6.1 b i dataskyddsförordningen, GDPR).
-    Felrapporter och när du senast var aktiv sparar vi för att kunna laga appen och hålla grupperna igång (berättigat intresse, artikel 6.1 f).</p>
+    Felrapporter och när du senast var aktiv sparar vi för att kunna laga appen och hålla grupperna igång (berättigat intresse, artikel 6.1 f).
+    Att visa din plats för andra gör vi bara med ditt samtycke (artikel 6.1 a). Vi sparar när du godkände det. Du tar tillbaka det genom att kryssa ur rutan under <b>Redigera profil</b> - då slutar platsen visas direkt.</p>
 
   <h2>Andra som hanterar uppgifter åt oss</h2>
   <p>Supabase (databas, inloggning och lagring, servrar inom EU), GitHub Pages (själva appen), OpenStreetMap: Nominatim och Photon (uppslag av adresser och postnummer, kartbilder)

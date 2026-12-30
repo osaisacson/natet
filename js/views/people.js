@@ -11,10 +11,10 @@ import { Icon, Avatar, Header, TopIcons, AppMenu, PageAddress, useWide, PostGrid
 import { Terms, DeleteAccount } from './help.js';
 import { ForumResults } from './forum.js';
 import { AddEditorConfirm, WIP_TEXT } from './roles.js';
-import { HomePlaceFields, checkHome, emptyHome, PlaceSwitcher } from './place.js';
+import { HomePlaceFields, ShowPlaceCheck, checkHome, emptyHome, PlaceSwitcher } from './place.js';
 
 import { EventsList, CalendarSetting, PastEvents } from './calendar.js';
-import { inPlace, postVisibleAt, postType, placeLabel, zoomOut, canZoomOut, plainText } from '../util.js';
+import { inPlace, postVisibleAt, postType, placeLabel, zoomOut, canZoomOut, plainText, livesIn, homeText } from '../util.js';
 
 const PROVIDERS = {
   google: { label: 'Fortsätt med Google', icon: '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>' },
@@ -80,6 +80,7 @@ export function AuthView() {
   const [name, setName] = useState('');
   const [file, setFile] = useState(null);
   const [home, setHome] = useState(emptyHome);
+  const [showPlace, setShowPlace] = useState(false);
   const [agree, setAgree] = useState(false);
   const [wip, setWip] = useState(false);   // förstår att Nätet är under utveckling
   const [busy, setBusy] = useState(false);
@@ -97,7 +98,7 @@ export function AuthView() {
         if (!agree) { setErr('Bekräfta att du är minst 13 år och godkänner villkoren.'); return; }
         if (!wip) { setErr('Kryssa i att du förstår att Nätet är under utveckling.'); return; }
         if (!home.country) { setErr('Fyll i vilket land du håller till i.'); return; }
-        const r = await api.signUp({ email, password, name, avatarFile: file, home });
+        const r = await api.signUp({ email, password, name, avatarFile: file, home, showPlace });
         if (r.needsConfirmation) { setInfo('Nästan klart! Vi har skickat ett mejl - klicka på länken i det och logga sedan in här.'); setMode('login'); }
         else go('/');
       }
@@ -142,6 +143,7 @@ export function AuthView() {
       <label>E-post<input required type="email" autocomplete="email" value=${email} onInput=${(e) => setEmail(e.target.value)} /></label>
       ${signup && html`<label>Lösenord<input required type="password" minlength="6" autocomplete="new-password" value=${password} onInput=${(e) => setPassword(e.target.value)} /></label>
         <${HomePlaceFields} value=${home} onChange=${setHome} groups=${places.data} legend="" only="country" />
+        <${ShowPlaceCheck} checked=${showPlace} onChange=${setShowPlace} />
         <label class="check terms-check"><input type="checkbox" checked=${agree} onChange=${(e) => setAgree(e.target.checked)} />
           <span>Jag är minst 13 år och godkänner <a href="#" onClick=${(e) => { e.preventDefault(); e.currentTarget.closest('form').querySelector('.terms-text').toggleAttribute('open'); }}>villkoren</a>.</span></label>
         <label class="check terms-check"><input type="checkbox" name="wip" checked=${wip} onChange=${(e) => setWip(e.target.checked)} /><span>${WIP_TEXT}</span></label>
@@ -195,9 +197,9 @@ export function Search({ tab: initialTab, tags: initialTags }) {
   const hasTags = (x) => tags.every((t) => (x.tags || []).some((c) => c.toLowerCase() === t));
 
   const localGroups = (groups.data || []).filter((g) => inPlace(g, place));
-  // Folk i ett område = de som är med i grupperna där (var man själv bor syns bara för en själv).
+  // Folk i ett område: de som visar sin plats och håller till där. Besökare ser inte platserna - för dem räknas grupperna där.
   const memberIds = new Set(localGroups.flatMap((g) => g.member_ids || []));
-  const people = (users.data || []).filter((u) => (place.level === 'world' || memberIds.has(u.id)) && has(u.name, ...(u.tags || [])) && hasTags(u));
+  const people = (users.data || []).filter((u) => (place.level === 'world' || (s.me.visitor ? memberIds.has(u.id) : livesIn(u, place))) && has(u.name, ...(u.tags || [])) && hasTags(u));
   const localPosts = (posts.data || []).filter((p) => postVisibleAt(p, place) && postMatch(p));
   const lists = {
     grupper: localGroups.filter((g) => has(g.name, g.description, g.city, g.region, g.address) && hasTags(g)),
@@ -290,6 +292,7 @@ export function Profile({ id, showFollows = false }) {
   // Egen profil utan innehåll: samma sida som när den är fylld, med en knapp där innehållet skulle ha stått.
   // Ingen text om en själv än: bara lite luft där texten annars står.
   const bioAdd = !user.bio && html`<span class="bio-space" aria-hidden="true"></span>`;
+  const homeLine = user.home && html`<span class="user-place muted" translate="no">${homeText(user.home)}</span>`;
   const showGroups = whole && (isMe || user.groups.length > 0);
   const emptyMine = isMe && posts.data && !posts.data.length && html`<div class="typed-grid">
       <div class="filterbar profile-tabs" role="tablist"><button role="tab" aria-selected="true" class="on"><span class="tab-label">Flöde</span> <span class="tab-n">0</span></button></div>
@@ -313,7 +316,7 @@ export function Profile({ id, showFollows = false }) {
           <div class="gs-head">
             ${gear}
             <div class="gs-av"><${Avatar} src=${user.avatar_url} name=${user.name} size=${140} /></div>
-            <div class="gs-info profile-info"><strong>${user.name}</strong>
+            <div class="gs-info profile-info"><strong>${user.name}</strong>${homeLine}
               ${user.bio && html`<${ClampText} text=${user.bio} lines=${12} className="bio" more="läs mer" tagTab="folk" />`}${bioAdd}
             </div>
           </div>
@@ -346,7 +349,7 @@ export function Profile({ id, showFollows = false }) {
         ${isMe && html`<button type="button" class="stat-btn" onClick=${() => setFollows(true)}><b>${s.follows.list.length}</b><span>följer</span></button>`}
       </div>
     </div>
-    <div class="profile-info"><strong>${user.name}</strong>${user.bio && html`<${ClampText} text=${user.bio} lines=${2} className="bio" more="läs mer" tagTab="folk" />`}${bioAdd}
+    <div class="profile-info"><strong>${user.name}</strong>${homeLine}${user.bio && html`<${ClampText} text=${user.bio} lines=${2} className="bio" more="läs mer" tagTab="folk" />`}${bioAdd}
       </div>
     ${!isMe && html`<div class="profile-buttons">
       <${FollowButton} userId=${id} />
@@ -471,12 +474,14 @@ export function EditProfile({ section }) {
   const [bio, setBio] = useState(s.me.bio || '');
   const [file, setFile] = useState(null);
   const [home, setHome] = useState(() => (s.me.home ? { ...emptyHome(), ...s.me.home } : emptyHome()));
+  const [showPlace, setShowPlace] = useState(!!s.me.show_place);
   const groups = useAsync(() => api.listGroups(), []);
   async function save(e) {
     e.preventDefault();
     const changed = home.country && JSON.stringify(home) !== JSON.stringify(s.me.home ? { ...emptyHome(), ...s.me.home } : emptyHome());
     if (changed && checkHome(home)) return toast(checkHome(home));
-    if (await attempt(() => api.updateProfile({ name, bio, avatarFile: file, home: changed ? home : undefined }), 'Profilen sparades')) {
+    if (showPlace && !home.country) return toast(checkHome(home));
+    if (await attempt(() => api.updateProfile({ name, bio, avatarFile: file, home: changed ? home : undefined, showPlace: showPlace !== !!s.me.show_place ? showPlace : undefined }), 'Profilen sparades')) {
       await refreshMe(); go('/profil/' + s.me.id);
     }
   }
@@ -487,7 +492,7 @@ export function EditProfile({ section }) {
       <label>Namn<input required value=${name} onInput=${(e) => setName(e.target.value)} /></label>
       <label>Om dig <small class="muted">(valfritt - syns på din profil)</small><${MentionField} rows="3" maxlength="600" value=${bio} onChange=${setBio} /></label>
       <div id="plats"><${HomePlaceFields} value=${home} onChange=${setHome} groups=${groups.data} /></div>
-      <small class="muted">Ingen kan se var du bor. Platsen bestämmer var appen startar.</small>
+      <${ShowPlaceCheck} checked=${showPlace} onChange=${setShowPlace} />
       <button class="btn primary block">Spara</button>
     </form>
     ${!s.me.visitor && html`<h2 class="settings-title" id="kalender">Kalender</h2>
